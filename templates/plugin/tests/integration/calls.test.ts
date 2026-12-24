@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TistyMethods } from "tisty-api";
-import { lookIn, refuses, tisty } from "../../sdk/simulated.mjs";
+import { eventually, lookIn, refuses, tisty } from "../../sdk/simulated.mjs";
 import { task } from "../tasks.ts";
 
 type Tasks = TistyMethods["tasks.list"]["value"];
-
-const until = async (done: () => boolean) => {
-  while (!done()) await new Promise((later) => setTimeout(later, 10));
-};
 
 const plants = task("Water the plants");
 const rent = task("Pay the rent", { deadline: "2026-12-31" });
@@ -145,10 +141,10 @@ test("ui.open answered: pressing a task opens it, with the keyboard too", async 
   const view = await mine.open("view.html");
   await view.getByRole("button", { name: rent.title }).click();
   await view.getByRole("button", { name: plants.title }).press("Enter");
-  await until(() => mine.calls.length === 3);
+  await eventually(() => mine.asked("ui.open").length === 2, "both tasks are opened");
   assert.deepEqual(
-    mine.calls.slice(1).map(({ method, args }) => ({ method, args })),
-    [rent, plants].map(({ id }) => ({ method: "ui.open", args: { kind: "task", id } })),
+    mine.asked("ui.open").map(({ args }) => args),
+    [rent, plants].map(({ id }) => ({ kind: "task", id })),
   );
 });
 
@@ -156,7 +152,7 @@ test("ui.open denied: Tisty tells the person, and the list stays as it was", asy
   const mine = await tisty(t, { without: ["ui.open"], answers: { "tasks.list": TASKS } });
   const view = await mine.open("view.html");
   await view.getByRole("button", { name: rent.title }).click();
-  await until(() => mine.calls.at(-1)?.refused === "denied");
+  await eventually(() => mine.asked("ui.open")[0]?.refused === "denied", "Tisty says no");
   assert.equal(await view.getByRole("alert").count(), 0);
   assert.equal(await view.getByRole("listitem").count(), 2);
 });

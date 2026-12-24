@@ -16,26 +16,15 @@ export function built(root) {
     .sort();
 }
 
-/// The check of the template, which every plugin of Tisty that carries its sdk/ has to pass.
+/// The check of the template, which installs, builds and tests by itself, and leaves the package of its build.
 export const CHECK = "node sdk/check.mjs --official";
 
-const isOnTheBase = (at) => existsSync(join(at, "sdk"));
-const scriptsOf = (at) => JSON.parse(readFileSync(join(at, "package.json"), "utf8")).scripts;
-
-/// Which plugins are not on the base of the template yet, and which are and go round its check.
-export function based(root) {
-  const all = built(root).map((id) => ({ id, at: join(root, id) }));
-  return {
-    apart: all.filter(({ at }) => !isOnTheBase(at)).map(({ id }) => id),
-    unchecked: all.filter(({ at }) => isOnTheBase(at) && scriptsOf(at).check !== CHECK).map(({ id }) => id),
-  };
-}
-
-// The check of the template installs, builds and tests by itself, and leaves the package of its build.
-export const stepsOf = ({ check, test }) =>
-  check === CHECK
-    ? [["run", "check"]]
-    : [["ci", "--ignore-scripts", "--no-audit", "--no-fund"], ...(check ? [["run", "check"]] : []), ["run", "build"], ...(test ? [["test"]] : [])];
+/// Which plugins are not on the base of the template, or go round its check.
+export const offTheBase = (root) =>
+  built(root).filter((id) => {
+    const { scripts } = JSON.parse(readFileSync(join(root, id, "package.json"), "utf8"));
+    return !existsSync(join(root, id, "sdk")) || scripts.check !== CHECK;
+  });
 
 // Windows finds npm only through its shell; the arguments are this script's own, so one line is safe to hand it.
 const run = (cwd, command, args) =>
@@ -51,11 +40,11 @@ const changed = (cwd) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
-  const { apart, unchecked } = based(root);
-  const wrong = unchecked.map((id) => `${id}: it carries sdk/, so the check in its package.json has to be "${CHECK}"`);
-  for (const id of built(root)) {
+  const off = offTheBase(root);
+  const wrong = off.map((id) => `${id}: it has to carry the sdk/ of the template, and the check in its package.json has to be "${CHECK}"`);
+  for (const id of built(root).filter((one) => !off.includes(one))) {
     const at = join(root, id);
-    if (!stepsOf(scriptsOf(at)).every((args) => run(at, "npm", args))) {
+    if (!run(at, "npm", ["run", "check"])) {
       wrong.push(`${id}: its code does not install, check, build or pass its tests`);
     } else if (changed(at)) {
       spawnSync("git", ["status", "--short", "--", "package"], { cwd: at, stdio: "inherit" });
@@ -68,6 +57,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const one of wrong) console.error(`::error::${one}`);
     process.exit(1);
   }
-  if (apart.length > 0) console.log(`Not on the base of the template yet: ${apart.join(", ")}`);
   console.log(`ok ${built(root).join(", ") || "no plugin"} built to the bytes kept in the repository`);
 }

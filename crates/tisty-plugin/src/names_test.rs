@@ -12,6 +12,7 @@ fn the_name_of_tisty_or_of_an_official_is_taken_in_every_language() {
         "Journal",
         "Idées",
         "Diagrammes",
+        "Brain",
         "Visor del cerebro",
         "Brainsty",
     ] {

@@ -1,32 +1,17 @@
-import type { CommandRunArgs, EventsChangedArgs, Look } from "tisty-api";
-import { hear, hello } from "./bridge";
-import { adopt } from "./locales";
-import { createHook, createRule, createSkill, open } from "./tisty";
-import { showTree } from "./tree";
+import { hello, onAsked, onCommands } from "../sdk/bridge.ts";
+import { newHook, newRule, newSkill, newSkillHere } from "./handlers/create.ts";
+import { showTree } from "./handlers/show-tree.ts";
 
-const run: Readonly<Record<string, (choice: string | null) => Promise<string | null>>> = {
-  "rule-new": async (to) => (await createRule(to ?? "global")).id,
-  "skill-new": async () => (await createSkill(true)).id,
-  "skill-new-here": async () => (await createSkill(false)).id,
-  "hook-new": async () => (await createHook()).id,
-};
-
-hear<CommandRunArgs>("command.run", async ({ command, choice }) => {
-  const made = await run[command]?.(choice ?? null);
-  if (made) await open(made);
-  void showTree();
+onCommands({
+  "rule-new": newRule,
+  "skill-new": newSkill,
+  "skill-new-here": newSkillHere,
+  "hook-new": newHook,
 });
 
-hear<EventsChangedArgs>("events.changed", ({ kind }) => {
-  if (kind === "docs" || kind === "sync") void showTree();
+onAsked("events.changed", ({ kind }) => {
+  if (kind === "docs" || kind === "sync") showTree();
 });
+onAsked("look.changed", showTree);
 
-hear<Look>("look.changed", ({ language }) => {
-  adopt(language);
-  void showTree();
-});
-
-void hello().then(({ look }) => {
-  adopt(look.language);
-  return showTree();
-});
+void hello.then(showTree);

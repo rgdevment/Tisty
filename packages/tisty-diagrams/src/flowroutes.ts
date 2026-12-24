@@ -1,6 +1,6 @@
-import { getSmoothStepPath, Position } from "@xyflow/system";
 import { MARGIN, type Rect } from "./graphlayout";
 import { pillSize } from "./picture";
+import { getSmoothStepPath, Position } from "./smoothstep";
 
 export interface Route {
   readonly path: string;

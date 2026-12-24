@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -45,7 +45,9 @@ const carried = [
   "LICENSE",
   "README.md",
   ...readdirSync(here).filter((name) => /^guide(\.[a-z]+)?\.md$/.test(name)),
-  ...readdirSync(join(here, "locales")).map((name) => `locales/${name}`),
+  ...["locales", "starts"]
+    .filter((folder) => existsSync(join(here, folder)))
+    .flatMap((folder) => readdirSync(join(here, folder)).map((name) => `${folder}/${name}`)),
 ];
 for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });

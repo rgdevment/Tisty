@@ -471,7 +471,7 @@ fn a_loose_package_installs_only_past_the_last_warning() {
 #[test]
 fn one_of_tistys_own_never_installs_from_a_folder() {
     let folder = tempfile::tempdir().unwrap();
-    write_package(folder.path(), "brain", &[]);
+    write_package(folder.path(), "brainsty", &[]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
@@ -1260,16 +1260,16 @@ fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_st
 fn a_removed_official_loses_its_store_and_is_kept_away() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let gone = laid(&paths, "brain");
+    let gone = laid(&paths, "brainsty");
 
     removed(&paths, &gone).unwrap();
 
-    assert!(!crate::plugin_own::file(&paths.private(), "brain").exists());
+    assert!(!crate::plugin_own::file(&paths.private(), "brainsty").exists());
     assert!(
         paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("brain")
+            .join("brainsty")
             .exists()
     );
 }
@@ -1340,8 +1340,8 @@ fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
 fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let kept = laid(&paths, "brain");
-    let store = crate::plugin_own::file(&paths.private(), "brain");
+    let kept = laid(&paths, "brainsty");
+    let store = crate::plugin_own::file(&paths.private(), "brainsty");
     std::fs::remove_file(&store).unwrap();
     std::fs::create_dir_all(store.join("held")).unwrap();
 
@@ -1351,7 +1351,7 @@ fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
         !paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("brain")
+            .join("brainsty")
             .exists()
     );
 }
@@ -1475,7 +1475,7 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
 #[test]
 fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let theirs = record(ID, "1.0.0", Provenance::Loose);
-    let ours = record("brain", "1.0.0", Provenance::ReviewedToChangeTisty);
+    let ours = record("brainsty", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(
         standing(&theirs, true, true, true),

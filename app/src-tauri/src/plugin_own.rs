@@ -27,7 +27,7 @@ pub fn asked(method: Method, args: &Value) -> Result<Asked, Fault> {
         Method::StoreSet => {
             let StoreSet { key, value } = told(args)?;
             if !value_ok(&value) {
-                return Err(Fault::invalid("value"));
+                return Err(Refused::TooBig.into());
             }
             Asked::Set(key.0, value)
         }
@@ -82,6 +82,7 @@ fn held_or_failed(why: tisty_core::Error) -> Refused {
 fn refused(why: Kept) -> Refused {
     match why {
         Kept::Invalid => Refused::Invalid,
+        Kept::TooBig => Refused::TooBig,
         Kept::Full => Refused::Full,
     }
 }

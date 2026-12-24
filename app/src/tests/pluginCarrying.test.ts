@@ -8,7 +8,7 @@ import { openedWith } from "../plugins/carrying";
 
 const brain = (granted: readonly string[] = ["store.own"]): readonly OpenPlugin[] => [
   {
-    id: "brain",
+    id: "brainsty",
     name: "Brain",
     contributes: { commands: [], views: [], bars: [], blocks: [] },
     granted: [...granted],
@@ -43,7 +43,7 @@ describe("what the person had chosen in Tisty's own brain view", () => {
     left(LEFT);
     await opens(brain());
     expect(written()).toEqual(Object.entries(LEFT).map(([key, value]) => ({ key, value })));
-    expect(pluginCall.mock.calls.every(([id]) => id === "brain")).toBe(true);
+    expect(pluginCall.mock.calls.every(([id]) => id === "brainsty")).toBe(true);
   });
 
   it("is copied once, so what they change in the plugin later is never undone", async () => {

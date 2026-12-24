@@ -57,7 +57,7 @@ impl Described for PlatformListWsl {
 impl Described for NetworkFetch {
     const TEXT: Text = Text {
         summary: "Sends a request to a host the person approved.",
-        description: "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host.",
+        description: "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host. One that fails may have reached the host all the same, so think before sending it again.",
         who: Who::Tisty,
         since: "1.0",
         result: "answer",
@@ -68,13 +68,17 @@ impl Described for NetworkFetch {
             ),
             (
                 Refused::Invalid,
-                "The address is not one, a header is Tisty's to say, a limit is passed, or GET or HEAD has a body.",
+                "The address is not one, a header is Tisty's to say or passes a limit, or GET or HEAD has a body.",
             ),
+            (Refused::TooBig, "What it sends passes the limit."),
             (
                 Refused::Busy,
                 "Two requests of the plugin are under way, or four of every plugin together.",
             ),
-            (Refused::Failed, "The server gave no whole answer in time."),
+            (
+                Refused::Failed,
+                "There was no whole answer within answerMs, or the host could not be reached.",
+            ),
         ],
         limits: &[
             ("answerMs", 8_000),

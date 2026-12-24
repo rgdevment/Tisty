@@ -47,7 +47,7 @@
       }
     },
     {
-      "includes": ["brain/src/**"],
+      "includes": ["brainsty/src/**"],
       "linter": {
         "rules": {
           "style": {
@@ -64,14 +64,10 @@
                       "!../**",
                       "!graphology",
                       "!graphology-layout-forceatlas2",
-                      "!react",
-                      "!react/**",
-                      "!react-dom",
-                      "!react-dom/**",
                       "!sigma",
                       "!sigma/**"
                     ],
-                    "message": "Cerebro takes only tisty-api, its own files and the packages its package.json names."
+                    "message": "Brainsty takes only tisty-api, its own files and the packages its package.json names."
                   },
                   {
                     "group": [
@@ -108,7 +104,6 @@
                       "!../**",
                       "!@xyflow/react",
                       "!@xyflow/react/**",
-                      "!@xyflow/system",
                       "!react",
                       "!react/**",
                       "!react-dom",

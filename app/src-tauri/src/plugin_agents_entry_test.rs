@@ -75,7 +75,7 @@ fn an_entry_left_out_with_nothing_running_can_stay_out() {
     let out = asks(&lab, "take").unwrap();
     yes(&lab, &out).unwrap();
     std::fs::write(&lab.settings, "{}\n").unwrap();
-    assert_eq!(state(&lab), "put-back");
+    assert_eq!(state(&lab), "left-out");
 
     let asked = asks(&lab, "forget").unwrap();
     assert_eq!(asked["does"], "forgets");

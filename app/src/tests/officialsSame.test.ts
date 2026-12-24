@@ -6,7 +6,7 @@ import type { Official } from "../plugins/went";
 // Typed by every id, so one added or renamed on either side does not pass unseen.
 const known: Record<Official, true> = {
   agents: true,
-  brain: true,
+  brainsty: true,
   diagrams: true,
   diary: true,
   ideas: true,

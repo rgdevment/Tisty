@@ -69,8 +69,6 @@ pub enum NodeState {
     schemars(description = "How the days of an open task stand today.")
 )]
 pub enum Due {
-    #[cfg_attr(feature = "contract", schemars(description = "It has none."))]
-    Undated,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "They are still to come.")
@@ -480,9 +478,12 @@ pub struct LinkCard {
         schemars(description = "The name of the folder or the list it is in, or null.")
     )]
     pub place: Option<String>,
+    // Null here: the window writes it on the way to the plugin.
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its tisty:// link, or null.")
+        schemars(
+            description = "The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for a tag or a file, and when it could not be known."
+        )
     )]
     pub address: Option<String>,
     #[cfg_attr(

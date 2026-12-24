@@ -83,14 +83,14 @@ fn a_folder_without_a_package_is_left_out_and_nothing_outside_one_is_laid() {
 #[test]
 fn what_is_laid_is_read_by_the_names_a_package_uses() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     staged(&plugins, &into, true).unwrap();
 
-    let all = contents(&into.join("brain")).unwrap();
+    let all = contents(&into.join("brainsty")).unwrap();
 
     let expected = [
         ("deep/view.js", &b"let a;"[..]),
-        ("manifest.json", b"brain"),
+        ("manifest.json", b"brainsty"),
     ];
     let said: Vec<_> = all
         .iter()
@@ -102,7 +102,7 @@ fn what_is_laid_is_read_by_the_names_a_package_uses() {
 #[test]
 fn off_leaves_an_existing_empty_folder() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     std::fs::create_dir_all(&into).unwrap();
 
     let ids = staged(&plugins, &into, false).unwrap();
@@ -115,7 +115,7 @@ fn off_leaves_an_existing_empty_folder() {
 #[test]
 fn off_creates_the_folder_when_there_was_none() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
 
     assert!(staged(&plugins, &into, false).unwrap().is_empty());
 
@@ -125,7 +125,7 @@ fn off_creates_the_folder_when_there_was_none() {
 #[test]
 fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     staged(&plugins, &into, true).unwrap();
     assert_eq!(names(&into).len(), 2);
 
@@ -147,27 +147,27 @@ fn laid(folder: &Path) -> Vec<String> {
 #[test]
 fn a_plugin_gone_leaves_no_empty_folder_behind() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     plugin(&plugins, "diagrams");
     staged(&plugins, &into, true).unwrap();
     std::fs::remove_dir_all(plugins.join("diagrams")).unwrap();
-    std::fs::remove_file(plugins.join("brain/package/deep/view.js")).unwrap();
+    std::fs::remove_file(plugins.join("brainsty/package/deep/view.js")).unwrap();
 
     staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(laid(&into), ["brain"]);
-    assert_eq!(laid(&into.join("brain")), ["manifest.json"]);
+    assert_eq!(laid(&into), ["brainsty"]);
+    assert_eq!(laid(&into.join("brainsty")), ["manifest.json"]);
 }
 
 #[test]
 fn folders_an_earlier_build_left_empty_go_too_and_the_one_of_the_officials_stays() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     std::fs::create_dir_all(into.join("diagrams/locales/deeper")).unwrap();
     std::fs::create_dir_all(into.join("diagrams/starts")).unwrap();
 
     staged(&plugins, &into, true).unwrap();
-    assert_eq!(laid(&into), ["brain"]);
+    assert_eq!(laid(&into), ["brainsty"]);
 
     staged(&plugins, &into, false).unwrap();
     assert!(laid(&into).is_empty());
@@ -176,11 +176,11 @@ fn folders_an_earlier_build_left_empty_go_too_and_the_one_of_the_officials_stays
 #[test]
 fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
     let (room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     let outside = room.path().join("outside");
     put(&outside.join("deep/keep.txt"), b"not ours");
     std::fs::create_dir_all(outside.join("empty")).unwrap();
-    for at in ["stray", "brain"] {
+    for at in ["stray", "brainsty"] {
         if !link(&outside, &into.join(at)) {
             return;
         }
@@ -188,8 +188,11 @@ fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
 
     staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(laid(&into), ["brain"]);
-    assert_eq!(names(&into), ["brain/deep/view.js", "brain/manifest.json"]);
+    assert_eq!(laid(&into), ["brainsty"]);
+    assert_eq!(
+        names(&into),
+        ["brainsty/deep/view.js", "brainsty/manifest.json"]
+    );
     assert_eq!(laid(&outside), ["deep", "empty"]);
     assert_eq!(
         std::fs::read(outside.join("deep/keep.txt")).unwrap(),
@@ -200,17 +203,17 @@ fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
 #[test]
 fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     staged(&plugins, &into, true).unwrap();
-    std::fs::remove_file(plugins.join("brain/package/deep/view.js")).unwrap();
-    put(&plugins.join("brain/package/manifest.json"), b"changed");
-    put(&plugins.join("brain/package/new.css"), b"b{}");
+    std::fs::remove_file(plugins.join("brainsty/package/deep/view.js")).unwrap();
+    put(&plugins.join("brainsty/package/manifest.json"), b"changed");
+    put(&plugins.join("brainsty/package/new.css"), b"b{}");
 
     staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(names(&into), ["brain/manifest.json", "brain/new.css"]);
+    assert_eq!(names(&into), ["brainsty/manifest.json", "brainsty/new.css"]);
     assert_eq!(
-        std::fs::read(into.join("brain/manifest.json")).unwrap(),
+        std::fs::read(into.join("brainsty/manifest.json")).unwrap(),
         b"changed"
     );
 }
@@ -218,7 +221,7 @@ fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
 #[test]
 fn a_second_run_rewrites_nothing() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain");
+    plugin(&plugins, "brainsty");
     staged(&plugins, &into, true).unwrap();
     let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
     for file in files(&into).unwrap() {
@@ -232,7 +235,7 @@ fn a_second_run_rewrites_nothing() {
 
     let ids = staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(ids, ["brain"]);
+    assert_eq!(ids, ["brainsty"]);
     for file in files(&into).unwrap() {
         let at = std::fs::metadata(&file).unwrap().modified().unwrap();
         assert_eq!(at, past, "{} was written again", file.display());
@@ -249,7 +252,7 @@ fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
         return;
     }
     let mut wanted = Vec::new();
-    for id in ["agents", "brain", "diagrams", "diary", "ideas"] {
+    for id in ["agents", "brainsty", "diagrams", "diary", "ideas"] {
         let package = manifest.join("../../core-plugins").join(id).join("package");
         for one in names(&package) {
             wanted.push((format!("{id}/{one}"), package.join(one)));

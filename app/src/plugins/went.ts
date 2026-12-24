@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { officialsWent } from "../api/plugins";
 
-export type Official = "agents" | "brain" | "diagrams" | "diary" | "ideas";
+export type Official = "agents" | "brainsty" | "diagrams" | "diary" | "ideas";
 
 // The officials the person turned off or removed: what was their own is not shown by Tisty in their place.
 // Rust alone tells them apart from one that failed or cannot run here, which Tisty still stands in for.

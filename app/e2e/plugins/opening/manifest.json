@@ -1,0 +1,31 @@
+{
+  "id": "opening-views",
+  "name": "Opening views",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A view that asks for all it may as it opens, and one that asks for nothing, for the end-to-end checks.",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.60.0",
+  "platforms": ["windows", "macos", "linux"],
+  "permissions": [
+    { "id": "ui.views", "required": true, "why": "Check that its views open." },
+    { "id": "docs.read", "required": true, "why": "Check what it reads as it opens." },
+    { "id": "links.read", "required": true, "why": "Check what it reads as it opens." }
+  ],
+  "contributes": {
+    "views": [
+      {
+        "id": "whole",
+        "title": "Vista entera",
+        "icon": "network",
+        "entry": "whole.html",
+        "header": "own",
+        "ahead": [{ "method": "docs.list" }, { "method": "links.getNetwork" }],
+        "opening": "until-asked"
+      },
+      { "id": "plain", "title": "Vista comun", "icon": "map", "entry": "plain.html" }
+    ]
+  }
+}

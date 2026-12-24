@@ -49,7 +49,7 @@ macro_rules! refusals {
 refusals! {
     Unreadable = -32700, "unreadable", "The message is not JSON. Tisty lets the page go.";
     Malformed = -32600, "malformed", "The message is JSON, but no call: it has no method, or no id that serves.";
-    Unknown = -32601, "unknown", "Tisty has no such method.";
+    Unknown = -32601, "unknown", "Tisty has no such method, or this page may not call it.";
     Invalid = -32602, "invalid", "The arguments are not what the method takes.";
     Failed = -32603, "failed", "Tisty could not do it.";
     Denied = 1, "denied", "A permission is missing, or a click of the person is: data.lacks tells which.";

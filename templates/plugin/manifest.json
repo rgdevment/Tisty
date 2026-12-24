@@ -7,7 +7,7 @@
   "author": { "name": "Your name", "url": "https://example.com" },
   "repository": "https://example.com/open-tasks",
   "license": "MIT",
-  "tisty": ">=1.60.0",
+  "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {

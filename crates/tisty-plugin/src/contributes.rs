@@ -14,6 +14,8 @@ use crate::manifest::{Permission, Reach, Root, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 use crate::sheets::{self, SaidSheet, Sheet};
 use crate::trees::{self, SaidTree, Tree};
+pub use crate::views::View;
+use crate::views::{self, SaidView};
 
 // The page that answers a plugin's commands and bar items, says its rows in the sidebar, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
@@ -57,14 +59,6 @@ pub const ICONS: &[&str] = &[
 pub struct Command {
     pub id: String,
     pub title: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct View {
-    pub id: String,
-    pub title: String,
-    pub icon: String,
-    pub entry: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,16 +165,6 @@ struct SaidCommand {
 #[derive(Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-struct SaidView {
-    id: String,
-    title: String,
-    icon: String,
-    entry: String,
-}
-
-#[derive(Deserialize)]
-#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
-#[serde(deny_unknown_fields)]
 struct SaidBlock {
     language: String,
     title: String,
@@ -206,7 +190,7 @@ pub(crate) fn read(
         Ok(())
     };
     asked("ui.commands", "commands", !said.commands.is_empty())?;
-    asked("ui.views", "views", !said.views.is_empty())?;
+    asked(views::PERMISSION, "views", !said.views.is_empty())?;
     asked("ui.bars", "bars", !said.bars.is_empty())?;
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
     asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
@@ -220,22 +204,7 @@ pub(crate) fn read(
         let title = title(one.title, "commands", &one.id)?;
         Ok((one.id.clone(), Command { id: one.id, title }))
     })?;
-    let views = keyed(said.views, "views", MOST_VIEWS, |one| {
-        if !ICONS.contains(&one.icon.as_str()) {
-            return Err(bad("views", &one.id, "its icon is not one Tisty draws"));
-        }
-        let title = title(one.title, "views", &one.id)?;
-        let entry = entry(one.entry, "views", &one.id)?;
-        Ok((
-            one.id.clone(),
-            View {
-                id: one.id,
-                title,
-                icon: one.icon,
-                entry,
-            },
-        ))
-    })?;
+    let views = views::read(said.views, permissions)?;
     let bars = bars::read(said.bars, &commands, plugin)?;
     let blocks = keyed(said.blocks, "blocks", MOST_BLOCKS, |one| {
         if !language_well_formed(&one.language, plugin) {
