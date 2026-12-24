@@ -25,8 +25,8 @@ pub(super) fn rename_folder(paths: &Paths, args: &Value) -> Result<Value, Refuse
     let (state, mut store) = opened(paths)?;
     let id = folder_named(&state, &which)?;
     let was = state.folders[&id].name.clone();
-    super::agents_kept::folder_left_out(&state, Some(id), &was)?;
-    super::agents_kept::folder_left_out(&state, None, &name)?;
+    super::agents_kept::folder_left_out(paths, &state, Some(id), &was)?;
+    super::agents_kept::folder_left_out(paths, &state, None, &name)?;
     let parent = state.folders[&id].parent;
     let wanted = tisty_core::text::folded(&name);
     if let Some(twin) = state
@@ -70,12 +70,12 @@ pub(super) fn move_folder(paths: &Paths, args: &Value) -> Result<Value, Refused>
     let (state, mut store) = opened(paths)?;
     let id = folder_named(&state, &which)?;
     let name = state.folders[&id].name.clone();
-    super::agents_kept::folder_left_out(&state, Some(id), &name)?;
+    super::agents_kept::folder_left_out(paths, &state, Some(id), &name)?;
     let under: Option<FolderId> = match into.is_empty() {
         true => None,
         false => Some(folder_named(&state, &into)?),
     };
-    super::agents_kept::folder_left_out(&state, under, &name)?;
+    super::agents_kept::folder_left_out(paths, &state, under, &name)?;
     if state.folders[&id].parent == under {
         return Ok(told(
             format!("{name:?} is there already; nothing changed."),

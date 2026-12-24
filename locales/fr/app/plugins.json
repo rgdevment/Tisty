@@ -477,6 +477,7 @@
   "pluginSaidFull": "Cette extension a atteint la limite de ce qu'elle peut garder, ou faire en un jour.",
   "pluginSaidAgentsOff": "Les agents sont désactivés dans Réglages › Agents, et sans eux une extension ne modifie pas non plus tes tâches.",
   "pluginWentAgents": "L'extension Agents est désactivée ou retirée, donc Tisty n'écrit rien dans les fichiers de tes agents. Elle s'active dans Réglages › Extensions.",
+  "agentProposalsOff": "L'extension Agents est désactivée ou retirée. Tu peux encore approuver ou écarter ce qui attendait déjà, mais rien n'arrive dans les fichiers de tes agents tant que tu ne l'actives pas dans Réglages › Extensions.",
   "pluginSaidNotRunning": "Cela ne fonctionne pas en ce moment, et Tisty ne le démarre pas seulement pour le lire.",
   "pluginSaidFailed": "Cela n'a pas pu être fait. Réessaie.",
   "pluginSaidStopped": "L'extension s'est arrêtée avant la fin.",
