@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use tisty_plugin::bridge::Method;
 use tisty_plugin::calls::{Fault, MOST_RUNNING_EACH, Refused};
+use tisty_plugin::record::Installed;
 
 // Calls running at once, for one plugin and for all: past them a read is refused as busy, and a write waits.
 // Provisional until measured on a VM with the five officials loaded.
@@ -157,9 +158,9 @@ pub fn waits(method: Method) -> bool {
 }
 
 // One past the pace of the tasks waits that while out too: given up sooner, those sent after it would land without it.
-pub fn patience(method: Method) -> Option<Instant> {
+pub fn patience(record: &Installed, method: Method) -> Option<Instant> {
     let paced = crate::plugin_tasks::answers(method) || method == Method::DocsMoveEntry;
-    let pace = paced.then_some(crate::plugin_tasks::A_WHILE);
+    let pace = (paced && !record.is_official()).then_some(crate::plugin_tasks::A_WHILE);
     waits(method).then(|| Instant::now() + PATIENCE + pace.unwrap_or_default())
 }
 

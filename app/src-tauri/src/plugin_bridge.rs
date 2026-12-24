@@ -1140,7 +1140,7 @@ pub async fn plugin_call(
     if let Some(lacks) = lacks::nowhere(method).or_else(|| lacks::person(&record, method)) {
         return Err(Refused::Lacks(lacks).into());
     }
-    let until = patience(method);
+    let until = calls::patience(&record, method);
     let app = window.app_handle();
     let (record, args) = (Arc::new(record), Arc::new(args));
     calls::until_free(&calls, (&id, &call), until, |ticket| {
