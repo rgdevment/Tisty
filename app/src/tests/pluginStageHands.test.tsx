@@ -44,7 +44,7 @@ const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { pluginCall } from "../api/plugins";
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { QUIET_WAIT_MS } from "../plugins/nativeBrain";
 import PluginStage, { OPENS_WITHIN_MS } from "../plugins/PluginStage";
@@ -300,6 +300,24 @@ describe("PluginStage hands", () => {
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("[data-tauri-drag-region]")).not.toBeNull();
+  });
+
+  it.each([undefined, "loose", "listed", "reviewed"] as const)(
+    "says on that strip whose the view is when it came as %s, still covered too",
+    (provenance) => {
+      const ahead = [{ method: "links.getNetwork" as const }];
+      setOpen([{ ...asking({ header: "own", opening: "until-asked", ahead }), provenance }]);
+      const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+      expect(container.querySelector("[data-tauri-drag-region]")?.textContent).toBe(
+        fill("pluginSheetBy", viewer.name),
+      );
+    },
+  );
+
+  it("says nothing on that strip of an official, by where it came from and not by its name", () => {
+    setOpen([{ ...asking({ header: "own" }), provenance: "reviewedToChangeTisty" }]);
+    const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(container.querySelector("[data-tauri-drag-region]")?.textContent).toBe("");
   });
 });
 

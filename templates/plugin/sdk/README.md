@@ -166,6 +166,9 @@ size of the words and the theme the person picks.
   `Look` of `api.d.ts`, with its `Theme` and its `Hues`: `--tisty-ink`,
   `--tisty-hue-teal`, `--tisty-on-accent` over the accent, `--tisty-block` behind
   a block at the side, `--tisty-shade` under what rests on the page.
+- With `"header": "own"` your page draws the header of its view. The top 44 px still
+  move the window, so nothing there can be pressed, and Tisty writes at their
+  right end which plugin shows the view: leave that end free.
 - Never ask which look it is. There will be others.
 - Every rule of `look.css` weighs nothing, so one of yours always wins.
 - What you draw by hand, as in a canvas, hears `look.changed` and draws again.

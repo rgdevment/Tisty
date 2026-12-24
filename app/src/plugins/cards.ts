@@ -3,7 +3,7 @@ import { type MountedCard, pluginCard } from "../api/pluginCards";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { stored } from "../stored";
-import { offered, useHosted } from "./host";
+import { isOfficial, offered, useHosted } from "./host";
 
 const MOST_HEIGHTS = 200;
 
@@ -45,7 +45,7 @@ export function useCardHere(file: string, stamp: string): Here {
   const { plugins } = useHosted();
   const all = PLUGINS ? bringing(plugins) : [];
   const any = all.length > 0;
-  const official = all.some((one) => one.provenance === "reviewedToChangeTisty");
+  const official = all.some(isOfficial);
   const [held, setHeld] = useState<{ file: string; mounted: MountedCard | null } | null>(null);
   const [fell, setFell] = useState<{ file: string; plugins: readonly OpenPlugin[] } | null>(null);
   useEffect(() => {

@@ -201,6 +201,10 @@ export const drawsTheBrain = (
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
 
+/** Whether Tisty itself answers for it, by where it came from and never by its name. */
+export const isOfficial = ({ provenance }: Pick<OpenPlugin, "provenance">): boolean =>
+  provenance === "reviewedToChangeTisty";
+
 /** What a view is called and whose it is, said once when both have the same name. */
 export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>
   item.title === plugin.name ? [item.title] : [item.title, plugin.name];

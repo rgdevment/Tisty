@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { PluginAhead } from "tisty-api";
+import { fill } from "../locales";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { allAhead, allowedOf } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { grantsOf, useHosted, viewNames, viewOf } from "./host";
+import { grantsOf, isOfficial, useHosted, viewNames, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -33,6 +34,16 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
 };
 
 const NEAR = "links.getNetwork";
+
+// On a ground of its own, so the page under it can neither cover it nor lose it in its colours.
+const WhoseView = ({ name }: { readonly name: string }) => (
+  <span
+    data-view-by
+    className="pointer-events-none min-w-0 truncate rounded-md bg-bg px-1.5 py-px text-[11.5px] text-faint"
+  >
+    {fill("pluginSheetBy", name)}
+  </span>
+);
 
 interface Props {
   readonly plugin?: string;
@@ -147,7 +158,12 @@ export default function PluginStage({
   return (
     <section aria-label={shown.item.title} className="relative flex h-full min-h-0 flex-col">
       {ownHeader ? (
-        <div data-tauri-drag-region className="absolute inset-x-0 top-0 z-10 h-11" />
+        <div
+          data-tauri-drag-region
+          className="absolute inset-x-0 top-0 z-10 flex h-11 items-center justify-end pr-[120px] pl-4"
+        >
+          {!isOfficial(shown.plugin) && <WhoseView name={shown.plugin.name} />}
+        </div>
       ) : (
         <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
           <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">

@@ -21,7 +21,8 @@ export interface PluginCommand {
 }
 
 // Who draws the header of a view: Tisty, with its title and the name of the plugin, or its own page. With "own" Tisty
-// keeps only the strip on top that moves the window, 44 px high.
+// keeps only the strip on top that moves the window, 44 px high, and says at its right end which plugin shows the view,
+// unless it is one of Tisty's own.
 export type ViewHeader = "tisty" | "own";
 
 // What stands over a view while it opens. "tisty" is what any view has: Tisty's own wait, seen only past 300 ms and until

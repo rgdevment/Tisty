@@ -44,6 +44,7 @@ describe("a view of any plugin as it opens", { concurrency: false }, () => {
     await inPage(() => seen(run.browser, "Tiene 2 respuestas"));
 
     assert.equal(await headers("Vista entera"), 0, "Tisty drew a header over the page's own");
+    await seen(run.browser, "Lo muestra Opening views");
     assert.deepEqual((await told(run.browser)).sort(), ["docs.list", "links.getNetwork"], "a read was made twice");
   });
 
