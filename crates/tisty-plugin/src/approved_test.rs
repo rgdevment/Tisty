@@ -233,3 +233,18 @@ fn one_made_for_an_api_no_longer_served_still_says_where_its_author_keeps_it() {
     std::fs::write(at.join("notes/about.txt"), b"changed").unwrap();
     assert_eq!(repository(tmp.path(), &record), None);
 }
+
+#[test]
+fn a_plugin_went_when_the_person_turned_it_off_or_removed_it_and_not_otherwise() {
+    for folder in [TURNED_OFF, REMOVED] {
+        let tmp = tempfile::tempdir().unwrap();
+        install(tmp.path());
+        assert!(!went(tmp.path(), "kanban-board"), "{folder}");
+
+        std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
+        std::fs::write(tmp.path().join(folder).join("kanban-board"), "").unwrap();
+
+        assert!(went(tmp.path(), "kanban-board"), "{folder}");
+        assert!(!went(tmp.path(), "agents"), "{folder}");
+    }
+}

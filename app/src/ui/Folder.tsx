@@ -379,7 +379,7 @@ export default function Folder({
           )}
         </p>
 
-        <AgentDrafts active={isAgents && !went} />
+        <AgentDrafts active={isAgents} off={went} />
 
         {under.map((one) => {
           const closed = shut.has(one.id);
