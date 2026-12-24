@@ -43,8 +43,12 @@ const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { pluginCall } from "../api/plugins";
+import { t } from "../locales";
 import { setOpen } from "../plugins/host";
-import PluginStage from "../plugins/PluginStage";
+import { QUIET_WAIT_MS } from "../plugins/nativeBrain";
+import PluginStage, { OPENS_WITHIN_MS } from "../plugins/PluginStage";
+import { SETTLES_AFTER_MS } from "../plugins/settling";
+import { SEEN_AT_LEAST_MS } from "../plugins/ViewLoading";
 
 const viewer: OpenPlugin = {
   id: "viewer",
@@ -290,5 +294,80 @@ describe("PluginStage hands", () => {
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("[data-tauri-drag-region]")).not.toBeNull();
+  });
+});
+
+describe("what Tisty shows while a view opens", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const opened = () => {
+    const view = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    return { loading: () => view.queryByText(t("viewOpening")) !== null, view };
+  };
+  const passes = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const pageLoads = () => act(() => void last()?.frame.dispatchEvent(new Event("load")));
+
+  it("never shows it for a view that is quick", async () => {
+    const { loading } = opened();
+    pageLoads();
+    await passes(SETTLES_AFTER_MS);
+    await passes(QUIET_WAIT_MS * 2);
+    expect(loading()).toBe(false);
+  });
+
+  it("shows it until the view has read what it asked for, one thing after another", async () => {
+    const answers: (() => void)[] = [];
+    vi.mocked(pluginCall).mockImplementation(
+      () => new Promise((done) => answers.push(() => done({}))),
+    );
+    const { loading } = opened();
+    pageLoads();
+    void last()?.methods["tasks.list"].run({});
+    await passes(QUIET_WAIT_MS + SEEN_AT_LEAST_MS);
+    expect(loading()).toBe(true);
+
+    answers[0]?.();
+    await passes(SETTLES_AFTER_MS / 2);
+    void last()?.methods["docs.list"].run({});
+    await passes(SETTLES_AFTER_MS * 2);
+    expect(loading()).toBe(true);
+
+    answers[1]?.();
+    await passes(SETTLES_AFTER_MS);
+    await passes(1);
+    expect(loading()).toBe(false);
+    vi.mocked(pluginCall).mockResolvedValue({});
+  });
+
+  it("does not blink when the view comes right after it showed", async () => {
+    const { loading } = opened();
+    await passes(QUIET_WAIT_MS);
+    expect(loading()).toBe(true);
+    pageLoads();
+    await passes(SETTLES_AFTER_MS + 1);
+    expect(loading()).toBe(true);
+    await passes(SEEN_AT_LEAST_MS);
+    expect(loading()).toBe(false);
+  });
+
+  it("gives up on a view that never loads, and stays away once it opened", async () => {
+    const { loading } = opened();
+    await passes(OPENS_WITHIN_MS);
+    await passes(1);
+    expect(loading()).toBe(false);
+
+    vi.mocked(pluginCall).mockImplementationOnce(() => new Promise(() => {}));
+    void last()?.methods["tasks.list"].run({});
+    await passes(QUIET_WAIT_MS * 4);
+    expect(loading()).toBe(false);
+  });
+
+  it("leaves a view that covers itself with its own", async () => {
+    const view = render(
+      <PluginStage plugin="viewer" view="main" opening={<p>mine</p>} onGone={() => {}} />,
+    );
+    await passes(QUIET_WAIT_MS * 2);
+    expect(view.queryByText(t("viewOpening"))).toBeNull();
   });
 });

@@ -13,7 +13,9 @@ import { copies, leaves, opens } from "./opening";
 import { runs } from "./processAsking";
 import { rounds } from "./rounds";
 import { saves } from "./saving";
+import { settling } from "./settling";
 import { tellsShut } from "./shut";
+import ViewLoading from "./ViewLoading";
 
 // Past it, a view that never asked for its network is seen as it is, with whatever it says.
 export const OPENS_WITHIN_MS = 10_000;
@@ -52,6 +54,7 @@ export default function PluginStage({
 }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(true);
+  const [busy, setBusy] = useState(true);
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
@@ -84,13 +87,18 @@ export default function PluginStage({
           )
         : undefined;
     setCovered(ahead !== undefined);
-    const late = setTimeout(() => setCovered(false), OPENS_WITHIN_MS);
+    setBusy(true);
+    const settled = settling(ahead?.methods ?? reading, () => setBusy(false));
+    const late = setTimeout(() => {
+      setCovered(false);
+      setBusy(false);
+    }, OPENS_WITHIN_MS);
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
-          ...(ahead?.methods ?? reading),
+          ...settled.methods,
           ...opens(owner.id, () => here, hand),
           ...copies(owner.id, () => here, hand),
           ...saves(
@@ -120,10 +128,12 @@ export default function PluginStage({
       },
     );
     mounted.frame.className = "h-full w-full border-0";
+    mounted.frame.addEventListener("load", settled.loaded, { once: true });
     if (ownHeader) focusOnceLoaded(mounted.frame);
     return () => {
       here = false;
       clearTimeout(late);
+      settled.stop();
       ahead?.stop();
       mounted.stop();
     };
@@ -142,7 +152,12 @@ export default function PluginStage({
           <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
         </header>
       )}
-      <div ref={into} className="min-h-0 flex-1" />
+      <div className="relative min-h-0 flex-1">
+        <div ref={into} className="h-full" />
+        {opening === undefined && (
+          <ViewLoading key={`${owner}/${entry}`} busy={busy} icon={shown.item.icon} />
+        )}
+      </div>
       {covered && opening}
     </section>
   );
