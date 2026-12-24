@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
-use tisty_plugin::api::SERVED;
+use tisty_plugin::api;
 use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{FREE, LINKED, METHODS, WINDOW_METHODS, served};
 use tisty_plugin::calls;
@@ -168,10 +168,9 @@ fn rules() -> Result<Rules, String> {
                 .unwrap_or_default(),
         );
     }
-    let (major, minor) = SERVED[SERVED.len() - 1];
     let contract = calls::contract::openrpc()?;
     Ok(Rules {
-        api: format!("{major}.{minor}.0"),
+        api: api::newest().to_string(),
         permissions: permission::TABLE
             .iter()
             .filter(|one| served(one.id))

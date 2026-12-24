@@ -11,6 +11,7 @@ use super::hooks::kebab;
 use crate::answers::{agent_docs, agent_rows, agent_skills, agents_readers, user_hooks};
 use crate::plugin_bridge::{Refused, json as said};
 use crate::plugin_journal::hand_named;
+use crate::wiring::shared_skills;
 
 // The window's own answers keep their names: here each takes the ones the API gives the same thing everywhere.
 fn renamed(one: &mut Value, names: &[(&str, &str)]) {
@@ -55,13 +56,10 @@ pub fn rows(all: &[agent_rows::Row]) -> Result<Vec<AgentRow>, Refused> {
     })
 }
 
-// A skill is kept for all, for Claude Code, or in the folder every other assistant reads.
+// Every level kept in the folder several assistants read is one to a plugin, whichever the document names.
 fn shared(one: &mut Value) -> bool {
-    let own = matches!(
-        one["level"].as_str(),
-        Some(tisty_core::agents::GLOBAL | "claude")
-    );
-    let shared = one["kind"] == "skill" && !own;
+    let named = one["level"].as_str().unwrap_or_default();
+    let shared = one["kind"] == "skill" && shared_skills::LEVELS.contains(&named);
     if shared {
         one["level"] = "shared".into();
     }

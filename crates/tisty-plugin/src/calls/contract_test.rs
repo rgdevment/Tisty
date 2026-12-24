@@ -960,3 +960,9 @@ fn what_a_card_points_at_is_needed_and_rows_above_it_may_be_left_out() {
     }
     assert!(!needed("CardChangedArgs").contains(&json!("rowsAbove")));
 }
+
+#[test]
+fn the_contract_says_the_newest_version_tisty_serves() {
+    let said = document()["info"]["version"].as_str().unwrap().to_owned();
+    assert_eq!(crate::api::served(&said), Ok(crate::api::newest()));
+}
