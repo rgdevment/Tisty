@@ -36,7 +36,7 @@ A plain click only puts the caret there.
 
 ## Who links to it
 
-The panel beside a document has a **Linked from** row.
+The panel beside a document has, under **Info**, a **Linked from** row.
 It lists every document and every task that cites or mentions it, with the section where it does.
 A click takes you there.
 
