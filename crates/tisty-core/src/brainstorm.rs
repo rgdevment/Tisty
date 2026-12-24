@@ -3,6 +3,7 @@ use std::path::Path;
 use crate::State;
 use crate::event::Idea;
 use crate::model::{FlaggedIdea, Kept};
+use tisty_markdown::is_blank;
 
 pub fn opening(title: &str) -> String {
     format!(
@@ -62,11 +63,11 @@ impl Openers {
 }
 
 fn is_quoted(line: &str) -> bool {
-    line.trim_start().starts_with('>')
+    line.trim_start_matches(is_blank).starts_with('>')
 }
 
 fn unquoted(line: &str) -> &str {
-    line.trim_start()
+    line.trim_start_matches(is_blank)
         .strip_prefix('>')
         .map_or(line, |rest| rest.strip_prefix(' ').unwrap_or(rest))
 }
@@ -106,11 +107,11 @@ pub fn proposed_from(state: &State, file: &str) -> Vec<String> {
 
 // An idea is named by its heading, with or without the callout's marks in front of it.
 pub fn heading_named(heading: &str) -> &str {
-    let heading = heading.trim();
+    let heading = heading.trim_matches(is_blank);
     let marked = heading
         .get(..7)
         .filter(|marker| marker.eq_ignore_ascii_case("[!idea]"))
-        .map(|_| heading[7..].trim());
+        .map(|_| heading[7..].trim_matches(is_blank));
     tisty_markdown::idea_words(heading)
         .or(marked)
         .unwrap_or(heading)
@@ -215,7 +216,7 @@ fn idea_of(block: &[&str]) -> Idea {
         heading: tisty_markdown::idea_words(block[0])
             .unwrap_or_default()
             .to_string(),
-        text: said.join("\n").trim().to_string(),
+        text: said.join("\n").trim_matches(is_blank).to_string(),
     }
 }
 
@@ -262,7 +263,10 @@ pub fn marked<'a>(kept: &'a Kept, body: &str) -> Vec<&'a FlaggedIdea> {
 }
 
 pub fn files_an_idea(note: &str) -> bool {
-    note.trim().lines().next().is_some_and(filed_on)
+    note.trim_matches(is_blank)
+        .lines()
+        .next()
+        .is_some_and(filed_on)
 }
 
 fn filed_on(line: &str) -> bool {
@@ -270,14 +274,14 @@ fn filed_on(line: &str) -> bool {
 }
 
 pub fn quoted(note: &str) -> Option<String> {
-    let mut lines = note.trim().lines();
+    let mut lines = note.trim_matches(is_blank).lines();
     if !filed_on(lines.next()?) {
         return None;
     }
     let said: Option<Vec<&str>> = lines
         .map(|line| is_quoted(line).then(|| unquoted(line)))
         .collect();
-    let text = said?.join("\n").trim().to_string();
+    let text = said?.join("\n").trim_matches(is_blank).to_string();
     (!text.is_empty()).then_some(text)
 }
 

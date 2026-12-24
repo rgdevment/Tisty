@@ -23,8 +23,8 @@ interface Cut {
   readonly blocks: readonly (readonly string[])[];
 }
 
-const OPENER = /^\s*>\s*\[!idea\](.*)$/i;
-const FENCE = /^[>\s]*(```|~~~)/;
+const OPENER = /^\s*>\s*\[!idea\](.*)$/is;
+const FENCE = /^[> \t]*(```|~~~)/;
 const QUOTED = /^\s*>/;
 
 function cut(body: string): Cut {

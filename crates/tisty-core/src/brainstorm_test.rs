@@ -366,3 +366,17 @@ fn the_sheet_the_official_plugin_reads_too_says_the_same_here() {
         assert_eq!(kept_here, standing);
     }
 }
+
+#[test]
+fn an_idea_with_an_odd_edge_is_named_and_quoted_as_the_sheet_reads_it() {
+    for edge in ['\u{feff}', '\u{85}', '\u{a0}'] {
+        let note = format!("> [!IDEA] 2026-12-02 09:40 · yellow{edge}\n> sourdough bread{edge}\n");
+        let on = ideas_on(&note);
+
+        assert_eq!(quoted(&note).as_ref(), Some(&on[0].text), "{edge:?}");
+        for asked in ["", "[!IDEA] ", "> [!IDEA] "] {
+            let asked = format!("{asked}2026-12-02 09:40 · yellow{edge}");
+            assert_eq!(heading_named(&asked), on[0].heading, "{edge:?}");
+        }
+    }
+}
