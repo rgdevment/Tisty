@@ -13,6 +13,7 @@ import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { t } from "../locales";
 import { heardStirred } from "../ownWrites";
 import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { cut, leftUnsaved, PATIENCE, type SaveTurn, settled, unansweredWords } from "../saving";
 import Docs from "../ui/Docs";
 
@@ -315,6 +316,22 @@ describe("the document being written", () => {
     ].join("\n\n");
     render(<Docs open="a3f1-0002" known={known} onKept={vi.fn()} onError={vi.fn()} />);
 
+    expect(await screen.findByRole("button", { name: t("notesAsText") })).toBeTruthy();
+    expect(screen.queryByLabelText("editor")).toBeNull();
+  });
+
+  it("opens the ideas in the editor once the person turned them off, and as notes when they are back", async () => {
+    const body =
+      "---\nview: notes\nbrainstorm: on\n---\n\n# Lluvia\n\n> [!IDEA] uno\n> erase una vez";
+    store.bodies["a3f1-0002"] = body;
+    tellWent(["ideas"]);
+    show("a3f1-0002");
+
+    expect(await screen.findByLabelText("editor")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("notesAsNotes") })).toBeNull();
+    expect(store.bodies["a3f1-0002"]).toBe(body);
+
+    act(() => tellWent([]));
     expect(await screen.findByRole("button", { name: t("notesAsText") })).toBeTruthy();
     expect(screen.queryByLabelText("editor")).toBeNull();
   });

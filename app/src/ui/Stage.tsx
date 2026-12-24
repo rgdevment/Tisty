@@ -138,6 +138,10 @@ export default function Stage() {
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
+  const brainGone = chosen.named === "brainsty" && brainDrawer === "gone";
+  useEffect(() => {
+    if (brainGone) setChosen({ named: "tasks" });
+  }, [brainGone, setChosen]);
   const leaveBrain = () => {
     setChosen(cameFrom ?? { named: "tasks" });
     if (chosen.named === "brainsty" && chosen.besideTask) setSelected(chosen.besideTask);
@@ -159,7 +163,7 @@ export default function Stage() {
       onGone={() => setChosen({ named: "tasks" })}
       onLeave={leaveBrain}
     />
-  ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN ? (
+  ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN && !brainGone ? (
     <BrainstyView
       near={chosen.near}
       waiting={brainDrawer === "waiting"}

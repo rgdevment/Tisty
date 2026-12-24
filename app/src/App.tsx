@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
 import { brainGroups } from "./brainGroups";
@@ -14,6 +15,7 @@ import { AGENTS_PLUGIN } from "./officialPlugins";
 import { finderOf } from "./plugins/finding";
 import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
+import { seeWent } from "./plugins/went";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
 import AgentsDropping from "./ui/AgentsDropping";
@@ -46,6 +48,8 @@ import { useWindow } from "./windowing";
 export default function App() {
   const held = useWindow();
   const tongue = useTongue();
+  // Asked before the plugins load, so nothing of one the person turned off shows for a moment.
+  useEffect(() => void seeWent(), []);
   return <Drawn key={tongue} held={held} />;
 }
 

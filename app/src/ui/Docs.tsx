@@ -60,6 +60,7 @@ import { type Creating, openedIn } from "../plugins/creating";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { type AsksBars, withBars } from "../plugins/pluginChoices";
 import { useSheetHere } from "../plugins/sheets";
+import { useWent } from "../plugins/went";
 import { writesIn } from "../plugins/writing";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
@@ -530,7 +531,10 @@ export default function Docs({
   const stays = own?.diary && sheetHere.before?.layout === "days" ? sheetHere.before : null;
   const shows = sheetHere.plain ? null : (sheetHere.mounted ?? stays);
   const ownSheet = shows?.layout === "own";
-  const inDiary = Boolean(own?.diary) && !sheetHere.plain && !ownSheet;
+  // Without their plugin the diary and the ideas are documents like any other.
+  const diaryWent = useWent("diary");
+  const ideasWent = useWent("ideas");
+  const inDiary = Boolean(own?.diary) && !diaryWent && !sheetHere.plain && !ownSheet;
   const agent = useAgentDoc(open?.file ?? null, body);
   const { reader, still } = useStill(open?.file, bolted, inDiary || ownSheet, agent);
   const facts = useDocFacts(open?.file, saved);
@@ -683,7 +687,8 @@ export default function Docs({
 
   const noted = Boolean(open) && notedIn(body);
   const brainstorm = noted && brainstormIn(body);
-  const onNotes = noted && !sheetHere.plain && !ownSheet && (brainstorm || inEditor !== open?.file);
+  const asNotes = brainstorm ? !ideasWent : inEditor !== open?.file;
+  const onNotes = noted && !sheetHere.plain && !ownSheet && asNotes;
   const staged = onNotes || inDiary || ownSheet;
   const unsure = sheetHere.waiting && !stays && (inDiary || brainstorm);
   const focused = useFocusMode(Boolean(open) && !staged);

@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
+import { tellWent } from "../plugins/went";
 import Docs from "../ui/Docs";
 
 const BOOK = "a3f1-0010";
@@ -46,7 +47,22 @@ const shown = (visit: object) => (
   <Docs open={MONTH} visit={visit} known={known} onKept={vi.fn()} onError={vi.fn()} />
 );
 
+afterEach(() => tellWent([]));
+
 describe("a diary month written as a document", () => {
+  it("opens as any document once the person turned the diary off, and as the diary when it is back", async () => {
+    tellWent(["diary"]);
+    render(shown({ named: "docs", doc: MONTH }));
+
+    expect(await screen.findByTestId("sheet")).toBeTruthy();
+    expect(screen.queryByTestId("days")).toBeNull();
+    expect(screen.queryByText("Lunes 16")).toBeNull();
+
+    act(() => tellWent([]));
+    expect(await screen.findByTestId("days")).toBeTruthy();
+    expect(screen.queryByTestId("sheet")).toBeNull();
+  });
+
   it("heads this month with today as the core names it", async () => {
     render(shown({ named: "docs", doc: MONTH }));
 
