@@ -14,10 +14,7 @@ import type {
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
-  | "MIT"
-  | "ISC"
-  | "BSD-2-Clause"
-  | "BSD-3-Clause"
+  | `${"MIT" | "ISC" | "BSD-2-Clause" | "BSD-3-Clause"}${"" | " AND LicenseRef-ART-1.0"}`
   | "Apache-2.0"
   | "MPL-2.0"
   | `${"LGPL" | "GPL" | "AGPL"}-3.0${"" | "-only" | "-or-later"}`;
@@ -91,6 +88,13 @@ export interface PluginManifest {
   readonly name: string;
   readonly version: string;
   readonly description: string;
+  // What it is filed under in Community: one or two of those `categories` lists in `sdk/rules.json`. Tisty passes over
+  // one it does not know.
+  readonly categories?: readonly string[];
+  // The words it is found by: up to 8, of up to 30 characters each.
+  readonly keywords?: readonly string[];
+  // What it does, at length: up to 1000 characters of plain text, where "\n" breaks a line.
+  readonly about?: string;
   readonly author: { readonly name: string; readonly url: string };
   readonly repository: string;
   readonly license: PluginLicense;

@@ -265,6 +265,12 @@ pub fn seed_secrets(scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {
     secrets_in(Shelf::Seed, scope)
 }
 
+/// What a person gave a plugin to send: beside the tokens, so leaving takes it as it takes them.
+#[cfg(tisty_flag = "plugins")]
+pub fn plugin_secrets() -> Result<Arc<dyn Secrets>, Hitch> {
+    secrets_in(Shelf::Tokens, "plugin-secrets")
+}
+
 /// On Windows the seed sits apart from the tokens, so leaving takes every token and no seed nobody wrote down.
 #[derive(Clone, Copy)]
 pub enum Shelf {

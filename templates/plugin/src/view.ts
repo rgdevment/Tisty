@@ -1,5 +1,5 @@
 import type { TaskCard } from "tisty-api";
-import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
+import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import { oneAtATime } from "../sdk/line.ts";
 import { openTask, openTasks } from "./api/tasks.ts";
 import { byDeadline } from "./core/by-deadline.ts";
@@ -8,23 +8,46 @@ import { wordsIn } from "./words/index.ts";
 
 const refresh = oneAtATime(read);
 let list: TaskList = { tasks: null, trouble: null };
+let again: () => void = refresh;
 
 const words = () => wordsIn(document.documentElement.lang);
-const drawList = taskList(document.body, { open: openTask, retry: refresh });
+const drawList = taskList(document.body, { open, retry: () => again() });
 const draw = () => drawList(list, words());
 
 async function read() {
   const tasks: TaskCard[] = [];
-  const first = list.tasks === null;
+  const { tasks: before, trouble: mended } = list;
+  // Reading mends what went wrong before it, and not a task that was not opened meanwhile.
+  const showRead = () =>
+    show({
+      tasks: byDeadline(tasks),
+      trouble: list.trouble === mended ? null : list.trouble,
+    });
   try {
     for await (const some of openTasks()) {
       tasks.push(...some);
-      if (first) show({ tasks: byDeadline(tasks), trouble: null });
+      if (before === null) showRead();
     }
-    show({ tasks: byDeadline(tasks), trouble: null });
+    showRead();
   } catch (error) {
-    show({ ...list, trouble: saidOf(error) ?? words().failed });
+    tell(error, words().failed, refresh);
   }
+}
+
+async function open(id: string) {
+  try {
+    await openTask(id);
+    if (list.trouble !== null) refresh();
+  } catch (error) {
+    // Tisty tells the person by itself what the plugin lacks, and offers it.
+    if (error instanceof Refused && error.why === "denied") return;
+    tell(error, words().notOpened, () => open(id));
+  }
+}
+
+function tell(error: unknown, otherwise: string, retry: () => void) {
+  again = retry;
+  show({ ...list, trouble: saidOf(error) ?? otherwise });
 }
 
 function show(next: TaskList) {

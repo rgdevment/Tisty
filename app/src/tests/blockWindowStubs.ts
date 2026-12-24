@@ -56,7 +56,12 @@ export const tauriWindow = {
 type Wiring = {
   methods: Record<
     string,
-    { permission: string; run(a: unknown, ...more: unknown[]): Promise<unknown> }
+    {
+      permission: string;
+      lasting?: true;
+      patient?: true;
+      run(a: unknown, ...more: unknown[]): Promise<unknown>;
+    }
   >;
   grants: Map<string, unknown>;
   onActed?: () => void;

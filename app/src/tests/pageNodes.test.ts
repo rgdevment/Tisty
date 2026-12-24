@@ -83,6 +83,7 @@ describe("a page opened for writing", () => {
       '<li class="task" data-at="10-25"><span class="check"></span><span class="tag" data-src="16-20" contenteditable="false">#eti</span><span data-src="20-24"> dos</span></li>' +
       "</ul></article>";
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => body,
       write: () => {},
       shown: () => {},
@@ -177,6 +178,7 @@ describe("a piece drawn whole at the end of its line", () => {
       '<article class="page"><p data-at="0-10"><span data-src="0-6">Antes </span><span data-src="6-9" contenteditable="false"><math><mi>x</mi></math></span></p>' +
       '<p data-at="11-14"><span data-src="11-14">Fin</span></p></article>';
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => body,
       write: () => {},
       shown: () => {},
@@ -245,6 +247,7 @@ describe("a piece that ends a line broken by a break or a nested list", () => {
   it("is walked past with ← and →, one stop after it and one on each side of the break", () => {
     document.body.innerHTML = `<article class="page">${BROKEN}</article>`;
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => BROKEN_BODY,
       write: () => {},
       shown: () => {},
@@ -360,6 +363,7 @@ describe("a piece that ends an item's line before a nested block drawn from its 
   const walkedUnder = (whole: boolean, walk: (item: Element, drawn: Element) => unknown[][]) => {
     laidUnder(whole);
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => DRAWN_UNDER_BODY,
       write: () => {},
       shown: () => {},
@@ -427,6 +431,7 @@ describe("the letter that shows nothing", () => {
     let text = EVERY_BODY;
     const written: string[] = [];
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;
@@ -466,6 +471,7 @@ describe("the letter that shows nothing", () => {
   it("copies nothing for a choice of the letter alone, and leaves the page with writing", () => {
     document.body.innerHTML = `<article class="page">${EVERY_PIECE}</article>`;
     const writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => EVERY_BODY,
       write: () => {},
       shown: () => {},

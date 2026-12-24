@@ -167,7 +167,12 @@ describe("the sheet in the main window", () => {
       },
     ];
     const view = render(
-      <Sheet value={body} label="Compras" onWrite={(text) => writes.push(text)} />,
+      <Sheet
+        onAside={() => {}}
+        value={body}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+      />,
     );
     const page = await loaded(await shown(view.container));
 
@@ -180,13 +185,17 @@ describe("the sheet in the main window", () => {
 
   it("tells nothing to mend while it is only being read", async () => {
     ipc.mends = [{ from: 11, to: 16, fixed: "leche", pieces: [] }];
-    const view = render(<Sheet value={BODY} label="Compras" reading onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" reading onWrite={() => {}} />,
+    );
     const page = await loaded(await shown(view.container));
     expect(page.querySelector(".mend-said")).toBeNull();
   });
 
   it("opens nothing to write while it is only being read", async () => {
-    const view = render(<Sheet value={BODY} label="Compras" reading onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" reading onWrite={() => {}} />,
+    );
     const page = await loaded(await shown(view.container));
     page
       .querySelector('p[data-at="11-17"]')
@@ -202,6 +211,7 @@ describe("the sheet in the main window", () => {
     } = {};
     render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={(text) => writes.push(text)}
@@ -225,6 +235,7 @@ describe("the sheet in the main window", () => {
     const puts: unknown[] = [];
     render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         reading
@@ -238,7 +249,14 @@ describe("the sheet in the main window", () => {
 
   it("opens a document as the core's own page to write on, and its key turns it to its Markdown", async () => {
     const sheet = (n: number) => (
-      <Sheet value={BODY} label="Compras" onWrite={() => {}} wholeable wholeAsked={n} />
+      <Sheet
+        onAside={() => {}}
+        value={BODY}
+        label="Compras"
+        onWrite={() => {}}
+        wholeable
+        wholeAsked={n}
+      />
     );
     const view = render(sheet(0));
     const page = await loaded(await shown(view.container));
@@ -260,7 +278,14 @@ describe("the sheet in the main window", () => {
       '<p data-at="18-22"><span data-src="18-21">pan</span></p>';
     ipc.near = new Promise(() => {});
     const sheet = (n: number) => (
-      <Sheet value={BODY} label="Compras" onWrite={() => {}} wholeable wholeAsked={n} />
+      <Sheet
+        onAside={() => {}}
+        value={BODY}
+        label="Compras"
+        onWrite={() => {}}
+        wholeable
+        wholeAsked={n}
+      />
     );
     const view = render(sheet(0));
     const page = await loaded(await shown(view.container));
@@ -285,7 +310,7 @@ describe("the sheet in the main window", () => {
 
   it("chooses every word of the page as read when select-all is handed to it", async () => {
     const sheet = (n: number) => (
-      <Sheet value={BODY} label="Compras" onWrite={() => {}} allAsked={n} />
+      <Sheet onAside={() => {}} value={BODY} label="Compras" onWrite={() => {}} allAsked={n} />
     );
     const view = render(sheet(0));
     const page = await loaded(await shown(view.container));
@@ -303,7 +328,14 @@ describe("the sheet in the main window", () => {
     const writtenPage = async (n: number) => {
       ipc.drawn = WRITTEN;
       const sheet = (asked: number) => (
-        <Sheet value={BODY} label="Compras" onWrite={() => {}} wholeable allAsked={asked} />
+        <Sheet
+          onAside={() => {}}
+          value={BODY}
+          label="Compras"
+          onWrite={() => {}}
+          wholeable
+          allAsked={asked}
+        />
       );
       const view = render(sheet(n));
       const page = await loaded(await shown(view.container));
@@ -335,7 +367,14 @@ describe("the sheet in the main window", () => {
 
   it("takes words written from outside into the Markdown view without leaving it", async () => {
     const sheet = (value: string) => (
-      <Sheet value={value} label="Compras" onWrite={() => {}} wholeable wholeAsked={1} />
+      <Sheet
+        onAside={() => {}}
+        value={value}
+        label="Compras"
+        onWrite={() => {}}
+        wholeable
+        wholeAsked={1}
+      />
     );
     const view = render(sheet(BODY));
     await loaded(await shown(view.container));
@@ -347,7 +386,14 @@ describe("the sheet in the main window", () => {
 
   it("takes words from outside into the Markdown view with Windows line ends too", async () => {
     const sheet = (value: string) => (
-      <Sheet value={value} label="Compras" onWrite={() => {}} wholeable wholeAsked={1} />
+      <Sheet
+        onAside={() => {}}
+        value={value}
+        label="Compras"
+        onWrite={() => {}}
+        wholeable
+        wholeAsked={1}
+      />
     );
     const view = render(sheet(BODY));
     await loaded(await shown(view.container));
@@ -358,7 +404,9 @@ describe("the sheet in the main window", () => {
   });
 
   it("never opens a block's own editor on a document written on as its page", async () => {
-    const view = render(<Sheet value={BODY} label="Compras" onWrite={() => {}} wholeable />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" onWrite={() => {}} wholeable />,
+    );
     const page = await loaded(await shown(view.container));
     await waitFor(() =>
       expect(page.querySelector(".page")?.getAttribute("contenteditable")).toBe("true"),
@@ -370,13 +418,17 @@ describe("the sheet in the main window", () => {
   });
 
   it("keeps the last document's page in view until the next one is drawn in its place", async () => {
-    const view = render(<Sheet file="a3f1-0001" value={BODY} label="Compras" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} file="a3f1-0001" value={BODY} label="Compras" onWrite={() => {}} />,
+    );
     const frame = await shown(view.container);
     const page = await loaded(frame);
     const room = view.container.querySelector<HTMLElement>(".scroller") as HTMLElement;
     room.scrollTop = 500;
     ipc.drawn = '<p data-at="0-6">Otra</p>';
-    view.rerender(<Sheet file="a3f1-0002" value="Otra.\n" label="Otra" onWrite={() => {}} />);
+    view.rerender(
+      <Sheet onAside={() => {}} file="a3f1-0002" value="Otra.\n" label="Otra" onWrite={() => {}} />,
+    );
     expect(page.querySelector(".page")?.textContent).toContain("Compras");
     await waitFor(() => expect(page.querySelector(".page")?.textContent).toContain("Otra"));
     expect(Array.from(view.container.querySelectorAll("iframe"))).toEqual([frame]);
@@ -394,7 +446,7 @@ describe("the sheet in the main window", () => {
       whence.push(new Error(`wrote ${JSON.stringify(text)}`).stack ?? "");
     };
     const sheet = (file: string, value: string) => (
-      <Sheet file={file} value={value} label="Compras" onWrite={written} />
+      <Sheet onAside={() => {}} file={file} value={value} label="Compras" onWrite={written} />
     );
     const view = render(sheet("a3f1-0001", "# Compras\n"));
     const page = await loaded(await shown(view.container));
@@ -428,7 +480,13 @@ describe("the sheet in the main window", () => {
     const writes: string[] = [];
     ipc.drawn = '<h1 data-at="0-9"><span data-src="2-9">Compras</span></h1>';
     const sheet = (value: string) => (
-      <Sheet file="a3f1-0001" value={value} label="Compras" onWrite={(text) => writes.push(text)} />
+      <Sheet
+        onAside={() => {}}
+        file="a3f1-0001"
+        value={value}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+      />
     );
     const view = render(sheet("# Compras\n"));
     const page = await loaded(await shown(view.container));
@@ -473,7 +531,12 @@ describe("the sheet in the main window", () => {
   it("lays files dropped on the page after the block they land on, or at the end", async () => {
     const writes: string[] = [];
     const view = render(
-      <Sheet value={BODY} label="Compras" onWrite={(text) => writes.push(text)} />,
+      <Sheet
+        onAside={() => {}}
+        value={BODY}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+      />,
     );
     await loaded(await shown(view.container));
     const room = view.container.querySelector("[data-catches-files]") as Element;
@@ -482,7 +545,9 @@ describe("the sheet in the main window", () => {
   });
 
   it("takes no files while the document is only read", async () => {
-    const view = render(<Sheet value={BODY} label="Compras" reading onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" reading onWrite={() => {}} />,
+    );
     await loaded(await shown(view.container));
     expect(view.container.querySelector("[data-catches-files]")).toBeNull();
     const room = view.container.querySelector(".gutter") as Element;
@@ -494,7 +559,9 @@ describe("the sheet in the main window", () => {
     const body = "# Plan\n\n- [ ] uno\n- [x] dos\n";
     ipc.drawn =
       '<h1 data-at="0-6">Plan</h1><ul data-at="8-28"><li class="task" data-at="8-18"><span class="check" data-done="false"></span>uno</li><li class="task" data-at="18-28"><span class="check" data-done="true"></span>dos</li></ul>';
-    const view = render(<Sheet value={body} label="Plan" onWrite={(text) => writes.push(text)} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={body} label="Plan" onWrite={(text) => writes.push(text)} />,
+    );
     const page = await loaded(await shown(view.container));
     page.querySelector(".check")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(writes).toEqual(["# Plan\n\n- [x] uno\n- [x] dos\n"]);
@@ -508,6 +575,7 @@ describe("the sheet in the main window", () => {
       '<h1 data-at="0-6">Plan</h1><ul data-at="8-18"><li class="task" data-at="8-18"><span class="check" data-done="false"></span>uno</li></ul>';
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={body}
         label="Plan"
         onWrite={() => {}}
@@ -527,6 +595,7 @@ describe("the sheet in the main window", () => {
       ipc.drawn = DRAWN_PLAN;
       const sheet = (one: string, value: string) => (
         <Sheet
+          onAside={() => {}}
           file={one}
           value={value}
           label="Plan"
@@ -580,14 +649,18 @@ describe("the sheet in the main window", () => {
     const body = "# Plan\n\n> - [ ] uno\n";
     ipc.drawn =
       '<h1 data-at="0-6">Plan</h1><blockquote data-at="8-20"><ul><li class="task" data-at="8-20"><span class="check" data-done="false"></span>uno</li></ul></blockquote>';
-    const view = render(<Sheet value={body} label="Plan" onWrite={(text) => writes.push(text)} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={body} label="Plan" onWrite={(text) => writes.push(text)} />,
+    );
     const page = await loaded(await shown(view.container));
     page.querySelector(".check")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(writes).toEqual(["# Plan\n\n> - [x] uno\n"]);
   });
 
   it("marks its room once the page runs under the bar at the top, and unmarks it back at the top", async () => {
-    const view = render(<Sheet value={BODY} label="Compras" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" onWrite={() => {}} />,
+    );
     await loaded(await shown(view.container));
     const room = view.container.querySelector<HTMLElement>(".scroller") as HTMLElement;
     room.scrollTop = 120;
@@ -599,10 +672,12 @@ describe("the sheet in the main window", () => {
   });
 
   it("follows new words from outside while nothing is being written", async () => {
-    const view = render(<Sheet value={BODY} label="Compras" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" onWrite={() => {}} />,
+    );
     await loaded(await shown(view.container));
     ipc.drawn = '<p data-at="0-6">Otra</p>';
-    view.rerender(<Sheet value="Otra.\n" label="Compras" onWrite={() => {}} />);
+    view.rerender(<Sheet onAside={() => {}} value="Otra.\n" label="Compras" onWrite={() => {}} />);
     await shown(view.container, "Otra");
   });
 });
@@ -639,6 +714,7 @@ describe("the whole-document sheet", () => {
   it("folds the pages under it into one line that opens on a press, whatever stands above", async () => {
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={() => {}}
@@ -662,6 +738,7 @@ describe("the whole-document sheet", () => {
   it("lays the page's own menu on its title's row, inside the frame", async () => {
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={() => {}}
@@ -680,6 +757,7 @@ describe("the whole-document sheet", () => {
   it("leaves a sized sheet as it was, its menu kept out of the frame", async () => {
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={() => {}}
@@ -698,6 +776,7 @@ describe("the whole-document sheet", () => {
   it("shows the link to the next page as it is, folding nothing on a page", async () => {
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={() => {}}
@@ -723,7 +802,13 @@ describe("the menus of a document written on as its page", () => {
     ipc.drawn = PLACED;
     const writes: string[] = [];
     const view = render(
-      <Sheet value={BODY} label="Compras" onWrite={(text) => writes.push(text)} wholeable />,
+      <Sheet
+        onAside={() => {}}
+        value={BODY}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+        wholeable
+      />,
     );
     const page = await loaded(await shown(view.container));
     await waitFor(() =>
@@ -802,6 +887,7 @@ describe("the Markdown view of a document", () => {
     const writes: string[] = [];
     const sheet = (more: Partial<Parameters<typeof Sheet>[0]>) => (
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Compras"
         onWrite={(text) => writes.push(text)}
@@ -851,7 +937,15 @@ describe("an agent's file left for another document with the blocks menu used", 
     window.addEventListener("error", caught);
     ipc.drawn = FIRST;
     const sheet = (file: string, value: string) => (
-      <Sheet file={file} value={value} label="AGENTS" agent wholeable onWrite={() => {}} />
+      <Sheet
+        onAside={() => {}}
+        file={file}
+        value={value}
+        label="AGENTS"
+        agent
+        wholeable
+        onWrite={() => {}}
+      />
     );
     const view = render(sheet("a3f1-0001", "Uno \n"));
     const frame = await shown(view.container);
@@ -918,6 +1012,7 @@ describe("a page the native typing had to draw again", () => {
       ipc.drawn = '<h1 data-at="0-9"><span data-src="2-9">Compras</span></h1>';
       const view = render(
         <Sheet
+          onAside={() => {}}
           file="a3f1-0001"
           value="# Compras
 "

@@ -88,11 +88,10 @@ export const ending = (href: string): string => {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 };
 
-const SEEABLE = ["png", "jpg", "jpeg", "gif", "svg", "webp", "avif"];
+const SEEABLE = ["png", "jpg", "jpeg", "gif", "webp"];
 
 const DRAWN_BY_TISTY = "heic";
 
-/** Whether Tisty has a picture of this file to show. */
 export const pictured = (href: string): boolean => {
   const kind = ending(href);
   return SEEABLE.includes(kind) || kind === DRAWN_BY_TISTY;

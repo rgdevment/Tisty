@@ -9,14 +9,20 @@ export interface AbsentData {
   readonly untilAt?: string;
 }
 
-/** What the person said when Tisty asked them. */
-export type Answer = "done" | "declined";
+/** How what Tisty asked the person ended. */
+export type Answer =
+  /** The person said yes, and it was done. */
+  | "done"
+  /** The person said no, which is no error. */
+  | "declined"
+  /** The person said yes, and it could not be done. Tisty has already told them why. */
+  | "failed";
 
 /** How a question to the person ended. */
 export interface Answered {
   /**
-   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
-   * change in Agents, declined too when it could not be done, which Tisty has already told them.
+   * Done when they said yes and it was done, declined when they said no, and failed when they said
+   * yes and it could not be done.
    */
   readonly answer: Answer;
 }
@@ -125,7 +131,12 @@ export type Cause =
    * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
    * may not read, nothing else is told.
    */
-  | "change";
+  | "change"
+  /**
+   * The person has saved no secret there, or saved it for another host. Tell them, and offer to
+   * open the plugin's settings.
+   */
+  | "unset";
 
 /** What comes with a call Tisty finds unfit. */
 export interface CauseData {
@@ -186,7 +197,10 @@ export type EventKind =
   | "docs"
   /** What links what. */
   | "links"
-  /** A round of the sync brought something. */
+  /**
+   * A round of the sync brought something, or the person let AI assistants in Tisty or shut them
+   * out, as doorOpen tells in agents.check.
+   */
   | "sync";
 
 /** What a server answered. */
@@ -335,8 +349,9 @@ export type LinkedAnswer =
 /** The names of files the plugin may use from now on. */
 export interface LinkedApproved {
   /**
-   * Declined when the person said no to the question, now or before, and also with nobody asked,
-   * when none is approved and none is left to ask for: this computer may have no such place.
+   * Failed when they said yes and Tisty could not keep it. Declined when the person said no to the
+   * question, now or before, and also with nobody asked, when none is approved and none is left to
+   * ask for: this computer may have no such place.
    */
   readonly answer: Answer;
   /** The approved ones, each as the manifest gives it. */
@@ -700,6 +715,56 @@ export interface SaidData {
 
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
+/** A header that servers read a key from. In any other, one could tell it back. */
+export type SecretHeader =
+  | "authorization"
+  | "api-key"
+  | "dd-api-key"
+  | "ocp-apim-subscription-key"
+  | "private-token"
+  | "x-access-token"
+  | "x-api-key"
+  | "x-auth-token"
+  | "x-figma-token"
+  | "x-goog-api-key"
+  | "x-rapidapi-key"
+  | "x-redmine-api-key"
+  | "x-shopify-access-token"
+  | "x-subscription-token"
+  | "x-vault-token"
+  | "xi-api-key";
+
+/**
+ * How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never
+ * sees it.
+ */
+export type SecretSent =
+  /** In authorization, after the word Bearer. */
+  | {
+      readonly as: "bearer";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+      readonly name?: never;
+    }
+  /** In authorization, as the password of a user, after the word Basic. */
+  | {
+      readonly as: "basic";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      /** Whose password it is, with no colon in it. */
+      readonly user: string;
+      readonly name?: never;
+    }
+  /** As the whole of a header. */
+  | {
+      readonly as: "header";
+      readonly name: SecretHeader;
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+    };
 
 /** What the plugin shared. */
 export interface ShareMade {

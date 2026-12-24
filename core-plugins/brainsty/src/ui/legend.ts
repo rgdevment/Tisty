@@ -129,7 +129,6 @@ const partsOf = (
   ...(legend.lines.length > 0 || legend.alike ? [linesPart(legend)] : []),
 ];
 
-/** What each shape, colour and line of the network means, folded until the person opens it. */
 export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions: Motions) => void) {
   let drawnAs: Key | null = null;
   let isOpen = hands.kept("legend");

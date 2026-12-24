@@ -1,5 +1,5 @@
 import { made, place, say } from "../../sdk/draw.ts";
-import { modKey } from "../../sdk/keys.ts";
+import { letterOf, modKey } from "../../sdk/keys.ts";
 import { pictured } from "../core/files.ts";
 import type { Named, Network } from "../core/network.ts";
 import { type Looking, type Seeing, seeing } from "../core/seeing.ts";
@@ -13,7 +13,6 @@ import { type Drawn, graphOn } from "./graph/graph.ts";
 import type { Motions } from "./graph/living.ts";
 import { followTheme } from "./graph/theming.ts";
 import type { Hands } from "./hands.ts";
-import { letterOf } from "./keys.ts";
 
 export const OPENED = "brainsty-opened";
 
@@ -70,11 +69,9 @@ const drawnBy = (now: State, seen: Seeing, hands: Hands): Drawn => ({
   openedAt: openedAt(),
 });
 
-// Shows and hides what a frame costs.
 const costKey = (event: KeyboardEvent): boolean =>
   modKey(event) && event.shiftKey && letterOf(event) === "m";
 
-/** The network and all that lies over it: the search, the filters, the card of what is picked and the legend. */
 export function networkPanel(into: Element, network: Network, hands: Hands): NetworkPanel {
   const { nodes } = network;
   const seen = seeing(network);

@@ -84,6 +84,11 @@ pub fn is_removed(cache: &Path, id: &str) -> bool {
     names_a_file(id) && cache.join(REMOVED).join(id).exists()
 }
 
+/// Turned off or removed by the person, unlike one that Tisty stopped, paused or cannot run.
+pub fn went(cache: &Path, id: &str) -> bool {
+    is_turned_off(cache, id) || is_removed(cache, id)
+}
+
 /// Installed, and yet not to be opened: a mark keeps it out, or the person turned it off.
 pub fn keeps_shut(cache: &Path, marks: &Marks, record: &Installed) -> bool {
     marks.keeps_out(record) || is_turned_off(cache, &record.id)

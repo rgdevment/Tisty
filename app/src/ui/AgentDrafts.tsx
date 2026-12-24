@@ -161,7 +161,7 @@ function DraftCard({ draft, onDone }: { draft: Drafted; onDone: () => void }) {
   );
 }
 
-export default function AgentDrafts({ active }: { active: boolean }) {
+export default function AgentDrafts({ active, off = false }: { active: boolean; off?: boolean }) {
   const [drafts, again] = useDrafts(active);
   if (drafts.length === 0) return null;
   return (
@@ -169,6 +169,7 @@ export default function AgentDrafts({ active }: { active: boolean }) {
       <h2 className="text-[10.5px] font-semibold tracking-[0.05em] text-faint uppercase">
         {fill("agentDraftsTitle", String(drafts.length))}
       </h2>
+      {off && <p className="mt-1.5 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>}
       {drafts.map((one) => (
         <DraftCard key={`${one.id}-${one.print}`} draft={one} onDone={again} />
       ))}

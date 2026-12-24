@@ -26,6 +26,7 @@ const onPage = (body = BODY, placed = PLACED) => {
   let text = body;
   document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -161,6 +162,7 @@ const withPageBody = (translator: Translator) => {
   document.body.innerHTML =
     '<article class="page"><p data-at="0-4"><span data-src="0-4">Hola</span></p></article>';
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

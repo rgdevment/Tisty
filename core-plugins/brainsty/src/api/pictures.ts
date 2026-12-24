@@ -29,7 +29,6 @@ const inTurn = <T>(ask: () => Promise<T>): Promise<T> =>
     askLatest();
   });
 
-// A picture is asked of Tisty once, as a picture made anew from the file's own pixels.
 export function pictureOf(reference: string): Promise<string> {
   const had = made.get(reference);
   if (had) return had;

@@ -34,6 +34,7 @@ const onPage = () => {
   let put: ((text: string) => boolean) | null = null;
   document.body.innerHTML = `<article class="page">${PLACED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => here.text,
     write: (next) => {
       here.text = next;

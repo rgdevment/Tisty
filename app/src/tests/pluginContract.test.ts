@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { refused, writes } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
+import { above } from "./above";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -21,7 +21,7 @@ interface Method {
 }
 
 const CONTRACT = JSON.parse(
-  readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+  readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
 ) as {
   methods: Method[];
   components: { errors: Record<string, { code: number; message: string }> };
@@ -60,8 +60,9 @@ describe("the plugin API contract against the window", () => {
     expect(asking.length).toBeGreaterThan(0);
     expect(answered.length).toBeGreaterThan(asking.length);
     for (const method of answered) {
-      const waits =
-        method["x-tisty-asks-the-person"] || writes(method.name) ? undefined : CALL_TIMEOUT_MS;
+      // The window of a block writes this one itself, apart from the ones Tisty does.
+      const written = writes(method.name) || method.name === "block.update";
+      const waits = method["x-tisty-asks-the-person"] || written ? undefined : CALL_TIMEOUT_MS;
       expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(waits);
     }
   });

@@ -25,6 +25,8 @@ export interface SheetView extends Shared, Docs {
   /** What was read before stays under it. */
   readonly trouble: Trouble | null;
   readonly sent: Sent | null;
+  /** So long that it can only be read here, though it may be written. */
+  readonly isTooLong: boolean;
   readonly tasks: Known["tasks"];
   /** The key of the one just added, which takes the cursor. */
   readonly fresh: string | null;
@@ -63,6 +65,7 @@ function readSheet(actions: Actions, again: () => void) {
   const header = made("header");
   const intro = made("p", { className: "intro" });
   const none = made("p", { className: "none" });
+  const tooLong = made("p", { className: "too-long", role: "status" });
   const over = questions(actions, again);
   const wall = hanging(
     {
@@ -89,6 +92,7 @@ function readSheet(actions: Actions, again: () => void) {
       place(header, [title, reading ? null : add]);
       say(intro, read.wall.intro);
       say(none, words.none);
+      say(tooLong, words.tooLong);
       if (gone.length > 0) {
         const waiting = marksIn(now).filter((one) => gone.some((note) => markOf([one], note)));
         bar.update(waiting, gone.length, now);
@@ -98,6 +102,7 @@ function readSheet(actions: Actions, again: () => void) {
       return [
         header,
         ...said,
+        now.isTooLong ? tooLong : null,
         gone.length > 0 ? bar.bar : null,
         read.wall.intro ? intro : null,
         read.wall.notes.length === 0 ? none : wall.list,

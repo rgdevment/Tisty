@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +22,7 @@ import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bri
 import { setGroups } from "../plugins/linksSeen";
 import { DRAFTS, KEEPS, READS, reads, SENDS, SHOWS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
+import { above } from "./above";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
@@ -413,7 +413,7 @@ describe("reads", () => {
 
   it("gives a plugin the card the contract shows, with the address Rust leaves for the window to write", async () => {
     const contract = JSON.parse(
-      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+      readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
     ) as { methods: { name: string; examples: { result: { value: { address: string } } }[] }[] };
     const shown = contract.methods.find((one) => one.name === "links.getCard")?.examples[0]?.result
       .value;

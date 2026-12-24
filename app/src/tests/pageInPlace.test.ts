@@ -48,11 +48,17 @@ vi.mock("@tauri-apps/api/core", () => ({
       String(args.held),
       args.language as string | undefined,
     );
-    const one = found.find((it) => it.at === args.at) ?? found[Number(args.nth)];
-    if (cmd === "piece_in_place")
+    const nth = found[Number(args.nth)];
+    if (cmd === "piece_in_place") {
+      const one = found.find((it) => it.at === args.at) ?? nth;
       return (core.held ?? Promise.resolve()).then(() => (one ? one.body : null));
+    }
+    // As `still_sought`: where it stood and still saying the same, or in its turn when no other says it.
+    const alike = found.filter((it) => it.body === args.was);
+    const inTurn = alike.length === 1 && nth?.body === args.was ? nth : undefined;
+    const one = alike.find((it) => it.at === args.at) ?? inTurn;
     if (cmd === "piece_put_back") {
-      if (core.refuse || !one || one.body !== args.was) return Promise.resolve(null);
+      if (core.refuse || !one) return Promise.resolve(null);
       const text = String(args.text);
       const tongue = args.language ?? (args.held === "formula" ? "math" : "mermaid");
       const head = text.slice(0, one.at);
@@ -95,6 +101,7 @@ let writing: PageWriting | null = null;
 let said: string[] = [];
 let late: [string, string][] = [];
 let lost: string[] = [];
+let aside: string[] = [];
 let text = "";
 
 const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: string) => {
@@ -102,6 +109,7 @@ const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: str
   said = [];
   late = [];
   lost = [];
+  aside = [];
   text = body;
   document.body.innerHTML = `<article class="page" tabindex="0">${html ?? sheetOf(body, drawn)}</article>`;
   writing = writtenOn(document, {
@@ -120,6 +128,7 @@ const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: str
     acts: () => {},
     late: (was, next) => late.push([was, next]),
     lost: (notice) => lost.push(notice),
+    aside: () => (words) => void aside.push(words),
   });
   return writing;
 };
@@ -319,14 +328,36 @@ describe("writing a formula in its place on the page", () => {
     expect(said).toEqual([]);
   });
 
-  it("writes a ready draft when the page stops", async () => {
+  it("hands over each write once, when one was waiting its turn as the page stops", async () => {
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    let answers = () => {};
+    core.held = new Promise<void>((done) => (answers = done));
+    key(area(), "s", { ctrlKey: true });
+    typeInto("+2");
+    key(area(), "s", { ctrlKey: true });
+    own.stop();
+    answers();
+    core.held = null;
+    await flush();
+
+    const [first, both] = ["x^2+1", "x^2+1+2"].map((now) => FORMULA.replace("x^2", now));
+    expect(late).toEqual([
+      [FORMULA, first],
+      [first, both],
+    ]);
+  });
+
+  it("hands over a ready draft when the page stops, as any other", async () => {
     const own = open(FORMULA);
     await opened();
     typeInto("+1");
     await vi.advanceTimersByTimeAsync(250);
     own.stop();
 
-    expect(said).toEqual([FORMULA.replace("x^2", "x^2+1")]);
+    expect(late).toEqual([[FORMULA, FORMULA.replace("x^2", "x^2+1")]]);
+    expect(said).toEqual([]);
     expect(area()).toBeNull();
   });
 
@@ -1234,6 +1265,242 @@ describe("writing the code of a plugin's block in its place on the page", () => 
 
     expect(area()?.getAttribute("aria-invalid")).toBe("true");
     expect(said).toEqual([]);
+  });
+
+  const fromItsWindow = async (next: string) => {
+    const was = text;
+    text = next;
+    writing?.outside(was, next);
+    await flush();
+  };
+
+  it("takes the words its window wrote while it was open and untouched, and goes on from them", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+
+    await fromItsWindow(CHART.replace("a b", "from the window"));
+    expect(area()?.value).toBe("from the window");
+
+    typeInto("!");
+    key(area(), "Escape");
+    await flush();
+    expect(area()).toBeNull();
+    expect(text).toBe(CHART.replace("a b", "from the window!"));
+  });
+
+  const clashed = async (next = CHART.replace("a b", "theirs")) => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto(" mine");
+    await fromItsWindow(next);
+  };
+  const notice = () => document.querySelector(".in-place-clash");
+  const button = (label: string) =>
+    Array.from(notice()?.querySelectorAll("button") ?? []).find((one) => one.textContent === label);
+
+  it("says that both changed, and closes with Escape keeping its own words aside", async () => {
+    const theirs = CHART.replace("a b", "theirs").replace("Fin", "Fin, and more");
+    await clashed(theirs);
+    expect(area()?.value).toBe("a b mine");
+    expect(notice()?.textContent).toContain(t("inPlaceClash"));
+
+    key(area(), "Escape");
+    await flush();
+    expect(area()).toBeNull();
+    expect(text).toBe(theirs);
+    expect(aside).toEqual([theirs.replace("theirs", "a b mine")]);
+    expect(lost).toEqual([]);
+    expect(core.changed[core.changed.length - 1][1]).toBe("theirs\n");
+  });
+
+  it("writes its own words over the others when the person says so, and one undo brings those back", async () => {
+    await clashed();
+
+    button(t("inPlaceMine"))?.click();
+    await flush();
+    expect(area()).toBeNull();
+    expect(text).toBe(CHART.replace("a b", "a b mine"));
+    expect(aside).toEqual([]);
+
+    asked("historyUndo");
+    expect(text).toBe(CHART.replace("a b", "theirs"));
+  });
+
+  it("keeps the keys on the page while a block just written stays chosen, though the whole of it is drawn anew", async () => {
+    await clashed();
+    button(t("inPlaceMine"))?.click();
+    await flush();
+
+    writing?.drawn();
+
+    document.body.innerHTML = String(document.body.innerHTML);
+    expect(document.activeElement).toBe(document.body);
+    writing?.drawn();
+
+    expect(document.activeElement).toBe(document.querySelector(".page"));
+  });
+
+  it("goes on from the others when the person lets its own go", async () => {
+    await clashed();
+
+    button(t("inPlaceTheirs"))?.click();
+    await flush();
+    expect(notice()).toBeNull();
+    expect(area()?.value).toBe("theirs");
+
+    typeInto("!");
+    key(area(), "Escape");
+    await flush();
+    expect(text).toBe(CHART.replace("a b", "theirs!"));
+    expect(aside).toEqual([]);
+  });
+
+  it("says nothing more once its window goes back to what it was", async () => {
+    await clashed();
+    await fromItsWindow(CHART);
+
+    expect(notice()).toBeNull();
+    key(area(), "Escape");
+    await flush();
+    expect(text).toBe(CHART.replace("a b", "a b mine"));
+    expect(aside).toEqual([]);
+  });
+
+  it("keeps its own words aside when the keys go elsewhere, and when the page goes", async () => {
+    await clashed();
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    sheet()?.focus();
+    await flush();
+    expect(area()).toBeNull();
+    expect(aside).toEqual([CHART.replace("a b", "a b mine")]);
+
+    await clashed();
+    writing?.stop();
+    writing = null;
+    await flush();
+    expect(aside).toEqual([CHART.replace("a b", "a b mine")]);
+    expect(lost).toEqual([]);
+  });
+
+  it("tells whoever closes Tisty that its own words are not in the page yet", async () => {
+    await clashed();
+
+    expect(await writing?.fieldHanded()).toBe(false);
+    expect(area()?.value).toBe("a b mine");
+    expect(aside).toEqual([]);
+  });
+
+  it.each([
+    ["with other first words", "```chart\nnew one\n```\n\n"],
+    ["with the same first words", "```chart\na\n```\n\n"],
+    ["with the very same words", "```chart\na b\n```\n\n"],
+  ])("never takes the words of another block written above it, %s", async (_, above) => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+
+    const next = CHART.replace("```chart", `${above}\`\`\`chart`);
+    await fromItsWindow(next);
+    expect(area()?.value).toBe("a b");
+    key(area(), "Escape");
+    await flush();
+    expect(text).toBe(next);
+  });
+
+  it("tells itself from a twin below when its window writes it", async () => {
+    const twins = "# T\n\n```chart\na b\n```\n\n```chart\na b\n```\n\nFin\n";
+    shown(twins);
+    press(blocks()[0]);
+    await flush();
+
+    await fromItsWindow(twins.replace("a b", "first"));
+    expect(area()?.value).toBe("first");
+  });
+
+  it("keeps its words aside at the end of the document when its block is gone", async () => {
+    await clashed("# T\n\nFin\n");
+    typeInto("\n```");
+
+    key(area(), "Escape");
+    await flush();
+    expect(area()).toBeNull();
+    expect(aside).toEqual(["# T\n\nFin\n\n````chart\na b mine\n```\n````\n"]);
+  });
+
+  it("lets go of words that read wrong the second time they are left as they were", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    core.refuse = true;
+
+    key(area(), "Escape");
+    await flush();
+    expect(area()?.getAttribute("aria-invalid")).toBe("true");
+    expect(lost).toEqual([t("inPlaceUnread")]);
+
+    key(area(), "Escape");
+    await flush();
+    expect(area()).toBeNull();
+    expect(aside).toEqual([`${CHART}\n\`\`\`chart\na bc\n\`\`\`\n`]);
+  });
+
+  it("opens words that read wrong again over its block drawn anew, and keeps them aside where it is gone", async () => {
+    for (const anew of [true, false]) {
+      shown(CHART);
+      press(blocks()[0]);
+      await flush();
+      typeInto("c");
+      core.refuse = true;
+
+      key(area(), "Escape");
+      const old = blocks()[0];
+      if (anew) old.replaceWith(old.cloneNode(true));
+      else old.remove();
+      await flush();
+      expect(area()?.value).toBe(anew ? "a bc" : undefined);
+      expect(aside).toHaveLength(anew ? 0 : 1);
+      core.refuse = false;
+    }
+    expect(aside[0]).toContain("a bc");
+  });
+
+  describe("moved past another of its kind while it is open", () => {
+    const PAIR = "# T\n\n```chart\nfirst\n```\n\n```chart\nsecond\n```\n\nFin\n";
+    const movedDown = async () => {
+      shown(PAIR);
+      press(blocks()[0]);
+      await flush();
+      typeInto(" mine");
+      writing?.unitActed(blocks()[0], "down");
+      await flush();
+      expect(text.indexOf("second")).toBeLessThan(text.indexOf("first"));
+    };
+    // Whatever way it ends, each text that is left holds the other block's words, and mine are in one of them.
+    const noneLost = () => {
+      for (const one of [text, ...aside]) expect(one).toContain("second");
+      expect([text, ...aside].some((one) => one.includes("first mine"))).toBe(true);
+    };
+
+    it("puts none of its words over the other's when it is left with Escape", async () => {
+      await movedDown();
+
+      key(area(), "Escape");
+      await flush();
+      noneLost();
+    });
+
+    it("puts none of its words over the other's when they are saved after a change from outside", async () => {
+      await movedDown();
+      await fromItsWindow(text.replace("Fin", "Fin, and more"));
+
+      button(t("inPlaceMine"))?.click();
+      key(area(), "Escape");
+      await flush();
+      noneLost();
+    });
   });
 
   it("opens with Enter when it is the chosen block, and again after Escape", async () => {

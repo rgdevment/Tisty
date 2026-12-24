@@ -286,7 +286,7 @@ describe("a plugin keeps a side of an agent's file", () => {
     expect(agentsYes).not.toHaveBeenCalled();
   });
 
-  it("stays open and says so when the yes could not be done, and the no after it still answers declined", async () => {
+  it("stays open and says so when the yes could not be done, and closing it then answers failed", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());
     agentsYes.mockRejectedValueOnce({ code: "changed" });
@@ -296,7 +296,7 @@ describe("a plugin keeps a side of an agent's file", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
     await userEvent.click(button("close"));
 
-    await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+    await expect(answered).resolves.toStrictEqual({ answer: "failed" });
     expect(linkedYes).not.toHaveBeenCalled();
   });
 });

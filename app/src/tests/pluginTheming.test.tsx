@@ -5,6 +5,7 @@ import type { PluginTheme } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { THEME_TOKENS } from "../plugins/look";
+import { above } from "./above";
 
 vi.mock("../api/plugins", () => ({
   pluginItems: () => Promise.resolve([]),
@@ -247,7 +248,7 @@ describe("Tisty's own surfaces", () => {
   // A theme only takes the root's place: every token a plugin may set points back at Tisty's own on a .tisty-own surface.
   it("point each of the 14 tokens at Tisty's own colour, for any theme to give way to", () => {
     const css = [
-      readFileSync(resolve(process.cwd(), "../packages/tisty-sheet/src/tokens.css"), "utf8"),
+      readFileSync(above("packages/tisty-sheet/src/tokens.css"), "utf8"),
       readFileSync(resolve(process.cwd(), "src/index.css"), "utf8"),
     ].join("\n");
     const pointed = [

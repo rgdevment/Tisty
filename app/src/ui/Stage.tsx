@@ -43,7 +43,6 @@ export default function Stage() {
     act,
     beside,
     bringBack,
-    cameFrom,
     carried,
     carries,
     chosen,
@@ -139,9 +138,9 @@ export default function Stage() {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
   const brainGone = chosen.named === "brainsty" && brainDrawer === "gone";
-  const leaveBrain = () => {
-    setChosen(cameFrom ?? { named: "tasks" });
-    if (chosen.named === "brainsty" && chosen.besideTask) setSelected(chosen.besideTask);
+  const leaveView = () => {
+    setChosen(chosen.before ?? { named: "tasks" });
+    if (chosen.besideTask) setSelected(chosen.besideTask);
   };
   return chosen.named === "help" ? (
     <Help
@@ -157,7 +156,7 @@ export default function Stage() {
       near={chosen.near}
       waited={!quiet}
       onGone={() => setChosen({ named: "tasks" })}
-      onLeave={leaveBrain}
+      onLeave={leaveView}
     />
   ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN ? (
     <BrainstyView
@@ -169,13 +168,15 @@ export default function Stage() {
         setCameFrom(null);
         openedHere(one, desk);
       }}
-      onLeave={leaveBrain}
+      onLeave={leaveView}
     />
   ) : chosen.named === "plugin" ? (
     <PluginStage
       plugin={chosen.plugin}
       view={chosen.view}
+      near={chosen.near}
       onGone={() => setChosen({ named: "tasks" })}
+      onLeave={leaveView}
     />
   ) : chosen.named === "docs" && !chosen.doc && here !== undefined ? (
     <Folder

@@ -103,7 +103,9 @@ export interface PluginChoice {
   readonly title: string;
 }
 
-// The person's choices, drawn by Tisty in Settings, Plugins under settings.own; a folder is one of Tisty's, by its id.
+// The person's choices, drawn by Tisty in Settings, Plugins under settings.own; a folder or a list is one of
+// Tisty's, by its id, and only a list the plugin reads or writes tasks in. A secret is kept by the system and never told to
+// the plugin, which names it in `network.fetch` for Tisty to send in a header, and only to `host`, one of its approved hosts.
 export type PluginSetting = {
   readonly id: string;
   readonly title: string;
@@ -120,6 +122,8 @@ export type PluginSetting = {
       readonly default: number;
     }
   | { readonly kind: "folder" }
+  | { readonly kind: "list" }
+  | { readonly kind: "secret"; readonly host: string }
 );
 
 // A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
@@ -235,6 +239,9 @@ export interface PluginTreeWords {
 export interface PluginLocale {
   readonly name?: string;
   readonly description?: string;
+  // In place of the manifest's, under the same rules.
+  readonly keywords?: readonly string[];
+  readonly about?: string;
   // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear event:tasks".
   readonly permissions?: Readonly<Record<string, string>>;
   readonly commands?: Readonly<Record<string, string>>;

@@ -1,12 +1,15 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.17",
+  "version": "0.4.20",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
+  "categories": ["visuals"],
+  "keywords": ["graph", "network", "links", "map", "brain"],
+  "about": "See how your tasks and documents connect: each is a point, and the links between them are the lines.\n\nWalk the network with the mouse, the arrows or the search, and filter it by kind, state, date or tag. Pick a point to read what it is, what points at it and what Tisty finds alike, and open it from there.\n\nIt only reads: it changes none of your tasks or documents. It never connects to the internet.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
   "repository": "https://github.com/rgdevment/Tisty",
-  "license": "AGPL-3.0-only",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [

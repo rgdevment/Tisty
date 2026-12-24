@@ -10,6 +10,7 @@ use tisty_plugin::bridge::{FREE, LINKED, METHODS, WINDOW_METHODS, served};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::calls::trees;
+use tisty_plugin::classified;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
 use tisty_plugin::going::{CALLS, Going, IN_MANIFEST, PERMISSIONS};
@@ -80,6 +81,8 @@ struct Rules {
     /// What Tisty holds each call to besides its permission.
     calls: BTreeMap<String, Held>,
     manifest: Shape,
+    /// What a plugin may be filed under in this Tisty. It grows with no new version of the API.
+    categories: &'static [&'static str],
     deprecated: Deprecated,
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
@@ -191,6 +194,7 @@ fn rules() -> Result<Rules, String> {
         may: may()?,
         calls: calls_held(&contract),
         manifest: shape(&contract),
+        categories: &classified::CATEGORIES,
         deprecated: Deprecated::of(CALLS, IN_MANIFEST),
         refusals: Refused::ALL
             .iter()

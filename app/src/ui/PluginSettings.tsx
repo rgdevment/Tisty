@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import type { PluginSetting } from "tisty-api";
-import type { Places } from "../api/pluginKeeping";
+import type { Place, Places } from "../api/pluginKeeping";
 import type { OpenPlugin } from "../api/pluginOpened";
 import {
+  pluginSecretSet,
+  pluginSettingLists,
   pluginSettingSet,
   pluginSettings,
   type SettingsHeld,
@@ -11,7 +13,9 @@ import {
 import { fill, t } from "../locales";
 import { offered, official } from "../plugins/host";
 import { queued } from "../saving";
+import PluginSecret from "./PluginSecret";
 import { Group, Knob } from "./Rows";
+import { field } from "./settingField";
 
 interface Props {
   readonly plugin: OpenPlugin | null;
@@ -21,9 +25,6 @@ interface Props {
   readonly onSaved: () => void;
   readonly onFailed: (problem: unknown) => void;
 }
-
-const field =
-  "min-w-0 max-w-[60%] rounded-md border border-line bg-bg px-2 py-1 text-[12.5px] text-ink disabled:opacity-50";
 
 /** A plugin's own settings, drawn by Tisty with its own controls: the plugin only reads what the person chose. */
 export default function PluginSettings({
@@ -38,7 +39,12 @@ export default function PluginSettings({
   const id = plugin?.id ?? "";
   const [held, setHeld] = useState<SettingsHeld | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reached, setReached] = useState<readonly string[]>([]);
   const wanted = settings.length > 0;
+  const listed = settings.some((one) => one.kind === "list");
+  const keys = settings.some((one) => one.kind === "secret");
+  // An update approved with the window open asks for others, or for a secret of another host.
+  const asked = JSON.stringify(settings);
   useEffect(() => {
     if (!wanted) return onReady();
     let here = true;
@@ -49,26 +55,45 @@ export default function PluginSettings({
     return () => {
       here = false;
     };
-  }, [id, wanted, onReady]);
+  }, [id, wanted, asked, onReady]);
+
+  // Read again with the places, which change with what the plugin may reach.
+  useEffect(() => {
+    if (!listed) return;
+    let here = true;
+    pluginSettingLists(id)
+      .then((lists) => here && setReached(lists))
+      .catch(() => here && setReached([]));
+    return () => {
+      here = false;
+    };
+  }, [id, listed, places]);
 
   if (!wanted || !held) return null;
-  const chose = (setting: string, value: SettingValue) => {
+  const keeping = (work: () => Promise<SettingsHeld>): Promise<boolean> => {
     setBusy(true);
-    queued(`plugin:${id}`, () => pluginSettingSet(id, setting, value))
+    return queued(`plugin:${id}`, work)
       .then((now) => {
         setHeld(now);
         onSaved();
+        return true;
       })
-      .catch(onFailed)
+      .catch((problem) => {
+        onFailed(problem);
+        return false;
+      })
       .finally(() => setBusy(false));
   };
+  const chose = (setting: string, value: SettingValue) =>
+    void keeping(() => pluginSettingSet(id, setting, value));
+  const lists = (places?.lists ?? []).filter((one) => reached.includes(one.id));
   const off = working || busy;
   return (
     <>
       <Group as="h4" label={t("pluginSettings")} />
       {plugin && !official(plugin) && settings.some((one) => one.kind === "text") && (
         <p className="m-0 py-2 text-[11.5px] text-faint">
-          {fill("pluginSettingsTheirs", plugin.name)}
+          {fill(keys ? "pluginSettingsTheirsKeys" : "pluginSettingsTheirs", plugin.name)}
         </p>
       )}
       <ul data-settings={id}>
@@ -77,14 +102,29 @@ export default function PluginSettings({
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px]">{one.title}</span>
               {one.hint && <span className="block text-[11.5px] text-faint">{one.hint}</span>}
+              {one.kind === "secret" && (
+                <span className="block text-[11.5px] text-faint">
+                  {fill("pluginSecretWhy", plugin?.name ?? id, one.host)}
+                </span>
+              )}
             </span>
-            <Control
-              setting={one}
-              value={held[one.id] ?? null}
-              places={places}
-              disabled={off}
-              onChoose={(value) => chose(one.id, value)}
-            />
+            {one.kind === "secret" ? (
+              <PluginSecret
+                label={one.title}
+                saved={held[one.id] === true}
+                disabled={off}
+                onKeep={(value) => keeping(() => pluginSecretSet(id, one.id, value))}
+              />
+            ) : (
+              <Control
+                setting={one}
+                value={held[one.id] ?? null}
+                folders={places?.folders ?? []}
+                lists={lists}
+                disabled={off}
+                onChoose={(value) => chose(one.id, value)}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -93,14 +133,15 @@ export default function PluginSettings({
 }
 
 interface ControlProps {
-  readonly setting: PluginSetting;
+  readonly setting: Exclude<PluginSetting, { kind: "secret" }>;
   readonly value: SettingValue;
-  readonly places: Places | null;
+  readonly folders: readonly Place[];
+  readonly lists: readonly Place[];
   readonly disabled: boolean;
   readonly onChoose: (value: SettingValue) => void;
 }
 
-function Control({ setting, value, places, disabled, onChoose }: ControlProps) {
+function Control({ setting, value, folders, lists, disabled, onChoose }: ControlProps) {
   switch (setting.kind) {
     case "toggle":
       return (
@@ -128,6 +169,7 @@ function Control({ setting, value, places, disabled, onChoose }: ControlProps) {
         </select>
       );
     case "folder":
+    case "list":
       return (
         <select
           aria-label={setting.title}
@@ -136,10 +178,12 @@ function Control({ setting, value, places, disabled, onChoose }: ControlProps) {
           onChange={(e) => onChoose(e.target.value || null)}
           className={field}
         >
-          <option value="">{t("pluginSettingFolderNone")}</option>
-          {(places?.folders ?? []).map((folder) => (
-            <option key={folder.id} value={folder.id}>
-              {folder.name}
+          <option value="">
+            {t(setting.kind === "list" ? "pluginSettingListNone" : "pluginSettingFolderNone")}
+          </option>
+          {(setting.kind === "list" ? lists : folders).map((place) => (
+            <option key={place.id} value={place.id}>
+              {place.name}
             </option>
           ))}
         </select>

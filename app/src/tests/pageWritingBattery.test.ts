@@ -44,6 +44,7 @@ const writer = (body = BODY, more: Partial<Hands> = {}) => {
   let text = body;
   menus.length = 0;
   writing = writtenOn(pageOf(), {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

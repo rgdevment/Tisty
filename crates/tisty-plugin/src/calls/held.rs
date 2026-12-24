@@ -35,6 +35,30 @@ impl<'de, const MOST: usize> Deserialize<'de> for Text<MOST> {
     }
 }
 
+/// What takes a single line, as the title of a task.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line<const MOST: usize>(Text<MOST>);
+
+impl<const MOST: usize> Line<MOST> {
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+
+    pub fn into_string(self) -> String {
+        self.0.into_string()
+    }
+}
+
+impl<'de, const MOST: usize> Deserialize<'de> for Line<MOST> {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = Text::deserialize(from)?;
+        match said.as_str().chars().any(char::is_control) {
+            true => Err(D::Error::custom("line")),
+            false => Ok(Self(said)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sought<const MOST: usize>(String);
 
@@ -178,7 +202,7 @@ mod schema {
 
     use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 
-    use super::{Count, Day, Few, Id, Mark, Sought, Text, WholeDay};
+    use super::{Count, Day, Few, Id, Line, Mark, Sought, Text, WholeDay};
 
     impl<const MOST: usize> JsonSchema for Text<MOST> {
         fn inline_schema() -> bool {
@@ -191,6 +215,20 @@ mod schema {
 
         fn json_schema(_: &mut SchemaGenerator) -> Schema {
             json_schema!({ "type": "string", "minLength": 1, "maxLength": MOST })
+        }
+    }
+
+    impl<const MOST: usize> JsonSchema for Line<MOST> {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            format!("LineOf{MOST}").into()
+        }
+
+        fn json_schema(from: &mut SchemaGenerator) -> Schema {
+            Text::<MOST>::json_schema(from)
         }
     }
 

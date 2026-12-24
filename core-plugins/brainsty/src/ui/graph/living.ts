@@ -7,7 +7,6 @@ import { bigOnes, rgba } from "./looks.ts";
 import { fitted, LAID } from "./overlays.ts";
 import { ease, type Flash, setOut, stepped, type Traveller, type World } from "./travellers.ts";
 
-/** What moves by itself, each until the person turns it off. */
 export interface Motions {
   travel: boolean;
   spin: boolean;

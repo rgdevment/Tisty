@@ -15,13 +15,15 @@ use crate::manifest::Said;
 use crate::permission::{EVENTS, Narrowing, Rule, TABLE};
 use crate::theme::Token;
 use crate::{
-    RESERVED_IDS, RESERVED_PREFIX, bars, capture, cards, contributes, create, documents, libraries,
-    license, manifest, settings, sheets, targets, trees,
+    RESERVED_IDS, RESERVED_PREFIX, ahead, bars, capture, cards, classified, contributes, create,
+    documents, libraries, license, manifest, settings, sheets, targets, trees, views,
 };
 
 const PLATFORMS: [&str; 3] = ["windows", "macos", "linux"];
 const ROOTS: [&str; 1] = ["agents"];
-const SETTINGS: [&str; 5] = ["toggle", "choice", "text", "number", "folder"];
+const SETTINGS: [&str; 7] = [
+    "toggle", "choice", "text", "number", "folder", "list", "secret",
+];
 
 /// What a manifest may say, told from what reads it, so that no later version takes less than one before.
 pub(crate) fn told() -> Value {
@@ -48,8 +50,13 @@ fn going(all: &[(&'static str, Going)]) -> BTreeMap<&'static str, BTreeMap<&'sta
     said
 }
 
+fn first<T>(all: &[(&'static str, T)]) -> Vec<&'static str> {
+    all.iter().map(|(word, _)| *word).collect()
+}
+
 fn words() -> Value {
     json!({
+        "cardAhead": first(cards::AHEAD),
         "events": EVENTS,
         "folderHues": vocab::HUES,
         "folderIcons": vocab::ICONS,
@@ -62,6 +69,9 @@ fn words() -> Value {
         "roots": ROOTS,
         "settings": SETTINGS,
         "theme": Token::ALL.map(Token::name),
+        "viewAhead": first(views::AHEAD),
+        "viewHeaders": first(&views::HEADERS),
+        "viewOpenings": first(&views::OPENINGS),
     })
 }
 
@@ -78,8 +88,10 @@ fn refuses() -> Value {
 
 fn limits() -> Map<String, Value> {
     let all = [
+        ("aboutCharacters", json!(classified::LONGEST_ABOUT)),
         ("actionsMost", json!(trees::MOST_ACTIONS)),
         ("addressCharacters", json!(manifest::LONGEST_ADDRESS)),
+        ("aheadMost", json!(ahead::MOST_AHEAD)),
         ("barsMost", json!(bars::MOST)),
         ("blocksMost", json!(contributes::MOST_BLOCKS)),
         ("bundlesMost", json!(libraries::MOST_BUNDLED)),
@@ -87,6 +99,8 @@ fn limits() -> Map<String, Value> {
         ("captureCharacters", json!(capture::LONGEST)),
         ("capturesMost", json!(capture::MOST)),
         ("cardsMost", json!(cards::MOST)),
+        ("categoriesMost", json!(classified::MOST_CATEGORIES)),
+        ("categoryCharacters", json!(classified::LONGEST_CATEGORY)),
         ("commandsMost", json!(contributes::MOST_COMMANDS)),
         ("createMost", json!(create::MOST)),
         (
@@ -100,6 +114,8 @@ fn limits() -> Map<String, Value> {
         ("folderCharacters", json!(create::LONGEST_FOLDER)),
         ("idCharacters", json!(manifest::LONGEST_ID)),
         ("keyCharacters", json!(contributes::LONGEST_KEY)),
+        ("keywordCharacters", json!(classified::LONGEST_KEYWORD)),
+        ("keywordsMost", json!(classified::MOST_KEYWORDS)),
         ("kindsMost", json!(bars::MOST_TYPES)),
         ("linkedMost", json!(targets::MOST)),
         ("nameCharacters", json!(manifest::LONGEST_NAME)),
@@ -110,6 +126,7 @@ fn limits() -> Map<String, Value> {
         ("sectionsMost", json!(trees::MOST_SECTIONS)),
         ("settingHintCharacters", json!(settings::LONGEST_HINT)),
         ("settingNumberMost", json!(settings::LARGEST_NUMBER)),
+        ("settingSecretCharacters", json!(settings::LONGEST_SECRET)),
         ("settingTextCharacters", json!(settings::LONGEST_TEXT)),
         ("settingTitleCharacters", json!(settings::LONGEST_TITLE)),
         ("settingsMost", json!(settings::MOST)),

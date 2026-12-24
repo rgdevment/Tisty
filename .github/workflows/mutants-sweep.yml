@@ -1,10 +1,10 @@
 name: Mutants sweep
 
-# The whole code, Rust and Stryker, then one score: Mondays and Thursdays. Shards are sized to end inside a runner's six hours,
+# The whole code, Rust and Stryker, then one score: Saturdays. Shards are sized to end inside a runner's six hours,
 # and each matrix is capped so the sweep leaves runners free for pull requests.
 on:
   schedule:
-    - cron: "0 4 * * 1,4"
+    - cron: "0 4 * * 6"
   workflow_dispatch:
     inputs:
       force_fresh:
@@ -38,8 +38,8 @@ jobs:
           FORCE: ${{ inputs.force_fresh && 'true' || 'false' }}
         run: |
           force="$FORCE"
-          # The first Monday of the month refreshes Stryker's incremental baseline cleanly.
-          if [ "$(date -u +%u)" = 1 ] && [ "$(date -u +%-d)" -le 7 ]; then
+          # The first Saturday of the month refreshes Stryker's incremental baseline cleanly.
+          if [ "$(date -u +%u)" = 6 ] && [ "$(date -u +%-d)" -le 7 ]; then
             force=true
           fi
           echo "force_fresh=$force" >> "$GITHUB_OUTPUT"

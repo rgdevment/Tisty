@@ -16,7 +16,6 @@ export interface View {
   show(read: Read): void;
   /** Draws again what depends on how Tisty looks and speaks. */
   redraw(): void;
-  /** Takes the names and colours the folders and lists have now. */
   regroup(now: readonly Named[]): void;
   close(): void;
 }
@@ -58,7 +57,6 @@ function watchingWidth(view: Element): () => void {
   };
 }
 
-/** The whole view: its header, and under it the wait, the network, or why there is none. */
 export function brainstyView(into: Element, hands: Hands, retry: () => void): View {
   const name = made("span");
   const title = made("h1", {}, icon("network", "of-title"), name);

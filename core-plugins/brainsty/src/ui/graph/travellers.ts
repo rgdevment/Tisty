@@ -55,7 +55,6 @@ function weightOf(world: World, one: Traveller, node: number): number {
   return weight;
 }
 
-// The next node along a real line, back one hop at a dead end, or none for a node with no line at all.
 function nextOf(world: World, one: Traveller): number | null {
   const all = world.neighbours(one.to);
   const options = all.filter((node) => node !== one.from && node !== one.to);

@@ -39,7 +39,8 @@ checked by `npm run check`.
 3. `sdk/bridge.ts` sends the call as a message, the one way out a page has.
 4. Tisty looks at whether you gave the plugin `ui.open`, opens the task and
    answers. If you did not, it tells you and offers it.
-5. The answer comes back to `view.ts`: it was done, or it was refused and why.
+5. The answer comes back to `view.ts`: it was done, or it was not. What Tisty did
+   not tell you by itself, `view.ts` says above the list, and you can try again.
 
 A command goes the other way: Tisty tells `src/index.ts`, which gives it to its
 file in `src/handlers/`. That one adds the task, Tisty tells every page that
@@ -50,8 +51,8 @@ something changed, and `view.ts` reads and draws again.
 - It has no server and no code outside its pages. What needs one is Tisty's.
 - It reaches no file, no network and no other plugin, save what a permission of
   its manifest opens and the person gives.
-- It is not told which document you have open. It gets one when you run a command
-  on it, from its menu or from the palette.
+- It is not told which document you move to. It learns the one you have open when
+  you run a command on it or open its view beside it, and only if it may read it.
 - It does not keep anything by itself: what has to last goes to Tisty.
 - It does not choose how Tisty looks: it wears the look of now, through
   `sdk/look.css`, and speaks the language of Tisty, from `src/words/`.

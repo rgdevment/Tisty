@@ -38,6 +38,7 @@ const written = (
   let text = body;
   document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     turns,
     text: () => text,
     write: (next) => {

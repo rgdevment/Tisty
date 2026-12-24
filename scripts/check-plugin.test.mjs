@@ -8,15 +8,16 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
+import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
-import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
+import { misnamed, read, tooEarly, unfiled } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
-import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
+import { besideKinds, idle, oneWay, tested, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
 
@@ -52,6 +53,14 @@ const repository = (name, without = []) => {
 
 test("a repository with the whole structure has nothing misplaced", () => {
   assert.deepEqual(misplaced(repository("whole")), []);
+});
+
+test("the tests in none of the three folders are named, as the check does not run them", () => {
+  const folder = repository("tests beside");
+  assert.deepEqual(besideKinds(folder), []);
+  const beside = ["a.test.ts", "b.test.tsx", "more/c.test.mjs", "z.test.ts"];
+  write(folder, { "tests/tasks.ts": "", ...Object.fromEntries(beside.map((one) => [`tests/${one}`, ""])) });
+  assert.deepEqual(besideKinds(folder), ["this check does not run the tests outside tests/unit/, tests/integration/, tests/e2e/: a.test.ts, b.test.tsx, more/c.test.mjs and 1 more"]);
 });
 
 test("each file and folder that is missing is named", () => {
@@ -93,6 +102,15 @@ const scripts = { types: "tsc -p .", build: "node build.mjs", test: "node --test
 
 test("a manifest and a package.json that agree have nothing at odds", () => {
   assert.deepEqual(atOdds({ version: "1.0.0", license: "MIT" }, { version: "1.0.0", license: "MIT", scripts }), []);
+});
+
+test("a licence that names an annex asks for it, and any other asks for none", () => {
+  const folder = repository("under the terms");
+  const license = "MIT AND LicenseRef-ART-1.0";
+  assert.deepEqual(lacking(folder, { license: "MIT" }), []);
+  assert.match(lacking(folder, { license }).join(), /ART\.md is missing/);
+  write(folder, { "ART.md": "the terms" });
+  assert.deepEqual(lacking(folder, { license }), []);
 });
 
 test("a version or a licence that differs is told with both values", () => {
@@ -555,6 +573,14 @@ for (const [name, one, text] of [
   ["a title that is too long", { manifest: { permissions: asks("ui.commands"), contributes: { commands: [{ ...COMMAND, title: "a".repeat(61) }] } } }, /the title of add of commands has 61 characters, over the 60/],
   ["a reason that is too long", { manifest: { permissions: [{ ...asks("ui.views")[0], why: "a".repeat(201) }] } }, /the why of ui\.views has 201 characters, over the 200/],
   ["more commands than it may", { manifest: { permissions: asks("ui.commands"), contributes: { commands: Array.from({ length: 31 }, (_, at) => ({ ...COMMAND, id: `c${at}` })) } } }, /has 31 in contributes\.commands, over the 30/],
+  ["more categories than it may", { manifest: { categories: ["writing", "personal", "planning"] } }, /has 3 in categories, over the 2/],
+  ["more keywords than it may", { manifest: { keywords: Array.from({ length: 9 }, (_, at) => `k${at}`) } }, /manifest\.json has 9 in keywords, over the 8/],
+  ["a keyword said twice", { manifest: { keywords: ["Git", "git"] } }, /manifest\.json says one of its keywords twice/],
+  ["a keyword that is too long", { manifest: { keywords: ["é".repeat(31)] } }, /the keyword "é+" of manifest\.json has 31 characters, over the 30/],
+  ["an about that is too long", { manifest: { about: "é".repeat(1001) } }, /the about of manifest\.json has 1001 characters, over the 1000/],
+  ["a translated keyword that is too long", { files: { "locales/es.json": JSON.stringify({ keywords: ["a".repeat(31)] }) } }, /of locales\/es\.json has 31 characters/],
+  ["translated keywords that are no list", { files: { "locales/es.json": '{"keywords":"git"}' } }, /locales\/es\.json has keywords that are not a list/],
+  ["a translated about that is too long", { files: { "locales/fr.json": JSON.stringify({ about: "a".repeat(1001) }) } }, /the about of locales\/fr\.json has 1001 characters/],
   ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
   ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
@@ -565,6 +591,25 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("as much as it may say to be found is taken with and without Tisty's program", async () => {
+  const keywords = Array.from({ length: 8 }, (_, at) => `${at}`.padEnd(30, "é"));
+  const about = `One.\n\n${"é".repeat(994)}`;
+  const files = { "locales/es.json": JSON.stringify({ keywords, about }) };
+  const built = packageOf("found by all it may", { manifest: { categories: RULES.categories.slice(0, 2), keywords, about }, files });
+  assert.equal(read(built).refused, undefined);
+  assert.equal((await binary(built)).refused, undefined);
+});
+
+test("a plugin says what it is filed under, in one or two of the categories Tisty has", () => {
+  assert.deepEqual(unfiled({ categories: ["writing", "personal"] }), []);
+  assert.match(unfiled({}).join(), /has no categories: say one or two of developers, writing,/);
+  assert.match(unfiled({ categories: [] }).join(), /has no categories/);
+  assert.match(unfiled({ categories: ["writing", "writing"] }).join(), /the same category twice/);
+  const [only, ...rest] = unfiled({ categories: ["writing", "git"] });
+  assert.match(only, /says "git" among its categories, which is none of Tisty's/);
+  assert.deepEqual(rest, []);
+});
 
 test("a folder with an icon and a colour of Tisty's is taken with and without its program", async () => {
   const built = packageOf("a folder of its own", creating([{ ...CREATE, folder: { title: "Charts", icon: RULES.manifest.folder_icons[0], hue: RULES.manifest.folder_hues[0] } }]));
@@ -646,6 +691,22 @@ test("what the simulated Tisty answers and says is what the types of the API say
   assert.match(againstApi(given, helloIn("en"), ["forbidden"]).join("\n"), /forbidden/);
 });
 
+test("the simulated Tisty gives each setting its default, as Tisty does when nobody chose one", async () => {
+  const settings = [
+    { id: "on", kind: "toggle", default: true },
+    { id: "off", kind: "toggle" },
+    { id: "way", kind: "choice", options: [{ id: "a", title: "A" }, { id: "b", title: "B" }] },
+    { id: "words", kind: "text", default: "x" },
+    { id: "days", kind: "number", min: 3, max: 9, step: 1 },
+    { id: "where", kind: "folder" },
+    { id: "into", kind: "list" },
+    { id: "token", kind: "secret", host: "api.github.com" },
+  ];
+  const told = { contributes: { ...NONE, settings }, permissions: [], methods: { "settings.get": [] } };
+  const said = await answering({ told, granted: new Set() })("index.html", "settings.get");
+  assert.deepEqual(said, { ok: true, value: { on: true, off: false, way: "a", words: "x", days: 3, where: null, into: null, token: false } });
+});
+
 const ASKS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
@@ -699,6 +760,22 @@ test("a refusal of the simulated Tisty brings what the API says comes with it", 
   assert.deepEqual(await said("tasks.list"), { ok: false, error: "denied", data: { lacks: { by: "person", permission: "gesture", ask: "now" } } });
   assert.deepEqual(await said("docs.get"), { ok: false, error: "unfit", data: { cause: "change" } });
   assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
+});
+
+test("the simulated Tisty sends no secret, since nobody saved one, and says so as Tisty does", async () => {
+  const settings = [{ id: "token", kind: "secret", host: "api.github.com" }, { id: "who", kind: "text" }];
+  const told = { contributes: { ...NONE, settings }, permissions: [], methods: { "network.fetch": [] } };
+  const fetched = { status: 200, headers: {}, body: { text: "hi", cut: false } };
+  const said = async (url, setting, answers) =>
+    await answering({ told, granted: new Set(), answers })("index.html", "network.fetch", { url, ...(setting && { secret: { as: "bearer", setting } }) });
+  const [here, elsewhere] = ["https://api.github.com/user", "https://api.example.com/user"];
+  const wrong = { ok: false, error: "invalid", data: { field: "secret" } };
+  assert.deepEqual(await said(here, "token"), { ok: false, error: "unfit", data: { cause: "unset" } });
+  assert.deepEqual(await said(elsewhere, "token"), wrong);
+  assert.deepEqual(await said(here, "who"), wrong);
+  assert.deepEqual(await said(here, "other"), wrong);
+  assert.equal((await said(here)).value.status, 200);
+  assert.deepEqual(await said(here, "token", { "network.fetch": fetched }), { ok: true, value: fetched });
 });
 
 const FULL = {
@@ -963,6 +1040,20 @@ test("a page tells the focus that place took from the one the person took", asyn
     await frame.getByLabel("first").click();
     await frame.getByLabel("second").click();
     assert.deepEqual(await frame.evaluate(() => window.takeSecond()), [["first", false], ["second", true], false], [...said].join("; "));
+  } finally {
+    await mine.close();
+  }
+});
+
+test("a field to look for something asks to be left as it is written, and takes what any field does", async () => {
+  const draw = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/draw.ts", import.meta.url), "utf8"));
+  const asks = 'import { searchField } from "./draw.js";\ndocument.body.append(searchField({ placeholder: "Find", value: "pan" }));';
+  const { built, told } = packed("looks for", { ...view(), "view.html": page(`<script type="module" src="./asks.js"></script>`), "draw.js": draw, "asks.js": asks });
+  const mine = await simulated({ built, told });
+  try {
+    const field = (await mine.open("view.html")).frame.getByRole("searchbox");
+    const said = await field.evaluate((one) => [one.value, one.placeholder, ...["autocorrect", "autocapitalize", "spellcheck"].map((name) => one.getAttribute(name))]);
+    assert.deepEqual(said, ["pan", "Find", "off", "off", "false"]);
   } finally {
     await mine.close();
   }
@@ -1264,6 +1355,89 @@ test("only api/ asks Tisty by the name of a call", () => {
   const wrong = disordered(folder, OPENS_VIEW);
   assert.equal(wrong.length, 2);
   for (const one of wrong) assert.match(one, /takes call from sdk\/, which only src\/api\/ may/);
+});
+
+test("call is taken by no other way, and api/ hands it on to nobody", () => {
+  const folder = write(join(scratch, "calls beside"), {
+    ...ORDERED,
+    "src/view.ts": 'import { call } from "../sdk/bridge.js";\n',
+    "src/handlers/say.ts": 'import * as tisty from "../../sdk/bridge.ts";\n',
+    "src/index.ts": 'const { call } = await import("../sdk/bridge.ts");\n',
+    "src/handlers/add.ts": 'export { call } from "../../sdk/bridge.ts";\n',
+    "src/api/tasks.ts": 'import * as tisty from "../../sdk/bridge.ts";\nexport * from "../../sdk/bridge.ts";\n',
+    "src/api/docs.ts": 'export const a = 1\nimport { call } from "../../sdk/bridge.ts";\nexport { Refused, saidOf } from "../../sdk/bridge.ts";\n',
+  });
+  assert.deepEqual(
+    disordered(folder, OPENS_VIEW).map((one) => one.split(" from sdk/")[0]),
+    ["src/api/tasks.ts hands on call", "src/handlers/add.ts hands on call", "src/handlers/say.ts takes call", "src/index.ts takes call", "src/view.ts takes call"],
+  );
+});
+
+test("core/ knows nothing of the screen, and may read a document, take a library or say either word", () => {
+  const folder = write(join(scratch, "on screen"), {
+    ...ORDERED,
+    "src/core/drawn.ts": 'export const wide = () => window.innerWidth;\nwatch(document);\nexport const lang = () => document.documentElement.lang;\n',
+    "src/core/part.ts": 'import { useMemo } from "react";\n',
+    "src/core/title.ts": '// As document.title does.\nexport const titleOf = (document: Doc) => document.title;\nexport const said = "This document. Try window. again";\nexport const page = (doc: Doc) => doc.document.title;\n',
+    "src/core/spans.ts": "const window = { start: 1 };\nexport const from = window.start;\nexport const all = (docs: Doc[]) => docs.map((document) => document.id);\n",
+    "src/core/pairs.ts": "let document;\nexport const starts = (all: Pair[]) => all.map(([name, window]) => window.start);\nexport const first = (docs: Doc[]) => { [document] = docs; return document.title; };\n",
+  });
+  assert.deepEqual(
+    disordered(folder, OPENS_VIEW).map((one) => one.split(", and ")[0]),
+    ["src/core/drawn.ts takes document", "src/core/drawn.ts takes window", "src/core/part.ts takes react"],
+  );
+});
+
+test("the notices carry each library and what was copied by hand, the same on any system", () => {
+  const one = (name, files) => Object.fromEntries(Object.entries(files).map(([file, text]) => [`node_modules/${name}/${file}`, text]));
+  const packages = { "": {}, "node_modules/zod": { version: "4.0.0" }, "node_modules/@a/b": { version: "1.0.0" }, "node_modules/vite": { version: "8.0.0", dev: true } };
+  const files = {
+    "package-lock.json": JSON.stringify({ packages }),
+    ...one("zod", { LICENSE: "MIT of zod\r\n" }),
+    ...one("@a/b", { "package.json": "{}" }),
+  };
+  const lacking = write(join(scratch, "no licence"), files);
+  assert.throws(() => noticesOf(lacking), /@a\/b ships no licence file to carry: write its licence in @a-b-notice\.txt/);
+  const folder = write(join(scratch, "notices"), { ...files, "@a-b-notice.txt": "MIT of b\r\n", "icons-notice.txt": "ISC of the icons\n" });
+  assert.equal(noticesOf(folder), "zod 4.0.0\n\nMIT of zod\n\n---\n\nMIT of b\n\n---\n\nISC of the icons\n");
+  assert.equal(noticesOf(write(join(scratch, "no notices"), { "package-lock.json": JSON.stringify({ packages: { "": {} } }) })), "");
+});
+
+test("a test that hangs is stopped and fails its kind, and the other kinds still run", () => {
+  const quick = `import { test } from "node:test";\ntest("quick", () => {});`;
+  const hung = `import { test } from "node:test";
+test("hung", (t) => {
+  const beats = setInterval(() => {}, 50);
+  t.after(() => clearInterval(beats));
+  return new Promise(() => {});
+});`;
+  const folder = write(join(scratch, "hung"), {
+    "tests/unit/quick.test.mjs": quick,
+    "tests/integration/hung.test.mjs": hung,
+    "tests/e2e/quick.test.mjs": quick,
+  });
+  assert.deepEqual(tested(folder, 3000).failed, ["tests/integration/ failed"]);
+});
+
+test("the notices carry every text a library's licence comes in, and nothing that is code or a folder", () => {
+  const lock = JSON.stringify({ packages: { "": {}, "node_modules/two": { version: "1.0.0" } } });
+  const its = (files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`node_modules/two/${name}`, text]));
+  const folder = write(join(scratch, "every text"), {
+    "package-lock.json": lock,
+    ...its({ "ART.md": "terms", "LICENSE-APACHE": "Apache", "LICENSE-MIT": "MIT\r\n", NOTICE: "by them", "license.js": "code", "license.d.ts": "code", "LICENSES/x.txt": "x", "noticeable.md": "no", "README.md": "no" }),
+  });
+  assert.equal(noticesOf(folder), "two 1.0.0\n\nApache\n\nMIT\n\nterms\n\nby them\n");
+  const bare = write(join(scratch, "only the terms"), { "package-lock.json": lock, ...its({ "ART.md": "terms" }) });
+  assert.throws(() => noticesOf(bare), /two ships no licence file/);
+});
+
+test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {
+  const code = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/keys.ts", import.meta.url), "utf8"));
+  const { isComposed, letterOf } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const pressed = (key, code, altKey = false) => letterOf({ key, code, altKey });
+  assert.deepEqual([pressed("S", "KeyS"), pressed("q", "KeyA"), pressed("ы", "KeyS")], ["s", "q", "s"]);
+  assert.deepEqual([pressed("ß", "KeyS", true), pressed("ñ", "Semicolon"), pressed("Enter", "Enter"), pressed("1", "Digit1")], ["", "", "", ""]);
+  assert.deepEqual([[true, 13], [false, 229], [false, 13]].map(([isComposing, keyCode]) => isComposed({ isComposing, keyCode })), [true, true, false]);
 });
 
 test("a folder of another name, code that is no page and a page nobody opens are told", () => {

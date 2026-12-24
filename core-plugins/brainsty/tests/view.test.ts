@@ -343,6 +343,15 @@ describe("the view in the panel", () => {
     expect(into.querySelector("figure")).toBeNull();
   });
 
+  it("keeps what is looked for as it is written, where the system would mend it", async () => {
+    await drawn();
+
+    const said = ["autocorrect", "autocapitalize", "spellcheck"].map((one) =>
+      searchbox().getAttribute(one),
+    );
+    expect(said).toEqual(["off", "off", "false"]);
+  });
+
   it("leaves Escape to what sits over it and to a field elsewhere in the window", async () => {
     await drawn();
     const elsewhere = document.createElement("input");

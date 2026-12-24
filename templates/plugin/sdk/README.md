@@ -11,6 +11,7 @@ published, and stops at a file you changed.
 
 - [What it can add](#what-it-can-add)
 - [Make it yours](#make-it-yours)
+- [Let it be found](#let-it-be-found)
 - [Where each thing goes](#where-each-thing-goes)
 - [Talk to Tisty](#talk-to-tisty)
 - [Draw](#draw)
@@ -36,7 +37,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
 | `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; only a window of its own may write it | `ui.blocks`, and `blocks.write` to write |
 | `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
-| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed` | `settings.own` |
+| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
 | `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
@@ -44,9 +45,10 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
 The icons are in `rules.json`, under `manifest`.
 
-- **Which document is open is never told**, and no call asks it. Your code gets
-  an `id` when the person runs a command, and may follow that document from then
-  on.
+- **Which document is open is told only as a page opens or a command runs**, and
+  only when your plugin may read it: a view gets it in `near`, and a command gets
+  an `id`. No call asks it, and nothing tells you when the person moves to
+  another.
 - **A command opens no view and shows no words of its own.** It answers with
   what it did: a task or a text written, a number beside your entry
   (`ui.setItems`, up to 9,999), or a notice (`notices.show`, one in 30 seconds
@@ -109,9 +111,10 @@ colon and a name, and what is in the fence is all it has:
 2. In `manifest.json`, write what it does in `description`, and your page and
    repository if you left them out. `package.json` says the same version and
    license, and has a `description` too.
-3. Write the README anew: it travels in your package. Of `src/`, `locales/` and
+3. There too, say how it is found: see [Let it be found](#let-it-be-found).
+4. Write the README anew: it travels in your package. Of `src/`, `locales/` and
    `tests/` keep the shape and write the rest over: `sdk/` needs none of it.
-4. Change what the plugin adds, in `contributes`, and what it asks for, in
+5. Change what the plugin adds, in `contributes`, and what it asks for, in
    `permissions`. A person reads each `why` before they give it, so ask for
    little and say what for. What it can do without is `"required": false`.
 
@@ -119,13 +122,28 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 `mcp.guide`. One without the other is refused. It holds up to 24,000 characters,
 and `guide.es.md`, `guide.en.md` and `guide.fr.md` say it in each language.
 
-From a folder or a `.zip` Tisty takes only minimal and medium permissions. A
-plugin that asks for a risky or a critical one as required installs once Tisty
-has reviewed it; `npm run check` tells you which of yours are.
+From a folder or a `.zip`, whoever installs your plugin accepts each risky or
+critical permission on its own. To be listed in Community, a person of Tisty
+decides on those first; `npm run check` tells you which of yours are.
 
 After a change, build again, remove the plugin in Settings › Plugins and install
 the folder again. Removing it deletes what it saved, not your tasks or
 documents.
+
+## Let it be found
+
+Four fields of `manifest.json` say what your plugin is before anyone installs it:
+
+- `description`: one line, for the list.
+- `categories`: one or two of those in `categories`, in `rules.json`. Tisty writes
+  their names. `npm run check` asks for them, and fails for one that is not there.
+- `keywords`: up to 8 words of yours, for whoever searches. What no category says
+  goes here, as `git`.
+- `about`: what it does, for whoever wants to read more, in up to 1,000 characters
+  of plain text. A blank line parts its paragraphs.
+
+`keywords` and `about` are optional, and go in `locales/` for each language, as
+`description` does.
 
 ## Where each thing goes
 
@@ -145,9 +163,9 @@ changes with none of them open: without it, only an open view hears.
 | the pages | Join the rest, and hold no work of their own | all of them, and `sdk/` |
 | `handlers/` | One file for each thing Tisty asks | `api/`, `core/`, `words/`, `sdk/` |
 | `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts`, `sdk/keys.ts` |
-| `api/` | The calls to Tisty, by name | `core/`, `sdk/` |
-| `core/` | Your rules: a value in, a value out | nothing |
-| `words/` | What your pages say | nothing |
+| `api/` | The calls to Tisty, by name, and what one needs over time, as a pause or a second try. What the person wrote waits in `unsaved.ts` until Tisty takes it | `core/`, `sdk/` |
+| `core/` | Your rules: a value in, a value out, and nothing of the screen | a library that computes |
+| `words/` | What your pages say, a file for each language | nothing |
 
 - Any of them may import the types of `tisty-api`.
 - Nobody imports a page, and only `api/` takes `call` from `sdk/`. `npm run
@@ -156,6 +174,11 @@ changes with none of them open: without it, only an open view hears.
   rule in `core/`. On a Mac your page shares its process with Tisty's window, so
   what holds your page holds Tisty.
 - A new command is a file in `handlers/` and a line in `index.ts`.
+- A page where the person writes keeps each change until Tisty says it is done,
+  and sends one at a time. A block's window also says with `block.hold` that one
+  is left, so Tisty asks before it closes. A sheet that draws the document itself
+  gives it to `sheet.hold`, and Tisty saves it if the page goes. Any other page
+  keeps it with `store.set`.
 
 ## Talk to Tisty
 
@@ -174,6 +197,30 @@ takes, what it gives and the permission it needs. All of the above comes from
 `sdk/bridge.ts`. How long or how big each argument may be is in `rules.json`,
 under `calls`. What passes it is refused as `too-big` or as `invalid`, as each
 call says, in Tisty and in the one of your tests.
+
+A task made from a web page takes its address as `source`, and one page makes one
+task: a page that has one already gives it back, with `created` as `false`. Tisty
+keeps the address whole in the task, where the person reads it: never send one
+with a key in it, or a link that works once. It is rare, but if two computers
+make the task of one page almost at once, before they sync, both may stay.
+
+A setting of kind `list` lets the person choose one of the lists your plugin
+reaches: `settings.get` gives its id, or `null` until they do.
+
+A key or a password goes in a setting of kind `secret`, never in one of `text`,
+which your code would read. It names one `host`, which has to be among those of
+`network.fetch`, and Tisty sends it there for you:
+
+```ts
+await call("network.fetch", {
+  url: "https://api.example.com/user",
+  secret: { as: "bearer", setting: "token" },
+});
+```
+
+`settings.get` says only `true` or `false` of it. With none saved, or one saved
+for another host, the call is refused as `unfit`, of cause `unset`: tell the
+person, and offer to open your settings.
 
 ### When it says no
 
@@ -203,9 +250,8 @@ call says, in Tisty and in the one of your tests.
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.
-- Two that write do give up. What `network.fetch` sends may have arrived though
-  it is refused as `failed`, after eight seconds. A `block.update` refused as
-  `timeout` may still be written.
+- `network.fetch` does give up, after eight seconds: what it sends may have
+  arrived though it is refused as `failed`.
 - What you write to one place is written in the order you sent it. A page sends
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
   refused as `busy`.
@@ -235,7 +281,8 @@ call says, in Tisty and in the one of your tests.
 - Tisty serves your page its own files and nothing from other sites. A script
   inside the HTML does not run: keep it in a file of its own.
 - A `<form>` does nothing: Tisty's isolation stops it before its `submit` event.
-  Use a `type="button"`, its click and the Enter key.
+  Use a `type="button"`, its click and the Enter key, unless `isComposed(event)`,
+  in `sdk/keys.ts`: that Enter chooses a word, as in Japanese.
 - A block's page may appear under a mouse at rest, and then nothing in it
   matches `:hover` until the mouse moves. Tisty sets `data-pointed` on `<html>`
   meanwhile: write `:root[data-pointed]` beside the `:hover` that shows your
@@ -249,6 +296,8 @@ changed is touched. `sdk/draw.ts` has all it takes:
 
 - `made` and `drawn` make an element, of the page or of a picture. `icon` makes
   one from its lines, as tall as the words beside it.
+- `searchField` makes a field to look for something, where macOS is asked to
+  correct nothing.
 - `say` puts words in one. `name` gives them to one that shows none, as a button
   with only an icon.
 - `place` leaves in one the parts of now, in their order. The one that holds the
@@ -257,7 +306,8 @@ changed is touched. `sdk/draw.ts` has all it takes:
   row that is written in or pressed needs it; one only read can be made anew.
 
 A shortcut asks `sdk/keys.ts`: `modKey(event)` is Command on a Mac and Ctrl
-elsewhere, and `onMac()` tells which one to write.
+elsewhere, `letterOf(event)` is its letter on any keyboard, and `onMac()` tells
+which one to write.
 
 When `place` takes out what holds the focus, Windows tells `blur` and macOS does
 not. If you save on `blur`, do nothing while `isPlacing()` is true: the person did
@@ -278,9 +328,10 @@ light or the dark, the size of the words and the theme the person picks.
   `Look` of `api.d.ts`, with its `Theme` and its `Hues`: `--tisty-ink`,
   `--tisty-hue-teal`, `--tisty-on-accent` over the accent, `--tisty-block` behind
   a block at the side, `--tisty-shade` under what rests on the page.
-- With `"header": "own"` your page draws the header of its view. The top 44 px still
-  move the window, so nothing there can be pressed, and Tisty writes at their
-  right end which plugin shows the view: leave that end free.
+- With `"header": "own"` your page draws the header of its view. The top 44 px
+  still move the window, so your page never gets the pointer there: nothing can
+  be pressed, nor a `title` read. Tisty writes at their right end which plugin
+  shows the view: leave that end free.
 - Never ask which look it is. There will be others.
 - Every rule of `look.css` weighs nothing, so one of yours always wins.
 - What you draw by hand, as in a canvas, hears `look.changed` and draws again.
@@ -293,7 +344,9 @@ failed.
 - `locales/` is what Tisty says of your plugin without opening it: its name, the
   titles of what it adds and the reason of each permission. There is one file
   for each language Tisty speaks, `en`, `es` and `fr`.
-- `src/words/` is what your pages say once open.
+- `src/words/` is what your pages say once open: a `.ts` for each language, of the
+  type `Words`, so a missing one is an error. What varies is a function, as
+  `count(tasks)`.
 
 Each title goes by the id of what it names, under `commands`, `views`, `bars` and
 so on, as `PluginLocale` says in `api.d.ts`. Each reason goes under `permissions`,
@@ -342,12 +395,19 @@ what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
 `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`.
+`mine.open("sheet.html", { sheet: { doc: null } })`. Nobody has saved a secret
+there, so `network.fetch` with one is refused as `unfit`, of cause `unset`: to
+test it saved, answer that call yourself. So do with `tasks.create`, to test a
+page that has a task already.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran
 in any of the three. Libraries and this folder do not count, and code that runs
 in a worker counts only when a unit test runs it.
+
+`npm run check` stops a test that takes over five minutes, and it fails. Node 22
+counts a whole file so, all its tests together; a later one, each test. Split a
+file that comes close: a busy computer opens each browser slowly.
 
 ## Check it
 
@@ -376,8 +436,10 @@ call whose permission they did not give.
 None, unless there is no sense in making again what one already solves; then say
 why in your README. Whatever is in `dependencies` travels in your package:
 declare each one in `bundles`, those they bring too, with its exact version and
-its license, and ask for `libraries.bundled`. The zipped package is at most 2
-MB. The licenses Tisty knows to fit the AGPL-3.0 are in `licenses`, in
+its license, and ask for `libraries.bundled`. The build puts their licenses in
+`NOTICES.txt`. What you copy into your code, such as icons, brings its own in a
+file beside the manifest, `icons-notice.txt`. The zipped package is at most 2 MB.
+The licenses Tisty knows to fit the AGPL-3.0 are in `licenses`, in
 `rules.json`; if yours fits and is not there, ask for it in [Tisty's
 issues](https://github.com/rgdevment/Tisty/issues).
 
@@ -421,14 +483,15 @@ These go in your package:
 - `bridge.ts`, `line.ts` and `patience.ts`: how a page talks to Tisty.
 - `look.ts` and `look.css`: how it looks like Tisty.
 - `draw.ts`: how it draws again without losing the focus.
-- `keys.ts`: which key a shortcut goes with.
+- `keys.ts`: which key was pressed, on a Mac and on any keyboard.
 
 These only help you write it:
 
 - `api.d.ts`: the types of what a plugin may call and what Tisty answers.
-- `rules.json`: the permissions, the calls each one opens, the licenses and the
-  limits.
+- `rules.json`: the permissions, the calls each one opens, the categories, the
+  licenses and the limits.
 - `simulated.mjs` and `seal.js`: the Tisty your tests open the plugin in.
+- `notices.mjs`: the licenses of what your package carries, for `build.mjs`.
 - `check.mjs` and the files beside it: what `npm run check` runs.
 - `kit.json`: the print of each file, to tell one that was changed.
 
@@ -436,4 +499,10 @@ These only help you write it:
 
 This folder is MIT, as the rest of the template. The license of your plugin is yours
 to choose, among those in `licenses`, in `rules.json`. Say the same one in
-`manifest.json`, `package.json` and `LICENSE`.
+`manifest.json`, `package.json` and `LICENSE`. If you want whoever trains an AI
+on your plugin to leave it as open as you did, the
+[AI Reciprocity Terms](https://rgment.dev/art) add that to several of them.
+
+That list can grow with no new version of the API. If yours came in later, say in
+`tisty` the first Tisty that takes it: an older one tells the person that the
+plugin needs a newer Tisty.

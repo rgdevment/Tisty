@@ -11,9 +11,19 @@ export type Home = {
 
 export const keptHome = (home: Home, now: string, was: string, next: string): boolean => {
   const laid = home.keep ? laidOver(was, next, home.last ?? now) : null;
-  if (laid !== null) home.keep?.(laid);
-  return laid !== null;
+  if (laid === null) return false;
+  home.keep?.(laid);
+  home.last = laid;
+  return true;
 };
+
+/** Keeps words aside. Their own page offers them back, so only whoever has left it is told. */
+export const asideTold =
+  (keep: (words: string) => void, away: () => boolean, told: (notice: string) => void) =>
+  (words: string): void => {
+    keep(words);
+    if (away()) told(t("inPlaceAside"));
+  };
 
 type Reach = {
   readonly home: Home;
@@ -24,19 +34,19 @@ type Reach = {
   readonly written: (next: string) => void;
   readonly told: (words: string) => void;
   readonly lost: (notice: string) => void;
+  readonly aside: (words: string) => void;
 };
 
 /** Writes for the document the words were typed on, whichever one the sheet shows when they arrive. */
 export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
-  const { home, seat, text, here, ours, written, told, lost } = reach;
+  const { home, seat, text, here, ours, written, told, lost, aside } = reach;
   const landed = (was: string, next: string) =>
     seat?.current?.((now) => laidOver(was, next, now)) ?? false;
   const kept = (was: string, words: string) => {
     // Another sheet may show the same document by now, and what it says is newer than these words.
     const shown = seat?.current;
     if (shown || home.keep) {
-      if (!(shown ? landed(was, words) : keptHome(home, text(), was, words)))
-        lost(t("inPlaceUnwritten"));
+      if (!(shown ? landed(was, words) : keptHome(home, text(), was, words))) aside(words);
     } else if (ours()) told(words);
     else lost(t("keyNoPlace"));
   };
@@ -44,7 +54,7 @@ export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
     write: (next) => (here() ? written(next) : kept(home.last ?? text(), next)),
     late: (was, next) => {
       if (!here()) return kept(was, next);
-      if (!landed(was, next)) lost(t("inPlaceUnwritten"));
+      if (!landed(was, next)) aside(next);
     },
   };
 };

@@ -20,5 +20,4 @@ export type Tie = (typeof TIES)[number];
 
 export type Group = LinkGroup;
 
-/** A folder or a list as the person has it. */
 export type Named = Pick<Group, "id" | "name" | "color">;

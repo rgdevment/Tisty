@@ -164,12 +164,22 @@ pub struct ListCard {
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),
-    schemars(description = "The task that was written.")
+    schemars(description = "The task that was written, or the one its source already had.")
 )]
 #[serde(rename_all = "camelCase")]
 pub struct TaskWritten {
-    #[cfg_attr(feature = "contract", schemars(description = "The id of the task."))]
-    pub id: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The id of the task, or null when there is one already that the plugin does not reach, or that the person let go."
+        )
+    )]
+    pub id: Option<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Whether it was written now. Always true without source.")
+    )]
+    pub created: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
