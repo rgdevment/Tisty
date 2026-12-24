@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ID = "(?:agents|brain|brainsty|diagrams|diary|ideas)";
@@ -21,11 +22,12 @@ const CHOOSES = new RegExp(`\\b(?:match|switch)\\b.*${IDENTITY}`);
 const ARM = new RegExp(`^\\s*(?:case\\s+${QUOTED}|${QUOTED}(?:\\s*\\|\\s*${QUOTED})*\\s*=>)`);
 const ARMS_WITHIN = 12;
 const IDS_THAT_MAKE_A_LIST = 3;
-const ONLY_A_PLUGIN = "brain";
+const ONLY_A_PLUGIN = "brainsty";
 
 export const ALLOWED = [
   { file: "crates/tisty-plugin/src/lib.rs", has: "RESERVED_IDS", why: "Trust: no other plugin may carry the id of an official." },
   { file: "crates/tisty-plugin/src/bundled.rs", has: "AS_BEFORE", why: "Trust: an official is granted what 1.60.0 already did without asking." },
+  { file: "app/src/ui/WelcomePlugins.tsx", has: "const FIVE", why: "Welcome: the officials it introduces, each with its own words." },
   { file: "app/src-tauri/src/plugin_bundled.rs", has: "OFFICIALS", why: "The installer's package: which copies it carries." },
   { file: "crates/tisty-core/src/tips.rs", has: '"brainsty" =>', why: "Native: the tip for Tisty's brain view, named as a tip and not as a plugin." },
   { file: "app/src/plugins/captures.ts", has: '"plugin:ideas/idea"', why: "Native: the official mode takes the place of Tisty's own until that is removed." },
@@ -33,7 +35,7 @@ export const ALLOWED = [
   { file: "app/src/plugins/host.ts", has: 'DIAGRAMS_PLUGIN = "diagrams"', why: "Native: names the plugin that stands in for Tisty's own diagrams." },
   { file: "app/src/plugins/host.ts", has: "plugin.id === DIAGRAMS_PLUGIN", why: "Native: stands in for Tisty's own «New diagram» until that is removed." },
   { file: "app/src/plugins/MermaidPicker.tsx", has: "one.id === DIAGRAMS_PLUGIN", why: "Native: Tisty's own drawing is a choice only while the official is not open." },
-  { file: "app/src/plugins/host.ts", has: 'BRAIN_PLUGIN = "brain"', why: "Native: names the plugin that lives beside Tisty's own brain view." },
+  { file: "app/src/plugins/host.ts", has: 'BRAIN_PLUGIN = "brainsty"', why: "Native: names the plugin that lives beside Tisty's own brain view." },
   { file: "app/src/plugins/host.ts", has: "plugin.id !== BRAIN_PLUGIN", why: "Native: its view stays out of sight until it does all the native one does." },
   { file: "app/src/plugins/host.ts", has: "one.plugin.id === BRAIN_PLUGIN", why: "Native: finds which view takes the place of Tisty's own brain." },
   { file: "app/src/plugins/nativeBrain.ts", has: "pluginViewKey(BRAIN_PLUGIN", why: "Native: whether Tisty's own brain view is still offered." },
@@ -93,13 +95,21 @@ export const judged = (hits, allowed) => {
   };
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const tracked = execFileSync("git", ["ls-files", "app/src", "app/src-tauri/src", "crates"], { encoding: "utf8" });
+export const inTree = (root) => {
+  const tracked = execFileSync("git", ["ls-files", "app/src", "app/src-tauri/src", "crates"], { cwd: root, encoding: "utf8" });
   const paths = tracked.split(/\r?\n/).filter((path) => isSource(path) && !isTest(path));
   if (paths.length === 0) throw new Error("git named no sources");
-  const sources = paths.map((path) => ({ path, text: readFileSync(path, "utf8") }));
-  const { refused, stale } = judged(decisions(sources), ALLOWED);
-  for (const { path, line, said } of refused) console.log(`${path}:${line}: decides by the name of an official: ${said}`);
-  for (const { file, has } of stale) console.log(`${file}: allowed but no longer there: ${has}`);
-  process.exitCode = refused.length || stale.length ? 1 : 0;
+  const sources = paths.map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
+  return judged(decisions(sources), ALLOWED);
+};
+
+export const said = ({ refused, stale }) => [
+  ...refused.map(({ path, line, said: text }) => `${path}:${line}: decides by the name of an official: ${text}`),
+  ...stale.map(({ file, has }) => `${file}: allowed but no longer there: ${has}`),
+];
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const wrong = said(inTree(process.cwd()));
+  for (const one of wrong) console.log(one);
+  process.exitCode = wrong.length ? 1 : 0;
 }

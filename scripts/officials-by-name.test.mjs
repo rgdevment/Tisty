@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALLOWED, decisions, judged } from "./officials-by-name.mjs";
+import { fileURLToPath } from "node:url";
+import { ALLOWED, decisions, inTree, judged, said } from "./officials-by-name.mjs";
 
 const hits = (text, path = "app/src/a.ts") => decisions([{ path, text }]).map((hit) => hit.line);
 
@@ -35,7 +36,7 @@ test("a constant that names an official is followed wherever it is used, but not
 test("choosing by the id and listing several officials are decisions", () => {
   assert.deepEqual(hits('match record.id.as_str() {\n    "brain" => ahead(),\n    _ => {}\n}', "crates/a.rs"), [2]);
   assert.deepEqual(hits('switch (plugin.id) {\n  case "diary":\n}'), [2]);
-  assert.deepEqual(hits('pub const OWN: [&str; 3] = [\n    "agents",\n    "brain",\n    "diary",\n];', "crates/a.rs"), [1]);
+  assert.deepEqual(hits('pub const OWN: [&str; 3] = [\n    "agents",\n    "brainsty",\n    "diary",\n];', "crates/a.rs"), [1]);
 });
 
 test("comments and a crate's own tests are left out", () => {
@@ -51,4 +52,8 @@ test("what is allowed passes, and an allowance nothing uses is named", () => {
 
 test("every allowance says why", () => {
   for (const one of ALLOWED) assert.ok(one.file && one.has && one.why, one.has);
+});
+
+test("in this repository no official is treated by its name outside what is allowed", () => {
+  assert.deepEqual(said(inTree(fileURLToPath(new URL("..", import.meta.url)))), []);
 });
