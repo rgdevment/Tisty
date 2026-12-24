@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { isWrite } from "../../../templates/plugin/sdk/line";
 import { patienceFor } from "../../../templates/plugin/sdk/patience";
@@ -13,6 +12,7 @@ import { proposes } from "../plugins/linkedProposing";
 import { asksPermissions } from "../plugins/permissions";
 import { runs } from "../plugins/processAsking";
 import { saves } from "../plugins/saving";
+import { above } from "./above";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("../api/plugins", () => ({
 }));
 
 const CONTRACT = JSON.parse(
-  readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+  readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
 ) as { methods: { name: string; "x-tisty-asks-the-person"?: boolean }[] };
 
 const plugin = { id: "acme", name: "Acme", granted: [], hears: [] } as unknown as OpenPlugin;

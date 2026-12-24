@@ -14,6 +14,8 @@ export const TEXT = words.diagramDiagramText;
 type How = NonNullable<Parameters<typeof tisty>[1]>;
 type Mine = Awaited<ReturnType<typeof tisty>>;
 
+export const said = (why: string) => `What Tisty says of ${why}, in the language of the person.`;
+
 export const asked = (mine: Mine, method: Parameters<Mine["asked"]>[0]) => mine.asked(method);
 export const argsOf = <T = Record<string, unknown>>(
   mine: Mine,
@@ -26,7 +28,7 @@ export const quiet = (ms = 300) => new Promise((done) => setTimeout(done, ms));
 export const held = <T>() => {
   const all: {
     answer(value: T): void;
-    refuse(why: "failed" | "denied" | "changed" | "busy"): void;
+    refuse(why: Parameters<typeof refuses>[0]): void;
   }[] = [];
   const answering = () => {
     const { promise, resolve, reject } = Promise.withResolvers<T>();

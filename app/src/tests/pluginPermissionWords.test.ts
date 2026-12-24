@@ -1,14 +1,11 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { adopt, spokenTongues } from "../locales";
 import { canOf } from "../plugins/keeping";
+import { above } from "./above";
 
 // Tisty's table of permissions, as Rust writes it: every id a manifest may ask for.
-const TABLE = readFileSync(
-  resolve(process.cwd(), "../crates/tisty-plugin/src/permission.rs"),
-  "utf8",
-);
+const TABLE = readFileSync(above("crates/tisty-plugin/src/permission.rs"), "utf8");
 const IDS = [...TABLE.matchAll(/(?:rule|changes_tisty)\("([a-z][a-z._]*)"/g)].map(([, id]) => id);
 
 afterEach(() => adopt("en"));

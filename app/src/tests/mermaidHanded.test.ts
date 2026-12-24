@@ -8,6 +8,7 @@ import { PLUGINS } from "../featureFlags";
 import { drawsMermaid, makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { useSlashAsks } from "../ui/slashAsks";
+import { above } from "./above";
 
 const side = vi.hoisted(() => ({ own: true }));
 
@@ -94,7 +95,7 @@ describe("who makes a diagram", () => {
 
   it("is handed over by the plugins flag alone, to the window as to the core", async () => {
     const real = await vi.importActual<typeof import("../plugins/handed")>("../plugins/handed");
-    const core = readFileSync("../crates/tisty-markdown/src/diagrams.rs", "utf8");
+    const core = readFileSync(above("crates/tisty-markdown/src/diagrams.rs"), "utf8");
 
     expect(real.tistyDrawsMermaid()).toBe(!PLUGINS);
     expect(core).toMatch(

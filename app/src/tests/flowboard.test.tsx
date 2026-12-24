@@ -115,6 +115,25 @@ describe("a flowchart in the diagram window", () => {
     expect(text()).toBe(FLOW.replace("A[Inicio]", "A[Comienzo]"));
   });
 
+  it("puts a name being typed in the text on Ctrl+S, in place and in the panel", () => {
+    opened();
+
+    fireEvent.doubleClick(within(node("A")).getByRole("button"));
+    const field = within(node("A")).getByRole("textbox") as HTMLInputElement;
+    field.focus();
+    fireEvent.change(field, { target: { value: "Comienzo" } });
+    expect(text()).toBe(FLOW);
+    fireEvent.keyDown(field, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(text()).toBe(FLOW.replace("A[Inicio]", "A[Comienzo]"));
+
+    pickNode("A");
+    const said = screen.getByLabelText(say("flowText")) as HTMLInputElement;
+    said.focus();
+    fireEvent.change(said, { target: { value: "Partida" } });
+    fireEvent.keyDown(said, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(text()).toBe(FLOW.replace("A[Inicio]", "A[Partida]"));
+  });
+
   it("puts a shape from the palette in the middle, writes where everything stands, and names it", () => {
     opened();
 
