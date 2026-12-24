@@ -390,7 +390,7 @@ pub async fn directory_open(
     let (community, cache, tongue) = {
         let now = held(&session);
         (
-            now.config.community_plugins(),
+            super::plugins::community_on(&now),
             now.paths.plugins(),
             crate::native::lang(now.locale.as_deref()),
         )
@@ -510,7 +510,7 @@ pub async fn directory_refresh(
     let (community, url, cache, tongue) = {
         let now = held(&session);
         (
-            now.config.community_plugins(),
+            super::plugins::community_on(&now),
             now.config.plugins_directory.clone(),
             now.paths.plugins(),
             crate::native::lang(now.locale.as_deref()),
@@ -719,7 +719,7 @@ pub async fn directory_install(
 ) -> Answer<Looked> {
     let (community, cache) = {
         let now = held(&session);
-        (now.config.community_plugins(), now.paths.plugins())
+        (super::plugins::community_on(&now), now.paths.plugins())
     };
     let release = match picked(&browsing, &id, community)? {
         Ok(release) => release,

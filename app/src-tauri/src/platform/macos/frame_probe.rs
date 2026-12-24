@@ -287,7 +287,7 @@ fn judged(trial: Trial) {
             what_the_guard_closes(&ran, scheme_let_in);
             loaded_once(&ran);
             if !scheme_let_in {
-                connected_ahead(&ran, false);
+                connected_ahead(&ran, !super::frame_guard::hints_held());
             }
         }
     }

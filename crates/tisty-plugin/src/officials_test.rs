@@ -289,6 +289,46 @@ fn no_official_asks_to_change_tisty() {
     }
 }
 
+// On a Mac whose WebKit lets a frame hint at a connection these are the only ones that open.
+#[test]
+fn no_official_asks_for_the_network_nor_hints_at_a_connection() {
+    for id in crate::bundled::OFFICIALS {
+        let manifest = manifest_of(id);
+        assert!(
+            manifest
+                .permissions
+                .iter()
+                .all(|one| !one.rule.id.starts_with("network.")),
+            "{id}"
+        );
+        let mut hints = Vec::new();
+        for part in ["src", "sdk", "package"] {
+            let at = plugin_dir(id).join(part);
+            let mut written = BTreeMap::new();
+            walk(&at, &at, &mut written);
+            assert!(!written.is_empty(), "{id}/{part}");
+            for (name, bytes) in written {
+                let said = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
+                for hint in ["preconnect", "prefetch"] {
+                    let times = said.matches(hint).count();
+                    if times > 0 {
+                        hints.push((format!("{part}/{name}"), hint, times));
+                    }
+                }
+            }
+        }
+        // React DOM ships both helpers in its bundle; a third mention would be somebody calling one.
+        let shipped = match id {
+            "diagrams" => vec![
+                ("package/window.js".to_owned(), "preconnect", 2),
+                ("package/window.js".to_owned(), "prefetch", 2),
+            ],
+            _ => Vec::new(),
+        };
+        assert_eq!(hints, shipped, "{id}");
+    }
+}
+
 #[test]
 fn agents_reads_docs_over_the_agents_root_writes_none_itself_and_names_no_linux() {
     let wanted = manifest_of("agents");

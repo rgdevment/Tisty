@@ -341,8 +341,9 @@ pub fn installed_versions(cache: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// The person let them in, and nothing a frame of theirs asks for could reach the network.
 pub(crate) fn community_on(session: &Session) -> bool {
-    session.config.community_plugins()
+    session.config.community_plugins() && Current.frames_kept_off_the_network()
 }
 
 /// Whether this start opens a plugin Tisty did not make: only then can one be the reason it fails.
@@ -618,6 +619,9 @@ pub async fn plugin_look(
     }
     if !COMMUNITY_PLUGINS {
         return Ok(spoken("communityOff"));
+    }
+    if !Current.frames_kept_off_the_network() {
+        return Ok(spoken("communityNeedsNewerMac"));
     }
     let (community, cache) = {
         let now = held(&session);
@@ -1409,6 +1413,9 @@ fn community_turned(
 ) -> Answer<Vec<String>> {
     if on && !COMMUNITY_PLUGINS {
         return Err(Refusal::of("communityOff"));
+    }
+    if on && !Current.frames_kept_off_the_network() {
+        return Err(Refusal::of("communityNeedsNewerMac"));
     }
     // Held throughout, so a list being opened meanwhile never brings one back.
     let mut now = held(session);

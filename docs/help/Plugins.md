@@ -18,8 +18,6 @@ If one is no use to you, turn it off or remove it. Your tasks and documents stay
 
 Your tasks, your documents, sync and your agent's connection are not plugins: they are always there.
 
-On a Mac older than macOS 15.5, Tisty does the same without them.
-
 ## Turn on, turn off or remove
 
 In **Settings › Plugins**, the **Installed** list has a row for each one, with its switch. Beside it you see how many you use, for example **On: 4 of 5**.

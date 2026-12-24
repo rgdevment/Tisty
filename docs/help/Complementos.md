@@ -18,8 +18,6 @@ Si uno no te sirve, lo apagas o lo eliminas. Tus tareas y documentos quedan como
 
 Tus tareas, tus documentos, la sincronización y la conexión de tu agente no son complementos: están siempre.
 
-En un Mac anterior a macOS 15.5, Tisty hace lo mismo sin ellos.
-
 ## Encender, apagar o eliminar
 
 En **Configuración › Complementos**, la lista **Instalados** tiene una fila para cada uno, con su interruptor. Al lado dice cuántos usas, por ejemplo **Encendidos: 4 de 5**.

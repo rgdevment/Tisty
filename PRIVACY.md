@@ -1271,10 +1271,11 @@ follows holds for Tisty's
 own and for the ones that will come.
 
 - **A plugin reaches only the servers you approved.** It runs in a frame of its
-  own, on Windows or on macOS 15.5 or later, under a policy that lets it load
-  and fetch nothing but its own package's files, from your disk. WebRTC is
-  blocked in that frame and in any frame it makes, since that policy does not
-  govern it. A plugin may declare the hosts it would talk to, behind the
+  own, under a policy that lets it load and fetch nothing but its own package's
+  files, from your disk. On a Mac older than macOS 15.5, where WebKit lets a
+  frame hint at a connection, only Tisty's own run, and they hint at none.
+  WebRTC is blocked in that frame and in any frame it makes, since that policy
+  does not govern it. A plugin may declare the hosts it would talk to, behind the
   `network.fetch` permission; with your yes, Tisty sends its requests for it, over
   `https` and to those hosts alone, never to this computer or your own network,
   and follows a redirect only to another of them. Your router's own address on

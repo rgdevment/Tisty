@@ -15,6 +15,11 @@ impl PluginFrames for Current {
         true
     }
 
+    // It is started with no name it can resolve.
+    fn frames_kept_off_the_network(&self) -> bool {
+        true
+    }
+
     // WebView2 asks about a frame apart from the window, and Tauri listens to the window's question alone.
     fn frames_ask_the_window(&self) -> bool {
         false

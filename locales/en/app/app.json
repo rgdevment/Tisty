@@ -3665,6 +3665,7 @@
   "quietBarPin": "Pin the toolbar",
   "quietBarUnpin": "Unpin the toolbar",
   "quietBarWords": "bar toolbar formatting ribbon pin show",
+  "communityNeedsNewerMac": "Plugins made by other people need macOS 15.5 or later.",
   "communityOff": "Community plugins are off. Turn them on in Settings › Plugins.",
   "gone": "That is no longer here.",
   "denied": "That plugin is not allowed to do this.",

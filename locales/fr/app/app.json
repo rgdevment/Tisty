@@ -3665,6 +3665,7 @@
   "quietBarPin": "Épingler la barre d'outils",
   "quietBarUnpin": "Détacher la barre d'outils",
   "quietBarWords": "barre outils mise en forme ruban épingler afficher",
+  "communityNeedsNewerMac": "Les extensions faites par d’autres personnes demandent macOS 15.5 ou plus récent.",
   "communityOff": "Les extensions de la communauté sont désactivées. Active-les dans Réglages › Extensions.",
   "gone": "Cela n'est plus là.",
   "denied": "Cette extension n'a pas l'autorisation de le faire.",

@@ -64,4 +64,5 @@ fn plugin_frames_keep_their_contract() {
         format!("http://{scheme}.demo.addons.localhost")
     );
     assert!(Current.frames_held_apart());
+    assert!(Current.frames_kept_off_the_network());
 }

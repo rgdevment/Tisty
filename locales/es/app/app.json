@@ -3665,6 +3665,7 @@
   "quietBarPin": "Fijar la barra de herramientas",
   "quietBarUnpin": "Soltar la barra de herramientas",
   "quietBarWords": "barra herramientas formato cinta fijar mostrar",
+  "communityNeedsNewerMac": "Los complementos de otras personas necesitan macOS 15.5 o posterior.",
   "communityOff": "Los complementos de la comunidad están apagados. Actívalos en Configuración › Complementos.",
   "gone": "Eso ya no está aquí.",
   "denied": "Ese complemento no tiene permiso para hacerlo.",

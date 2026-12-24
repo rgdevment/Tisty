@@ -233,8 +233,10 @@ earlier release does not receive them. Always use the
   which is how a document is drawn. The same probe runs there by hand, in a
   real window, with the window's own key handed to the frame, and again without
   that guard to see a frame get through. If the guard cannot be put in place,
-  no plugin loads, Tisty's own included, and none does on a Mac older than
-  macOS 15.5, where WebKit still lets a frame connect out unasked. Tisty comes
+  no plugin loads, Tisty's own included. On a Mac older than macOS 15.5, WebKit
+  still lets a frame connect out unasked, so only Tisty's own open there: each
+  is the very copy this Tisty was built with, and none asks for the network or
+  hints at a connection. Tisty comes
   with five plugins of its own, turned on and with all their permissions already
   given, and they follow these same rules. In Settings › Plugins you turn each
   one off, take its permissions back or remove it, and one you install again
