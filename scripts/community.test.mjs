@@ -275,8 +275,13 @@ test("an account that changed its name keeps the folder it had, for a new versio
   assert.equal(rounded({ owner, others: { "ana/clock": folder(manifestOf({ id: "clock" }), sourceOf()) } }).merged.length, 1);
 });
 
+test("a folder stays of its author when one of its plugins went to another account", () => {
+  const others = { "ana/alarm": folder(manifestOf({ id: "alarm" }), sourceOf({ accountId: SOMEONE })), "ana/clock": folder(manifestOf({ id: "clock" }), sourceOf()) };
+  assert.equal(rounded({ others }).merged.length, 1);
+});
+
 test("nothing is taken in by a name Windows gives to a device", () => {
-  const said = (more) => misplaced({ account: "ana", id: "chess", accountId: 1, isNew: true, owner: { id: 1, login: "ana" }, neighbour: null, ...more });
+  const said = (more) => misplaced({ account: "ana", id: "chess", accountId: 1, isNew: true, owner: { id: 1, login: "ana" }, neighbours: [], ...more });
   assert.equal(said({}), null);
   for (const more of [{ account: "con", owner: { id: 1, login: "con" } }, { id: "nul" }, { id: "com1" }]) assert.match(said(more), /Windows/);
 });
@@ -303,11 +308,21 @@ test("one GitHub does not answer for is counted, and stops no other", () => {
   assert.equal(hub.did.merged.length, 1);
 });
 
-test("what main holds is read again after each one that goes in, so two never take the same id", () => {
+test("two of one round never take the same id, though GitHub still tells of main as it was", () => {
   const hub = github();
   hub.every = (path) => (path.includes("/reviews") ? [] : [9, 9].map((number) => ({ number, head: { sha: HEAD }, user: { id: AUTHOR } })));
   round(hub, RULES);
-  assert.equal(hub.asked.filter((path) => path.endsWith("recursive=1")).length, 2);
+  assert.deepEqual([hub.did.merged.length, hub.did.posted.map((one) => one.state)], [1, ["success", "pending"]]);
+});
+
+test("an id another account took by hand while it was looked at is not taken again", () => {
+  const hub = github();
+  const { get } = hub;
+  const later = github({ others: { "eva/chess-board": folder(manifestOf(), sourceOf({ accountId: SOMEONE })) } });
+  let times = 0;
+  hub.get = (path) => (path.endsWith("recursive=1") && ++times > 1 ? later.get(path) : get(path));
+  round(hub, RULES);
+  assert.deepEqual([hub.did.merged, hub.did.posted.map((one) => one.state)], [[], ["pending"]]);
 });
 
 test("one that waits for a moderator asks GitHub for little, as it is asked again every round", () => {

@@ -90,7 +90,8 @@ What it holds to:
   alone.
 - The author is the number of the account that owns the repository, as GitHub says
   it, and never its name, which another account can take later. A new folder is
-  named after the account, and from then on takes only plugins of that number.
+  named after the account, and from then on takes a new plugin only from a number
+  it already has.
 - The class of each permission is the one of `templates/plugin/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number

@@ -74,13 +74,13 @@ export function amiss({ id, entries, manifest, source }, rules) {
 }
 
 /// Whether it is in the folder of its author. The number of the account says who that is, since a name can change hands.
-export function misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbour }) {
+export function misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbours }) {
   if (elsewhere) return `that id is in ${FOLDER}/${elsewhere}/ already: change it there, or choose another`;
   if (DEVICE.test(account) || DEVICE.test(id)) return "Windows takes no folder with that name";
   if (!owner) return "the repositoryId in source.json is not the number of a public repository";
   if (owner.id !== accountId) return "the accountId in source.json is not the number of the account that owns the repository";
   if (!isNew) return null;
-  if (neighbour !== null) return neighbour === accountId ? null : "that folder is of another account: open an issue, and a person looks at it";
+  if (neighbours.length > 0) return neighbours.includes(accountId) ? null : "that folder is of another account: open an issue, and a person looks at it";
   const own = owner.login.toLowerCase();
   return own === account ? null : `it goes in ${FOLDER}/${own}/, by the name of the account that owns the repository`;
 }
@@ -197,12 +197,17 @@ function standing(hub) {
   return { sha, plugins, inside };
 }
 
+const elsewhereIn = (plugins, { account, id }) => plugins.find(([where, one]) => one === id && where !== account)?.[0];
+
 function whereabouts(hub, { account, id }, { plugins, inside }, { isNew, source: { repositoryId, accountId } }) {
-  const elsewhere = plugins.find(([where, one]) => one === id && where !== account)?.[0];
-  const beside = isNew && plugins.find(([where]) => where === account);
-  const [, its] = beside ? bothOf(hub, inside(beside.join("/"))) : [];
+  const elsewhere = elsewhereIn(plugins, { account, id });
   const owner = elsewhere ? null : hub.get(`repositories/${repositoryId}`, { missing: null })?.owner;
-  return misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbour: its ? (parsed(its.toString("utf8"))?.accountId ?? 0) : null });
+  const beside = isNew && !elsewhere ? plugins.filter(([where]) => where === account) : [];
+  const neighbours = beside.map((one) => {
+    const [, source] = bothOf(hub, inside(one.join("/")));
+    return parsed(source.toString("utf8"))?.accountId;
+  });
+  return misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbours });
 }
 
 function read(hub, head, main, rules) {
@@ -224,6 +229,7 @@ function read(hub, head, main, rules) {
   const why = whereabouts(hub, proposed, main, { isNew: there.length === 0, source: now.source });
   if (why) return { id, answer: stop(why) };
   return {
+    account,
     id,
     now,
     before: there.length > 0 ? { manifest: was, source: from } : null,
@@ -270,6 +276,7 @@ export function look(hub, number, rules) {
 export function round(hub, rules) {
   const [today, moderators] = [rulesOfToday(hub), whoModerates(hub)];
   let [main, failed] = [null, 0];
+  const taken = new Set();
   const pulls = hub.every(tisty("pulls?state=open&base=main&per_page=100")).filter((one) => !one.draft);
   for (const { number, user, head: { sha: head } } of pulls) {
     try {
@@ -277,7 +284,7 @@ export function round(hub, rules) {
       const one = read(hub, head, main, rules);
       if (!one.id) continue;
       const result = one.answer ? null : theirs(hub, one);
-      const answer =
+      let answer =
         one.answer ??
         decided({
           ...one,
@@ -290,10 +297,13 @@ export function round(hub, rules) {
           head,
           checks: () => hub.get(tisty(`pulls/${number}`)).mergeable_state,
         });
+      // Two folders never conflict for GitHub, and it may still tell of main as it was before the last merge.
+      if (answer.state === "merge" && (taken.has(one.id) || elsewhereIn(standing(hub).plugins, one))) answer = wait("a plugin with that id has just gone in, and it is looked at again");
       console.log(`${number}: ${answer.state}, ${answer.said}`);
       told(hub, head, answer, result?.run);
       if (answer.state !== "merge") continue;
       hub.merge(number, head, `chore(plugins): ${one.id} ${one.now.manifest.version} (#${number})`);
+      taken.add(one.id);
       main = null;
     } catch (error) {
       failed += 1;
