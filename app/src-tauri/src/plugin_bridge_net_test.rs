@@ -582,7 +582,13 @@ fn every_header_a_secret_may_go_in_is_one_and_none_of_tistys() {
 }
 
 fn answered(secret: Value, body: &str) -> Fetched {
-    let private = saved();
+    answered_with(TOKEN, secret, body)
+}
+
+fn answered_with(token: &str, secret: Value, body: &str) -> Fetched {
+    let private = tempfile::tempdir().unwrap();
+    let host = "api.example.com";
+    crate::plugin_secrets::keep(private.path(), "weather-board", "token", host, token).unwrap();
     let key = key_with(private.path(), AT, secret, "api.example.com").unwrap();
     let reply = format!(
         "HTTP/1.1 400 Bad Request\r\nLink: <https://api.example.com/?k={TOKEN}>\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -614,8 +620,9 @@ fn a_server_that_repeats_the_secret_does_not_tell_it_to_the_plugin() {
 
 #[test]
 fn a_secret_is_hidden_as_json_writes_it() {
-    let hidden = Hidden::of(&How::Whole, "a\"b\\c\"");
-    let told = json!({"got": "a\"b\\c\""}).to_string();
+    let secret = "a\"b\\c and what is left of it\"";
+    let hidden = Hidden::of(&How::Whole, secret);
+    let told = json!({ "got": secret }).to_string();
     assert_eq!(hidden.out_of(told), r#"{"got":"[secret]"}"#);
 }
 
@@ -663,4 +670,33 @@ fn a_host_that_is_down_and_a_refusal_say_nothing_of_the_secret() {
         let said = format!("{fault:?} {:?} {:?}", fault.data, fault.reason);
         assert!(!said.contains(TOKEN), "{said}");
     }
+}
+
+#[test]
+fn a_password_short_enough_to_be_guessed_is_not_picked_out_of_a_list_of_them() {
+    let basic = || json!({"as": "basic", "setting": "token", "user": "ana"});
+    let list = "123456 sunshine princess football";
+    let said = answered_with("sunshine", basic(), list);
+    assert_eq!(said.body.text, list);
+    assert_eq!(said.body, answered_with("not on it", basic(), list).body);
+}
+
+#[test]
+fn a_stopped_answer_does_not_tell_how_long_the_secret_is() {
+    let bearer = || json!({"as": "bearer", "setting": "token"});
+    let body = "\u{1f511}".repeat(LONGEST_BODY + 10);
+    let lengths = [8, 19, 20, 4_000].map(|long| {
+        let said = answered_with(&"k".repeat(long), bearer(), &body);
+        assert!(said.body.cut);
+        said.body.text.len()
+    });
+    assert_eq!(lengths, [lengths[0]; 4]);
+}
+
+#[test]
+fn what_always_goes_from_the_end_is_longer_than_any_way_to_write_a_secret() {
+    let longest = "\u{1f511}".repeat(LONGEST_SECRET);
+    let user = "\u{1f511}".repeat(200);
+    assert!(paired(&user, &longest).len() + 3 < LONGEST_HIDDEN);
+    assert!(Value::from("\"".repeat(LONGEST_SECRET)).to_string().len() + 3 < LONGEST_HIDDEN);
 }

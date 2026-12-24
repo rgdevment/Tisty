@@ -234,7 +234,7 @@ pub struct NetworkFetch {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats it, Tisty puts [secret] in its place."
+            description = "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats one of 20 characters or more, Tisty puts [secret] in its place."
         )
     )]
     pub secret: Maybe<SecretSent>,

@@ -16,7 +16,7 @@ use tisty_plugin::calls::computer::{
 };
 use tisty_plugin::calls::{Cause, Fault, Reason, read};
 use tisty_plugin::record::Installed;
-use tisty_plugin::settings::{Kind, Setting};
+use tisty_plugin::settings::{Kind, LONGEST_SECRET, Setting};
 use tisty_plugin::share;
 use zeroize::Zeroizing;
 
@@ -103,12 +103,19 @@ pub struct Key {
 }
 
 const HIDDEN: &str = "[secret]";
+// Hiding a shorter one would tell it: a plugin could ask for a page of common passwords and see which is missing.
+const SHORTEST_HIDDEN: usize = 20;
+// Past the longest way a secret can be written: with the longest user, in base64.
+const LONGEST_HIDDEN: usize = LONGEST_SECRET * 6;
 
 /// Each way a server could repeat the secret as it got it, longest first.
 struct Hidden(Vec<Zeroizing<String>>);
 
 impl Hidden {
     fn of(how: &How, secret: &str) -> Self {
+        if secret.chars().count() < SHORTEST_HIDDEN {
+            return Self(Vec::new());
+        }
         let quoted = Zeroizing::new(Value::from(secret).to_string());
         let mut all = vec![
             Zeroizing::new(secret.to_owned()),
@@ -128,19 +135,17 @@ impl Hidden {
             .filter(|one| said.contains(one.as_str()))
             .fold(said.clone(), |now, one| now.replace(one.as_str(), HIDDEN))
     }
+}
 
-    // An answer stopped while it is read may end in the beginning of one, so as much always goes: taking only what matches
-    // would tell the plugin which of its guesses was right.
-    fn off_the_end(&self, mut said: String) -> String {
-        // A character stopped half way comes out as a mark of three bytes.
-        let longest = self.0.first().map_or(0, |one| one.len() + 3);
-        let mut upto = said.len().saturating_sub(longest);
-        while !said.is_char_boundary(upto) {
-            upto -= 1;
-        }
-        said.truncate(upto);
-        said
+// An answer stopped while it is read may end in the beginning of a secret, so as much always goes: anything that
+// changed with the secret, or with what the plugin guessed of it, would tell it.
+fn off_the_end(mut said: String) -> String {
+    let mut upto = said.len().saturating_sub(LONGEST_HIDDEN);
+    while !said.is_char_boundary(upto) {
+        upto -= 1;
     }
+    said.truncate(upto);
+    said
 }
 
 // An approved name over https on its own port and nothing else, asked of the first address and of every redirect.
@@ -400,11 +405,15 @@ fn until<T>(
 
 async fn sent(client: reqwest::Client, asked: Asked, key: Option<Key>) -> Result<Fetched, Refused> {
     let mut request = client.request(asked.verb, asked.url).headers(asked.headers);
-    let mut hidden = Hidden(Vec::new());
+    let mut hidden = None;
     if let Some(key) = key {
         request = request.header(key.header, key.value);
-        hidden = key.hidden;
+        hidden = Some(key.hidden);
     }
+    let told = |said: String| match &hidden {
+        Some(hidden) => hidden.out_of(said),
+        None => said,
+    };
     if let Some(body) = asked.body {
         request = request.body(body);
     }
@@ -414,7 +423,7 @@ async fn sent(client: reqwest::Client, asked: Asked, key: Option<Key>) -> Result
         .iter()
         .filter_map(|name| {
             let value = answer.headers().get(*name)?.to_str().ok()?;
-            Some(((*name).to_owned(), hidden.out_of(value.to_owned())))
+            Some(((*name).to_owned(), told(value.to_owned())))
         })
         .collect();
     let mut bytes = Vec::new();
@@ -426,9 +435,9 @@ async fn sent(client: reqwest::Client, asked: Asked, key: Option<Key>) -> Result
     }
     let stopped = bytes.len() > MOST_READ;
     bytes.truncate(MOST_READ + 1);
-    let mut said = hidden.out_of(String::from_utf8_lossy(&bytes).into_owned());
-    if stopped {
-        said = hidden.off_the_end(said);
+    let mut said = told(String::from_utf8_lossy(&bytes).into_owned());
+    if stopped && hidden.is_some() {
+        said = off_the_end(said);
     }
     let mut body = cut(said);
     body.cut |= stopped;
