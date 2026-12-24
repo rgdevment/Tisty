@@ -140,6 +140,9 @@ const lookIn = (language) => ({
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
   urgent: "#808080",
   lift: "none",
+  shade: "none",
+  block: "#808080",
+  onAccent: "#ffffff",
   dark: false,
   language,
   size: 16,
@@ -169,6 +172,7 @@ export function held({ address, hello, inDocument }) {
   const frame = into.ownerDocument.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
+  frame.style.colorScheme = hello.look.dark ? "dark" : "light";
   frame.referrerPolicy = "no-referrer";
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];

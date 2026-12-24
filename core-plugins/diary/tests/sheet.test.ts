@@ -135,11 +135,13 @@ describe("the page above the days", () => {
     expect(root.style.getPropertyValue("--tisty-ink")).toBe("#111");
     expect(root.style.getPropertyValue("--tisty-urgent")).toBe("#c00");
     expect(root.dataset.theme).toBe("light");
+    expect(root.style.colorScheme).toBe("light");
 
     const text = document.querySelector("textarea") as HTMLTextAreaElement;
     text.value = "half";
     heard("look.changed")(look({ dark: true, language: "fr" }));
     expect(root.dataset.theme).toBe("dark");
+    expect(root.style.colorScheme).toBe("dark");
     expect(root.lang).toBe("fr");
     expect(text.placeholder).toBe("Que s'est-il passé aujourd'hui ?");
     expect(text.value).toBe("half");

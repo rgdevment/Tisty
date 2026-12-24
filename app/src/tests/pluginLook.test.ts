@@ -94,6 +94,28 @@ describe("lookNow", () => {
     expect(theme.bg).toBe("");
   });
 
+  it("reads the shade and the block of the window, and writes on the accent with its ground", () => {
+    root.style.setProperty("--look-shade", " 0 1px 2px #000 ");
+    root.style.setProperty("--look-block", " #ecf0f6 ");
+    root.style.setProperty("--tisty-bg", "#fafbfd");
+    const look = lookNow();
+    expect(look.shade).toBe("0 1px 2px #000");
+    expect(look.block).toBe("#ecf0f6");
+    expect(look.onAccent).toBe("#fafbfd");
+  });
+
+  it("gives a light sheet in a dark window a shade and a block of its own colours", () => {
+    root.dataset.theme = "dark";
+    root.style.setProperty("--look-shade", "0 2px 14px #000");
+    root.style.setProperty("--look-block", "#23272f");
+    const page = sheet();
+    page.style.setProperty("--tisty-hair", "#ddd");
+    page.style.setProperty("--tisty-panel", "#fff");
+    const look = lookNow(page);
+    expect(look.shade).toBe("0 0 0 1px #ddd");
+    expect(look.block).toBe("#fff");
+  });
+
   it("leaves urgent and lift empty when unset", () => {
     const look = lookNow();
     expect(look.urgent).toBe("");

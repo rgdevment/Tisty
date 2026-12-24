@@ -80,7 +80,18 @@ pub struct LookChanged {
     pub urgent: String,
     #[schemars(description = "The shadow of what floats, as CSS writes it.")]
     pub lift: String,
-    #[schemars(description = "Whether it is dark.")]
+    #[schemars(description = "The shadow of what rests on the page, as CSS writes it.")]
+    pub shade: String,
+    #[schemars(
+        description = "Behind a block at the side. It may let what is under it show. No theme sets it."
+    )]
+    pub block: String,
+    #[serde(rename = "onAccent")]
+    #[schemars(description = "The words written over the accent. No theme sets it.")]
+    pub on_accent: String,
+    #[schemars(
+        description = "Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is behind it, and one that names none is given a white ground in the dark."
+    )]
     pub dark: bool,
     #[schemars(description = "The language Tisty speaks: en, es or fr.")]
     pub language: String,
@@ -235,6 +246,9 @@ impl Described for LookChanged {
                 },
                 "urgent": "#e5544b",
                 "lift": "0 8px 24px #00000066",
+                "shade": "0 2px 14px #0000004d",
+                "block": "#262628",
+                "onAccent": "#1b1b1d",
                 "dark": true,
                 "language": "en",
             }),

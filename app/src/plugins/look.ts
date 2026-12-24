@@ -47,8 +47,9 @@ export function lookNow(root: HTMLElement = document.documentElement): Look {
   const styles = [(root.ownerDocument.defaultView ?? window).getComputedStyle(root)];
   // A sheet names only the colours it wears: the rest are the window's, unless one is light and the other dark.
   if (root !== around && isDark(around) === dark) styles.push(getComputedStyle(around));
-  const read = (name: string) =>
-    styles.map((one) => one.getPropertyValue(`--tisty-${name}`).trim()).find(Boolean) ?? "";
+  const worn = (name: string) =>
+    styles.map((one) => one.getPropertyValue(name).trim()).find(Boolean) ?? "";
+  const read = (name: string) => worn(`--tisty-${name}`);
   const theme = Object.fromEntries(THEME_TOKENS.map((token) => [token, read(token)])) as Record<
     ThemeToken,
     string
@@ -67,6 +68,10 @@ export function lookNow(root: HTMLElement = document.documentElement): Look {
     hues,
     urgent: read("urgent"),
     lift: read("lift"),
+    // A sheet that wears no look of the window gets what Classic draws, in colours of its own.
+    shade: worn("--look-shade") || (theme.hair && `0 0 0 1px ${theme.hair}`),
+    block: worn("--look-block") || theme.panel,
+    onAccent: theme.bg,
     dark,
     language: locale(),
     ...(size > 0 ? { size } : {}),

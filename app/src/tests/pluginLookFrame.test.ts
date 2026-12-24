@@ -38,6 +38,16 @@ describe("mountPlugin look", () => {
     expect(message.look.language).toBe("en");
   });
 
+  it("wears on the frame the scheme of the look, and keeps to it when it changes", async () => {
+    document.documentElement.dataset.theme = "dark";
+    const { plugin } = mounted();
+    expect(plugin.frame.style.colorScheme).toBe("dark");
+
+    document.documentElement.dataset.theme = "light";
+    await flush();
+    expect(plugin.frame.style.colorScheme).toBe("light");
+  });
+
   it("sends the size of the words in the hello", () => {
     document.documentElement.style.fontSize = "16px";
     const { plugin, post } = mounted();

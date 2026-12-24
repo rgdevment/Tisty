@@ -234,6 +234,7 @@ describe("the wall of ideas", () => {
     expect(document.documentElement.style.getPropertyValue("--tisty-teal")).toBe("#0a8");
     await act(async () => heard("look.changed")(look({ dark: true, language: "es" })));
     expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
     expect(button("Nueva idea")).toBeDefined();
   });
 

@@ -65,6 +65,11 @@ export function mountPlugin(
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
   frame.setAttribute("aria-label", plugin.id);
+  // With another scheme than its page, the browser paints the frame opaque.
+  const wears = (dark: boolean) => {
+    frame.style.colorScheme = dark ? "dark" : "light";
+  };
+  wears(lookNow(lookFrom).dark);
 
   const channel = new MessageChannel();
   let mounted: PluginFrame | undefined;
@@ -125,6 +130,7 @@ export function mountPlugin(
   });
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
+    wears(look.dark);
     if (!bridge.stopped) void bridge.call(LOOK_METHOD, look, LOOK_TIMEOUT_MS).catch(() => {});
   }, lookFrom);
 

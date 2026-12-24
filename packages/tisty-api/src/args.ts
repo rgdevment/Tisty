@@ -513,7 +513,12 @@ export interface LinksGetPreviewArgs {
 }
 
 export interface LookChangedArgs {
-  /** Whether it is dark. */
+  /** Behind a block at the side. It may let what is under it show. No theme sets it. */
+  readonly block: string;
+  /**
+   * Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is
+   * behind it, and one that names none is given a white ground in the dark.
+   */
   readonly dark: boolean;
   /** The colors a folder or a list can wear. */
   readonly hues: Hues;
@@ -521,6 +526,10 @@ export interface LookChangedArgs {
   readonly language: string;
   /** The shadow of what floats, as CSS writes it. */
   readonly lift: string;
+  /** The words written over the accent. No theme sets it. */
+  readonly onAccent: string;
+  /** The shadow of what rests on the page, as CSS writes it. */
+  readonly shade: string;
   /** The colors Tisty wears now. */
   readonly theme: Theme;
   /** The color of what is late. */

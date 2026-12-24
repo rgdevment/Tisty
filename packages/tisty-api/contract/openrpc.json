@@ -6367,8 +6367,12 @@
       "LookChangedArgs": {
         "additionalProperties": false,
         "properties": {
+          "block": {
+            "description": "Behind a block at the side. It may let what is under it show. No theme sets it.",
+            "type": "string"
+          },
           "dark": {
-            "description": "Whether it is dark.",
+            "description": "Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is behind it, and one that names none is given a white ground in the dark.",
             "type": "boolean"
           },
           "hues": {
@@ -6381,6 +6385,14 @@
           },
           "lift": {
             "description": "The shadow of what floats, as CSS writes it.",
+            "type": "string"
+          },
+          "onAccent": {
+            "description": "The words written over the accent. No theme sets it.",
+            "type": "string"
+          },
+          "shade": {
+            "description": "The shadow of what rests on the page, as CSS writes it.",
             "type": "string"
           },
           "size": {
@@ -6402,6 +6414,9 @@
           "hues",
           "urgent",
           "lift",
+          "shade",
+          "block",
+          "onAccent",
           "dark",
           "language"
         ],
@@ -16696,6 +16711,10 @@
           "name": "The person went dark",
           "params": [
             {
+              "name": "block",
+              "value": "#262628"
+            },
+            {
               "name": "dark",
               "value": true
             },
@@ -16723,6 +16742,14 @@
             {
               "name": "lift",
               "value": "0 8px 24px #00000066"
+            },
+            {
+              "name": "onAccent",
+              "value": "#1b1b1d"
+            },
+            {
+              "name": "shade",
+              "value": "0 2px 14px #0000004d"
             },
             {
               "name": "theme",
@@ -16758,7 +16785,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "Whether it is dark.",
+          "description": "Behind a block at the side. It may let what is under it show. No theme sets it.",
+          "name": "block",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is behind it, and one that names none is given a white ground in the dark.",
           "name": "dark",
           "required": true,
           "schema": {
@@ -16784,6 +16819,22 @@
         {
           "description": "The shadow of what floats, as CSS writes it.",
           "name": "lift",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The words written over the accent. No theme sets it.",
+          "name": "onAccent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The shadow of what rests on the page, as CSS writes it.",
+          "name": "shade",
           "required": true,
           "schema": {
             "type": "string"
