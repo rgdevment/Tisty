@@ -71,7 +71,7 @@ const withoutBrowserMenu = (event: Event) => {
   if (!(event.target as Element).closest("input, textarea")) event.preventDefault();
 };
 
-// Tisty tells of the change as it is written, and its window has the new colour a moment later.
+// Several changes come together, as when a whole folder is brought in, and one reading tells them all.
 const SETTLED_MS = 400;
 
 export async function start(into: Element) {

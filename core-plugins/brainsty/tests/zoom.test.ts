@@ -190,6 +190,39 @@ describe("thumbnails and overlays", () => {
     expect(layer.querySelectorAll("img")).toHaveLength(0);
   });
 
+  it("asks again for the colour of each zone when it is painted anew, as a folder may have another", () => {
+    const container = document.createElement("figure");
+    const drawing = {
+      zoom: () => 0.4,
+      toScreen: (point: [number, number]) => point,
+      nodeOnScreen: () => undefined,
+      turned: () => false,
+      onFrame: () => () => {},
+    } as unknown as Drawing;
+    const nodes = Array.from({ length: 6 }, (_, n) => neuron(`a${n}`, "home"));
+    const pictures = { shows: () => false, urlOf: () => Promise.resolve("") };
+    const palette = paletteFrom(() => "#102030");
+    let colour = "teal";
+    const told: string[] = [];
+    const hueOf = () => {
+      told.push(colour);
+      return colour;
+    };
+    const network = networkOf({ nodes, edges: [] });
+    const overlays = overlaysOn(container, drawing, network, hueOf, palette, pictures);
+    overlays.reshape({
+      x: Float32Array.from(nodes, (_, n) => n % 3),
+      y: Float32Array.from(nodes, (_, n) => Math.floor(n / 3)),
+    });
+    expect(told.at(-1)).toBe("teal");
+
+    colour = "orange";
+    overlays.retheme(palette);
+
+    expect(told.at(-1)).toBe("orange");
+    overlays.stop();
+  });
+
   it("lays its canvas under the drawing, repaints on each frame and leaves nothing behind", () => {
     const container = document.createElement("figure");
     container.append(document.createElement("canvas"));
