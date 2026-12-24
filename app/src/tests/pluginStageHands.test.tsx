@@ -249,10 +249,24 @@ describe("PluginStage hands", () => {
     expect(pluginCall).not.toHaveBeenCalled();
   });
 
-  it("focuses the frame of a view standing in for one of Tisty's own", () => {
+  it("focuses the frame of a view standing in for one of Tisty's own once its page is there", () => {
     const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
     render(<PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />);
-    expect(focus).toHaveBeenCalled();
+    expect(focus).not.toHaveBeenCalled();
+    last()?.frame.dispatchEvent(new Event("load"));
+    expect(focus).toHaveBeenCalledTimes(1);
+    focus.mockRestore();
+  });
+
+  it("takes no focus the person moved elsewhere while that page loaded", () => {
+    const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
+    const finder = document.createElement("input");
+    document.body.append(finder);
+    render(<PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />);
+    finder.focus();
+    last()?.frame.dispatchEvent(new Event("load"));
+    expect(focus).not.toHaveBeenCalled();
+    finder.remove();
     focus.mockRestore();
   });
 
