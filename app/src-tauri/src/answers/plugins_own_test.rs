@@ -142,6 +142,45 @@ fn one_whose_new_version_asks_more_waits_and_is_answered_in_the_same_card() {
     );
 }
 
+// What a Tisty closed between the two renames of an update leaves.
+#[test]
+fn one_whose_update_was_cut_short_is_whole_at_the_next_start_and_can_be_answered_again() {
+    let here = here();
+    let cache = here.cache();
+    kept_back(&here.carried(), &cache);
+    let packages = cache.join(PACKAGES);
+    let was = std::fs::read(packages.join("brainsty/view.js")).unwrap();
+    std::fs::rename(
+        packages.join("brainsty"),
+        packages.join(".brainsty.outgoing"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(packages.join(".brainsty.incoming")).unwrap();
+
+    crate::plugin_swap::mended(&cache);
+    assert!(matches!(
+        here.settle("brainsty"),
+        tisty_plugin::bundled::Settled::Paused(_)
+    ));
+    let (_, judged) = here.look("brainsty");
+    let open = Open {
+        approved: &Approved::default(),
+        live: None,
+    };
+    let key = key_of("ui.open", &Reach::Everything);
+    updated(&here.session, &open, &judged.unwrap(), &marked(&[&key])).unwrap();
+
+    assert_ne!(
+        std::fs::read(packages.join("brainsty/view.js")).unwrap(),
+        was
+    );
+    assert_eq!(
+        here.settle("brainsty"),
+        tisty_plugin::bundled::Settled::Current
+    );
+    assert!(!packages.join(".brainsty.outgoing").exists());
+}
+
 #[test]
 fn one_already_up_to_date_has_nothing_to_install() {
     let here = here();
