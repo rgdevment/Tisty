@@ -170,7 +170,7 @@ describe("hiddenRows with plugins", () => {
   it("names the brain hidden by the person, so it can be shown again", () => {
     const key = pluginViewKey(BRAIN_PLUGIN, "main");
     expect(hiddenRows([key], papers, null, [plugin(BRAIN_PLUGIN)])).toEqual([
-      { keys: [key], name: "View brain · Name brain" },
+      { keys: [key], name: "View brainsty · Name brainsty" },
     ]);
   });
 

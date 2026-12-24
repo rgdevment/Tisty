@@ -72,15 +72,15 @@ fn a_call_answered_in_time_starts_that_plugin_s_count_again() {
 fn a_plugin_turned_on_again_starts_with_no_failures_and_its_installer_copy_once_more() {
     let mut ward = Ward::default();
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("brain");
+        ward.failed("brainsty");
     }
-    assert_eq!(ward.failed("brain"), Failed::BundledBack);
-    ward.forget("brain");
+    assert_eq!(ward.failed("brainsty"), Failed::BundledBack);
+    ward.forget("brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("brain");
+        ward.failed("brainsty");
     }
 
-    assert_eq!(ward.failed("brain"), Failed::BundledBack);
+    assert_eq!(ward.failed("brainsty"), Failed::BundledBack);
 }
 
 #[test]
@@ -125,16 +125,16 @@ fn each_fault_is_named_as_it_is_written() {
 #[test]
 fn a_pause_is_kept_beside_what_stopped_and_each_goes_alone() {
     let mut marks = Marks::default();
-    marks.stop("brain", Fault::Silent);
-    assert!(marks.pause("brain", true));
-    assert!(!marks.pause("brain", true));
+    marks.stop("brainsty", Fault::Silent);
+    assert!(marks.pause("brainsty", true));
+    assert!(!marks.pause("brainsty", true));
 
     let mut kept = Marks::read(&marks.written());
-    assert!(kept.is_paused("brain") && !kept.is_paused("agents"));
-    assert!(kept.again("brain"));
-    assert!(kept.is_paused("brain"));
-    assert!(kept.pause("brain", false));
-    assert!(!kept.pause("brain", false));
+    assert!(kept.is_paused("brainsty") && !kept.is_paused("agents"));
+    assert!(kept.again("brainsty"));
+    assert!(kept.is_paused("brainsty"));
+    assert!(kept.pause("brainsty", false));
+    assert!(!kept.pause("brainsty", false));
     assert_eq!(kept, Marks::default());
 }
 

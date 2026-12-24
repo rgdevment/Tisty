@@ -1,5 +1,5 @@
 {
-  "name": "tisty-plugin-brain",
+  "name": "tisty-plugin-brainsty",
   "private": true,
   "version": "0.4.14",
   "description": "Brainsty, Tisty's official view of the network, built as a plugin package.",

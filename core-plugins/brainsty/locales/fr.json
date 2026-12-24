@@ -1,7 +1,7 @@
 {
   "name": "Brainsty",
   "description": "Tes tâches et tes documents dessinés comme un réseau vivant, reliés par les liens entre eux.",
-  "views": { "brain": "Brainsty" },
+  "views": { "brainsty": "Brainsty" },
   "permissions": {
     "links.read": "Tracer les liens entre les tâches et les documents, et montrer les fichiers liés.",
     "tasks.read": "Nommer chaque tâche dans le graphe.",

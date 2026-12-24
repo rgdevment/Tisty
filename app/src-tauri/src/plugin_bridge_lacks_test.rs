@@ -568,7 +568,7 @@ fn a_computers_name_goes_only_to_tistys_own_plugins() {
         );
     }
     assert_eq!(
-        told(&from("brain", Provenance::ReviewedToChangeTisty)),
+        told(&from("brainsty", Provenance::ReviewedToChangeTisty)),
         json!({ "code": 13, "message": "behind", "reason": { "code": "writesBehind", "name": "Laptop" } })
     );
 }
@@ -588,7 +588,7 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
         json!({ "code": -32603, "message": "failed" })
     );
-    let tisty = from("brain", Provenance::ReviewedToChangeTisty);
+    let tisty = from("brainsty", Provenance::ReviewedToChangeTisty);
     let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
     for record in [&loose, &tisty] {
         assert_eq!(

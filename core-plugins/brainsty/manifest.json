@@ -1,5 +1,5 @@
 {
-  "id": "brain",
+  "id": "brainsty",
   "name": "Brainsty",
   "version": "0.4.14",
   "api": "1.0.0",
@@ -49,6 +49,6 @@
     { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
   ],
   "contributes": {
-    "views": [{ "id": "brain", "title": "Brainsty", "icon": "network", "entry": "index.html", "header": "own", "ahead": [{ "method": "links.getNetwork" }], "opening": "until-asked" }]
+    "views": [{ "id": "brainsty", "title": "Brainsty", "icon": "network", "entry": "index.html", "header": "own", "ahead": [{ "method": "links.getNetwork" }], "opening": "until-asked" }]
   }
 }

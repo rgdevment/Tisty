@@ -1495,7 +1495,7 @@ fn an_official_that_does_not_show_ideas_writes_there_as_itself_and_is_told() {
     room.sign_as("Ana");
     let doc = ideas_sheet(&room, &official("ideas", Reach::Everything));
     let blind = plugin(
-        "brain",
+        "brainsty",
         Provenance::ReviewedToChangeTisty,
         Reach::Everything,
         &[],
@@ -1506,7 +1506,7 @@ fn an_official_that_does_not_show_ideas_writes_there_as_itself_and_is_told() {
     let told = room.rewrite(&blind, &doc, &body.replace(&was, "Another"));
 
     assert!(told.unwrap().told);
-    assert_eq!(noted_via(&room), Some("plugin:brain".to_owned()));
+    assert_eq!(noted_via(&room), Some("plugin:brainsty".to_owned()));
 }
 
 #[test]

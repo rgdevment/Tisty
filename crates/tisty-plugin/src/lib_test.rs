@@ -200,7 +200,7 @@ fn the_offered_permissions_keep_the_manifest_order() {
 
 #[test]
 fn an_official_id_is_admitted_only_as_tistys_own() {
-    for id in ["agents", "brain", "tisty", "diary", "ideas", "diagrams"] {
+    for id in ["agents", "brainsty", "tisty", "diary", "ideas", "diagrams"] {
         for seal in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
             assert_eq!(
                 admitted_as(id, &[], seal).map(|one| one.provenance()),

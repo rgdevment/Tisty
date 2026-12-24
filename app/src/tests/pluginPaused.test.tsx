@@ -51,7 +51,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
 };
 
 const row = (over: Partial<Row> = {}): Row => ({
-  id: "brain",
+  id: "brainsty",
   name: "Cerebro",
   version: "1.0.0",
   provenance: "reviewedToChangeTisty",
@@ -67,7 +67,7 @@ const row = (over: Partial<Row> = {}): Row => ({
 });
 
 const update = (asks: Asked[]): PausedUpdate => ({
-  id: "brain",
+  id: "brainsty",
   version: "1.1.0",
   print: "print-1.1.0",
   asks,
@@ -85,7 +85,7 @@ const mount = async (rows: Row[], asks: Asked[]) => {
 };
 
 const brain = () => {
-  const found = document.querySelector<HTMLElement>('[data-plugin="brain"]');
+  const found = document.querySelector<HTMLElement>('[data-plugin="brainsty"]');
   if (!found) throw new Error("no row for brain");
   return within(found);
 };

@@ -25,7 +25,7 @@ fn kanban() -> Package {
 }
 
 fn brain() -> Package {
-    package("brain", "1.0.0", b"x")
+    package("brainsty", "1.0.0", b"x")
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn no_seal_makes_a_plugin_tistys_own() {
     for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
         assert_eq!(
             admit(&brain(), provenance),
-            Err(Refusal::ReservedId("brain".to_owned()))
+            Err(Refusal::ReservedId("brainsty".to_owned()))
         );
     }
 }

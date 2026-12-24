@@ -27,9 +27,6 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "crates/tisty-plugin/src/bundled.rs":
     "what each did in 1.60.0 before it was a plugin, kept on as it moves",
   "crates/tisty-plugin/src/lib.rs": "no other plugin may take their ids",
-  "app/src-tauri/src/answers/document_types.rs": "the index of the native brain, not the plugin",
-  "app/src-tauri/src/to_window.rs": "the notice of the native brain, not the plugin",
-  "crates/tisty-plugin/src/documents.rs": "the index of the native brain, not the plugin",
 };
 
 // The flags of `officialPlugins.ts` say whether a native feature is in the build, and the word ends other names too.
@@ -40,7 +37,7 @@ const COMPARED = new RegExp(
 );
 const KEYED = new RegExp(`["'\`]plugin:(?:${OFFICIALS.join("|")})\\b`);
 // The other ids are everyday words of Tisty too; these two name nothing else a plugin's code would say.
-const NAMED = /"(?:brain|brainsty|diagrams)"/;
+const NAMED = /"(?:brainsty|diagrams)"/;
 
 const named = (file: string, line: string): boolean => {
   if (/^\s*(?:\/\/|\/?\*)/.test(line)) return false;
@@ -85,7 +82,7 @@ describe("an official is any plugin", () => {
       expect(named("a.ts", line), line).toBe(true);
     for (const line of [
       'if record.id == "agents" {',
-      'matches!(id, "brain")',
+      'matches!(id, "brainsty")',
       '["diary", "diagrams"]',
     ])
       expect(named("a.rs", line), line).toBe(true);

@@ -116,8 +116,8 @@ fn resuming_brings_back_what_was_left_out_and_the_next_start_keeps_it() {
 #[test]
 fn an_official_that_fails_twice_is_left_out_without_a_safe_start() {
     let home = tempfile::tempdir().unwrap();
-    crashed(home.path(), "brain");
-    crashed(home.path(), "brain");
+    crashed(home.path(), "brainsty");
+    crashed(home.path(), "brainsty");
 
     let launch = Launch::default();
     launch.begin(home.path(), true);
@@ -126,7 +126,7 @@ fn an_official_that_fails_twice_is_left_out_without_a_safe_start() {
         launch.spared(),
         Spared {
             safe: false,
-            without: vec!["brain".to_owned()]
+            without: vec!["brainsty".to_owned()]
         }
     );
 }

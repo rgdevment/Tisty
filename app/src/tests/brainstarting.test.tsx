@@ -75,13 +75,13 @@ const shot: Snapshot = {
 };
 
 const brain: OpenPlugin = {
-  id: "brain",
+  id: "brainsty",
   name: "Brainsty",
   contributes: {
     commands: [],
     views: [
       {
-        id: "brain",
+        id: "brainsty",
         title: "Brainsty",
         icon: "map",
         entry: "index.html",

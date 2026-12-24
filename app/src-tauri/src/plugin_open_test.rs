@@ -642,10 +642,10 @@ fn only_the_officials_settled_as_paused_are_given_as_paused() {
 #[test]
 fn a_paused_official_is_left_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
 
-    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brain"]);
+    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brainsty"]);
 
     assert_eq!(ids_of(kept), ["kanban-board"]);
 }
@@ -653,7 +653,7 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
 #[test]
 fn after_a_safe_start_only_officials_open_though_community_is_on() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: true,
@@ -662,17 +662,17 @@ fn after_a_safe_start_only_officials_open_though_community_is_on() {
 
     let kept = let_open(listed(tmp.path()), true, &spared, &[]);
 
-    assert_eq!(ids_of(kept), ["brain"]);
+    assert_eq!(ids_of(kept), ["brainsty"]);
 }
 
 #[test]
 fn an_official_left_out_stays_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: false,
-        without: vec!["brain".to_owned()],
+        without: vec!["brainsty".to_owned()],
     };
 
     let kept = let_open(listed(tmp.path()), true, &spared, &[]);
@@ -1083,7 +1083,7 @@ fn a_level_raised_by_hand_in_the_record_opens_nothing_and_the_rest_open_the_same
     install_as(tmp.path(), "raised-board", Provenance::Reviewed);
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     install_as(tmp.path(), "agents", Provenance::ReviewedToChangeTisty);
-    install_as(tmp.path(), "brain", Provenance::Loose);
+    install_as(tmp.path(), "brainsty", Provenance::Loose);
     install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
     let backs = crate::plugin_bundled::backs_at(tmp.path());
 

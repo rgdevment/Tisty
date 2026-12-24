@@ -1,5 +1,5 @@
 {
   "name": "Brainsty",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
-  "views": { "brain": "Brainsty" }
+  "views": { "brainsty": "Brainsty" }
 }

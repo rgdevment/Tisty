@@ -135,7 +135,7 @@ fn a_name_its_manifest_does_not_say_is_backed_by_nothing() {
 fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     assert!(holds(Provenance::Loose, None, &list("list")));
 
-    let brain = package("brain", "1.0.0", b"x");
+    let brain = package("brainsty", "1.0.0", b"x");
     let print = brain.print();
     let own = |provenance, prints: Prints<'_>, kept: Option<&Backing>| {
         let against = Against {
@@ -143,13 +143,18 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
             keys: None,
             prints,
         };
-        backs(&record("brain", &brain, provenance), &brain, kept, &against)
+        backs(
+            &record("brainsty", &brain, provenance),
+            &brain,
+            kept,
+            &against,
+        )
     };
     let posing = backing("list", "posing");
 
     assert!(own(
         Provenance::ReviewedToChangeTisty,
-        &[("brain", &print)],
+        &[("brainsty", &print)],
         None
     ));
     assert!(!own(
@@ -159,7 +164,7 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     ));
     assert!(!own(Provenance::ReviewedToChangeTisty, &[], Some(&posing)));
     for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
-        assert!(!own(provenance, &[("brain", &print)], Some(&posing)));
+        assert!(!own(provenance, &[("brainsty", &print)], Some(&posing)));
     }
     let kanban = kanban();
     let against = Against {
@@ -219,9 +224,9 @@ fn the_list_in_force_is_the_newest_a_root_signed() {
 #[test]
 fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
     let home = tempfile::tempdir().unwrap();
-    let (kanban, brain) = (kanban(), package("brain", "1.0.0", b"x"));
+    let (kanban, brain) = (kanban(), package("brainsty", "1.0.0", b"x"));
     let print = brain.print();
-    let prints = [("brain", print.as_str())];
+    let prints = [("brainsty", print.as_str())];
     keep(
         home.path(),
         "kanban-board",
@@ -235,7 +240,7 @@ fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
         Some(sample("list")),
     );
 
-    let official = record("brain", &brain, Provenance::ReviewedToChangeTisty);
+    let official = record("brainsty", &brain, Provenance::ReviewedToChangeTisty);
     assert!(judge.backs(&official, &brain));
     assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
     assert!(judge.keys.get().is_none());

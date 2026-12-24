@@ -119,10 +119,10 @@ afterEach(() => {
 describe("where a plugin's frames load", () => {
   it("is a place of its own for a community plugin, and the shared address for Tisty's own", async () => {
     const { host, frame } = await on("windows");
-    host.setOpen([community("kanban"), own("brain"), own("agents")]);
+    host.setOpen([community("kanban"), own("brainsty"), own("agents")]);
 
     expect(frame.pluginAddress("kanban")).toBe(`${alone("kanban")}/kanban/index.html`);
-    expect(frame.pluginAddress("brain")).toBe(`${SHARED}/brain/index.html`);
+    expect(frame.pluginAddress("brainsty")).toBe(`${SHARED}/brainsty/index.html`);
     expect(frame.pluginAddress("agents", "ui/a.html")).toBe(`${SHARED}/agents/ui/a.html`);
     expect(frame.PLUGIN_ORIGIN).toBe(SHARED);
   });
@@ -132,25 +132,28 @@ describe("where a plugin's frames load", () => {
     expect(frame.pluginAddress("ghost")).toBe(`${alone("ghost")}/ghost/index.html`);
   });
 
-  it.each(["kanban", "brain"])("changes each time %s is stopped and opened again", async (id) => {
-    const { host, health, frame } = await on("windows");
-    const all = [community("kanban"), own("brain")];
-    const seen = [];
-    for (let turn = 0; turn < 3; turn += 1) {
+  it.each(["kanban", "brainsty"])(
+    "changes each time %s is stopped and opened again",
+    async (id) => {
+      const { host, health, frame } = await on("windows");
+      const all = [community("kanban"), own("brainsty")];
+      const seen = [];
+      for (let turn = 0; turn < 3; turn += 1) {
+        host.setOpen(all);
+        seen.push(frame.pluginAddress(id));
+        health.letGo(id);
+      }
       host.setOpen(all);
       seen.push(frame.pluginAddress(id));
-      health.letGo(id);
-    }
-    host.setOpen(all);
-    seen.push(frame.pluginAddress(id));
 
-    expect(new Set(seen).size).toBe(4);
-    for (const moved of seen.slice(1)) expect(moved).toMatch(movedTo(id));
-  });
+      expect(new Set(seen).size).toBe(4);
+      for (const moved of seen.slice(1)) expect(moved).toMatch(movedTo(id));
+    },
+  );
 
   it("changes when Rust puts a stopped plugin back", async () => {
     const { host, health, frame } = await on("windows");
-    const all = [community("kanban"), own("brain")];
+    const all = [community("kanban"), own("brainsty")];
     host.setOpen(all);
     health.held("kanban", () => {});
     ipc.failed.mockResolvedValue("restored");
@@ -159,7 +162,7 @@ describe("where a plugin's frames load", () => {
     await health.failed("kanban", "unreadable");
 
     expect(frame.pluginAddress("kanban")).toMatch(movedTo("kanban"));
-    expect(frame.pluginAddress("brain")).toBe(`${SHARED}/brain/index.html`);
+    expect(frame.pluginAddress("brainsty")).toBe(`${SHARED}/brainsty/index.html`);
   });
 
   it.each([true, false])(
@@ -202,17 +205,17 @@ describe("two windows that move the same plugin out", () => {
 });
 
 describe("a silence while Tisty's own share a process", () => {
-  const listed = () => [community("kanban"), own("brain"), own("agents")];
+  const listed = () => [community("kanban"), own("brainsty"), own("agents")];
 
   it("is not counted the first time, and parts all of Tisty's own, leaving the others as they were", async () => {
     const { host, health, frame } = await on("windows");
     host.setOpen(listed());
     const before = host.openPlugins();
 
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
 
     expect(ipc.failed).not.toHaveBeenCalled();
-    expect(frame.pluginAddress("brain")).toBe(`${alone("brain")}/brain/index.html`);
+    expect(frame.pluginAddress("brainsty")).toBe(`${alone("brainsty")}/brainsty/index.html`);
     expect(frame.pluginAddress("agents")).toBe(`${alone("agents")}/agents/index.html`);
     expect(frame.pluginAddress("kanban")).toBe(`${alone("kanban")}/kanban/index.html`);
     const after = host.openPlugins();
@@ -225,12 +228,12 @@ describe("a silence while Tisty's own share a process", () => {
   it("leaves the silences of Tisty's own uncounted for thirty seconds, then counts them", async () => {
     const { host, health } = await on("windows");
     host.setOpen(listed());
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
     const parted = Date.now();
 
     vi.setSystemTime(parted + 29_000);
     const still = host.openPlugins();
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
     await health.failed("agents", "silent");
     expect(ipc.failed).not.toHaveBeenCalled();
     expect(host.openPlugins()).toBe(still);
@@ -247,13 +250,13 @@ describe("a silence while Tisty's own share a process", () => {
     await health.failed("kanban", "silent");
 
     expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("kanban", "silent");
-    expect(frame.pluginAddress("brain")).toBe(`${SHARED}/brain/index.html`);
+    expect(frame.pluginAddress("brainsty")).toBe(`${SHARED}/brainsty/index.html`);
   });
 
   it("of a community plugin is counted within the thirty seconds too", async () => {
     const { host, health } = await on("windows");
     host.setOpen(listed());
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
 
     await health.failed("kanban", "silent");
 
@@ -264,12 +267,12 @@ describe("a silence while Tisty's own share a process", () => {
     const { host, health, frame } = await on("windows");
     host.setOpen(listed());
 
-    await health.failed("brain", fault);
+    await health.failed("brainsty", fault);
 
-    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("brain", fault);
+    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("brainsty", fault);
     expect(frame.pluginAddress("agents")).toBe(`${SHARED}/agents/index.html`);
 
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
     await health.failed("agents", fault);
     expect(ipc.failed).toHaveBeenLastCalledWith("agents", fault);
     expect(ipc.failed).toHaveBeenCalledTimes(2);
@@ -283,11 +286,11 @@ describe("a silence while Tisty's own share a process", () => {
     host.setOpen(listed());
     const before = host.openPlugins();
 
-    await health.failed("brain", "silent");
+    await health.failed("brainsty", "silent");
 
-    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("brain", "silent");
+    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("brainsty", "silent");
     expect(host.openPlugins()).toBe(before);
-    for (const id of ["kanban", "brain", "agents"])
+    for (const id of ["kanban", "brainsty", "agents"])
       expect(frame.pluginAddress(id)).toBe(`${origin}/${id}/index.html`);
   });
 });
@@ -344,7 +347,7 @@ describe("when Tisty's own are parted", () => {
     });
     host.setOpen([
       own("ideas", { granted: ["ui.sheets-others", "docs.read", "docs.write"] }),
-      own("brain"),
+      own("brainsty"),
     ]);
     render(<PluginSheet file="ideas.md" mounted={mounted} body="one" onFailed={() => {}} />);
     expect(srcs()).toEqual([`${SHARED}/ideas/sheet.html`]);
@@ -354,7 +357,7 @@ describe("when Tisty's own are parted", () => {
     void call("docs.update", { id: DOC, print: "p1", text: "two" }).then(answered);
     await waitFor(() => expect(ipc.call.mock.calls.map((one) => one[1])).toContain("docs.update"));
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
 
     expect(srcs().sort()).toEqual(
       [`${SHARED}/ideas/sheet.html`, `${alone("ideas")}/ideas/sheet.html`].sort(),
@@ -383,7 +386,7 @@ describe("when Tisty's own are parted", () => {
           cards: [{ id: "file", title: "Files", root: "agents", entry: "card.html" }],
         },
       }),
-      own("brain"),
+      own("brainsty"),
     ]);
     const card: MountedCard = { plugin: "ideas", card: "file", entry: "card.html", official: true };
     render(
@@ -403,7 +406,7 @@ describe("when Tisty's own are parted", () => {
     );
     expect(srcs()).toEqual([`${SHARED}/ideas/card.html`]);
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
 
     await waitFor(() => expect(srcs()).toEqual([`${alone("ideas")}/ideas/card.html`]));
   });
@@ -447,7 +450,7 @@ describe("when Tisty's own are parted", () => {
     const listed = [
       own("ideas", commanding),
       community("kanban", commanding),
-      own("brain", commanding),
+      own("brainsty", commanding),
     ];
     const load = () => Promise.resolve(listed);
     render(<PluginHost load={load} />);
@@ -455,16 +458,16 @@ describe("when Tisty's own are parted", () => {
     expect(srcs()).toEqual([
       `${SHARED}/ideas/index.html`,
       `${alone("kanban")}/kanban/index.html`,
-      `${SHARED}/brain/index.html`,
+      `${SHARED}/brainsty/index.html`,
     ]);
     const kept = document.querySelectorAll("iframe")[1];
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
 
     await waitFor(() =>
       expect(srcs().sort()).toEqual(
         [
-          `${alone("brain")}/brain/index.html`,
+          `${alone("brainsty")}/brainsty/index.html`,
           `${alone("ideas")}/ideas/index.html`,
           `${alone("kanban")}/kanban/index.html`,
         ].sort(),
@@ -493,12 +496,12 @@ describe("a page that sleeps while Tisty's own are parted", () => {
     granted: ["ui.commands"],
     contributes: { ...nothing, commands: [{ id: "go", title: "Go" }] },
   };
-  const BRAIN = `${SHARED}/brain/index.html`;
-  const APART = `${alone("brain")}/brain/index.html`;
+  const BRAIN = `${SHARED}/brainsty/index.html`;
+  const APART = `${alone("brainsty")}/brainsty/index.html`;
 
   const hosting = async () => {
     const tisty = await on("windows");
-    const list = [own("brain", commanding), own("ideas", { ...commanding, sleeps: true })];
+    const list = [own("brainsty", commanding), own("ideas", { ...commanding, sleeps: true })];
     render(<tisty.PluginHost load={() => Promise.resolve(list)} />);
     await waitFor(() => expect(srcs()).toEqual([BRAIN]), { timeout: 20_000 });
     await act(() => vi.advanceTimersByTimeAsync(2_000));
@@ -516,7 +519,7 @@ describe("a page that sleeps while Tisty's own are parted", () => {
   it("is not woken by it, and opens at its own place once it is asked for a command", async () => {
     const { health, host } = await asleep();
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
     await waitFor(() => expect(srcs()).toEqual([APART]));
     await act(() => vi.advanceTimersByTimeAsync(2_000));
     expect(srcs()).toEqual([APART]);
@@ -533,7 +536,7 @@ describe("a page that sleeps while Tisty's own are parted", () => {
   it("is made anew at its own place when it was awake", async () => {
     const { health } = await hosting();
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
 
     await waitFor(() =>
       expect(srcs().sort()).toEqual([APART, `${alone("ideas")}/ideas/index.html`].sort()),
@@ -545,7 +548,7 @@ describe("a page that sleeps while Tisty's own are parted", () => {
     const forgotten = () => ipc.forgot.mock.calls.filter((one) => String(one) === "ideas");
     expect(forgotten()).toHaveLength(1);
 
-    await act(() => health.failed("brain", "silent"));
+    await act(() => health.failed("brainsty", "silent"));
     await act(async () => onDemand.wake("ideas"));
 
     await waitFor(() => expect(srcs()).toContain(`${alone("ideas")}/ideas/index.html`));

@@ -3035,10 +3035,10 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
 fn a_reserved_id_that_is_not_tistys_own_counts_as_community_when_closing() {
     let approved = Approved::default();
     assert!(approved.open(named("agents", Provenance::Loose)));
-    assert!(approved.open(named("brain", Provenance::ReviewedToChangeTisty)));
+    assert!(approved.open(named("brainsty", Provenance::ReviewedToChangeTisty)));
     assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
     assert!(approved.record("agents").is_none());
-    assert!(approved.record("brain").is_some());
+    assert!(approved.record("brainsty").is_some());
 }
 
 fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {

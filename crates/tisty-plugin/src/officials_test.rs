@@ -10,8 +10,8 @@ use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, fences, guide, install};
 
-const IDS: [&str; 4] = ["agents", "brain", "diary", "ideas"];
-const GUIDED: [&str; 2] = ["agents", "brain"];
+const IDS: [&str; 4] = ["agents", "brainsty", "diary", "ideas"];
+const GUIDED: [&str; 2] = ["agents", "brainsty"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -241,7 +241,7 @@ fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
 
 #[test]
 fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
-    for one in &manifest_of("brain").permissions {
+    for one in &manifest_of("brainsty").permissions {
         assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
         assert!(!one.rule.changes_tisty, "{}", one.rule.id);
     }
@@ -436,7 +436,7 @@ fn each_official_package_passes_the_weight_limit() {
 
 #[test]
 fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
-    let manifest = manifest_of("brain");
+    let manifest = manifest_of("brainsty");
 
     assert!(!manifest.bundles.is_empty());
     assert!(
@@ -651,7 +651,7 @@ fn ideas_only_writes_in_the_diary_and_never_reads_it() {
 fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
     for (id, named) in [
         ("agents", &["docs.locked", "platform.wsl"][..]),
-        ("brain", &["docs.locked"]),
+        ("brainsty", &["docs.locked"]),
         ("ideas", &["tasks.read"]),
     ] {
         let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();

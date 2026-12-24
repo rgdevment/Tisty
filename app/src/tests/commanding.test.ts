@@ -108,7 +108,7 @@ describe("the window's own actions", () => {
   });
 
   it("go to the brain by the entry its plugin declares", () => {
-    const view = { id: "brain", title: "Brain", icon: "map", entry: "index.html" };
+    const view = { id: "brainsty", title: "Brain", icon: "map", entry: "index.html" };
     setOpen([
       {
         id: BRAIN_PLUGIN,
@@ -124,7 +124,7 @@ describe("the window's own actions", () => {
     expect(a.choose).toHaveBeenCalledExactlyOnceWith({
       named: "plugin",
       plugin: BRAIN_PLUGIN,
-      view: "brain",
+      view: "brainsty",
     });
   });
 

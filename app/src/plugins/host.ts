@@ -177,7 +177,7 @@ export const DIAGRAMS_PLUGIN = "diagrams";
 export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
   plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
 
-export const BRAIN_PLUGIN = "brain";
+export const BRAIN_PLUGIN = "brainsty";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
 export const BRAIN_VIEW_READY: boolean = true;

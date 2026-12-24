@@ -61,7 +61,7 @@ use crate::runs::{Here, Stated};
 use crate::trust::{Provenance, SealFault, Vouched};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
-pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brain", "diary", "ideas", "diagrams"];
+pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brainsty", "diary", "ideas", "diagrams"];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {

@@ -523,7 +523,7 @@ describe("Settings > Plugins", () => {
   });
 
   it("lists the official plugins that were removed", async () => {
-    ipc.away = [{ id: "brain", name: "Cerebro" }];
+    ipc.away = [{ id: "brainsty", name: "Cerebro" }];
 
     await mount(listing([]));
 
@@ -540,14 +540,14 @@ describe("Settings > Plugins", () => {
   });
 
   it("installs a removed official again and says so", async () => {
-    ipc.away = [{ id: "brain", name: "Cerebro" }];
+    ipc.away = [{ id: "brainsty", name: "Cerebro" }];
     const { tell } = await mount(listing([]));
     await screen.findByText(t("pluginsAway"));
 
     await userEvent.click(screen.getByRole("button", { name: t("pluginRestore") }));
 
     await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
-    expect(called("plugin_restore")[0].args).toEqual({ id: "brain" });
+    expect(called("plugin_restore")[0].args).toEqual({ id: "brainsty" });
     // Back in the window without a restart; with the flag off no list is ever asked for.
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>
