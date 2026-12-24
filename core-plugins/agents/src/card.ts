@@ -11,7 +11,6 @@ import { showTree } from "./handlers/show-tree.ts";
 import type { Actions } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
 import { wordsIn } from "./words/index.ts";
-import { whyNot } from "./words/refusals.ts";
 
 const TALLEST = 2400;
 const PLAN = "plan";
@@ -34,7 +33,8 @@ interface Page {
 }
 
 const words = () => wordsIn(document.documentElement.lang);
-const said = (why: unknown): string => saidOf(why) ?? whyNot(words(), why);
+const said = (why: unknown): string =>
+  saidOf(why, { timeout: words().t("whyLate") }) ?? words().t("whyLost");
 
 const hidesSecret = (why: unknown): boolean =>
   why instanceof Refused &&

@@ -29,7 +29,7 @@ src/
   index.ts        behind the window: the commands of the sidebar and when it changes
   handlers/       create.ts makes what each + asks for; show-tree.ts tells the rows
   card.ts         the card: joins what is read with what is drawn and what a person can do
-  card.css        how the card looks, over what sdk/look.css gives
+  card.css        the sheets of ui/, one for each part, over what sdk/look.css gives
   ui/             the card: draws what it is given, and never calls Tisty
     facts.ts      whom it reaches, where it is written and how it stands
     outside.ts    a file changed outside Tisty, and which side to keep
@@ -60,7 +60,7 @@ package/          what the build leaves, byte by byte what the installer carries
    tells the sidebar its rows.
 
 Whatever Tisty refuses is said on the card, in Tisty's own words when it sends
-them. What was read before stays.
+them. What was read before stays, and what could not be read can be tried again.
 
 ## Work on it
 

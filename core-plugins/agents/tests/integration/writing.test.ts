@@ -112,10 +112,11 @@ describe("what writes", () => {
   });
 
   const refusals: readonly (readonly [string, string, Refusal, string | null, string])[] = [
-    ["en", "Error: locked", "locked", null, "This document is locked or in the archive."],
-    ["es", "Error: locked", "locked", null, es.whyLocked],
+    ["en", "Error: locked", "locked", "This document is locked", "This document is locked"],
+    ["es", "Error: timeout", "timeout", null, es.whyLate],
     ["es", "Error: agents-off", "agents-off", "Activa Agentes primero", "Activa Agentes primero"],
     ["en", "Error: odd", "failed", null, "It could not be done, and nothing changed"],
+    ["es", "Error: odd", "failed", null, es.whyLost],
   ];
   for (const [language, named, why, said, expected] of refusals)
     it(`tells a refusal in ${language}: ${named}`, async (t) => {

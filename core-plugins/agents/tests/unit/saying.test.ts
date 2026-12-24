@@ -11,7 +11,6 @@ import { toolsNamed, triedSaid } from "../../src/ui/saying/hooks.ts";
 import { usesSaid } from "../../src/ui/saying/skills.ts";
 import { stamped } from "../../src/words/format.ts";
 import { wordsIn } from "../../src/words/index.ts";
-import { whyNot } from "../../src/words/refusals.ts";
 import { weigh } from "../../src/words/weigh.ts";
 import { doc, place, skillBody, skillDoc, skillMeter } from "../samples.ts";
 
@@ -185,14 +184,6 @@ describe("figures and refusals in words", () => {
     const now = new Date("2026-06-10T12:00:00Z");
     assert.doesNotMatch(stamped(words, "2026-06-10T09:00:00Z", now), /Jun/);
     assert.match(stamped(words, "2026-06-01T12:00:00Z", now), /Jun 1/);
-  });
-
-  it("has its own sentence for each refusal, in each language", () => {
-    const why = (problem: unknown) => whyNot(words, problem);
-    assert.ok(why(new Error("locked")).startsWith("This document is locked or in the archive."));
-    assert.ok(why(new Error("odd")).startsWith("It could not be done, and nothing changed"));
-    assert.equal(why("no error"), why(new Error("odd")));
-    assert.equal(whyNot(wordsIn("es"), new Error("locked")), wordsIn("es").t("whyLocked"));
   });
 
   it("asks as often as told and hears only the last answer, or its failure", async () => {

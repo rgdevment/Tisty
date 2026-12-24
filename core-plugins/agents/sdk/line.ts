@@ -15,11 +15,13 @@ export const isRead = (method: string): boolean => READS.test(method);
 export const isWrite = (method: string): boolean =>
   /^(?:docs|store|tasks)\./.test(method) && patienceFor(method) === null;
 
-// Each says how something is now, so an earlier one that arrived later would undo it.
-export const isTold = (method: string): boolean =>
-  /^(?:(?:block|sheet)\.hold|(?:block|card|sheet)\.resize|block\.(?:propose|setDrawing|update)|tree\.show|ui\.setItems)$/.test(
+// Each says all there is to say, so a later one takes the place of an earlier one that Tisty was busy for.
+export const isReplaced = (method: string): boolean =>
+  /^(?:(?:block|sheet)\.hold|(?:block|card|sheet)\.resize|block\.(?:propose|setDrawing|update))$/.test(
     method,
   );
+// Two of these may speak of different things, so none is left out, and they go in order.
+export const isInOrder = (method: string): boolean => /^(?:tree\.show|ui\.setItems)$/.test(method);
 
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -27,6 +29,7 @@ async function unlessBusy<T>(
   work: () => Promise<T>,
   isBusy: (why: unknown) => boolean,
   within: number,
+  isWanted = () => true,
 ): Promise<T> {
   const until = Date.now() + within;
   for (;;) {
@@ -35,6 +38,7 @@ async function unlessBusy<T>(
     } catch (why) {
       if (!isBusy(why) || Date.now() + AGAIN_MS > until) throw why;
       await rest(AGAIN_MS);
+      if (!isWanted()) throw why;
     }
   }
 }
@@ -57,21 +61,23 @@ function turns(atOnce: number) {
   };
 }
 
-/** Reads and writes take turns, what tells how something is goes one at a time, and the rest at once. What finds Tisty busy is asked again; what writes, Tisty holds in its line. */
+/** Reads and writes take turns, and the rest goes at once: what a page holds may be all that is left of it when it goes. What finds Tisty busy is asked again; what writes, Tisty holds in its line. */
 export function openLine(isBusy: (why: unknown) => boolean): Line {
   const reading = turns(READS_AT_ONCE);
   const writing = turns(WRITES_AT_ONCE);
-  const telling = new Map<string, ReturnType<typeof turns>>();
+  const latest = new Map<string, symbol>();
+  const showing = turns(1);
   return (method, work) => {
     // What the plugin keeps is read as its last writes left it, so it waits behind them.
     if (/^store\.(?:get|list)$/.test(method)) {
       return writing(() => unlessBusy(work, isBusy, READS_WAIT_MS));
     }
     if (isRead(method)) return reading(() => unlessBusy(work, isBusy, READS_WAIT_MS));
-    if (isTold(method)) {
-      const mine = telling.get(method) ?? turns(1);
-      telling.set(method, mine);
-      return mine(() => unlessBusy(work, isBusy, ASKS_WAIT_MS));
+    if (isInOrder(method)) return showing(() => unlessBusy(work, isBusy, ASKS_WAIT_MS));
+    if (isReplaced(method)) {
+      const mine = Symbol(method);
+      latest.set(method, mine);
+      return unlessBusy(work, isBusy, ASKS_WAIT_MS, () => latest.get(method) === mine);
     }
     // Asked again from here, it would land over a later one, and be lost with the page.
     return isWrite(method) ? writing(work) : unlessBusy(work, isBusy, ASKS_WAIT_MS);

@@ -26,7 +26,11 @@ const hookedOf = async (id: string): Promise<Pick<CardRead, "hook">> => {
   return { hook };
 };
 
-const moreOf = async (doc: AgentDoc, id: string, seesHooks: boolean): Promise<Partial<CardRead>> => {
+const moreOf = async (
+  doc: AgentDoc,
+  id: string,
+  seesHooks: boolean,
+): Promise<Partial<CardRead>> => {
   if (doc.kind === "skill") return useOf(doc);
   if (doc.kind !== "hook" || !seesHooks) return {};
   return hookedOf(id).catch((why: unknown) => ({ hookFailed: why }));

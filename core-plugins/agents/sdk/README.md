@@ -56,7 +56,7 @@ block of the manifest. All they do goes through Tisty.
 | :-- | :-- | :-- |
 | the pages | Join the rest, and hold no work of their own | all of them, and `sdk/` |
 | `handlers/` | One file for each thing Tisty asks | `api/`, `core/`, `words/`, `sdk/` |
-| `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts` |
+| `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts`, `sdk/keys.ts` |
 | `api/` | The calls to Tisty, by name | `core/`, `sdk/` |
 | `core/` | Your rules: a value in, a value out | nothing |
 | `words/` | What your pages say | nothing |
@@ -90,25 +90,32 @@ takes, what it gives and the permission it needs. All of the above comes from
 - Any call may be refused, and then it throws a `Refused`: the person may take
   away any permission, at any time. Decide on `why`; its words change with the
   language and the version.
-- `saidOf(error)` is Tisty's own sentence for the person. Yours goes first when
-  it says more, such as what to take out of a page that is full.
+- Turn it into words in one line: `saidOf(error, words().reasons) ??
+  words().failed`. `reasons` holds a sentence of yours for the reasons where it
+  says more than Tisty's own, such as `{ full: "Take a note out first." }`; leave
+  it out if you have none. Tisty has a sentence for each reason, so `failed` is
+  for what it did not refuse, as a mistake of your own.
+- When what the person wrote may be lost, say that first, whatever the reason.
+- `unminded(call(…))` lets a refusal go, for what Tisty tells by itself, as when
+  `ui.open` is denied. Never for `block.hold` or `sheet.hold`, which keep what the
+  person wrote.
 - What was read before stays on screen when reading it again fails.
 
 ### When it answers
 
 - Reads take turns, two at a time, since Tisty runs four calls of a plugin at
-  once. What says how something is now, such as `block.hold` or `ui.setItems`,
-  goes one at a time and in order. What asks the person goes at once. What finds
-  Tisty busy waits for its place by itself: a refusal as `busy` is one that
-  waited in vain.
+  once. The rest goes at once, save `ui.setItems` and `tree.show`, which go in
+  order. What finds Tisty busy waits for its place by itself: a refusal as `busy`
+  is one that waited in vain, or one of `block.hold`, `sheet.hold` and the like
+  that a newer one replaced.
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.
 - What you write to one place is written in the order you sent it. A page sends
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
   refused as `busy`.
-- A list comes some at a time: `next` says where to go on, as `src/api/tasks.ts`
-  does.
+- A list comes some at a time: `next` says where to go on, as the template's
+  `src/api/tasks.ts` does.
 - An answer may bring more in a later version: another field, or another word in
   a list of them. Read what you know, with a `default` in each `switch`.
 - A message of more than 1,000,000 characters is refused as `too-big`. Quotes
@@ -138,15 +145,20 @@ takes, what it gives and the permission it needs. All of the above comes from
 ## Draw
 
 A part of a page makes its elements once and gives back what draws it each time,
-as `src/ui/task-list.ts` does: what is there stays, and only what changed is
-touched. `sdk/draw.ts` has all it takes:
+as the template's `src/ui/task-list.ts` does: what is there stays, and only what
+changed is touched. `sdk/draw.ts` has all it takes:
 
-- `made` and `drawn` make an element, of the page or of a picture.
-- `say` puts words in one.
+- `made` and `drawn` make an element, of the page or of a picture. `icon` makes
+  one from its lines, as tall as the words beside it.
+- `say` puts words in one. `name` gives them to one that shows none, as a button
+  with only an icon.
 - `place` leaves in one the parts of now, in their order. The one that holds the
   focus keeps it, so nobody loses the place where they were writing.
 - `each` draws the rows of a list, and keeps each by its id while it is there. A
   row that is written in or pressed needs it; one only read can be made anew.
+
+A shortcut asks `sdk/keys.ts`: `modKey(event)` is Command on a Mac and Ctrl
+elsewhere, and `onMac()` tells which one to write.
 
 When `place` takes out what holds the focus, Windows tells `blur` and macOS does
 not. If you save on `blur`, do nothing while `isPlacing()` is true: the person did
@@ -154,9 +166,10 @@ not leave.
 
 ## Look like Tisty
 
-Link `look.css` and your page looks like Tisty: its text, buttons, fields, rows
-and cards. It follows by itself the look, the tone, the light or the dark, the
-size of the words and the theme the person picks.
+Link `look.css` and your page looks like Tisty: its letters, buttons, fields,
+rows, cards and icons, and the thin bar of what scrolls, be it the page or
+whatever has the class `scroller`. It follows by itself the look, the tone, the
+light or the dark, the size of the words and the theme the person picks.
 
 - Paint no ground of your own: what lies behind your page changes with the look,
   and shows through.
@@ -212,13 +225,15 @@ const view = await mine.open("view.html"); // a frame of Playwright's
 await mine.command("add-review"); // whether the plugin did it
 await mine.ask(view, "events.changed", { kind: "tasks", items: [], more: true });
 mine.calls; // what it asked Tisty, and what was refused
+await eventually(() => mine.asked("tasks.create").length === 1, "the task is added");
 ```
 
 `answers` gives a value, or a function of the arguments; `refuses("busy")`
 refuses a call with that reason. Your editor tells you when an answer is not one
 Tisty gives. A call you give no answer to gets the one of a Tisty with nothing
 written yet. A library named in `uses` draws a square, unless you give its file:
-`uses: { "mermaid@12": "path/to/library.js" }`.
+`uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
+`mine.open("sheet.html", { sheet: { doc: null } })`.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran
@@ -296,6 +311,7 @@ These go in your package:
 - `bridge.ts`, `line.ts` and `patience.ts`: how a page talks to Tisty.
 - `look.ts` and `look.css`: how it looks like Tisty.
 - `draw.ts`: how it draws again without losing the focus.
+- `keys.ts`: which key a shortcut goes with.
 
 These only help you write it:
 

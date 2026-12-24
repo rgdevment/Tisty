@@ -110,12 +110,12 @@ describe("Escape and closing", () => {
     const { frame, press, tell } = await card(t, edited(), {
       answers: { "agents.getDiff": refuses("missing") },
     });
-    await saying(frame, null);
+    await saying(frame, "It is not here, or this plugin may not see it.");
     await tell();
     await press("See the file");
-    await says(frame, "no longer there");
+    await says(frame, "It is not here");
     await press("The whole file");
-    await becomes(() => has(frame, "no longer there"), false);
+    await becomes(() => has(frame, "It is not here"), false);
   });
 
   it("reads a distro again once a hook is registered there", async (t) => {

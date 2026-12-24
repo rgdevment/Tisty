@@ -1,5 +1,5 @@
 import type { AgentPlace, AgentPlaceState, AgentWhom } from "tisty-api";
-import { each, made, place, say } from "../../sdk/draw.ts";
+import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { skillOf } from "../core/skill-head.ts";
 import { stamped } from "../words/format.ts";
@@ -39,8 +39,7 @@ function small(icon: Icon, onclick: (one: HTMLButtonElement) => void) {
   const one = made("button", { type: "button", className: "small" }, glyph(icon, 13));
   one.onclick = () => onclick(one);
   return (label: string): HTMLButtonElement => {
-    one.title = label;
-    one.ariaLabel = label;
+    name(one, label);
     return one;
   };
 }
