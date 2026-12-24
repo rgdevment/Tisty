@@ -9,7 +9,7 @@ import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
 import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, misnamed, read, real } from "./reading.mjs";
+import { ADDS, added, misnamed, read, real, tooEarly } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 import { idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
@@ -198,6 +198,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return { failed, unchecked, warned };
   if (!passes("its types hold", ["run", "types"])) return { failed, unchecked, warned };
   if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked, warned };
+  step("the first Tisty it runs on has the API it is written for", tooEarly(manifest));
   const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
   if (!done) return { failed, unchecked, warned };
   if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked, warned };

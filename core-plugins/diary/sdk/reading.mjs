@@ -27,7 +27,7 @@ const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.b
 const CLOSING = 22;
 
 // From when, never until when: every later Tisty with the same major number runs it.
-const FIRST = /^>=\s*\d+(?:\.\d+(?:\.\d+(?:-[\dA-Za-z.-]+)?)?)?$/;
+const FIRST = /^>=\s*(\d+)(?:\.(\d+)(?:\.(\d+)(?:-[\dA-Za-z.-]+)?)?)?$/;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
@@ -140,6 +140,17 @@ export function misnamed(id, official = false) {
   return [own ? `the id "${id}" belongs to a plugin of Tisty` : `the id "${id}" is not one of Tisty's own`];
 }
 
+/// Whether it asks for a Tisty that came before the API it is written for. A candidate counts as its release.
+export function tooEarly({ api, tisty }, since = RULES.since) {
+  const first = since[String(api).split(".", 2).join(".")];
+  const asked = FIRST.exec(tisty)?.slice(1).map((one) => Number(one ?? 0));
+  if (!first || !asked) return [];
+  const known = first.split(".").map(Number);
+  const at = known.findIndex((one, place) => one !== asked[place]);
+  if (at < 0 || asked[at] > known[at]) return [];
+  return [`manifest.json says "${tisty}" as its tisty, and the first that has the API ${api} is ${first}: an older one would install the plugin and lack its calls, so say ">=${first}"`];
+}
+
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -157,7 +168,7 @@ export function read(built) {
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
 
-  if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=1.60.0"`);
+  if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=${Object.values(RULES.since)[0]}"`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));

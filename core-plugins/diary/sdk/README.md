@@ -388,7 +388,8 @@ every Tisty 1 from then on: nothing is taken out or made narrower before Tisty
 2.
 
 - `api`, in the manifest, is the version you wrote it for.
-- `tisty` is the first Tisty it runs on: `>=1.60.0`, with no upper bound.
+- `tisty` is the first Tisty it runs on: `>=1.61.0`, with no upper bound. No older
+  one has the API 1.0, and `npm run check` refuses a plugin that asks for one.
 - What the next major version lets go of keeps working until then. `npm run check`
   names what you use of it and what to use instead, and fails nothing for it.
 - `npm run update` brings the last published version of this folder, whole or not
