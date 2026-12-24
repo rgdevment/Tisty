@@ -47,17 +47,23 @@ export function askedAhead(
   return { methods: { ...methods, [name]: { ...method, run } }, stop };
 }
 
-// Several at once, each let go when nobody asked for it in time: by then what it says may no longer hold.
+// Several at once, each let go when nobody asked for it in time: by then what it says may no longer hold. `onAllAsked`
+// is told when the page has asked for the last of them.
 export function allAhead(
   methods: Methods,
   asks: Readonly<Record<string, unknown>>,
   freshFor: number,
+  onAllAsked: () => void = () => {},
 ): Ahead {
+  const unasked = new Set(Object.keys(asks));
   const stops: (() => void)[] = [];
   let all = methods;
   for (const [name, args] of Object.entries(asks)) {
     const late = setTimeout(() => one.stop(), freshFor);
-    const one = askedAhead(all, name, args, () => clearTimeout(late));
+    const one = askedAhead(all, name, args, () => {
+      clearTimeout(late);
+      if (unasked.delete(name) && unasked.size === 0) onAllAsked();
+    });
     all = one.methods;
     stops.push(() => {
       clearTimeout(late);

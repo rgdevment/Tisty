@@ -25,7 +25,7 @@ import Toolbar from "./brainsty/Toolbar";
 import { turnedByHand } from "./brainsty/turning";
 import { walker } from "./brainsty/walking";
 import { letterOf, modKey } from "./macKeys";
-import Said from "./Said";
+import Reading from "./Reading";
 import { followTheme } from "./theming";
 
 export type Escaping = RefObject<(() => boolean) | null>;
@@ -275,7 +275,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
   const shown = picked === null ? null : network.nodes[picked];
   return (
     <div className="absolute inset-0">
-      {!ready && <Said text={t("brainstyReading")} />}
+      {!ready && <Reading />}
       <figure
         ref={host}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrows walk the network, so Tab has to reach it

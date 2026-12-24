@@ -122,16 +122,6 @@ export default function BrainstyView({
   );
 }
 
-// What the plugin's view shows as it opens, over its frame while that one still loads.
-export function BrainOpening({ quiet }: { readonly quiet: boolean }) {
-  return (
-    <div className="absolute inset-0 flex flex-col bg-bg text-ink">
-      <Titled />
-      <div className="min-h-0 flex-1">{!quiet && <Said text={t("brainstyReading")} />}</div>
-    </div>
-  );
-}
-
 function Titled({ children }: { readonly children?: ReactNode }) {
   return (
     <header

@@ -1,10 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { PluginAhead } from "tisty-api";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
-import { askedAhead } from "./ahead";
+import { allAhead } from "./ahead";
+import type { Grants, Methods } from "./bridge";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { BRAIN_PLUGIN, grantsOf, useHosted, viewOf } from "./host";
+import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -15,9 +17,9 @@ import { rounds } from "./rounds";
 import { saves } from "./saving";
 import { settling } from "./settling";
 import { tellsShut } from "./shut";
-import ViewLoading from "./ViewLoading";
+import ViewLoading, { ViewCover } from "./ViewLoading";
 
-// Past it, a view that never asked for its network is seen as it is, with whatever it says.
+// Past it, a view that never asked for what it said it would is seen as it is, with whatever it says.
 export const OPENS_WITHIN_MS = 10_000;
 
 // Focused any sooner, WebView2 leaves the window believing it has no focus, and the frame's shortcuts are dropped.
@@ -31,14 +33,32 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
   frame.addEventListener("load", loaded, { once: true });
 };
 
+const NEAR = "links.getNetwork";
+
+// What the person did not allow is not asked ahead, and the page hears why when it asks.
+const allowedOf = (
+  asks: readonly PluginAhead[],
+  methods: Methods,
+  grants: Grants,
+  near: string | undefined,
+): Record<string, unknown> => {
+  const may = (permission?: string) => permission !== undefined && grants.has(permission);
+  return Object.fromEntries(
+    asks
+      .filter(({ method }) => may(methods[method]?.permission) || may(methods[method]?.beside))
+      .map(({ method, args }) => [
+        method,
+        { ...args, ...(method === NEAR && near !== undefined && { near }) },
+      ]),
+  );
+};
+
 interface Props {
   readonly plugin?: string;
   readonly view?: string;
   readonly near?: string;
-  // A view standing in for one of Tisty's own draws its header too; the window keeps only the strip that moves it.
-  readonly ownHeader?: boolean;
-  // What stands over the brain until its view asks for the network, which it does once it has painted the same.
-  readonly opening?: ReactNode;
+  // Whether the person was already seeing a wait before the view was known.
+  readonly waited?: boolean;
   readonly onGone: () => void;
   readonly onLeave?: () => void;
 }
@@ -47,8 +67,7 @@ export default function PluginStage({
   plugin,
   view,
   near,
-  ownHeader = false,
-  opening,
+  waited = false,
   onGone,
   onLeave,
 }: Props) {
@@ -71,6 +90,10 @@ export default function PluginStage({
 
   const owner = shown?.plugin;
   const entry = shown?.item.entry;
+  const ownHeader = shown?.item.header === "own";
+  const opening = shown?.item.opening ?? "tisty";
+  const asks = useRef<readonly PluginAhead[]>([]);
+  asks.current = shown?.item.ahead ?? [];
   useEffect(() => {
     if (!owner || !entry || !into.current) return;
     // A view the person already left may not move the window when its answer comes late.
@@ -79,16 +102,12 @@ export default function PluginStage({
     const hand = handWhile(() => here, gesture);
     const reading = reads(owner.id);
     const grants = grantsOf(owner);
-    // Tisty's own view asks for its network as it opens, so this one waits for no frame to load either.
-    const ahead =
-      owner.id === BRAIN_PLUGIN && grants.has("links.read")
-        ? askedAhead(reading, "links.getNetwork", near === undefined ? {} : { near }, () =>
-            setCovered(false),
-          )
-        : undefined;
-    setCovered(ahead !== undefined);
-    setBusy(true);
-    const settled = settling(ahead?.methods ?? reading, () => setBusy(false));
+    const early = allowedOf(asks.current, reading, grants, near);
+    const covers = opening === "until-asked" && Object.keys(early).length > 0;
+    const ahead = allAhead(reading, early, OPENS_WITHIN_MS, () => setCovered(false));
+    setCovered(covers);
+    setBusy(opening !== "own" && !covers);
+    const settled = settling(ahead.methods, () => setBusy(false));
     const late = setTimeout(() => {
       setCovered(false);
       setBusy(false);
@@ -134,16 +153,16 @@ export default function PluginStage({
       here = false;
       clearTimeout(late);
       settled.stop();
-      ahead?.stop();
+      ahead.stop();
       mounted.stop();
     };
-  }, [owner, entry, near, ownHeader]);
+  }, [owner, entry, near, ownHeader, opening]);
 
   if (!shown) return null;
   return (
     <section aria-label={shown.item.title} className="relative flex h-full min-h-0 flex-col">
       {ownHeader ? (
-        <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-11" />
+        <div data-tauri-drag-region className="absolute inset-x-0 top-0 z-10 h-11" />
       ) : (
         <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
           <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">
@@ -154,11 +173,11 @@ export default function PluginStage({
       )}
       <div className="relative min-h-0 flex-1">
         <div ref={into} className="h-full" />
-        {opening === undefined && (
-          <ViewLoading key={`${owner}/${entry}`} busy={busy} icon={shown.item.icon} />
+        <ViewLoading key={`${owner}/${entry}`} busy={busy} waited={waited && opening === "tisty"} />
+        {covered && opening === "until-asked" && (
+          <ViewCover view={shown.item} header={ownHeader} waited={waited} />
         )}
       </div>
-      {covered && opening}
     </section>
   );
 }

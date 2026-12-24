@@ -48,6 +48,7 @@ pub mod trees;
 pub mod trust;
 pub mod untouchable;
 pub mod update;
+pub mod views;
 
 use std::collections::BTreeMap;
 

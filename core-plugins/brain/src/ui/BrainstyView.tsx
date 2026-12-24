@@ -7,6 +7,7 @@ import { painted } from "../painted";
 import { saidPlainly } from "../refusal";
 import Brainsty, { type Escaping } from "./Brainsty";
 import Glyph from "./Glyph";
+import Reading from "./Reading";
 import Said from "./Said";
 
 type Read = { network: Network | null } | { failed: string };
@@ -132,7 +133,7 @@ function Inside({
   readonly onOpen: (neuron: Neuron) => void;
   readonly escaping: Escaping;
 }) {
-  if (read === null) return <Said text={t("brainstyReading")} />;
+  if (read === null) return <Reading />;
   if ("failed" in read) return <Said text={read.failed} urgent />;
   if (read.network === null) return <Said text={t("brainstyNotYet")} />;
   if (read.network.nodes.length === 0) return <Said text={t("brainstyEmpty")} />;

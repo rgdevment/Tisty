@@ -22,7 +22,7 @@ import { usePinned } from "../usePinned";
 import { title } from "../views";
 import About from "./About";
 import Board from "./Board";
-import BrainstyView, { BrainOpening, openedHere } from "./BrainstyView";
+import BrainstyView, { openedHere } from "./BrainstyView";
 import Detail from "./Detail";
 import Docs from "./Docs";
 import Folder from "./Folder";
@@ -154,8 +154,7 @@ export default function Stage() {
       plugin={brainView.plugin.id}
       view={brainView.item.id}
       near={chosen.near}
-      ownHeader
-      opening={<BrainOpening quiet={quiet} />}
+      waited={!quiet}
       onGone={() => setChosen({ named: "tasks" })}
       onLeave={leaveBrain}
     />

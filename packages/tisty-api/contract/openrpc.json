@@ -21859,14 +21859,48 @@
               "items": {
                 "additionalProperties": false,
                 "properties": {
+                  "ahead": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "args": {
+                          "additionalProperties": true,
+                          "default": {},
+                          "type": "object"
+                        },
+                        "method": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "method"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "entry": {
                     "type": "string"
+                  },
+                  "header": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "icon": {
                     "type": "string"
                   },
                   "id": {
                     "type": "string"
+                  },
+                  "opening": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "title": {
                     "type": "string"
