@@ -26,6 +26,7 @@ import type { Run, Word } from "./Card";
 import DistroAgents from "./DistroAgents";
 import type { OnHook } from "./Hooking";
 import { JoinAsk, type JoinWith } from "./MendAsk";
+import { searchField } from "./searchField";
 import { foldersBehind, teaches } from "./TistySkills";
 import Rows from "./WiredRow";
 
@@ -420,6 +421,7 @@ export default function Wiring({
           {t("wiringSearch")}
         </label>
         <input
+          {...searchField}
           id="wiring-search"
           type="search"
           value={asked}

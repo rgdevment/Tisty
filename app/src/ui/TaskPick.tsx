@@ -3,6 +3,7 @@ import { useAttended } from "../attended";
 import { search, type Task } from "../core";
 import { t } from "../locales";
 import { optionOf, PickList, usePicker } from "./Picker";
+import { searchField } from "./searchField";
 
 const leftOpen = () => {};
 
@@ -61,6 +62,7 @@ export default function TaskPick({
   return (
     <>
       <input
+        {...searchField}
         ref={held}
         value={word}
         role="combobox"
