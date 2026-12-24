@@ -98,7 +98,7 @@ test("Enter alone sticks a note, on one line, and the box goes back to writing t
 
 test("a note that is too long is not cut: the box says so and leaves every word", async (t) => {
   const { mine, text, stick, trouble } = await sheet(t, {
-    answers: { "docs.addEntry": refuses("invalid") },
+    answers: { "docs.addEntry": refuses("too-big") },
   });
   const long = "x".repeat(NOTE_AT_MOST + 60);
   await stick.click();

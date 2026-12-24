@@ -154,7 +154,7 @@ test("two pages written at once lose nothing", async (t) => {
 });
 
 for (const [why, said] of [
-  ["invalid", words.draftTooLong],
+  ["too-big", words.draftTooLong],
   ["full", words.draftTooLong],
   ["failed", words.draftLost],
 ] as const) {
