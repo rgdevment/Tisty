@@ -36,7 +36,7 @@ too runs only if you turn it on, and what it hides and what it does not is
 described below.
 
 What Tisty does today is not something you have to take on trust — it is a
-property of the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
+property of the code, which is [public and auditable](https://github.com/rgment-dev/Tisty).
 Run a network monitor against it if you like.
 
 ## The part that is not "everything stays local"
@@ -415,7 +415,7 @@ on their own are described in their own sections.
 | | |
 | :--- | :--- |
 | **Why** | To tell you a newer Tisty exists |
-| **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA) and `release-manifest.json.sig` (Ed25519), from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
+| **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA) and `release-manifest.json.sig` (Ed25519), from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
 | **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times. Whoever maintains Tisty sees how many version checks arrive, by version and country |
 | **Method** | GET. Nothing is uploaded |
 | **What it sends** | The headers a request cannot avoid, which include this computer's network address, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
@@ -600,7 +600,7 @@ offline too.
 
 The help's pictures stay on GitHub until you press **Download** above the help:
 then one request per picture to
-`https://raw.githubusercontent.com/rgdevment/Tisty/main/`, under `assets/` and
+`https://raw.githubusercontent.com/rgment-dev/Tisty/main/`, under `assets/` and
 the guide's own folder, a few
 megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
@@ -655,7 +655,7 @@ moves nothing in your calendar.
 
 ## Sharing by link
 
-Sharing goes through [Folio by Tisty](https://github.com/rgdevment/Folio-by-Tisty),
+Sharing goes through [Folio by Tisty](https://github.com/rgment-dev/Folio-by-Tisty),
 a separate service with its own terms and its own privacy policy. Folio decides
 when it opens for new documents. Tisty does not reach it, or anything about it,
 until you ask or open a document that has a link. A document never shared asks
@@ -701,7 +701,7 @@ requests.
 | **Checking the way first** | Only while you are choosing Google Drive — connecting it, or moving to it — Tisty first checks that Google's API host answers: a single request to `https://www.googleapis.com/drive/v3/about`, with no account, no token and nothing of yours in it, which Google answers at once by turning a stranger away. It waits at most 5 seconds to reach it and 10 seconds in all, and goes through whatever proxy your system names, never around it. From how it ends, Tisty only tells you whether something on the way — a proxy, a filter at work, an antivirus — blocks Google or inspects secure connections, whether Google was only slow to answer, or whether Google itself is having trouble. It never runs on a round of syncing, and what it learns stays on your screen and in Tisty's own log on this computer. When a round of syncing cannot reach Google, Tisty reads how it failed the same way, sending nothing more, and keeps on this computer only that word — blocked, filtered or slow — with how many rounds in a row failed and since when, to warn you once it lasts: a second failed round in a row, or two minutes after the first. A connection cut halfway through a transfer keeps no word at all |
 | **How often** | Only while Tisty is running, including when it sits in the tray or started on its own at login; never once it is closed. It asks whether anything changed at most every few minutes, and less often while nothing does. There is no background service |
 | **Limits** | A daily allowance per computer — not per person — of 2,000,000 request units and 50 GB downloaded, so one copy cannot spend the shared quota Google grants this project. Attachments are capped at 650 MB, on a task or inside a document alike, and past 25 MB one can stay on the computers you choose instead of travelling to all of them; nothing over 750 MB is taken in from the cloud. *Free up space* lets go of attachments you have not opened in a while; opening one again brings it back down and counts against the same allowance |
-| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json`, can lower those limits, raise them to twice at most, or pause syncing for a week at most on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.minisig2`, or `cloud.json.sig` if that one is missing or does not hold, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
+| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/cloud.json`, can lower those limits, raise them to twice at most, or pause syncing for a week at most on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.minisig2`, or `cloud.json.sig` if that one is missing or does not hold, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
 | **What it never does** | Send your data to us or to anyone but Google, read a file in your Drive outside its own space, or write tokens and signed addresses into its own log |
 | **Leaving** | Choose *Only on this machine* or a folder through *Move to another place*. Tisty brings home what lives only in your Drive before it lets go of it, and leaves the copies there; disconnecting keeps them too. *Delete my copies in Google Drive for good* deletes them, since that space has no bin. In Drive's settings, under *Manage apps*, *Disconnect from Drive* only withdraws Tisty's access; *Delete hidden app data* deletes the copies as well. When a machine leaves a folder, it writes a short note in it, `README - Tisty.txt`, saying where its copies went and how to come back; it takes the note away when it chooses that folder again |
 
@@ -1517,7 +1517,7 @@ the ones that will come, and for Tisty's own.
   It stays empty, and nothing in it can be installed, until you turn on **Allow
   community plugins**. Only two buttons ask the network:
   - **Update the directory** reads
-    `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
+    `https://github.com/rgment-dev/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
     of keys that may sign plugins, so nothing more is asked for it. It says
     which versions were withdrawn too: Tisty compares them with what you have
@@ -1625,7 +1625,7 @@ held. To remove it all:
 
 **Save your 24-word phrase first** if you have an encrypted cloud or an identity
 you want to keep: nobody can give it back to you. Each
-[release](https://github.com/rgdevment/Tisty/releases/latest) also carries a
+[release](https://github.com/rgment-dev/Tisty/releases/latest) also carries a
 clean-up script for each system, `tisty-clean-…`, that makes a backup first and
 asks before it touches the phrase.
 

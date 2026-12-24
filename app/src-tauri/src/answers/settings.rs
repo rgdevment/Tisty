@@ -462,7 +462,7 @@ pub fn about(session: tauri::State<'_, Mutex<Session>>) -> Answer<About> {
     Ok(About {
         version: env!("CARGO_PKG_VERSION").to_string(),
         sandbox: tisty_core::paths::profile(),
-        repository: "https://github.com/rgdevment/Tisty",
+        repository: "https://github.com/rgment-dev/Tisty",
         license: "AGPL-3.0-only",
         store: session.paths.store().display().to_string(),
         candidates: update::tracking(HERE, session.config.candidates),

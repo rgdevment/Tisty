@@ -143,7 +143,7 @@ mod before {
 #[test]
 fn a_copy_published_before_the_list_reads_the_feed_with_a_real_one_in_it() {
     let mut said: serde_json::Value = serde_json::from_str(
-        r#"{"schema":1,"latest":"1.61.0","latestPrerelease":"1.62.0-rc.1","published":"2026-12-18T23:17:15Z","feeds":["https://www.tisty.app/update/","https://rgment.dev/update/tisty/","https://raw.githubusercontent.com/rgdevment/Tisty/manifest/"]}"#,
+        r#"{"schema":1,"latest":"1.61.0","latestPrerelease":"1.62.0-rc.1","published":"2026-12-18T23:17:15Z","feeds":["https://www.tisty.app/update/","https://rgment.dev/update/tisty/","https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/"]}"#,
     )
     .unwrap();
     said["pluginKeys"] = serde_json::to_value(&samples().signed["rotated"]).unwrap();

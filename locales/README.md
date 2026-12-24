@@ -17,10 +17,10 @@ locales/
 
 ## Three ways, the same pull request
 
-Open a [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml)
+Open a [New translation](https://github.com/rgment-dev/Tisty/issues/new?template=translation_new.yml)
 issue first and keep its number: every pull request starts from one, and it
 tells others which language you are doing. For a text that reads wrong, use
-[Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml).
+[Translation fix](https://github.com/rgment-dev/Tisty/issues/new?template=translation_fix.yml).
 
 Then choose the way that suits you. Any of them is fine, and all three end in
 the same pull request, checked the same way.
@@ -60,7 +60,7 @@ and Settings lists the language under its name.
 
 github.dev is GitHub's editor, in the browser. Nothing to install.
 
-1. Sign in on GitHub, open [Tisty](https://github.com/rgdevment/Tisty) and
+1. Sign in on GitHub, open [Tisty](https://github.com/rgment-dev/Tisty) and
    choose **Fork**, then **Create fork**. It is your copy, and it changes
    nothing in Tisty.
 2. On your copy, press the `.` key. The editor opens, with the files on the

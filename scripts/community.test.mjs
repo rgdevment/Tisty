@@ -24,7 +24,7 @@ const BASE = "c".repeat(40);
 const COMMIT = "d".repeat(40);
 const TODAY = "e".repeat(40);
 const [AUTHOR, MODERATOR, SOMEONE] = [1, 2, 3];
-const RUN = "https://github.com/rgdevment/tisty-plugins/actions/runs/1";
+const RUN = "https://github.com/rgment-dev/tisty-plugins/actions/runs/1";
 
 const manifestOf = (more = {}) => ({
   id: "chess-board",
@@ -194,7 +194,7 @@ test("a person is asked for by either side's class, and by a change of repositor
 
 test("a new plugin that passed goes in by itself, held to the commit that was read", () => {
   assert.deepEqual(rounded().merged, [{ number: 9, commit: HEAD, subject: "chore(plugins): chess-board 1.1.0 (#9)" }]);
-  assert.deepEqual(rounded().posted, [{ path: `repos/rgdevment/Tisty/statuses/${HEAD}`, state: "success", context: "Community plugin", description: "it passed", target_url: RUN }]);
+  assert.deepEqual(rounded().posted, [{ path: `repos/rgment-dev/Tisty/statuses/${HEAD}`, state: "success", context: "Community plugin", description: "it passed", target_url: RUN }]);
 });
 
 test("a higher version of the same plugin goes in, and one that is not is stopped", () => {
@@ -287,7 +287,7 @@ test("nothing runs while the switch is off, and what runs with it on is only for
 
 test("the text it is proposed with starts from an issue, as every pull request does", () => {
   const text = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
-  const { numbers, closes } = linked(text.replace("Refs #", "Refs #12"), "rgdevment/Tisty");
+  const { numbers, closes } = linked(text.replace("Refs #", "Refs #12"), "rgment-dev/Tisty");
   assert.deepEqual([numbers, closes], [[12], []]);
 });
 

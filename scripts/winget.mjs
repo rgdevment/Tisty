@@ -9,7 +9,7 @@ const TEMPLATE_VERSION = "0.0.0";
 const TEMPLATE_DATE = "1970-01-01";
 const TEMPLATE_SHA = "0".repeat(64);
 const NEWS_TONGUE = { "en-US": "en", es: "es" };
-const RELEASES = "https://github.com/rgdevment/Tisty/releases/tag/v";
+const RELEASES = "https://github.com/rgment-dev/Tisty/releases/tag/v";
 
 const MOST = { ShortDescription: 256, Description: 10000, ReleaseNotes: 10000, InstallationNotes: 10000, Moniker: 40 };
 const TAGS_MOST = 16;

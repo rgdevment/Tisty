@@ -5,15 +5,15 @@ PackageVersion: 0.0.0
 PackageLocale: es
 Publisher: rgdevment
 PublisherUrl: https://rgdevment.dev/es/
-PublisherSupportUrl: https://github.com/rgdevment/Tisty/issues
+PublisherSupportUrl: https://github.com/rgment-dev/Tisty/issues
 PrivacyUrl: https://www.tisty.app/es/privacidad/
 Author: Mario Hidalgo G.
 PackageName: Tisty
 PackageUrl: https://www.tisty.app/es/
 License: AGPL-3.0-only
-LicenseUrl: https://github.com/rgdevment/Tisty/blob/main/LICENSE
+LicenseUrl: https://github.com/rgment-dev/Tisty/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
-CopyrightUrl: https://github.com/rgdevment/Tisty/blob/main/LICENSE
+CopyrightUrl: https://github.com/rgment-dev/Tisty/blob/main/LICENSE
 ShortDescription: 'Memoria de trabajo compartida para ti y tu agente de IA: notas, documentos y tareas en Markdown local, con un servidor MCP para Claude Code, GitHub Copilot, Codex y Cursor.'
 Description: |-
   Tisty es una memoria de trabajo compartida para ti y tu agente de IA: tú ves el conjunto y tu agente, cada detalle. Tus notas, documentos y tareas se quedan en tu propio equipo, en archivos Markdown que puedes leer sin él.
@@ -38,7 +38,7 @@ Tags:
 - sin-conexion
 - software-libre
 - tareas
-ReleaseNotesUrl: https://github.com/rgdevment/Tisty/releases/tag/v0.0.0
+ReleaseNotesUrl: https://github.com/rgment-dev/Tisty/releases/tag/v0.0.0
 InstallationNotes: |-
   Tisty se actualiza solo, así que winget upgrade --all lo deja tranquilo; winget upgrade rgdevment.Tisty igual funciona.
   Abre Tisty una vez para que el comando tisty que llaman tus agentes quede en tu PATH y luego conéctalos en Configuración › Agentes.
@@ -50,6 +50,6 @@ Documentations:
 - DocumentLabel: Agentes y MCP
   DocumentUrl: https://www.tisty.app/es/ayuda/agentes-y-mcp/
 - DocumentLabel: Firmas y distribución (en inglés)
-  DocumentUrl: https://github.com/rgdevment/Tisty/blob/main/docs/DISTRIBUTION.md
+  DocumentUrl: https://github.com/rgment-dev/Tisty/blob/main/docs/DISTRIBUTION.md
 ManifestType: locale
 ManifestVersion: 1.12.0

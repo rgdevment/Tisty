@@ -20,7 +20,7 @@ Puedes hacerlo todo en el navegador, con el editor web de GitHub. No hace falta 
 
 ## La carpeta
 
-La carpeta [`locales`](https://github.com/rgdevment/Tisty/tree/main/locales) tiene una carpeta por idioma: `en` para inglés, `es` para español y `fr` para francés. Cada una guarda:
+La carpeta [`locales`](https://github.com/rgment-dev/Tisty/tree/main/locales) tiene una carpeta por idioma: `en` para inglés, `es` para español y `fr` para francés. Cada una guarda:
 
 | Archivo | Qué guarda |
 | :-- | :-- |
@@ -72,14 +72,14 @@ Escríbelas en minúsculas.
 ### 1. Abre un issue
 
 1. Inicia sesión en [github.com](https://github.com). Si no tienes cuenta, crea una. Es gratis.
-2. Llena [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml) para un idioma nuevo, o [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml) para un texto que se lee mal.
+2. Llena [New translation](https://github.com/rgment-dev/Tisty/issues/new?template=translation_new.yml) para un idioma nuevo, o [Translation fix](https://github.com/rgment-dev/Tisty/issues/new?template=translation_fix.yml) para un texto que se lee mal.
 3. Guarda el número que aparece junto al título, como `#123`. Lo necesitas en el paso 7.
 
 No hace falta esperar una respuesta.
 
 ### 2. Haz tu copia de Tisty
 
-1. Abre [Tisty en GitHub](https://github.com/rgdevment/Tisty) y elige **Fork**, arriba a la derecha.
+1. Abre [Tisty en GitHub](https://github.com/rgment-dev/Tisty) y elige **Fork**, arriba a la derecha.
 2. Elige **Create fork**. Es tu copia, y no cambia nada en Tisty.
 
 ### 3. Abre el editor web
@@ -134,7 +134,7 @@ La primera vez, un bot te pide firmar el CLA, el acuerdo que deja entrar tu trab
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-Lo haces una sola vez. Qué significa está en [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#license-and-cla), en inglés.
+Lo haces una sola vez. Qué significa está en [CONTRIBUTING](https://github.com/rgment-dev/Tisty/blob/main/CONTRIBUTING.md#license-and-cla), en inglés.
 
 ## Si las revisiones encuentran algo
 
@@ -157,7 +157,7 @@ El pull request recoge el cambio solo.
 Tus archivos entran a Tisty cuando se compila. Por eso no los ves en el Tisty que instalaste.
 
 - **Si no programas:** dilo en el pull request. Quien mantiene Tisty lo compila y te cuenta lo que vio.
-- **Si programas:** [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#build-and-check), en inglés, dice cómo compilarlo y verlo.
+- **Si programas:** [CONTRIBUTING](https://github.com/rgment-dev/Tisty/blob/main/CONTRIBUTING.md#build-and-check), en inglés, dice cómo compilarlo y verlo.
 
 Una vez compilado, tu idioma aparece en **Configuración › Aspecto y ventana › Idioma**, con el nombre que escribiste en `meta.json`.
 
@@ -169,7 +169,7 @@ Las páginas de ayuda, como esta, y la guía dentro de la app están solo en ing
 
 Hay dos formularios, que puedes llenar en inglés o en español:
 
-- [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml): di qué idioma empiezas, para que nadie lo haga dos veces, o pide ayuda con GitHub.
-- [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml): un texto que se lee mal en un idioma que Tisty ya tiene, si prefieres señalarlo en vez de cambiarlo tú.
+- [New translation](https://github.com/rgment-dev/Tisty/issues/new?template=translation_new.yml): di qué idioma empiezas, para que nadie lo haga dos veces, o pide ayuda con GitHub.
+- [Translation fix](https://github.com/rgment-dev/Tisty/issues/new?template=translation_fix.yml): un texto que se lee mal en un idioma que Tisty ya tiene, si prefieres señalarlo en vez de cambiarlo tú.
 
-Si participas, sigues el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md). Está en inglés.
+Si participas, sigues el [código de conducta](https://github.com/rgment-dev/Tisty/blob/main/CODE_OF_CONDUCT.md). Está en inglés.

@@ -12,7 +12,7 @@ network, see [PRIVACY.md](PRIVACY.md).
 **Do not open a public issue or pull request.** Use either private channel:
 
 1. **A private advisory on GitHub**, the preferred one:
-   [open it here](https://github.com/rgdevment/Tisty/security/advisories/new).
+   [open it here](https://github.com/rgment-dev/Tisty/security/advisories/new).
    Only you and the maintainer see it.
 2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
 
@@ -20,7 +20,7 @@ If you are not sure that something is a security problem, report it this way
 too.
 
 A vulnerability in Folio by Tisty, the separate service for sharing by link,
-goes by the security policy in [its own repository](https://github.com/rgdevment/Folio-by-Tisty).
+goes by the security policy in [its own repository](https://github.com/rgment-dev/Folio-by-Tisty).
 
 ### What to include
 
@@ -61,7 +61,7 @@ Please give a reasonable time to fix the problem before you publish it.
 
 Fixes, security ones included, land on `main` and ship in the next release; an
 earlier release does not receive them. Always use the
-[latest version](https://github.com/rgdevment/Tisty/releases/latest).
+[latest version](https://github.com/rgment-dev/Tisty/releases/latest).
 
 ## What counts as a vulnerability
 
@@ -80,7 +80,7 @@ earlier release does not receive them. Always use the
 **Out of scope:**
 
 - Ideas and bugs with no effect on security. Open
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose) for those.
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose) for those.
 - A flaw in a dependency that Tisty does not expose. Report it to its project.
 - What the section
   [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
@@ -818,4 +818,4 @@ between it and you, and it is why closing the door is one click.
 
 - **About security:** <rgdevment@tisty.app>.
 - **About anything else:**
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose).
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose).

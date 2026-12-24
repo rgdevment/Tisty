@@ -31,7 +31,7 @@ InstallationMetadata:
   DefaultInstallLocation: '%LocalAppData%\Tisty'
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/rgdevment/Tisty/releases/download/v0.0.0/tisty-installer-0.0.0-windows-x86_64.exe
+  InstallerUrl: https://github.com/rgment-dev/Tisty/releases/download/v0.0.0/tisty-installer-0.0.0-windows-x86_64.exe
   InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
 ManifestType: installer
 ManifestVersion: 1.12.0

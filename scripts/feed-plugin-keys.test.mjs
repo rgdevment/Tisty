@@ -15,7 +15,7 @@ const MANIFEST = {
   latest: "1.61.0",
   latestPrerelease: "1.62.0-rc.1",
   published: "2026-12-21T12:00:00Z",
-  feeds: ["https://www.tisty.app/update/", "https://rgment.dev/update/tisty/", "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/"],
+  feeds: ["https://www.tisty.app/update/", "https://rgment.dev/update/tisty/", "https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/"],
 };
 const SCRIPT = new URL("./feed-plugin-keys.mjs", import.meta.url).pathname.replace(/^\/(?=[A-Z]:)/, "");
 

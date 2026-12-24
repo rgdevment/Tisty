@@ -67,7 +67,7 @@ No hay formulario que rellenar.
 2. Mientras escribes, Tisty separa el día, la lista y la prioridad.
 3. Te muestra lo que entendió como etiquetas, **antes** de guardar nada. Corriges cualquiera con un clic.
 
-![Las tareas de hoy, en oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
+![Las tareas de hoy, en oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
 
 | Escribes | Entiende |
 | :-- | :-- |
@@ -186,7 +186,7 @@ Dos preguntas, cuatro casillas: ¿corre prisa? ¿Importa?
 Es el método que se atribuye al presidente Dwight D. Eisenhower, y que Stephen Covey popularizó en *Los 7 hábitos de la gente altamente efectiva*.
 Ordenas lo que tienes por urgente frente a importante. Cada cuadrante te dice qué hacer con ello.
 
-![Prioridades: Hacer, Planificar, Delegar y Prescindible, con Urgente y No urgente arriba e Importante y No importante al costado, cada cuadro con su cuenta y sus tareas, y Lo que falta por clasificar · 61 junto al título](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-prioridades-light.webp)
+![Prioridades: Hacer, Planificar, Delegar y Prescindible, con Urgente y No urgente arriba e Importante y No importante al costado, cada cuadro con su cuenta y sus tareas, y Lo que falta por clasificar · 61 junto al título](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-prioridades-light.webp)
 
 | Cuadrante | Qué significa | Se escribe |
 | :-- | :-- | :-- |
@@ -226,7 +226,7 @@ Una tarea se abre al lado de la lista, no encima.
 - Arriba ves sus fechas, su lista, sus etiquetas y su prioridad.
 - Debajo está **su página**: un documento en Markdown como cualquier otro.
 
-![La página de Instalador: probar la actualización desde la versión anterior: su lista, fecha, fecha límite, prioridad y etiquetas arriba; Description, Done when y Steps con tres de siete marcados; y a la derecha Partes, Lo que lleva y El trayecto, desde Nace hasta cada paso hecho](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-pagina-de-tarea-light.webp)
+![La página de Instalador: probar la actualización desde la versión anterior: su lista, fecha, fecha límite, prioridad y etiquetas arriba; Description, Done when y Steps con tres de siete marcados; y a la derecha Partes, Lo que lleva y El trayecto, desde Nace hasta cada paso hecho](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-pagina-de-tarea-light.webp)
 
 **La página**
 
@@ -461,7 +461,7 @@ El día que toca, tu agente se entera al ponerse al día y puede ofrecerte recor
 - Solo cuenta lo que espera en cada parada, y ayuda en lo que le pidas.
 - No archiva, borra ni cierra nada por su cuenta.
 
-![La Revisión semanal y sus tres paradas: Por decidir, 38, con Abrir Ideas, 38 por ordenar; Marcados como pasados, con su ✓ y Aquí no espera nada; y Hace tiempo que no abres, 17 documentos sin abrir ni escribir en 60 días, cada uno con Archivar](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-revision-semanal-light.webp)
+![La Revisión semanal y sus tres paradas: Por decidir, 38, con Abrir Ideas, 38 por ordenar; Marcados como pasados, con su ✓ y Aquí no espera nada; y Hace tiempo que no abres, 17 documentos sin abrir ni escribir en 60 días, cada uno con Archivar](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-revision-semanal-light.webp)
 
 ## Terminar y descartar
 

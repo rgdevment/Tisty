@@ -1926,7 +1926,7 @@ jobs:
             ARM_SHA=""; INTEL_SHA=""
           fi
 
-          git clone https://github.com/rgdevment/homebrew-tap.git /tmp/tap
+          git clone https://github.com/rgment-dev/homebrew-tap.git /tmp/tap
           git -C /tmp/tap config --local http.extraheader \
             "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 -w0)"
           cd /tmp/tap
@@ -2170,7 +2170,7 @@ jobs:
             echo "::notice::LANDING_TOKEN is empty, so tisty.app shows this release on its next scheduled build"
             exit 0
           fi
-          gh workflow run deploy.yml --repo rgdevment/rgdevment-landing --ref main
+          gh workflow run deploy.yml --repo rgment-dev/rgdevment-landing --ref main
 
   guide:
     name: markdown.tisty.app

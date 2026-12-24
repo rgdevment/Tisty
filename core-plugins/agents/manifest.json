@@ -9,9 +9,9 @@
   "about": "The rules, skills, hooks and memory of your assistants, in one place.\n\nOver each file you see whom it reaches, where it is written, whether it is up to date and how much it is used. When one changed outside Tisty, you compare both sides and choose which stays.\n\nNothing is written in an assistant's files until you approve what Tisty shows you. If you turn it off, what was already written stays as it is. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
-    "url": "https://github.com/rgdevment"
+    "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgdevment/Tisty",
+  "repository": "https://github.com/rgment-dev/Tisty",
   "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],

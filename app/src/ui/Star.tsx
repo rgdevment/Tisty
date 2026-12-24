@@ -2,7 +2,7 @@ import { openLink, starDone } from "../core";
 import { t } from "../locales";
 import Corner from "./Corner";
 
-const REPO = "https://github.com/rgdevment/Tisty";
+const REPO = "https://github.com/rgment-dev/Tisty";
 
 interface Props {
   apart: string;
