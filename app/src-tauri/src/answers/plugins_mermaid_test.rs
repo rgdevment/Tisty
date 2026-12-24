@@ -12,7 +12,10 @@ fn install(cache: &Path, id: &str, provenance: Provenance, claims: bool) {
     let text = if claims {
         drawing_manifest(id)
     } else {
-        drawing_manifest(id).replace(r#""language":"mermaid""#, &format!(r#""language":"{id}""#))
+        drawing_manifest(id).replace(
+            r#""language":"mermaid""#,
+            &format!(r#""language":"{id}:own""#),
+        )
     };
     let files = BTreeMap::from([
         ("manifest.json".to_owned(), text.into_bytes()),

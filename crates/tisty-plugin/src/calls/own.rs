@@ -10,9 +10,6 @@ use crate::own::key_ok;
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Key(pub String);
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Choice(pub Value);
-
 impl<'de> Deserialize<'de> for Key {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
         let said = String::deserialize(from)?;
@@ -123,7 +120,7 @@ impl Call for StoreList {
 
 impl Call for SettingsGet {
     const NAME: &'static str = "settings.get";
-    type Value = BTreeMap<String, Choice>;
+    type Value = BTreeMap<String, Value>;
 }
 
 #[cfg(feature = "contract")]

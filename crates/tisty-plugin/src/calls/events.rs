@@ -28,7 +28,7 @@ pub struct EventsChanged {
     #[schemars(description = "What kind of thing changed.")]
     pub kind: EventKind,
     #[schemars(
-        description = "The tasks that changed, of those the plugin may read. Empty for any other kind."
+        description = "What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind it comes empty, and a later version may name there what changed of that kind."
     )]
     pub items: Vec<TaskChange>,
     #[schemars(description = "Whether more changed than is named: read again what you show.")]
@@ -43,7 +43,7 @@ impl Call for EventsChanged {
 impl Described for EventsChanged {
     const TEXT: Text = Text {
         summary: "Tells the plugin that something changed, here or on another computer.",
-        description: "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. While the page has not answered one, the next ones of its kind are told together.",
+        description: "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
         who: Who::Plugin,
         since: "1.0",
         result: "nothing",

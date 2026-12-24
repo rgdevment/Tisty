@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CardChangedArgs } from "tisty-api";
+import type { CardChangedArgs, CardThing } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
@@ -28,6 +28,7 @@ const CARDS = "ui.cards";
 const TOLD_TIMEOUT_MS = 2_000;
 export const FRESH_MS = 1_000;
 const MENU_GAP = 4;
+const TALLEST = 2_400;
 
 interface Props {
   readonly file: string;
@@ -50,17 +51,18 @@ interface Props {
 const declined = (said: unknown): boolean =>
   (said as { answer?: unknown } | null)?.answer === "declined";
 
-const menuAsked = (args: unknown) => {
-  const { path, x, y } = (args ?? {}) as { path?: unknown; x?: unknown; y?: unknown };
-  if (typeof path !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
-    throw new BridgeRefusal("invalid");
-  return { path, x: x as number, y: y as number };
-};
+const AGENT_PLACE: CardThing = "agent-place";
 
 const pathAsked = (args: unknown): string => {
-  const { path } = (args ?? {}) as { path?: unknown };
-  if (typeof path !== "string") throw new BridgeRefusal("invalid");
+  const { kind, path } = (args ?? {}) as { kind?: unknown; path?: unknown };
+  if (kind !== AGENT_PLACE || typeof path !== "string") throw new BridgeRefusal("invalid");
   return path;
+};
+
+const menuAsked = (args: unknown) => {
+  const { x, y } = (args ?? {}) as { x?: unknown; y?: unknown };
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new BridgeRefusal("invalid");
+  return { path: pathAsked(args), x: x as number, y: y as number };
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
@@ -108,7 +110,7 @@ export default function PluginCard(props: Props) {
       room.toggleAttribute("data-empty", height === 0);
       mount.frame.tabIndex = height === 0 ? -1 : 0;
     };
-    const size = sized(() => mount.frame, undefined, 0);
+    const size = sized(() => mount.frame, undefined, 0, TALLEST);
     // What a call writes is judged on what is on disk, so the words not saved yet go there first.
     const kept = () => {
       ahead.current?.stop();

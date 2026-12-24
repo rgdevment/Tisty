@@ -134,14 +134,22 @@ export function PluginsPage({ tell, fail, busy, quietly }: PageProps) {
 
 export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
   const [told, setTold] = useState<Told | null>(null);
+  const [unread, setUnread] = useState(false);
   const [deciding, setDeciding] = useState<TypeRow | null>(null);
   useEffect(() => {
     documentTypes()
-      .then(setTold)
-      .catch((e: unknown) => fail({ card: "docTypes", text: saidPlainly(e) }));
+      .then((all) => {
+        setTold(all);
+        setUnread(false);
+      })
+      .catch((e: unknown) => {
+        setUnread(true);
+        fail({ card: "docTypes", text: saidPlainly(e) });
+      });
   }, [fail, turn]);
-  const why = told && told.types.length > 0 ? barred(told) : null;
+  const why = told?.types.length ? barred(told) : null;
   const held = isHeld(busy, "docTypes");
+  if (!told?.types.length && !unread) return null;
   return (
     <SettingsBand row="docTypes" which="docTypes">
       <p className="mb-2 text-[12.5px] leading-snug text-faint">{t("docTypesWhy")}</p>
@@ -149,9 +157,6 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
         <div className="mb-3">
           <Note kind="dep">{why}</Note>
         </div>
-      )}
-      {told && told.types.length === 0 && (
-        <p className="py-1 text-[13px] text-faint">{t("docTypesNone")}</p>
       )}
       <ul className="border-t border-hair empty:hidden">
         {told?.types.map((row) => (

@@ -338,22 +338,104 @@ pub enum MeterPartKind {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum MeterWhy {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Nothing is wrong: every call was checked, or it runs as it declares."
+        )
+    )]
     All,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Some calls went through unchecked. count and of say how many.")
+    )]
     Some,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Some unchecked calls published to a remote. count says how many.")
+    )]
     Published,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It stopped calls or sent turns back. count says how many, name on what tool when all were on one, and share what part of its calls are on tools where it never acted."
+        )
+    )]
     On,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It acted, but part of its calls are on tools where it never did. share says what part."
+        )
+    )]
     Spread,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It ran and never changed anything. count says how many times.")
+    )]
     Never,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It has not stopped anything yet, and it is too soon to tell.")
+    )]
     Early,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "At that moment Tisty sees that it runs, and not what it does.")
+    )]
     Unseen,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is about its times, which the meter tells.")
+    )]
     Said,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "There are too few calls to tell.")
+    )]
     Few,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It declares any tool and has only acted on one kind. name says which."
+        )
+    )]
     Narrow,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "An assistant on its list never called it. name says which.")
+    )]
     Silent,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "An assistant calls it without the person's yes. name says which.")
+    )]
     Unasked,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It ended with 2 where that changes nothing. count says how many times."
+        )
+    )]
     Deaf,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It stopped calls and gave no reason. count says how many.")
+    )]
     Mute,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It seems to answer with what it prints, which Tisty does not read."
+        )
+    )]
     Speaks,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It looks for files next to it, and Tisty runs a copy kept in another folder."
+        )
+    )]
     Beside,
 }
 

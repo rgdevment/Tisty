@@ -47,7 +47,7 @@ const SVG = '<svg viewBox="0 0 160 50"><text>drawn</text></svg>';
 
 type Pending = { done: (value: unknown) => void; fail: (why: Error) => void };
 let held: Pending[];
-let decided: ((said: { accepted: boolean; source: string }) => void) | undefined;
+let decided: ((said: { answer: string; source: string }) => void) | undefined;
 let commanded: (asked: { command: string; left?: number }) => Promise<unknown>;
 
 const called = (method: string) =>
@@ -271,8 +271,8 @@ describe("saving", () => {
 describe("saving where Tisty asks the person first", () => {
   const MINE = `${SEQUENCE}  B->>A: mine\n`;
   const THEIRS = `${SEQUENCE}  B->>A: theirs\n`;
-  const decide = (accepted: boolean, source: string) =>
-    act(async () => void decided?.({ accepted, source }));
+  const decide = (answer: string, source: string) =>
+    act(async () => void decided?.({ answer, source }));
   const proposals = () => called("block.propose");
 
   it("proposes the text and never writes it, and offers no save until Tisty says what was decided", async () => {
@@ -293,7 +293,7 @@ describe("saving where Tisty asks the person first", () => {
     await typed(MINE);
     await save();
 
-    await decide(true, MINE);
+    await decide("done", MINE);
 
     expect(nothingToSave()).toBe(true);
     expect(text().value).toBe(MINE);
@@ -305,7 +305,7 @@ describe("saving where Tisty asks the person first", () => {
     await typed(MINE);
     await save();
 
-    await decide(false, SEQUENCE);
+    await decide("declined", SEQUENCE);
 
     expect(nothingToSave()).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -319,7 +319,7 @@ describe("saving where Tisty asks the person first", () => {
     await typed(MINE);
     await save();
 
-    await decide(false, THEIRS);
+    await decide("declined", THEIRS);
 
     expect(nothingToSave()).toBe(true);
     expect(holds()).toBe(MINE);
@@ -337,7 +337,7 @@ describe("saving where Tisty asks the person first", () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
     await save();
-    await decide(false, THEIRS);
+    await decide("declined", THEIRS);
 
     await click(screen.getByRole("button", { name: en.takeTheirs }));
 
@@ -352,14 +352,14 @@ describe("saving where Tisty asks the person first", () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
     await save();
-    await decide(false, THEIRS);
+    await decide("declined", THEIRS);
 
     await click(screen.getByRole("button", { name: en.keepMine }));
 
     expect(proposals()).toEqual([{ source: MINE }, { source: MINE }]);
     expect(called("block.update")).toEqual([]);
     expect(holds()).toBe(MINE);
-    await decide(true, MINE);
+    await decide("done", MINE);
     expect(nothingToSave()).toBe(true);
     expect(holds()).toBeNull();
     expect(screen.queryByText(en.moved)).toBeNull();

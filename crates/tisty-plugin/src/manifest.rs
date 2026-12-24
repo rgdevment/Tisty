@@ -6,12 +6,11 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::api;
 use crate::bars;
-use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
+use crate::contributes::{self, Contributes, MAIN_ENTRY, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
-use crate::languages;
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
-use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
+use crate::permission::{EVENTS, Narrowing, Rule, rule_of};
 use crate::runs::Platform;
 use crate::share;
 use crate::targets;
@@ -48,8 +47,8 @@ pub struct Manifest {
     /// The production libraries it carries in its own package.
     pub bundles: Vec<Bundled>,
     pub linked: Vec<String>,
-    /// Tisty may close its page out of sight while nobody uses it.
-    pub sleeps: bool,
+    /// Its page out of sight stays open while nobody uses it, where Tisty closes any other.
+    pub awake: bool,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
     /// The types of document it declares, which give it no reach over them.
@@ -57,6 +56,15 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    /// The pages Tisty opens: those it adds, and the one out of sight for what runs there or stays awake.
+    pub fn entries(&self) -> BTreeSet<&str> {
+        let mut entries = self.contributes.entries();
+        if self.awake {
+            entries.insert(MAIN_ENTRY);
+        }
+        entries
+    }
+
     pub fn asks_once(&self, id: &str) -> bool {
         self.permissions
             .iter()
@@ -139,7 +147,7 @@ pub(crate) struct Said {
     #[serde(default)]
     linked: Option<Vec<String>>,
     #[serde(default)]
-    sleeps: bool,
+    awake: bool,
     #[serde(default)]
     theme: Option<SaidTheme>,
     #[cfg_attr(feature = "contract", schemars(required))]
@@ -167,8 +175,6 @@ struct SaidPermission {
     #[cfg_attr(feature = "contract", schemars(required))]
     why: Option<String>,
     #[serde(default)]
-    class: Option<String>,
-    #[serde(default)]
     list: Option<String>,
     #[serde(default)]
     folder: Option<String>,
@@ -186,16 +192,27 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
     read_with(bytes, SHARED)
 }
 
+/// One already approved, read as it opens again. The colours of Tisty its theme is told apart from may have changed since,
+/// and then it goes without its theme.
+pub fn read_again(bytes: &[u8]) -> Result<Manifest, Refusal> {
+    judged(bytes, SHARED, theme::read_again)
+}
+
 pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Refusal> {
+    judged(bytes, shared, |said| theme::read(said).map(Some))
+}
+
+fn judged(
+    bytes: &[u8],
+    shared: &[Library],
+    themed: impl Fn(SaidTheme) -> Result<Option<Theme>, Refusal>,
+) -> Result<Manifest, Refusal> {
     made_for(bytes)?;
     let said: Said =
         serde_json::from_slice(bytes).map_err(|e| Refusal::Unreadable(e.to_string()))?;
     let id = required(said.id, "id")?;
     if !id_well_formed(&id) {
         return Err(Refusal::BadId(id));
-    }
-    if languages::coloured(&id) {
-        return Err(Refusal::LanguageId(id));
     }
     let name = required(said.name, "name")?;
     if !text_well_formed(&name, LONGEST_NAME) {
@@ -229,12 +246,14 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         permissions.push(permission);
     }
     let linked = linked(&permissions, said.linked.as_deref())?;
-    let sleeps = sleeps(&permissions, said.sleeps)?;
+    // What is shared goes through its page whenever Tisty asks, so that page never closes.
+    let awake = said.awake || permissions.iter().any(|one| one.rule.id == share::PROVIDER);
     let uses = libraries::uses(said.uses, shared)?;
-    let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
-    let theme = said.theme.map(theme::read).transpose()?;
+    let bundles = libraries::bundles(said.bundles, &permissions)?;
+    let theme = said.theme.map(themed).transpose()?.flatten();
     let documents = documents::read(said.documents, &id)?;
     let contributes = contributes::read(contributes, &id, &permissions, &documents)?;
+    libraries::lent(&uses, &bundles, &contributes.blocks, shared)?;
     if let Some(bar) = bars::typeless(&contributes.bars, &documents) {
         return Err(contributes::bad(
             "bars",
@@ -257,7 +276,7 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         uses,
         bundles,
         linked,
-        sleeps,
+        awake,
         theme,
         contributes,
         documents,
@@ -278,6 +297,17 @@ fn made_for(bytes: &[u8]) -> Result<(), Refusal> {
         Err(why @ (Refusal::ApiAhead(_) | Refusal::ApiMajor(_))) => Err(why),
         _ => Ok(()),
     }
+}
+
+#[derive(Deserialize)]
+struct Kept {
+    repository: String,
+}
+
+/// Where its author keeps it, read alone: a plugin this Tisty no longer opens still says where a newer one may be.
+pub fn repository(bytes: &[u8]) -> Option<String> {
+    let Kept { repository } = serde_json::from_slice(bytes).ok()?;
+    address(repository, "repository").ok()
 }
 
 // Said by name, so whoever wrote the manifest knows what to add.
@@ -357,29 +387,8 @@ fn linked(permissions: &[Permission], said: Option<&[String]>) -> Result<Vec<Str
     }
 }
 
-// What is shared goes through its page whenever Tisty asks, so that page never closes.
-fn sleeps(permissions: &[Permission], said: bool) -> Result<bool, Refusal> {
-    let shares = permissions.iter().any(|one| one.rule.id == share::PROVIDER);
-    if said && shares {
-        return Err(Refusal::Unfitting {
-            id: share::PROVIDER.to_owned(),
-            field: "sleeps",
-        });
-    }
-    Ok(said)
-}
-
 fn permission(said: SaidPermission) -> Result<Permission, Refusal> {
     let rule = rule_of(&said.id).ok_or_else(|| Refusal::UnknownPermission(said.id.clone()))?;
-    if let Some(declared) = &said.class
-        && Class::named(declared) != Some(rule.class)
-    {
-        return Err(Refusal::WrongClass {
-            id: said.id,
-            declared: declared.clone(),
-            class: rule.class,
-        });
-    }
     if rule.optional_only && said.required {
         return Err(Refusal::MustBeOptional(said.id));
     }

@@ -79,7 +79,7 @@ afterEach(async () => {
 });
 
 describe("what a plugin writes, one call right after another", () => {
-  it.each(["store.set", "store.delete", "docs.update", "tasks.update"])(
+  it.each(["store.set", "store.delete", "docs.update", "tasks.addNote"])(
     "sends each %s once the one before it ended, even refused, so the newest is the last",
     async (name) => {
       const { ask, told } = page();

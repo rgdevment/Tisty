@@ -65,13 +65,12 @@ export function unmatched(told, calls) {
       if (!asked.has(one)) wrong.push(`the package calls ${name} and manifest.json does not ask for ${one}, which it needs as well: ask for it, with its why, or take the call out`);
     }
   }
-  for (const { id, not_yet: notYet } of told.permissions) {
+  for (const { id } of told.permissions) {
     const spare = (why) => wrong.push(`manifest.json asks for ${id} and ${why}`);
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);
     const needed = [...calls].some((name) => [told.also, told.may].some((all) => all?.[name]?.includes(id)));
-    if (notYet) spare("this Tisty opens nothing with it yet: take it out until it does");
-    else if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
+    if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
     else if (id === "docs.locked" && !asked.has("docs.read")) spare("not for docs.read, which it widens: ask for both, or for neither");
     else if (!needed && own.length > 0 && (!kind || id === "settings.own") && !own.some((name) => calls.has(name))) {
       if (REACHES.includes(id) && asked.has(LINKS)) continue;

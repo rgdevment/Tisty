@@ -7,6 +7,7 @@ use crate::answers::agents_sync::tests::{
     HERE, Room, doc_here, file_brought_from, gemini_only_room, proposed, put, room,
 };
 use crate::answers::user_hooks::HookMeter;
+use crate::plugin_agents::named_places::place_named;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Tools, Trigger, hook_doc};
@@ -57,7 +58,7 @@ impl Lent {
     }
 
     fn said(&self, method: Method, args: Value) -> Value {
-        self.ask(&status(), method, args).unwrap()
+        self.ask(&in_agents(), method, args).unwrap()
     }
 }
 
@@ -234,12 +235,12 @@ fn waiting_files_are_null_before_the_yes_and_a_list_from_home_after_it() {
     let files = said["files"].as_array().expect("a list after the yes");
     assert!(!files.is_empty());
     for one in files {
-        assert!(one.as_str().unwrap().starts_with('~'), "{one}");
+        assert!(one.as_str().unwrap().starts_with("{home}/"), "{one}");
     }
     let native: Vec<String> = agents_takeable::takeable(&held(&lent.session), &lent.homes, HERE)
         .unwrap()
         .iter()
-        .map(|at| from_home(&lent.homes, at))
+        .map(|at| place_named(&lent.homes, at))
         .collect();
     assert_eq!(said["files"], json!(native));
 }
@@ -274,7 +275,7 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
         let session = held(&lent.session);
         let mut readers = agents_readers::readers_said(&session, &lent.homes, HERE);
         for one in &mut readers {
-            one.folder = from_home(&lent.homes, &one.folder);
+            one.folder = place_named(&lent.homes, &one.folder);
         }
         let mut readers = serde_json::to_value(&readers).unwrap();
         for one in readers.as_array_mut().unwrap() {
@@ -294,7 +295,7 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
         })
     );
     let folder = said["readers"][0]["folder"].as_str().unwrap();
-    assert!(folder.starts_with('~'), "{folder}");
+    assert!(folder.starts_with("{home}/"), "{folder}");
 }
 
 #[test]
@@ -320,10 +321,13 @@ fn plan_is_the_one_the_window_draws_for_the_same_name_and_levels() {
         let said = lent.said(Method::AgentsPlanSkill, args);
         let native = agent_skills::planned(&lent.session, &lent.homes, "x", from, "global");
         assert!(!native.is_empty());
-        assert_eq!(said, listed(told::plan(&native).unwrap()));
+        assert_eq!(
+            said,
+            listed(told::plan(&native, |at| place_named(&lent.homes, at)).unwrap())
+        );
         for row in said["items"].as_array().unwrap() {
             let folder = row["folder"].as_str().unwrap();
-            assert!(folder.starts_with('~'), "{folder}");
+            assert!(folder.starts_with("{home}/"), "{folder}");
         }
     }
 }
@@ -340,11 +344,14 @@ fn a_name_the_window_would_not_write_is_planned_as_a_skill() {
         json!({ "name": "../x", "to": "global" }),
     );
     let native = agent_skills::planned(&lent.session, &lent.homes, "skill", None, "global");
-    assert_eq!(said, listed(told::plan(&native).unwrap()));
+    assert_eq!(
+        said,
+        listed(told::plan(&native, |at| place_named(&lent.homes, at)).unwrap())
+    );
 }
 
 #[test]
-fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
+fn no_answer_holds_the_path_of_the_home_and_every_path_is_named_from_it() {
     let (mut room, _) = kiro_room();
     room.bring(&[".claude/CLAUDE.md"]);
     let lent = lend(room);
@@ -379,7 +386,10 @@ fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
     strings(&answers[3], &mut paths);
     let told: Vec<&String> = paths.iter().filter(|one| one.contains("skills")).collect();
     assert!(!told.is_empty());
-    assert!(told.iter().all(|one| one.starts_with('~')), "{told:?}");
+    assert!(
+        told.iter().all(|one| one.starts_with("{home}/")),
+        "{told:?}"
+    );
 }
 
 #[test]
@@ -513,7 +523,7 @@ fn plan_with_odd_names_or_levels_is_invalid() {
     ];
     for args in cases {
         assert_eq!(
-            lent.ask(&status(), Method::AgentsPlanSkill, args.clone()),
+            lent.ask(&in_agents(), Method::AgentsPlanSkill, args.clone()),
             Err(Refused::Invalid),
             "{args}"
         );
@@ -521,7 +531,7 @@ fn plan_with_odd_names_or_levels_is_invalid() {
     let longest = "a".repeat(LONGEST_NAME);
     assert!(
         lent.ask(
-            &status(),
+            &in_agents(),
             Method::AgentsPlanSkill,
             json!({ "name": longest, "to": "global" })
         )
@@ -571,12 +581,38 @@ fn falling_short(hidden: bool) -> Lent {
 }
 
 #[test]
+fn where_the_assistants_keep_their_files_is_told_only_to_who_reads_the_agents_folder() {
+    let mut room = room_with_yes();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let root = agents_sync::root_of(&room.session.state).unwrap();
+    let lent = lend(room);
+    let of_a_skill = json!({ "name": "x", "to": "global" });
+
+    for (method, args) in [
+        (Method::AgentsCheck, json!({})),
+        (Method::AgentsGetWaiting, json!({})),
+        (Method::AgentsGetReaders, json!({})),
+        (Method::AgentsPlanSkill, of_a_skill),
+    ] {
+        for without in [status(), elsewhere()] {
+            let said = lent.ask(&without, method, args.clone());
+            assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        }
+        for with in [
+            in_agents(),
+            status_and_docs(Reach::Everything),
+            status_and_docs(Reach::Folder(root.to_string())),
+        ] {
+            assert!(lent.ask(&with, method, args.clone()).is_ok(), "{method:?}");
+        }
+    }
+}
+
+#[test]
 fn clashes_name_only_the_skills_whose_document_the_plugin_reads() {
     let lent = clashing(false);
     let clashes = |record: &Installed| names_in(&lent, record, "readers", "clashes");
     assert_eq!(clashes(&in_agents()), ["x"]);
-    assert!(clashes(&status()).is_empty());
-    assert!(clashes(&elsewhere()).is_empty());
     assert!(names_in(&clashing(true), &in_agents(), "readers", "clashes").is_empty());
 }
 
@@ -585,8 +621,6 @@ fn the_short_skills_name_only_those_whose_document_the_plugin_reads() {
     let lent = falling_short(false);
     let short = |record: &Installed| names_in(&lent, record, "short", "name");
     assert_eq!(short(&in_agents()), ["x"]);
-    assert!(short(&status()).is_empty());
-    assert!(short(&elsewhere()).is_empty());
     assert!(names_in(&falling_short(true), &in_agents(), "short", "name").is_empty());
 }
 
@@ -806,14 +840,14 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
 }
 
 #[test]
-fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_home() {
+fn every_place_of_a_card_is_named_from_the_home_and_none_holds_the_path_of_the_home() {
     let (lent, file) = changed_outside();
     let said = card_of_file(&lent, &file);
     let home = lent.home.to_string_lossy().into_owned();
     let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
     for place in said["places"].as_array().unwrap() {
         let at = place["path"].as_str().unwrap();
-        assert!(at.starts_with('~'), "{at}");
+        assert!(at.starts_with("{home}/"), "{at}");
     }
     let mut found = Vec::new();
     strings(&said, &mut found);
@@ -829,7 +863,7 @@ fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_h
 }
 
 #[test]
-fn the_folder_of_a_hand_made_skill_is_told_from_the_tilde_too() {
+fn the_folder_of_a_hand_made_skill_is_named_from_the_home_too() {
     let (lent, file) = clashing_with_file();
     let native = native_card(&lent, &file);
     let bare = |card: &Value| {
@@ -842,8 +876,8 @@ fn the_folder_of_a_hand_made_skill_is_told_from_the_tilde_too() {
     };
     assert!(!bare(&native).starts_with('~'));
     let said = card_of_file(&lent, &file);
-    assert!(bare(&said).starts_with('~'), "{said}");
-    assert_eq!(bare(&said), from_home(&lent.homes, &bare(&native)));
+    assert!(bare(&said).starts_with("{home}/"), "{said}");
+    assert_eq!(bare(&said), place_named(&lent.homes, &bare(&native)));
 }
 
 #[test]
@@ -1003,6 +1037,10 @@ fn clashing_with_file() -> (Lent, String) {
 }
 
 fn a_hook_with_a_proposal(registered: bool) -> (Lent, String) {
+    a_hook_proposing(registered, "exit 2", "exit 0")
+}
+
+fn a_hook_proposing(registered: bool, from: &str, to: &str) -> (Lent, String) {
     let mut room = room();
     room.bring(&[".claude/CLAUDE.md"]);
     let trigger = Trigger {
@@ -1035,7 +1073,7 @@ fn a_hook_with_a_proposal(registered: bool) -> (Lent, String) {
         ledger.register_hook(&made.id, yes);
         ledger.keep(&data).unwrap();
     }
-    proposed(&mut room, &made.id, &body.replace("exit 2", "exit 0"));
+    proposed(&mut room, &made.id, &body.replace(from, to));
     (lend(room), made.id)
 }
 
@@ -1110,6 +1148,41 @@ fn the_proposal_of_a_rule_comes_without_its_lines_and_keeps_the_rest() {
         assert_eq!(said[kept], native[kept], "{kept}");
     }
     assert!(said["print"].is_string());
+}
+
+#[test]
+fn a_proposal_that_changes_when_a_hook_runs_tells_it_as_from_and_to() {
+    let (lent, file) = a_hook_proposing(false, "timeout: 20", "timeout: 45");
+
+    let native = native_card(&lent, &file)["proposal"]["retimed"].clone();
+    let said = card_of_file(&lent, &file)["proposal"]["retimed"].clone();
+
+    assert!(native.is_array(), "{native}");
+    assert_eq!(said, json!({ "from": native[0], "to": native[1] }));
+}
+
+#[test]
+fn the_properties_of_a_file_are_told_with_their_name_and_value() {
+    let (mut room, _) = kiro_room();
+    let file = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "tidy/SKILL.md",
+        "---\nname: tidy\ndescription: Tidies.\nallowed-tools: Read\n---\nTidy up.\n",
+    );
+    let lent = lend(room);
+
+    let native = native_card(&lent, &file)["own"]["fields"].clone();
+    let said = card_of_file(&lent, &file)["own"]["fields"].clone();
+
+    let pairs = native.as_array().unwrap();
+    assert!(!pairs.is_empty(), "{native}");
+    let told: Vec<Value> = pairs
+        .iter()
+        .map(|one| json!({ "name": one[0], "value": one[1] }))
+        .collect();
+    assert_eq!(said, Value::Array(told));
 }
 
 #[test]

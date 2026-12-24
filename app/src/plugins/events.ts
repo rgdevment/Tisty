@@ -11,7 +11,7 @@ export const EVENTS_METHOD = "events.changed";
 const MOST_CHANGES = 200;
 
 export type Changes = Pick<EventsChangedArgs, "items" | "more">;
-const UNSAID: Changes = { items: [], more: true };
+export const UNSAID: Changes = { items: [], more: true };
 
 const ownOf = (all: Readonly<Record<string, Changes>>, plugin: string): Changes | undefined =>
   Object.prototype.hasOwnProperty.call(all, plugin) ? all[plugin] : undefined;

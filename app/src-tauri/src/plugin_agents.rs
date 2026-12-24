@@ -1,11 +1,10 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::api::syncing::agents::{self, Ledger};
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::{Kind, Method, Target, holds, reaches};
 use tisty_plugin::calls::agents::cards::AgentDoc;
 use tisty_plugin::calls::agents::meters::AgentsMeters;
 use tisty_plugin::calls::agents::rows::{AgentWhom, AgentsReaders, AgentsWaiting};
@@ -14,15 +13,17 @@ use tisty_plugin::calls::agents::{
     AgentsOpenImport, AgentsPlanSkill,
 };
 use tisty_plugin::calls::{Fault, Listed, read};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use crate::answers::{
     agent_docs, agent_rows, agent_skills, agents_readers, agents_sync, agents_takeable,
     skill_meter, user_hooks,
 };
-use crate::plugin_bridge::{Refused, doc_reached, json};
-use crate::wiring::agents::{Homes, shown_home};
+use crate::plugin_bridge::{Refused, doc_reached, json, lacks};
+use crate::wiring::agents::Homes;
 use crate::{Session, held};
+use named_places::place_named;
 
 #[path = "plugin_agents_entry.rs"]
 pub mod entry;
@@ -30,6 +31,8 @@ pub mod entry;
 pub mod form;
 #[path = "plugin_agents_hooks.rs"]
 pub mod hooks;
+#[path = "plugin_agents_places.rs"]
+pub(crate) mod named_places;
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
 #[path = "plugin_agents_tickets.rs"]
@@ -116,6 +119,7 @@ fn answered(
         Method::AgentsCheck => {
             let AgentsCheck {} = read(args)?;
             let session = held(session);
+            files_told(&session, record)?;
             json(&told::state(&Stands {
                 stance: agents_sync::stance(&session, homes, here),
                 home: own_folder(&session),
@@ -129,9 +133,10 @@ fn answered(
         Method::AgentsGetWaiting => {
             let AgentsGetWaiting {} = read(args)?;
             let session = held(session);
+            files_told(&session, record)?;
             json(&AgentsWaiting {
                 files: agents_takeable::takeable(&session, homes, here)
-                    .map(|all| all.iter().map(|at| from_home(homes, at)).collect()),
+                    .map(|all| all.iter().map(|at| place_named(homes, at)).collect()),
                 memories: agents_takeable::memory_waiting(&session, homes, here)
                     .iter()
                     .map(ToString::to_string)
@@ -140,11 +145,12 @@ fn answered(
         }
         Method::AgentsGetReaders => {
             let AgentsGetReaders {} = read(args)?;
+            files_told(&held(session), record)?;
             let named = Named::of(&rows(session, record, None));
             let session = held(session);
             let mut readers = agents_readers::readers_said(&session, homes, here);
             for one in &mut readers {
-                one.folder = from_home(homes, &one.folder);
+                one.folder = place_named(homes, &one.folder);
                 one.clashes.retain(|skill| named.skills.contains(skill));
             }
             let mut short = agent_skills::short_here(&session, homes, here);
@@ -156,9 +162,12 @@ fn answered(
         }
         Method::AgentsPlanSkill => {
             let AgentsPlanSkill { name, from, to } = read(args)?;
+            files_told(&held(session), record)?;
             let from = from.0.map(level);
             let plan = agent_skills::planned(session, homes, name.as_str(), from, level(to));
-            json(&Listed::whole(told::plan(&plan)?))?
+            json(&Listed::whole(told::plan(&plan, |at| {
+                place_named(homes, at)
+            })?))?
         }
         Method::AgentsGetMeters => {
             let AgentsGetMeters {} = read(args)?;
@@ -196,6 +205,21 @@ const fn level(whom: AgentWhom) -> &'static str {
     }
 }
 
+// Where the assistants keep their files is let known only to who reads AGENTS.
+fn files_told(session: &Session, record: &Installed) -> Result<(), Refused> {
+    let folder = agents_sync::root_of(&session.state).map(|at| at.to_string());
+    let target = Target::Doc {
+        folders: folder.as_slice(),
+        root: Some(Root::Agents),
+        held_back: false,
+        kind: Kind::DOC,
+    };
+    match reaches(record, "docs.read", target) {
+        true => Ok(()),
+        false => Err(lacks::of(record, "docs.read")),
+    }
+}
+
 // The first yes to Agents is Tisty's own to ask for: a plugin only opens the dialog that comes after it.
 fn importing(session: &Session, here: &str, args: &Value) -> Result<Value, Fault> {
     let AgentsOpenImport {} = read(args)?;
@@ -226,12 +250,7 @@ fn card(
     let Some(card) = card.map_err(|_| Refused::Failed)? else {
         return Ok(None);
     };
-    told::card(&card, |at| home_of(homes, at)).map(Some)
-}
-
-fn home_of(homes: &Homes, at: &Value) -> Value {
-    at.as_str()
-        .map_or(Value::Null, |at| Value::String(from_home(homes, at)))
+    told::card(&card, |at| place_named(homes, at)).map(Some)
 }
 
 #[derive(Debug, Default)]
@@ -268,10 +287,6 @@ fn hooks_told(
         }
     }
     hooks
-}
-
-pub(crate) fn from_home(homes: &Homes, at: &str) -> String {
-    shown_home(homes, Path::new(at))
 }
 
 fn rows(

@@ -84,7 +84,8 @@ function declared(name, schema) {
   const text = comment(schema.description, "", schema);
   const shapes = shapesOf(schema);
   if (shapes?.every((one) => one.const !== undefined)) {
-    const words = shapes.map((one) => `${comment(one.description, "  ", one)}  | ${JSON.stringify(one.const)}`);
+    const or = shapes.length > 1 ? "| " : "";
+    const words = shapes.map((one) => `${comment(one.description, "  ", one)}  ${or}${JSON.stringify(one.const)}`);
     return `${text}export type ${name} =\n${words.join("\n")};\n`;
   }
   if (!shapes) {

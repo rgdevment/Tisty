@@ -7,6 +7,7 @@ import { found, isOn, mayTurn, shutFor } from "../plugins/keeping";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
 import type { Anchor } from "./menuKeys";
+import PluginElsewhere from "./PluginElsewhere";
 import PluginMark from "./PluginMark";
 import { Told } from "./PluginStanding";
 import { Knob, mild } from "./Rows";
@@ -88,6 +89,7 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
             {why.map((one) => (
               <Told key={`${one.state} ${one.why}`} {...one} />
             ))}
+            <PluginElsewhere row={row} paused={paused} />
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {paused && !still && (

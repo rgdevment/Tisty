@@ -61,7 +61,7 @@ fn installed(cache: &Path, id: &str) -> Installed {
                 { "id": "draft", "title": "Draft", "where": "block" },
             ],
             "blocks": [
-                { "language": "kanban", "title": "Card", "entry": "card.html", "window": "window.html" },
+                { "language": "kanban:card", "title": "Card", "entry": "card.html", "window": "window.html" },
             ],
         },
     });

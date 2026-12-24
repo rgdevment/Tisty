@@ -8,7 +8,6 @@ use tisty_plugin::record::{Installed, Standing};
 
 use super::asked::{Asked, granted, offered};
 use super::{UNBACKED, code, provenance_name};
-use crate::plugin_open::unshared;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +20,7 @@ pub struct Row {
     pub(super) standing: &'static str,
     pub(super) why: Option<&'static str>,
     pub(super) about: Option<String>,
+    pub(super) repository: Option<String>,
     pub(super) failed: bool,
     pub(super) stopped: bool,
     pub(super) turned_off: bool,
@@ -83,11 +83,16 @@ pub(super) fn row_of(
 ) -> Row {
     let (standing, why, about) =
         match standing(record, community, launches.safe().is_some(), backed) {
-            ("ready", ..) => unshared(cache, record).map_or(("ready", None, None), |library| {
-                ("disabled", Some("library"), Some(library))
-            }),
+            // Nothing backs what this Tisty cannot read either, and then nobody touched it: its author has to catch up.
+            said @ (_, Some(UNBACKED), _) => {
+                approved::refused(cache, record).map_or(said, |refused| {
+                    let (why, about) = code(&refused);
+                    ("disabled", Some(why), about)
+                })
+            }
             said => said,
         };
+    let wont_open = standing == "disabled" && why != Some(UNBACKED) && !record.is_official();
     Row {
         id: record.id.clone(),
         name: record.name.clone(),
@@ -97,6 +102,9 @@ pub(super) fn row_of(
         standing,
         why,
         about,
+        repository: wont_open
+            .then(|| approved::repository(cache, record))
+            .flatten(),
         failed: launches.failed(&record.id),
         stopped: health.stopped(&record.id).is_some(),
         turned_off: is_turned_off(cache, &record.id),

@@ -10,6 +10,8 @@ import type {
 } from "./agentCards";
 import type { EntryGoes, TaskStatus } from "./cards";
 import type {
+  BlockAnswer,
+  CardThing,
   EventKind,
   Hues,
   ItemChange,
@@ -82,7 +84,7 @@ export interface AgentsGetArgs {
 export interface AgentsGetCopyArgs {
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
   /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
   readonly copy?: number;
@@ -91,7 +93,7 @@ export interface AgentsGetCopyArgs {
 export interface AgentsGetDiffArgs {
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
 }
 
@@ -116,7 +118,7 @@ export interface AgentsKeepArgs {
   readonly id: string;
   /** Which side stays. */
   readonly keep: AgentKeep;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
   /**
    * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
@@ -203,8 +205,8 @@ export interface BlockChangedArgs {
 }
 
 export interface BlockDecidedArgs {
-  /** Whether the person accepted the change and it was written. */
-  readonly accepted: boolean;
+  /** How it ended. */
+  readonly answer: BlockAnswer;
   /** What the fence says from now on. */
   readonly source: string;
 }
@@ -272,18 +274,22 @@ export interface CardChangedArgs {
   readonly locked: boolean;
   /**
    * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
-   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
-   * true for a plugin of Tisty's own.
+   * closes that box: its first box goes with no gap above, nor round corners at its top. Left out,
+   * there are none.
    */
-  readonly rowsAbove: boolean;
+  readonly rowsAbove?: boolean;
 }
 
 export interface CardCopyPathArgs {
+  /** What the path is of. */
+  readonly kind: CardThing;
   /** The place of the document whose path is copied, as agents.get tells it in path. */
   readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
+  /** What the menu is of. */
+  readonly kind: CardThing;
   /** The place of the document the menu is of, as agents.get tells it in path. */
   readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
@@ -429,7 +435,10 @@ export interface DocsUpdateArgs {
 }
 
 export interface EventsChangedArgs {
-  /** The tasks that changed, of those the plugin may read. Empty for any other kind. */
+  /**
+   * What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind
+   * it comes empty, and a later version may name there what changed of that kind.
+   */
   readonly items: readonly TaskChange[];
   /** What kind of thing changed. */
   readonly kind: EventKind;
@@ -452,8 +461,6 @@ export interface Hello {
   readonly page: PageKind;
   /** The permissions the person gave the plugin. */
   readonly permissions: readonly string[];
-  /** The version of this greeting. */
-  readonly tisty: number;
   /** The document a card is beside. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
@@ -740,33 +747,6 @@ export interface TasksSearchArgs {
   readonly query: string;
   /** How many to tell at most. Left out, 20. */
   readonly limit?: number;
-}
-
-export interface TasksUpdateArgs {
-  /** The id of the task. */
-  readonly id: string;
-  /**
-   * The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.
-   * Null takes it off.
-   */
-  readonly day?: string | null;
-  /** The day it is due by, written as day is. Null takes it off. */
-  readonly deadline?: string | null;
-  /** The id of the list to move it to. */
-  readonly list?: string;
-  /** What the task is to say. */
-  readonly title?: string;
-}
-
-export interface TasksUpdateStepsArgs {
-  /** The id of the task. */
-  readonly task: string;
-  /** Steps to add at the end, in order. */
-  readonly add?: readonly string[];
-  /** The ids of the steps to tick. */
-  readonly tick?: readonly string[];
-  /** The ids of the steps to open again. */
-  readonly untick?: readonly string[];
 }
 
 export interface TreeShowArgs {

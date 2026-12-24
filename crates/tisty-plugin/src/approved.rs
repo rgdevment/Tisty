@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::Refusal;
 use crate::archive::LIMITS;
 use crate::health::{HEALTH, Marks};
 use crate::manifest::{self, Manifest, id_well_formed};
@@ -95,13 +96,25 @@ pub fn laid(folder: &Path) -> Option<Package> {
     Package::from_contents(gathered.contents).ok()
 }
 
-/// The package on disk must still be the one approved: its print is taken again from every file.
+// Its print is taken again from every file.
+fn untouched(cache: &Path, record: &Installed) -> Option<Package> {
+    laid(&cache.join(PACKAGES).join(&record.id)).filter(|package| package.print() == record.print)
+}
+
+/// Where the author of an approved package keeps it, whether or not this Tisty still reads the rest of its manifest.
+pub fn repository(cache: &Path, record: &Installed) -> Option<String> {
+    manifest::repository(untouched(cache, record)?.manifest())
+}
+
+/// Why this Tisty no longer reads an approved package whose files are all as they were. None when it does, or when they changed.
+pub fn refused(cache: &Path, record: &Installed) -> Option<Refusal> {
+    manifest::read_again(untouched(cache, record)?.manifest()).err()
+}
+
+/// The package on disk must still be the one approved.
 pub fn package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> {
-    let package = laid(&cache.join(PACKAGES).join(&record.id))?;
-    if package.print() != record.print {
-        return None;
-    }
-    let manifest = manifest::read(package.manifest()).ok()?;
+    let package = untouched(cache, record)?;
+    let manifest = manifest::read_again(package.manifest()).ok()?;
     (manifest.id == record.id).then_some((manifest, package))
 }
 

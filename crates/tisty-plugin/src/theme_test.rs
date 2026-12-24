@@ -97,6 +97,28 @@ fn tisty_own_palettes_pass_in_both_modes_at_once() {
 }
 
 #[test]
+fn one_read_again_without_contrast_goes_without_its_theme_and_any_other_fault_stays() {
+    let said = |json: &str| serde_json::from_str::<SaidTheme>(json).unwrap();
+    let faded = &format!(
+        r#"{{"light":{}}}"#,
+        mode_json(&LIGHT, &[("ink", "#ffffff")], &[])
+    );
+
+    assert!(matches!(theme(faded), Err(Refusal::LowContrast { .. })));
+    assert_eq!(read_again(said(faded)), Ok(None));
+    assert_eq!(read_again(said("{}")), Err(Refusal::EmptyTheme));
+    assert_eq!(
+        read_again(said(r##"{"light":{"ink":"red"}}"##)),
+        Err(Refusal::BadColor {
+            mode: "light",
+            token: "ink"
+        })
+    );
+    let kept = r##"{"light":{"hover":"#00000010"}}"##;
+    assert_eq!(read_again(said(kept)), theme(kept).map(Some));
+}
+
+#[test]
 fn a_single_mode_leaves_the_other_empty() {
     let theme = light(&[]).unwrap();
 
@@ -117,6 +139,35 @@ fn a_theme_that_sets_no_token_is_refused() {
     for json in [r#"{}"#, r#"{"light":{},"dark":{}}"#] {
         assert_eq!(theme(json), Err(Refusal::EmptyTheme), "{json}");
     }
+}
+
+#[test]
+fn a_surface_of_the_red_of_critical_is_refused_in_both_modes() {
+    assert_eq!(
+        light(&[("bg", "#c6292e")]),
+        Err(low("light", "urgent", "bg"))
+    );
+    assert_eq!(
+        theme(&format!(
+            r#"{{"dark":{}}}"#,
+            mode_json(&DARK, &[("bg", "#ff6860")], &[])
+        )),
+        Err(low("dark", "urgent", "bg"))
+    );
+}
+
+#[test]
+fn the_reds_of_critical_are_the_ones_the_window_paints() {
+    let painted: Vec<&str> = include_str!("../../../app/src/index.css")
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("--tisty-urgent:"))
+        .map(|said| said.trim().trim_end_matches(';'))
+        .collect();
+
+    assert_eq!(
+        painted,
+        [urgent(Mode::Light).css(), urgent(Mode::Dark).css()]
+    );
 }
 
 #[test]

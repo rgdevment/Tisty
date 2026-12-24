@@ -40,6 +40,7 @@ mod rereading;
 mod shared;
 mod short;
 mod signed;
+#[cfg(feature = "outline")]
 mod spoken;
 mod standard;
 #[cfg(feature = "tables")]

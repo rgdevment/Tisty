@@ -651,8 +651,6 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SyncCheck,
         Method::NetworkFetch,
         Method::TasksCreate,
-        Method::TasksUpdate,
-        Method::TasksUpdateSteps,
         Method::TasksAddNote,
         Method::LinkedList,
         Method::LinkedGet,
@@ -1112,4 +1110,11 @@ fn the_sessions_method_is_named_and_asks_for_agents_sessions_which_waits_for_not
     assert!(!NOT_YET.contains(&"agents.sessions"));
     assert!(!ELSEWHERE.contains(&"agents.sessions"));
     assert!(!IN_WINDOW.contains(&"agents.sessions"));
+}
+
+#[test]
+fn changing_a_task_or_its_steps_is_no_method_of_tisty() {
+    for name in ["tasks.update", "tasks.updateSteps"] {
+        assert_eq!(Method::named(name), None, "{name}");
+    }
 }

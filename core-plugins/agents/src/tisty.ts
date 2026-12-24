@@ -72,10 +72,11 @@ export const wordsOf = async (id: string): Promise<string> => {
 };
 
 export const copyText = (text: string) => call<null>("ui.copy", { text });
-export const copyPath = (path: string) => call<null>("card.copyPath", { path });
+export const copyPath = (path: string) =>
+  call<null>("card.copyPath", { kind: "agent-place", path });
 
 export const openMenu = (path: string, x: number, y: number) =>
-  call<null>("card.openMenu", { path, x, y });
+  call<null>("card.openMenu", { kind: "agent-place", path, x, y });
 
 export const open = (id: string) => call<null>("ui.open", { kind: "doc", id });
 

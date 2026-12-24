@@ -36,7 +36,7 @@ const greeted = (data: object, from: unknown = window.parent, ports = true) => {
   );
   return line.port1;
 };
-const HELLO = { tisty: 1, kind: "hello", look: LOOK };
+const HELLO = { kind: "hello", look: LOOK };
 
 beforeEach(async () => {
   vi.resetModules();
@@ -77,7 +77,6 @@ describe("the hello", () => {
     const said = vi.fn();
     void bridge.hello().then(said);
 
-    greeted({ ...HELLO, tisty: 2 }).close();
     greeted({ ...HELLO, kind: "bye" }).close();
     greeted({ ...HELLO, look: {} }).close();
     greeted({ ...HELLO, look: { theme: {}, dark: "yes" } }).close();
@@ -293,15 +292,15 @@ describe("what Tisty asks of the page", () => {
 
   it("hands on what the person decided on a proposal, once something listens", async () => {
     await met();
-    const said = { accepted: false, source: "flowchart TD" };
+    const said = { answer: "declined", source: "flowchart TD" };
 
     asked(1, "block.decided", said);
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     const decided = vi.fn();
     bridge.onDecided(decided);
     asked(2, "block.decided", said);
-    asked(3, "block.decided", { accepted: "no", source: "x" });
-    asked(4, "block.decided", { accepted: true });
+    asked(3, "block.decided", { answer: false, source: "x" });
+    asked(4, "block.decided", { answer: "done" });
     await vi.waitFor(() => expect(heard).toHaveLength(4));
 
     const byId = [...heard].sort((one, other) => one.id - other.id);

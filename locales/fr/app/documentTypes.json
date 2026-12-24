@@ -1,7 +1,6 @@
 {
   "docTypes": "Types de document",
   "docTypesWhy": "Les types que déclarent tes extensions. Ce que tu décides ici vaut même si tu désinstalles l'extension.",
-  "docTypesNone": "Aucune extension ne déclare de type de document.",
   "docTypesFrom": "Tu pourras décider à partir du {{name}}. D'ici là, ce sont des documents comme les autres.",
   "docTypesBehind": "Décider attend que tous tes ordinateurs utilisent Tisty 1.61 ou plus récent. Encore avec un Tisty antérieur : {{name}}.",
   "docTypeOf": "De {{name}}",

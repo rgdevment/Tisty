@@ -10,16 +10,6 @@ pub enum Class {
 }
 
 impl Class {
-    pub fn named(said: &str) -> Option<Self> {
-        match said {
-            "minimal" => Some(Self::Minimal),
-            "medium" => Some(Self::Medium),
-            "risky" => Some(Self::Risky),
-            "critical" => Some(Self::Critical),
-            _ => None,
-        }
-    }
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Minimal => "minimal",

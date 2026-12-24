@@ -3,6 +3,7 @@ import { type Layer, layerOver, shownIn } from "./blockPicture";
 import type { Marks } from "./drawnWords";
 import { galleryOf } from "./gallery";
 import { pointsAt } from "./keyed";
+import { givesTheKeys } from "./keysKept";
 import type { Picture, Pictured } from "./pictures";
 
 /** The block's own frame, opened inside it. */
@@ -228,7 +229,7 @@ export const pictureBlock = ({
     frame.inert = false;
     shown.host.style.display = "none";
     if (over && mouse) pointsAt(frame, true);
-    if (reached) frame.focus({ preventScroll: true });
+    if (reached) givesTheKeys(frame);
     mark();
   };
 

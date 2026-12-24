@@ -421,6 +421,24 @@
         ],
         "type": "object"
       },
+      "AgentField": {
+        "description": "A property a file of an assistant opens with.",
+        "properties": {
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "value": {
+            "description": "What it says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
       "AgentFound": {
         "description": "An assistant found on this computer.",
         "properties": {
@@ -455,19 +473,9 @@
             ]
           },
           "fields": {
-            "description": "The rest, each with its name and what it says.",
+            "description": "The rest.",
             "items": {
-              "items": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ],
-              "maxItems": 2,
-              "minItems": 2,
-              "type": "array"
+              "$ref": "#/components/schemas/AgentField"
             },
             "type": "array"
           },
@@ -817,7 +825,7 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, from ~.",
+            "description": "The file, from a folder with a name and with / between its parts, never its whole path: {home}/ for the person's own folder, {env:NAME}/ for the one that variable names, {wsl}/ for the one of a Linux of WSL. When none holds it, {other}/, a mark that only tells its folder from another, and its name.",
             "type": "string"
           },
           "readers": {
@@ -1034,8 +1042,12 @@
                 "type": "string"
               },
               "why": {
-                "description": "The reason, in one word of Tisty.",
-                "type": "string"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentPlaceWhy"
+                  }
+                ],
+                "description": "Why."
               }
             },
             "required": [
@@ -1065,8 +1077,12 @@
                 "type": "string"
               },
               "why": {
-                "description": "The reason, in one word of Tisty.",
-                "type": "string"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentPlaceWhy"
+                  }
+                ],
+                "description": "Why."
               }
             },
             "required": [
@@ -1074,6 +1090,56 @@
               "why"
             ],
             "type": "object"
+          }
+        ]
+      },
+      "AgentPlaceWhy": {
+        "description": "Why a file cannot be written or read.",
+        "oneOf": [
+          {
+            "const": "name",
+            "description": "Its name or its level cannot be written as an address of the assistant.",
+            "type": "string"
+          },
+          {
+            "const": "no-card",
+            "description": "The document says nothing of an assistant any more.",
+            "type": "string"
+          },
+          {
+            "const": "broken-fence",
+            "description": "The block of code that holds the file is no longer whole.",
+            "type": "string"
+          },
+          {
+            "const": "not-text",
+            "description": "The file is not text.",
+            "type": "string"
+          },
+          {
+            "const": "too-big",
+            "description": "It is larger than a document may be.",
+            "type": "string"
+          },
+          {
+            "const": "secret",
+            "description": "It reads as if it held a password or a key.",
+            "type": "string"
+          },
+          {
+            "const": "linked",
+            "description": "It is a link, and Tisty follows none.",
+            "type": "string"
+          },
+          {
+            "const": "foreign",
+            "description": "Tisty did not write the file, so it leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "Any other reason, such as one of the disk.",
+            "type": "string"
           }
         ]
       },
@@ -1100,21 +1166,15 @@
             "type": "string"
           },
           "retimed": {
-            "description": "On a hook whose trigger it changes, when it ran and when it would run. Null otherwise.",
-            "items": [
+            "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/AgentRetimed"
               },
               {
-                "type": "string"
+                "type": "null"
               }
             ],
-            "maxItems": 2,
-            "minItems": 2,
-            "type": [
-              "array",
-              "null"
-            ]
+            "description": "On a hook whose trigger it changes, when it ran and when it would run. Null otherwise."
           },
           "stale": {
             "description": "Whether the document changed since.",
@@ -1147,6 +1207,24 @@
           "unfit",
           "against",
           "retimed"
+        ],
+        "type": "object"
+      },
+      "AgentRetimed": {
+        "description": "What a proposal changes of when a hook runs.",
+        "properties": {
+          "from": {
+            "description": "The lines that say it now, as approved.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The lines the proposal says it with.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
         ],
         "type": "object"
       },
@@ -1222,7 +1300,7 @@
             "description": "The last session that led it, or null when none is known."
           },
           "next": {
-            "description": "Always null: they come all at once.",
+            "description": "Where to go on when there are more, or null.",
             "type": [
               "string",
               "null"
@@ -1264,7 +1342,7 @@
             "type": "boolean"
           },
           "unit": {
-            "description": "The file or the folder, from ~.",
+            "description": "The file or the folder, named as path in AgentPlace.",
             "type": "string"
           }
         },
@@ -1496,7 +1574,7 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, as agents.get tells it, from ~.",
+            "description": "The file, as path in AgentPlace names it.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -1518,7 +1596,7 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, as agents.get tells it, from ~.",
+            "description": "The file, as path in AgentPlace names it.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -1607,7 +1685,7 @@
             "description": "Which side stays."
           },
           "path": {
-            "description": "The file, as agents.get tells it, from ~.",
+            "description": "The file, as path in AgentPlace names it.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -1916,7 +1994,7 @@
         "description": "What could still come into the AGENTS folder.",
         "properties": {
           "files": {
-            "description": "The files of the assistants that could be brought, from ~, the person's own folder. Null until they say yes to Agents on this computer.",
+            "description": "The files of the assistants that could be brought, each named as path in AgentPlace. Null until they say yes to Agents on this computer.",
             "items": {
               "type": "string"
             },
@@ -2034,6 +2112,26 @@
           }
         ]
       },
+      "BlockAnswer": {
+        "description": "How a proposal of a block ended.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "The person said yes and it was written.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "The person said no.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "The person said yes and it could not be written. Tisty told them why.",
+            "type": "string"
+          }
+        ]
+      },
       "BlockChangedArgs": {
         "additionalProperties": false,
         "properties": {
@@ -2050,9 +2148,9 @@
       "BlockDecidedArgs": {
         "additionalProperties": false,
         "properties": {
-          "accepted": {
-            "description": "Whether the person accepted the change and it was written.",
-            "type": "boolean"
+          "answer": {
+            "$ref": "#/components/schemas/BlockAnswer",
+            "description": "How it ended."
           },
           "source": {
             "description": "What the fence says from now on.",
@@ -2060,7 +2158,7 @@
           }
         },
         "required": [
-          "accepted",
+          "answer",
           "source"
         ],
         "type": "object"
@@ -2339,21 +2437,24 @@
             "type": "boolean"
           },
           "rowsAbove": {
-            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. Left out, there are none.",
             "type": "boolean"
           }
         },
         "required": [
           "doc",
           "locked",
-          "editing",
-          "rowsAbove"
+          "editing"
         ],
         "type": "object"
       },
       "CardCopyPathArgs": {
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardThing",
+            "description": "What the path is of."
+          },
           "path": {
             "description": "The place of the document whose path is copied, as agents.get tells it in path.",
             "maxLength": 1024,
@@ -2362,6 +2463,7 @@
           }
         },
         "required": [
+          "kind",
           "path"
         ],
         "type": "object"
@@ -2369,6 +2471,10 @@
       "CardOpenMenuArgs": {
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardThing",
+            "description": "What the menu is of."
+          },
           "path": {
             "description": "The place of the document the menu is of, as agents.get tells it in path.",
             "maxLength": 1024,
@@ -2387,6 +2493,7 @@
           }
         },
         "required": [
+          "kind",
           "path",
           "x",
           "y"
@@ -2406,6 +2513,16 @@
           "height"
         ],
         "type": "object"
+      },
+      "CardThing": {
+        "description": "What a card points at.",
+        "oneOf": [
+          {
+            "const": "agent-place",
+            "description": "One place of a document of Agents, by the path agents.get tells it in.",
+            "type": "string"
+          }
+        ]
       },
       "Carried": {
         "description": "How a round of sync ended.",
@@ -3303,7 +3420,7 @@
         "additionalProperties": false,
         "properties": {
           "items": {
-            "description": "The tasks that changed, of those the plugin may read. Empty for any other kind.",
+            "description": "What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind it comes empty, and a later version may name there what changed of that kind.",
             "items": {
               "$ref": "#/components/schemas/TaskChange"
             },
@@ -3631,14 +3748,9 @@
               }
             ],
             "description": "The document a sheet shows. Only in a sheet."
-          },
-          "tisty": {
-            "description": "The version of this greeting.",
-            "type": "integer"
           }
         },
         "required": [
-          "tisty",
           "kind",
           "api",
           "page",
@@ -3717,7 +3829,7 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, from ~.",
+            "description": "The file, named as path in AgentPlace.",
             "type": "string"
           },
           "state": {
@@ -3945,7 +4057,7 @@
                 "type": "array"
               },
               "command": {
-                "description": "The command it runs, from ~. Null when Tisty knows a secret in it.",
+                "description": "The command it runs, as the person wrote it but with their folder as ~. Null when Tisty knows a secret in it.",
                 "type": [
                   "string",
                   "null"
@@ -4384,7 +4496,7 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, from ~.",
+            "description": "The file, named as path in AgentPlace, or empty when it has none here.",
             "type": "string"
           },
           "sought": {
@@ -6098,7 +6210,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6122,7 +6234,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6146,7 +6258,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6170,7 +6282,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6196,7 +6308,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6220,7 +6332,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6244,7 +6356,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6268,7 +6380,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6292,7 +6404,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6316,7 +6428,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6340,7 +6452,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6364,7 +6476,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -7263,26 +7375,93 @@
       },
       "MeterWhy": {
         "description": "Why a part of the grade is what it is.",
-        "enum": [
-          "all",
-          "some",
-          "published",
-          "on",
-          "spread",
-          "never",
-          "early",
-          "unseen",
-          "said",
-          "few",
-          "narrow",
-          "silent",
-          "unasked",
-          "deaf",
-          "mute",
-          "speaks",
-          "beside"
-        ],
-        "type": "string"
+        "oneOf": [
+          {
+            "const": "all",
+            "description": "Nothing is wrong: every call was checked, or it runs as it declares.",
+            "type": "string"
+          },
+          {
+            "const": "some",
+            "description": "Some calls went through unchecked. count and of say how many.",
+            "type": "string"
+          },
+          {
+            "const": "published",
+            "description": "Some unchecked calls published to a remote. count says how many.",
+            "type": "string"
+          },
+          {
+            "const": "on",
+            "description": "It stopped calls or sent turns back. count says how many, name on what tool when all were on one, and share what part of its calls are on tools where it never acted.",
+            "type": "string"
+          },
+          {
+            "const": "spread",
+            "description": "It acted, but part of its calls are on tools where it never did. share says what part.",
+            "type": "string"
+          },
+          {
+            "const": "never",
+            "description": "It ran and never changed anything. count says how many times.",
+            "type": "string"
+          },
+          {
+            "const": "early",
+            "description": "It has not stopped anything yet, and it is too soon to tell.",
+            "type": "string"
+          },
+          {
+            "const": "unseen",
+            "description": "At that moment Tisty sees that it runs, and not what it does.",
+            "type": "string"
+          },
+          {
+            "const": "said",
+            "description": "It is about its times, which the meter tells.",
+            "type": "string"
+          },
+          {
+            "const": "few",
+            "description": "There are too few calls to tell.",
+            "type": "string"
+          },
+          {
+            "const": "narrow",
+            "description": "It declares any tool and has only acted on one kind. name says which.",
+            "type": "string"
+          },
+          {
+            "const": "silent",
+            "description": "An assistant on its list never called it. name says which.",
+            "type": "string"
+          },
+          {
+            "const": "unasked",
+            "description": "An assistant calls it without the person's yes. name says which.",
+            "type": "string"
+          },
+          {
+            "const": "deaf",
+            "description": "It ended with 2 where that changes nothing. count says how many times.",
+            "type": "string"
+          },
+          {
+            "const": "mute",
+            "description": "It stopped calls and gave no reason. count says how many.",
+            "type": "string"
+          },
+          {
+            "const": "speaks",
+            "description": "It seems to answer with what it prints, which Tisty does not read.",
+            "type": "string"
+          },
+          {
+            "const": "beside",
+            "description": "It looks for files next to it, and Tisty runs a copy kept in another folder.",
+            "type": "string"
+          }
+        ]
       },
       "Near": {
         "description": "Something beside a task or a document.",
@@ -8344,7 +8523,7 @@
             "description": "What happens to it."
           },
           "folder": {
-            "description": "The folder, from ~.",
+            "description": "The folder, named as path in AgentPlace.",
             "type": "string"
           },
           "readers": {
@@ -8444,7 +8623,7 @@
             "type": "array"
           },
           "folder": {
-            "description": "Its folder of skills, from ~.",
+            "description": "Its folder of skills, named as path in AgentPlace.",
             "type": "string"
           },
           "id": {
@@ -9485,89 +9664,6 @@
         ],
         "type": "object"
       },
-      "TasksUpdateArgs": {
-        "additionalProperties": false,
-        "properties": {
-          "day": {
-            "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. Null takes it off.",
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "deadline": {
-            "description": "The day it is due by, written as day is. Null takes it off.",
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "The id of the task.",
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          },
-          "list": {
-            "description": "The id of the list to move it to.",
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          },
-          "title": {
-            "description": "What the task is to say.",
-            "maxLength": 500,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "TasksUpdateStepsArgs": {
-        "additionalProperties": false,
-        "properties": {
-          "add": {
-            "description": "Steps to add at the end, in order.",
-            "items": {
-              "maxLength": 500,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          },
-          "task": {
-            "description": "The id of the task.",
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          },
-          "tick": {
-            "description": "The ids of the steps to tick.",
-            "items": {
-              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          },
-          "untick": {
-            "description": "The ids of the steps to open again.",
-            "items": {
-              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          }
-        },
-        "required": [
-          "task"
-        ],
-        "type": "object"
-      },
       "Theme": {
         "additionalProperties": false,
         "description": "The colors Tisty wears now, each as CSS writes it.",
@@ -10110,7 +10206,7 @@
     }
   },
   "info": {
-    "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.",
+    "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A call may also be refused with a word its errors do not name: take it as failed. A limit on how often holds the whole plugin, not each of its pages, and Tisty may let its own plugins past it; messagesASecond and callsAtOnce of the whole API hold each page. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.",
     "license": {
       "name": "MIT"
     },
@@ -10258,7 +10354,7 @@
         "$ref": "#/components/schemas/AgentsCheckArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -10270,6 +10366,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -10907,10 +11008,10 @@
                       "pinned": false
                     }
                   ],
-                  "folder": "~/.claude",
+                  "folder": "{home}/.claude",
                   "heldBy": [],
                   "name": "Claude Code",
-                  "path": "~/.claude/CLAUDE.md",
+                  "path": "{home}/.claude/CLAUDE.md",
                   "readers": [
                     "Claude Code"
                   ],
@@ -11033,7 +11134,7 @@
             },
             {
               "name": "path",
-              "value": "~/.claude/CLAUDE.md"
+              "value": "{home}/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11061,7 +11162,7 @@
           }
         },
         {
-          "description": "The file, as agents.get tells it, from ~.",
+          "description": "The file, as path in AgentPlace names it.",
           "name": "path",
           "required": true,
           "schema": {
@@ -11160,7 +11261,7 @@
             },
             {
               "name": "path",
-              "value": "~/.claude/CLAUDE.md"
+              "value": "{home}/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11195,7 +11296,7 @@
           }
         },
         {
-          "description": "The file, as agents.get tells it, from ~.",
+          "description": "The file, as path in AgentPlace names it.",
           "name": "path",
           "required": true,
           "schema": {
@@ -11299,7 +11400,7 @@
                 {
                   "agent": "claude",
                   "name": "Claude Code",
-                  "path": "~/.claude/settings.json",
+                  "path": "{home}/.claude/settings.json",
                   "sought": null,
                   "state": "there",
                   "trustedByHand": false
@@ -11563,7 +11664,7 @@
             },
             {
               "name": "path",
-              "value": "~/.claude/CLAUDE.md"
+              "value": "{home}/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11590,7 +11691,7 @@
             },
             {
               "name": "path",
-              "value": "~/.claude/CLAUDE.md"
+              "value": "{home}/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11623,7 +11724,7 @@
           }
         },
         {
-          "description": "The file, as agents.get tells it, from ~.",
+          "description": "The file, as path in AgentPlace names it.",
           "name": "path",
           "required": true,
           "schema": {
@@ -11693,7 +11794,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "They come in the order the person gave them in the sidebar, all at once. A document docs.read does not reach is left out.",
+      "description": "They come in the order the person gave them in the sidebar. A document docs.read does not reach is left out.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -11787,7 +11888,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "They come all at once. One of Tisty whose document docs.read does not reach is left out.",
+      "description": "One of Tisty whose document docs.read does not reach is left out.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -11936,7 +12037,7 @@
               "readers": [
                 {
                   "clashes": [],
-                  "folder": "~/.kiro/skills",
+                  "folder": "{home}/.kiro/skills",
                   "id": "kiro",
                   "name": "Kiro",
                   "said": "unasked"
@@ -11977,25 +12078,23 @@
         "$ref": "#/components/schemas/AgentsGetReadersArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12116,7 +12215,7 @@
             "name": "waiting",
             "value": {
               "files": [
-                "~/.codex/AGENTS.md"
+                "{home}/.codex/AGENTS.md"
               ],
               "memories": []
             }
@@ -12145,7 +12244,7 @@
         "$ref": "#/components/schemas/AgentsGetWaitingArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -12157,6 +12256,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12339,7 +12443,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It writes nothing. They come all at once.",
+      "description": "It writes nothing.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -12367,7 +12471,7 @@
               "items": [
                 {
                   "change": "add",
-                  "folder": "~/.claude/skills/release-notes",
+                  "folder": "{home}/.claude/skills/release-notes",
                   "readers": [
                     "Claude Code"
                   ]
@@ -12427,7 +12531,7 @@
         "$ref": "#/components/schemas/AgentsPlanSkillArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder.",
         "invalid": "The name is missing, or nobody goes by whom it is for."
       },
       "x-tisty-limits": {
@@ -12440,6 +12544,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12855,7 +12964,7 @@
             },
             {
               "name": "path",
-              "value": "~/.claude/settings.json"
+              "value": "{home}/.claude/settings.json"
             }
           ],
           "result": {
@@ -13024,8 +13133,8 @@
           "name": "Accepted",
           "params": [
             {
-              "name": "accepted",
-              "value": true
+              "name": "answer",
+              "value": "done"
             },
             {
               "name": "source",
@@ -13042,11 +13151,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "Whether the person accepted the change and it was written.",
-          "name": "accepted",
+          "description": "How it ended.",
+          "name": "answer",
           "required": true,
           "schema": {
-            "type": "boolean"
+            "$ref": "#/components/schemas/BlockAnswer"
           }
         },
         {
@@ -14015,7 +14124,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "In the person's order, all at once. With docs.private alone, the ones that hold a document of its type.",
+      "description": "In the person's order. With docs.private alone, the ones that hold a document of its type.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14338,7 +14447,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+      "description": "Under today for a type written by days, or one more for a type written by entries. Through an official plugin an entry is the person's own word; through any other it is the plugin's, and in the diary its words go under the minute and the plugin's name. An idea or a note holds up to 140 characters.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14695,7 +14804,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14840,7 +14949,7 @@
       "x-tisty-errors": {
         "agents-off": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
         "behind": "Another of the person's computers may hold something newer of the diary.",
-        "busy": "One of the documents is being written by someone else right now.",
+        "busy": "One of the documents is being written by someone else right now, or the plugin changed the tasks too many times in a while.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
         "denied": "The plugin lacks the permission, or tasks.write for a task.",
         "invalid": "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
@@ -14972,9 +15081,10 @@
       },
       "x-tisty-limits": {
         "callsAtOnce": 1,
-        "callsEvery10Seconds": 20,
+        "callsInAWhile": 20,
         "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "may": [
@@ -15021,7 +15131,7 @@
           "params": [
             {
               "name": "language",
-              "value": "kanban-board"
+              "value": "kanban-board:board"
             }
           ],
           "result": {
@@ -15046,7 +15156,7 @@
                     ],
                     "title": "Trip to Valdivia"
                   },
-                  "language": "kanban-board",
+                  "language": "kanban-board:board",
                   "nth": 0,
                   "section": "Before we go",
                   "source": "todo: tickets"
@@ -15098,10 +15208,11 @@
       "x-tisty-limits": {
         "blocks": 200,
         "callsAtOnce": 1,
-        "callsEvery10Seconds": 20,
+        "callsInAWhile": 20,
         "runningAtOnce": 4,
         "sourceCharacters": 400000,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "also": [
@@ -15133,7 +15244,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. While the page has not answered one, the next ones of its kind are told together.",
+      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
       "errors": [],
       "examples": [
         {
@@ -15188,7 +15299,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The tasks that changed, of those the plugin may read. Empty for any other kind.",
+          "description": "What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind it comes empty, and a later version may name there what changed of that kind.",
           "name": "items",
           "required": true,
           "schema": {
@@ -15347,7 +15458,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once.",
+      "description": "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -16460,9 +16571,9 @@
           }
         },
         {
-          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. Left out, there are none.",
           "name": "rowsAbove",
-          "required": true,
+          "required": false,
           "schema": {
             "type": "boolean"
           }
@@ -16502,7 +16613,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+      "description": "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees {home}, and the plugin never receives the whole path.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -16522,8 +16633,12 @@
           "name": "The button beside a path was pressed",
           "params": [
             {
+              "name": "kind",
+              "value": "agent-place"
+            },
+            {
               "name": "path",
-              "value": "~/.claude/CLAUDE.md"
+              "value": "{home}/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -16535,6 +16650,14 @@
       "name": "card.copyPath",
       "paramStructure": "by-name",
       "params": [
+        {
+          "description": "What the path is of.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/CardThing"
+          }
+        },
         {
           "description": "The place of the document whose path is copied, as agents.get tells it in path.",
           "name": "path",
@@ -16567,7 +16690,7 @@
       "x-tisty-errors": {
         "denied": "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
         "failed": "The clipboard did not take it.",
-        "invalid": "path is not a text.",
+        "invalid": "The kind is not one of these, or path is not a text.",
         "missing": "The document has no such place."
       },
       "x-tisty-limits": {
@@ -16606,8 +16729,12 @@
           "name": "The button of a folder was pressed",
           "params": [
             {
+              "name": "kind",
+              "value": "agent-place"
+            },
+            {
               "name": "path",
-              "value": "~/.claude/skills/review/SKILL.md"
+              "value": "{home}/.claude/skills/review/SKILL.md"
             },
             {
               "name": "x",
@@ -16627,6 +16754,14 @@
       "name": "card.openMenu",
       "paramStructure": "by-name",
       "params": [
+        {
+          "description": "What the menu is of.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/CardThing"
+          }
+        },
         {
           "description": "The place of the document the menu is of, as agents.get tells it in path.",
           "name": "path",
@@ -16676,7 +16811,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin may not show a card, or no click or key of the person is behind the call.",
-        "invalid": "x or y is not a number.",
+        "invalid": "The kind is not one of these, path is not a text, or x or y is not a number.",
         "missing": "The document has no such place."
       },
       "x-tisty-limits": {
@@ -17656,7 +17791,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It reads what is registered and what runs, and starts none. They come all at once.",
+      "description": "It reads what is registered and what runs, and starts none.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -17920,7 +18055,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Every setting its manifest names, each with its default where nothing was chosen. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+      "description": "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -17945,14 +18080,7 @@
       "result": {
         "name": "settings",
         "schema": {
-          "additionalProperties": {
-            "type": [
-              "boolean",
-              "string",
-              "number",
-              "null"
-            ]
-          },
+          "additionalProperties": true,
           "type": "object"
         }
       },
@@ -18942,7 +19070,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "In alphabetical order. They come all at once.",
+      "description": "In alphabetical order.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19413,7 +19541,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "In the person's order. They come all at once.",
+      "description": "In the person's order.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19480,7 +19608,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty writes it as this computer's agent and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19496,6 +19624,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -19587,7 +19718,7 @@
           "$ref": "#/components/schemas/TaskWritten"
         }
       },
-      "summary": "Creates a task in a list the plugin reaches.",
+      "summary": "Creates a task of the person's in a list the plugin reaches.",
       "tags": [
         {
           "name": "tasks"
@@ -19602,309 +19733,15 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
         "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
-      },
-      "x-tisty-permissions": {
-        "needs": "all",
-        "of": [
-          {
-            "id": "tasks.write",
-            "reach": "list",
-            "risk": "medium"
-          }
-        ]
-      },
-      "x-tisty-since": "1.0"
-    },
-    {
-      "description": "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
-      "errors": [
-        {
-          "$ref": "#/components/errors/denied"
-        },
-        {
-          "$ref": "#/components/errors/unfit"
-        },
-        {
-          "$ref": "#/components/errors/locked"
-        },
-        {
-          "$ref": "#/components/errors/missing"
-        },
-        {
-          "$ref": "#/components/errors/invalid"
-        },
-        {
-          "$ref": "#/components/errors/agents-off"
-        },
-        {
-          "$ref": "#/components/errors/behind"
-        }
-      ],
-      "examples": [
-        {
-          "name": "A new day, and no deadline",
-          "params": [
-            {
-              "name": "day",
-              "value": "2026-12-22"
-            },
-            {
-              "name": "deadline",
-              "value": null
-            },
-            {
-              "name": "id",
-              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
-            }
-          ],
-          "result": {
-            "name": "written",
-            "value": {
-              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
-            }
-          }
-        }
-      ],
-      "name": "tasks.update",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "description": "The id of the task.",
-          "name": "id",
-          "required": true,
-          "schema": {
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          }
-        },
-        {
-          "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. Null takes it off.",
-          "name": "day",
-          "required": false,
-          "schema": {
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "description": "The day it is due by, written as day is. Null takes it off.",
-          "name": "deadline",
-          "required": false,
-          "schema": {
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "description": "The id of the list to move it to.",
-          "name": "list",
-          "required": false,
-          "schema": {
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          }
-        },
-        {
-          "description": "What the task is to say.",
-          "name": "title",
-          "required": false,
-          "schema": {
-            "maxLength": 500,
-            "minLength": 1,
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "written",
-        "schema": {
-          "$ref": "#/components/schemas/TaskWritten"
-        }
-      },
-      "summary": "Changes the title, the days or the list of a task an assistant owns.",
-      "tags": [
-        {
-          "name": "tasks"
-        }
-      ],
-      "x-implemented-by": [
-        "tisty"
-      ],
-      "x-tisty-args": {
-        "$ref": "#/components/schemas/TasksUpdateArgs"
-      },
-      "x-tisty-errors": {
-        "agents-off": "The person turned assistants off in Settings, Agents.",
-        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission.",
-        "invalid": "Nothing is asked to change, or a limit is passed.",
-        "locked": "The task is closed.",
-        "missing": "There is no such task, or it is out of the reach of the plugin.",
-        "unfit": "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer."
-      },
-      "x-tisty-limits": {
-        "runningAtOnce": 4
-      },
-      "x-tisty-permissions": {
-        "needs": "all",
-        "of": [
-          {
-            "id": "tasks.write",
-            "reach": "list",
-            "risk": "medium"
-          }
-        ]
-      },
-      "x-tisty-since": "1.0"
-    },
-    {
-      "description": "All in one go, or nothing.",
-      "errors": [
-        {
-          "$ref": "#/components/errors/denied"
-        },
-        {
-          "$ref": "#/components/errors/unfit"
-        },
-        {
-          "$ref": "#/components/errors/locked"
-        },
-        {
-          "$ref": "#/components/errors/missing"
-        },
-        {
-          "$ref": "#/components/errors/invalid"
-        },
-        {
-          "$ref": "#/components/errors/agents-off"
-        },
-        {
-          "$ref": "#/components/errors/behind"
-        }
-      ],
-      "examples": [
-        {
-          "name": "One done and one more",
-          "params": [
-            {
-              "name": "add",
-              "value": [
-                "Ask for the next dose"
-              ]
-            },
-            {
-              "name": "task",
-              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
-            },
-            {
-              "name": "tick",
-              "value": [
-                "01JH2ZC1S9PJ6FAGY2B8E7KTXM"
-              ]
-            }
-          ],
-          "result": {
-            "name": "written",
-            "value": {
-              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
-            }
-          }
-        }
-      ],
-      "name": "tasks.updateSteps",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "description": "The id of the task.",
-          "name": "task",
-          "required": true,
-          "schema": {
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          }
-        },
-        {
-          "description": "Steps to add at the end, in order.",
-          "name": "add",
-          "required": false,
-          "schema": {
-            "items": {
-              "maxLength": 500,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          }
-        },
-        {
-          "description": "The ids of the steps to tick.",
-          "name": "tick",
-          "required": false,
-          "schema": {
-            "items": {
-              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          }
-        },
-        {
-          "description": "The ids of the steps to open again.",
-          "name": "untick",
-          "required": false,
-          "schema": {
-            "items": {
-              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "type": "array"
-          }
-        }
-      ],
-      "result": {
-        "name": "written",
-        "schema": {
-          "$ref": "#/components/schemas/TaskWritten"
-        }
-      },
-      "summary": "Adds, ticks and unticks the steps of a task an assistant owns.",
-      "tags": [
-        {
-          "name": "tasks"
-        }
-      ],
-      "x-implemented-by": [
-        "tisty"
-      ],
-      "x-tisty-args": {
-        "$ref": "#/components/schemas/TasksUpdateStepsArgs"
-      },
-      "x-tisty-errors": {
-        "agents-off": "The person turned assistants off in Settings, Agents.",
-        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission.",
-        "invalid": "Nothing is asked, a limit is passed, or a step is not in the task.",
-        "locked": "The task is closed.",
-        "missing": "There is no such task, or it is out of the reach of the plugin.",
-        "unfit": "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer."
-      },
-      "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -19938,6 +19775,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -20005,13 +19845,16 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
         "invalid": "The text is missing or passes its limit.",
         "locked": "The task is closed.",
         "missing": "There is no such task, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -20138,7 +19981,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "They come all at once.",
+      "description": "Each comes as it stands now.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -20318,7 +20161,7 @@
           "$ref": "#/components/schemas/SomeOfTaskFound"
         }
       },
-      "summary": "Searches the tasks the plugin reads, open and done, in the order the window shows them.",
+      "summary": "Searches the tasks the plugin reads, open and done.",
       "tags": [
         {
           "name": "tasks"
@@ -20337,9 +20180,10 @@
       },
       "x-tisty-limits": {
         "callsAtOnce": 1,
-        "callsEvery10Seconds": 20,
+        "callsInAWhile": 20,
         "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "may": [
@@ -20516,11 +20360,12 @@
       },
       "x-tisty-limits": {
         "bytes": 65536,
-        "callsASecond": 4,
+        "callsInAWhile": 4,
         "levels": 5,
         "rows": 500,
         "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "whileMs": 1000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -20729,7 +20574,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
+      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read. A file and the plugin's own settings open only right after the person presses something in the page.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -21087,9 +20932,10 @@
         "missing": "The manifest declares no such entry."
       },
       "x-tisty-limits": {
-        "callsEvery10Seconds": 20,
+        "callsInAWhile": 20,
         "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "may": [
@@ -21306,6 +21152,10 @@
             "url"
           ],
           "type": "object"
+        },
+        "awake": {
+          "default": false,
+          "type": "boolean"
         },
         "bundles": {
           "items": {
@@ -21919,38 +21769,6 @@
                 ],
                 "type": "object"
               },
-              "place": {
-                "additionalProperties": false,
-                "default": null,
-                "properties": {
-                  "copies": {
-                    "type": "boolean"
-                  },
-                  "goes": {
-                    "type": "boolean"
-                  },
-                  "makes": {
-                    "type": "boolean"
-                  },
-                  "moves": {
-                    "type": "boolean"
-                  },
-                  "takesPages": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "makes",
-                  "takesPages",
-                  "moves",
-                  "copies",
-                  "goes"
-                ],
-                "type": [
-                  "object",
-                  "null"
-                ]
-              },
               "policy": {
                 "additionalProperties": false,
                 "default": {},
@@ -22024,30 +21842,20 @@
                   "mode": {
                     "enum": [
                       "free",
-                      "append-dated",
-                      "append-entries",
                       "none"
                     ],
                     "type": "string"
                   },
-                  "persons": {
-                    "type": "boolean"
-                  },
                   "rewrite": {
                     "enum": [
                       "yes",
-                      "no",
-                      "keep-entries"
+                      "no"
                     ],
                     "type": "string"
-                  },
-                  "signed": {
-                    "type": "boolean"
                   }
                 },
                 "required": [
                   "mode",
-                  "signed",
                   "rewrite",
                   "attach"
                 ],
@@ -22087,13 +21895,6 @@
           "items": {
             "additionalProperties": false,
             "properties": {
-              "class": {
-                "default": null,
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
               "event": {
                 "default": null,
                 "type": [
@@ -22166,10 +21967,6 @@
         },
         "repository": {
           "type": "string"
-        },
-        "sleeps": {
-          "default": false,
-          "type": "boolean"
         },
         "theme": {
           "additionalProperties": false,
@@ -22307,11 +22104,6 @@
         },
         "risk": "risky"
       },
-      "docs.protect": {
-        "changesTisty": true,
-        "notYet": true,
-        "risk": "critical"
-      },
       "docs.read": {
         "reach": {
           "by": "folder",
@@ -22325,10 +22117,6 @@
           "needed": false
         },
         "risk": "medium"
-      },
-      "editor.inside": {
-        "notYet": true,
-        "risk": "critical"
       },
       "events.hear": {
         "reach": {
@@ -22355,15 +22143,7 @@
       "links.read": {
         "risk": "minimal"
       },
-      "mcp.guard": {
-        "notYet": true,
-        "risk": "critical"
-      },
       "mcp.guide": {
-        "risk": "risky"
-      },
-      "mcp.tools": {
-        "notYet": true,
         "risk": "risky"
       },
       "network.fetch": {
@@ -22386,24 +22166,11 @@
       "settings.own": {
         "risk": "minimal"
       },
-      "settings.tisty": {
-        "changesTisty": true,
-        "notYet": true,
-        "risk": "critical"
-      },
-      "share.folio": {
-        "notYet": true,
-        "risk": "risky"
-      },
       "share.provider": {
         "risk": "risky"
       },
       "store.own": {
         "risk": "minimal"
-      },
-      "sync.linked": {
-        "notYet": true,
-        "risk": "critical"
       },
       "sync.read": {
         "risk": "medium"
@@ -22477,12 +22244,1661 @@
         "risk": "minimal"
       }
     },
+    "refuses": {
+      "idPrefixes": [
+        "tisty-"
+      ],
+      "ids": [
+        "tisty",
+        "agents",
+        "brain",
+        "diary",
+        "ideas",
+        "diagrams"
+      ],
+      "linkedEndings": [
+        "sh",
+        "bash",
+        "zsh",
+        "fish",
+        "ksh",
+        "csh",
+        "tcsh",
+        "nu",
+        "ps1",
+        "psm1",
+        "psd1",
+        "ps1xml",
+        "pssc",
+        "bat",
+        "cmd",
+        "com",
+        "exe",
+        "dll",
+        "sys",
+        "drv",
+        "cpl",
+        "scr",
+        "msi",
+        "msp",
+        "mst",
+        "msix",
+        "msixbundle",
+        "appx",
+        "appxbundle",
+        "appinstaller",
+        "application",
+        "gadget",
+        "vbs",
+        "vbe",
+        "js",
+        "jse",
+        "mjs",
+        "cjs",
+        "jsx",
+        "ts",
+        "mts",
+        "cts",
+        "tsx",
+        "ws",
+        "wsf",
+        "wsh",
+        "wsc",
+        "hta",
+        "jar",
+        "class",
+        "py",
+        "pyw",
+        "pyc",
+        "pyz",
+        "pyzw",
+        "pth",
+        "rb",
+        "pl",
+        "pm",
+        "php",
+        "lua",
+        "tcl",
+        "awk",
+        "el",
+        "elc",
+        "vim",
+        "r",
+        "command",
+        "tool",
+        "desktop",
+        "app",
+        "plist",
+        "service",
+        "timer",
+        "socket",
+        "path",
+        "mount",
+        "lnk",
+        "url",
+        "webloc",
+        "reg",
+        "inf",
+        "chm",
+        "so",
+        "dylib",
+        "node",
+        "wasm",
+        "kext",
+        "applescript",
+        "scpt",
+        "scptd",
+        "workflow",
+        "action",
+        "ahk",
+        "au3",
+        "xll",
+        "scf",
+        "sct",
+        "msc",
+        "theme",
+        "website",
+        "library-ms",
+        "searchconnector-ms",
+        "settingcontent-ms",
+        "code-workspace"
+      ],
+      "linkedFiles": [
+        "settings.json",
+        "settings.local.json",
+        "hooks.json",
+        "mcp.json",
+        ".mcp.json",
+        "mcp_config.json",
+        "mcp-config.json",
+        "claude_desktop_config.json",
+        "opencode.json",
+        "opencode.jsonc",
+        "config.toml",
+        "config.json",
+        "config.yaml",
+        "config.yml",
+        ".claude.json",
+        "installed_plugins.json",
+        "auth.json",
+        ".credentials.json",
+        "credentials.json",
+        "credentials",
+        "oauth_creds.json",
+        "token.json",
+        ".env",
+        ".bashrc",
+        ".bash_profile",
+        ".bash_login",
+        ".bash_logout",
+        ".profile",
+        ".zshrc",
+        ".zprofile",
+        ".zshenv",
+        ".zlogin",
+        ".zlogout",
+        ".gitconfig",
+        "config.fish",
+        "profile.ps1",
+        "microsoft.powershell_profile.ps1",
+        "microsoft.vscode_profile.ps1",
+        "config",
+        ".gitmodules",
+        ".gitattributes",
+        ".hgrc",
+        ".cshrc",
+        ".tcshrc",
+        ".kshrc",
+        ".mkshrc",
+        ".login",
+        ".logout",
+        ".inputrc",
+        ".vimrc",
+        ".gvimrc",
+        ".ideavimrc",
+        ".nvimrc",
+        ".exrc",
+        ".emacs",
+        ".screenrc",
+        ".tmux.conf",
+        ".xinitrc",
+        ".xsession",
+        ".xprofile",
+        ".xsessionrc",
+        ".pythonrc",
+        ".pythonstartup",
+        ".irbrc",
+        ".pryrc",
+        ".rprofile",
+        ".gdbinit",
+        ".lldbinit",
+        ".envrc",
+        ".wgetrc",
+        ".curlrc",
+        ".yarnrc",
+        ".yarnrc.yml",
+        ".pnpmrc",
+        ".pre-commit-config.yaml",
+        "package.json",
+        "tasks.json",
+        "launch.json",
+        "devcontainer.json",
+        "makefile",
+        "gnumakefile",
+        "justfile",
+        ".justfile",
+        "rakefile",
+        "gemfile",
+        "dockerfile",
+        "vagrantfile",
+        "procfile",
+        "crontab",
+        "authorized_keys",
+        ".netrc",
+        ".git-credentials",
+        ".npmrc",
+        ".pypirc",
+        "id_rsa",
+        "id_dsa",
+        "id_ecdsa",
+        "id_ed25519",
+        "desktop.ini"
+      ],
+      "linkedFolders": [
+        ".ssh",
+        ".gnupg",
+        ".aws",
+        ".azure",
+        ".kube",
+        ".docker",
+        ".password-store",
+        "gcloud",
+        "hooks",
+        ".git",
+        ".githooks",
+        ".husky",
+        ".github",
+        ".vscode",
+        ".vscode-insiders",
+        ".idea",
+        ".zed",
+        ".devcontainer",
+        ".direnv",
+        ".cargo",
+        "bin",
+        "sbin",
+        "cron.d",
+        "profile.d",
+        "conf.d",
+        "launchagents",
+        "launchdaemons",
+        "autostart",
+        "systemd",
+        "startup"
+      ]
+    },
     "words": {
       "events": [
         "tasks",
         "docs",
         "links",
         "sync"
+      ],
+      "folderHues": [
+        "red",
+        "orange",
+        "amber",
+        "green",
+        "teal",
+        "blue",
+        "indigo",
+        "purple",
+        "pink",
+        "brown",
+        "gray"
+      ],
+      "folderIcons": [
+        "home",
+        "flat",
+        "room",
+        "bed",
+        "sofa",
+        "lamp",
+        "kitchen",
+        "cleaning",
+        "laundry",
+        "iron",
+        "bin",
+        "recycle",
+        "build",
+        "tools",
+        "drill",
+        "paint",
+        "plug",
+        "power",
+        "light",
+        "heating",
+        "water",
+        "tap",
+        "key",
+        "lock",
+        "bell",
+        "mail",
+        "parcel",
+        "post",
+        "garden",
+        "plant",
+        "flower",
+        "tree",
+        "pet",
+        "dog",
+        "cat",
+        "bird",
+        "baby",
+        "family",
+        "friends",
+        "neighbour",
+        "list",
+        "curtain",
+        "window",
+        "garage",
+        "balcony",
+        "vacuum",
+        "towel",
+        "mirror",
+        "alarm",
+        "candle",
+        "blanket",
+        "toy",
+        "chore",
+        "rubbish",
+        "delivery",
+        "visitor",
+        "siren",
+        "cctv",
+        "boiler",
+        "fan",
+        "aircon",
+        "stairs",
+        "hammer-home",
+        "ladder",
+        "shelf",
+        "plant-water",
+        "compost-home",
+        "smoke",
+        "armchair",
+        "rocking-chair",
+        "lamp-desk",
+        "lamp-ceiling",
+        "lamp-floor",
+        "lamp-wall",
+        "shelving",
+        "blender",
+        "toilet",
+        "towel-rack",
+        "mop",
+        "broom",
+        "soap",
+        "bubbles",
+        "extinguisher",
+        "smoke-alarm",
+        "house-plug",
+        "house-wifi",
+        "house-add",
+        "house-heart",
+        "dam",
+        "pole",
+        "solar-panel",
+        "ev-charge",
+        "car-battery",
+        "heater",
+        "concierge",
+        "anvil",
+        "axe",
+        "pickaxe",
+        "knife",
+        "toolbox",
+        "tool-case",
+        "construction",
+        "traffic-cone",
+        "paint-bucket",
+        "spray",
+        "cook",
+        "dishes",
+        "coffee",
+        "tea",
+        "cake",
+        "bread",
+        "food",
+        "fruit",
+        "veg",
+        "meat",
+        "fish",
+        "egg",
+        "milk",
+        "wine",
+        "beer",
+        "shopping",
+        "basket",
+        "fridge",
+        "microwave",
+        "cutlery",
+        "pan",
+        "recipe",
+        "salad",
+        "soup",
+        "pizza",
+        "sandwich",
+        "icecream",
+        "candy",
+        "popcorn",
+        "glass",
+        "kettle",
+        "burger",
+        "ham",
+        "banana",
+        "cherry",
+        "broccoli",
+        "donut",
+        "dessert",
+        "cookie",
+        "lollipop",
+        "popsicle",
+        "candy-cane",
+        "drumstick",
+        "shrimp",
+        "fried-egg",
+        "bean",
+        "barrel",
+        "bottle",
+        "serve",
+        "gelato",
+        "clover",
+        "milk-off",
+        "beer-off",
+        "fish-off",
+        "beef-off",
+        "egg-off",
+        "nut-off",
+        "bean-off",
+        "candy-off",
+        "wine-off",
+        "cannabis",
+        "smoking",
+        "work",
+        "office",
+        "desk",
+        "meeting",
+        "deal",
+        "sign",
+        "contract",
+        "invoice",
+        "quote-work",
+        "report",
+        "chart",
+        "chartdown",
+        "pie",
+        "target",
+        "goal",
+        "flag",
+        "milestone",
+        "plan",
+        "deadline",
+        "sprint",
+        "launch",
+        "review",
+        "approve",
+        "blocked",
+        "risk",
+        "design",
+        "draw",
+        "layout",
+        "badge",
+        "trophy",
+        "team",
+        "hire",
+        "support",
+        "ticket-work",
+        "stock",
+        "ship",
+        "factory",
+        "store",
+        "till",
+        "interview",
+        "onboard",
+        "payroll",
+        "expense",
+        "client",
+        "pitch",
+        "brand",
+        "survey",
+        "legal",
+        "policy",
+        "audit",
+        "swimlane",
+        "standup",
+        "retro",
+        "okr",
+        "headcount",
+        "vendor",
+        "contract-work",
+        "bars",
+        "bars-up",
+        "bars-down",
+        "columns-down",
+        "columns-stack",
+        "trend-both",
+        "percent-circle",
+        "proportions",
+        "ratio",
+        "grid-table",
+        "table-props",
+        "merge-cells",
+        "split-cells",
+        "bug",
+        "fix",
+        "code",
+        "branch",
+        "commit",
+        "merge",
+        "test",
+        "build-ci",
+        "deploy",
+        "server",
+        "database",
+        "cloud",
+        "api",
+        "terminal",
+        "bugfix",
+        "kanban",
+        "backlog",
+        "estimate",
+        "release",
+        "version",
+        "rollback",
+        "log",
+        "oncall",
+        "incident",
+        "spec",
+        "queue",
+        "pullrequest",
+        "backup",
+        "fork",
+        "graph",
+        "conflict",
+        "pr-draft",
+        "pr-closed",
+        "pr-new",
+        "compare",
+        "repo",
+        "repo-code",
+        "code-file",
+        "code-diff",
+        "code-search",
+        "snippet",
+        "console",
+        "braces",
+        "brackets",
+        "parens",
+        "regex",
+        "binary",
+        "hash",
+        "variable",
+        "function",
+        "component",
+        "module",
+        "unpack",
+        "registry",
+        "container",
+        "chip",
+        "cpu",
+        "gpu",
+        "memory",
+        "circuit",
+        "pipeline",
+        "automation",
+        "debug",
+        "crash",
+        "server-off",
+        "server-add",
+        "server-config",
+        "db-add",
+        "db-check",
+        "db-backup",
+        "db-search",
+        "db-drop",
+        "db-fast",
+        "cloud-sync",
+        "cloud-backup",
+        "cloud-off",
+        "cloud-alert",
+        "cloud-check",
+        "cloud-config",
+        "cloud-down",
+        "firewall",
+        "wall",
+        "vpn",
+        "dns",
+        "offline",
+        "uptime",
+        "latency",
+        "metrics",
+        "tracing",
+        "topology",
+        "gantt",
+        "logs",
+        "inspect",
+        "lint",
+        "refactor",
+        "replace",
+        "loop",
+        "loop-back",
+        "shuffle",
+        "issue",
+        "roadmap",
+        "timeline",
+        "diff",
+        "scan-code",
+        "scan-text",
+        "scan-search",
+        "mobile",
+        "laptop",
+        "print",
+        "scan",
+        "monitor",
+        "network",
+        "router",
+        "drive",
+        "battery",
+        "wifi",
+        "signal",
+        "ethernet",
+        "usb",
+        "usb-c",
+        "hdmi",
+        "midi",
+        "bluetooth",
+        "nfc",
+        "antenna",
+        "satellite",
+        "dish",
+        "radar",
+        "feed",
+        "webhook-off",
+        "unplug",
+        "socket",
+        "surge",
+        "keyboard",
+        "keyboard-off",
+        "mouse",
+        "touchpad",
+        "monitor-check",
+        "monitor-off",
+        "monitor-cloud",
+        "monitor-config",
+        "screenshare",
+        "devices",
+        "tablet",
+        "tower-pc",
+        "projector",
+        "webcam",
+        "power-off",
+        "power-circle",
+        "battery-low",
+        "battery-warning",
+        "signal-zero",
+        "signal-high",
+        "signal-low",
+        "wifi-off",
+        "wifi-sync",
+        "wifi-config",
+        "secure",
+        "shield",
+        "lock-thing",
+        "key-thing",
+        "eye-thing",
+        "hide",
+        "qr",
+        "barcode",
+        "id",
+        "verified",
+        "secret",
+        "public",
+        "profile",
+        "avatar",
+        "member",
+        "contact",
+        "contact-card",
+        "lanyard",
+        "user-add",
+        "user-remove",
+        "user-block",
+        "user-edit",
+        "user-key",
+        "user-lock",
+        "user-role",
+        "user-admin",
+        "user-star",
+        "guest",
+        "login",
+        "logout",
+        "session",
+        "token",
+        "api-key",
+        "oauth",
+        "encrypt",
+        "decrypt",
+        "permission",
+        "shield-off",
+        "shield-ban",
+        "shield-config",
+        "shield-ask",
+        "signature",
+        "fingerprint",
+        "face-scan",
+        "eye-scan",
+        "unlocked",
+        "unlock",
+        "door-locked",
+        "key-book",
+        "vote",
+        "verified-badge",
+        "badge-alert",
+        "badge-info",
+        "badge-help",
+        "badge-add",
+        "badge-remove",
+        "badge-void",
+        "privacy",
+        "mask",
+        "skull",
+        "bomb",
+        "radiation",
+        "biohazard",
+        "shredder",
+        "inspection",
+        "call",
+        "video",
+        "mic",
+        "mail-work",
+        "chat",
+        "thread",
+        "send",
+        "email",
+        "chat-bubble",
+        "chat-text",
+        "chat-more",
+        "chat-check",
+        "chat-off",
+        "chat-reply",
+        "chat-code",
+        "chat-lock",
+        "chat-quote",
+        "chat-warning",
+        "chat-add",
+        "chat-share",
+        "chat-heart",
+        "mail-check",
+        "mail-add",
+        "mail-search",
+        "mail-clock",
+        "mail-warning",
+        "mail-void",
+        "mails",
+        "reply",
+        "reply-all",
+        "forward",
+        "call-in",
+        "call-out",
+        "call-missed",
+        "call-off",
+        "call-forward",
+        "voicemail",
+        "megaphone-off",
+        "speech",
+        "headset",
+        "wiki",
+        "slide",
+        "page",
+        "pages",
+        "draft",
+        "folder",
+        "folderdoc",
+        "archive",
+        "inbox",
+        "file-add",
+        "file-remove",
+        "file-void",
+        "file-check",
+        "file-down",
+        "file-up",
+        "file-in",
+        "file-out",
+        "file-key",
+        "file-lock",
+        "file-scan",
+        "file-search",
+        "file-terminal",
+        "file-symlink",
+        "file-stack",
+        "file-clock",
+        "file-user",
+        "file-image",
+        "file-music",
+        "file-video",
+        "file-audio",
+        "file-archive",
+        "file-type",
+        "file-badge",
+        "file-chart",
+        "file-ask",
+        "file-alert",
+        "folder-add",
+        "folder-remove",
+        "folder-void",
+        "folder-check",
+        "folder-clock",
+        "folder-key",
+        "folder-lock",
+        "folder-sync",
+        "folder-tree",
+        "folder-root",
+        "folder-archive",
+        "folder-search",
+        "folder-board",
+        "folder-heart",
+        "folder-mark",
+        "folder-in",
+        "folder-out",
+        "folder-many",
+        "folder-closed",
+        "save",
+        "save-all",
+        "save-check",
+        "notepad",
+        "sheet",
+        "album",
+        "archive-restore",
+        "archive-void",
+        "health",
+        "doctor",
+        "hospital",
+        "pill",
+        "syringe",
+        "bandage",
+        "tooth",
+        "eye-care",
+        "ear",
+        "heart",
+        "brain",
+        "bone",
+        "lungs",
+        "scale-body",
+        "sleep",
+        "rest",
+        "gym",
+        "run",
+        "walk",
+        "bike-sport",
+        "swim",
+        "climb",
+        "yoga",
+        "ball",
+        "football",
+        "tennis",
+        "stretch",
+        "water-drink",
+        "vitamin",
+        "mood",
+        "calm",
+        "therapy",
+        "appointment",
+        "prescription",
+        "results",
+        "blood",
+        "allergy",
+        "fever",
+        "chill",
+        "physio",
+        "meditate",
+        "breathe",
+        "steps",
+        "weigh",
+        "drink-water",
+        "diet",
+        "supplement",
+        "checkup",
+        "glasses",
+        "hearing",
+        "row",
+        "track-fit",
+        "accessible",
+        "dentist",
+        "optician",
+        "pharmacy",
+        "emergency",
+        "insurance-health",
+        "medical-bag",
+        "tablets",
+        "test-tube",
+        "test-tubes",
+        "beaker",
+        "bone-fracture",
+        "biceps",
+        "scan-heart",
+        "heart-add",
+        "heart-off",
+        "heart-crack",
+        "non-binary",
+        "venus",
+        "mars",
+        "transgender",
+        "mixed",
+        "mood-happy",
+        "mood-flat",
+        "mood-sad",
+        "angry",
+        "annoyed",
+        "thumbs-up",
+        "thumbs-down",
+        "money",
+        "cash",
+        "coin",
+        "bank",
+        "savings",
+        "invest",
+        "loss",
+        "bill",
+        "tax",
+        "wallet",
+        "card",
+        "transfer",
+        "salary",
+        "budget",
+        "rent",
+        "mortgage",
+        "insurance",
+        "subscription",
+        "gift",
+        "donate",
+        "price",
+        "discount",
+        "crypto",
+        "safe",
+        "chart-money",
+        "invoice-money",
+        "payment",
+        "refund",
+        "statement",
+        "account",
+        "atm",
+        "loan",
+        "interest",
+        "fund",
+        "pension",
+        "bill-water",
+        "bill-power",
+        "bill-net",
+        "bill-phone",
+        "council",
+        "fine",
+        "deposit",
+        "exchange",
+        "candlestick",
+        "combined",
+        "wage",
+        "bonus",
+        "audit-money",
+        "cashflow",
+        "forecast",
+        "dollar",
+        "euro",
+        "pound",
+        "yen",
+        "rupee",
+        "ruble",
+        "franc",
+        "lira",
+        "riyal",
+        "peso",
+        "cent",
+        "money-circle",
+        "money-check",
+        "money-void",
+        "wallet-flat",
+        "receipt-cent",
+        "receipt-pound",
+        "receipt-yen",
+        "offer",
+        "ticket-offer",
+        "ticket-check",
+        "ticket-add",
+        "ticket-void",
+        "meter",
+        "bag",
+        "paper-bag",
+        "swatch",
+        "tally",
+        "travel",
+        "flight",
+        "landing",
+        "hotel",
+        "camping",
+        "caravan",
+        "beach",
+        "mountain",
+        "map",
+        "place",
+        "route",
+        "compass",
+        "luggage",
+        "backpack",
+        "passport",
+        "ticket",
+        "car",
+        "taxi",
+        "bus",
+        "train",
+        "tram",
+        "metro",
+        "bike",
+        "scooter",
+        "boat",
+        "ferry",
+        "fuel",
+        "parking",
+        "city",
+        "village",
+        "bridge",
+        "sun-away",
+        "snow",
+        "rain",
+        "photo",
+        "souvenir",
+        "booking",
+        "checkin",
+        "visa",
+        "customs",
+        "delay",
+        "rental",
+        "charge",
+        "motorway",
+        "trail",
+        "summit",
+        "lake",
+        "island",
+        "dive",
+        "ski",
+        "museum",
+        "gallery",
+        "theatre",
+        "concert",
+        "market",
+        "restaurant",
+        "bar",
+        "park",
+        "zoo",
+        "guide",
+        "currency",
+        "sim",
+        "telescope",
+        "tour",
+        "cruise",
+        "hostel",
+        "airbnb",
+        "roadtrip",
+        "hike",
+        "ambulance",
+        "helicopter",
+        "tractor",
+        "forklift",
+        "truck-electric",
+        "van",
+        "motorbike",
+        "cable-car",
+        "bus-front",
+        "tunnel",
+        "roller-coaster",
+        "ferris-wheel",
+        "castle",
+        "mosque",
+        "stage",
+        "podium",
+        "lectern",
+        "signpost",
+        "baggage",
+        "tickets",
+        "tickets-plane",
+        "map-pinned",
+        "map-add",
+        "pin-house",
+        "pin-check",
+        "pin-off",
+        "locate",
+        "navigation",
+        "compass-draft",
+        "binoculars",
+        "parking-off",
+        "ship-wheel",
+        "trainers",
+        "balloon",
+        "study",
+        "school",
+        "class",
+        "book",
+        "read",
+        "library",
+        "note",
+        "write",
+        "journal",
+        "idea",
+        "question",
+        "answer",
+        "science",
+        "maths",
+        "language",
+        "translate",
+        "history",
+        "law",
+        "game",
+        "puzzle",
+        "chess",
+        "cards",
+        "art",
+        "photo-art",
+        "craft-hobby",
+        "sew",
+        "build-model",
+        "garden-hobby",
+        "collect",
+        "news",
+        "course",
+        "homework",
+        "exam",
+        "degree",
+        "research",
+        "cite",
+        "flashcard",
+        "revise",
+        "timetable",
+        "tutor",
+        "chemistry",
+        "physics",
+        "biology",
+        "geography",
+        "astronomy",
+        "code-learn",
+        "draw-learn",
+        "feather",
+        "speak",
+        "tower",
+        "dice",
+        "blocks",
+        "shapes",
+        "spool",
+        "bake",
+        "brew",
+        "theatre-mind",
+        "seminar",
+        "mentor",
+        "quiz",
+        "portfolio",
+        "certificate",
+        "chess-king",
+        "chess-queen",
+        "chess-rook",
+        "chess-bishop",
+        "chess-knight",
+        "chess-pawn",
+        "dice-one",
+        "dice-two",
+        "dice-three",
+        "dice-four",
+        "dice-five",
+        "dice-six",
+        "club",
+        "origami",
+        "sticker",
+        "ribbon",
+        "medal",
+        "bow",
+        "toy-brick",
+        "paintbrush",
+        "pencil",
+        "pen-off",
+        "wand",
+        "book-heart",
+        "book-audio",
+        "book-check",
+        "book-image",
+        "book-text",
+        "book-done",
+        "bookmark-check",
+        "bookmark-add",
+        "shelves",
+        "letter",
+        "type",
+        "spell",
+        "text-quote",
+        "text-search",
+        "sword",
+        "swords",
+        "music",
+        "play-music",
+        "guitar",
+        "piano",
+        "sing",
+        "film",
+        "tv",
+        "podcast",
+        "listen",
+        "watch",
+        "stream",
+        "disc",
+        "disc-album",
+        "cassette",
+        "turntable",
+        "boombox",
+        "speaker",
+        "drum",
+        "metronome",
+        "audio-wave",
+        "audio-lines",
+        "volume",
+        "volume-off",
+        "mic-off",
+        "video-off",
+        "videotape",
+        "film-strip",
+        "captions",
+        "subtitles",
+        "airplay",
+        "remote",
+        "tv-play",
+        "carousel",
+        "thumbnails",
+        "image-add",
+        "image-off",
+        "image-play",
+        "images",
+        "wallpaper",
+        "aperture",
+        "lens",
+        "focus",
+        "flashlight",
+        "spotlight",
+        "drone",
+        "joystick",
+        "gamepad",
+        "dpad",
+        "vr",
+        "wristwatch",
+        "sun",
+        "moon",
+        "star",
+        "cloud-sky",
+        "storm",
+        "wind",
+        "leaf",
+        "forest",
+        "mountain-wild",
+        "sea",
+        "river",
+        "fire",
+        "earth",
+        "harvest",
+        "seed",
+        "bee",
+        "butterfly",
+        "fish-wild",
+        "bird-wild",
+        "season",
+        "compost",
+        "solar",
+        "dawn",
+        "dusk",
+        "night",
+        "fog",
+        "hail",
+        "drizzle",
+        "rainbow",
+        "volcano",
+        "field",
+        "orchard",
+        "grape",
+        "vegan",
+        "nest",
+        "shell",
+        "orbit",
+        "rabbit",
+        "snail",
+        "turtle",
+        "squirrel",
+        "rat",
+        "cow",
+        "wheat-off",
+        "frost",
+        "bloom",
+        "root",
+        "horizon",
+        "cliff",
+        "cloudy",
+        "haze",
+        "tornado",
+        "sun-dim",
+        "sun-moon",
+        "sun-snow",
+        "cloud-sun",
+        "cloud-moon",
+        "cloud-snow",
+        "cloud-wind",
+        "waves-up",
+        "pine",
+        "oak",
+        "shrub",
+        "rose",
+        "worm",
+        "panda",
+        "land",
+        "stone",
+        "eclipse",
+        "globe-earth",
+        "pool",
+        "fishing",
+        "hook",
+        "kayak",
+        "tent-tree",
+        "road",
+        "aries",
+        "taurus",
+        "gemini",
+        "cancer",
+        "leo",
+        "virgo",
+        "libra",
+        "scorpio",
+        "sagittarius",
+        "capricorn",
+        "aquarius",
+        "pisces",
+        "ophiuchus",
+        "clip",
+        "link",
+        "bookmark",
+        "pin",
+        "label",
+        "search",
+        "filter",
+        "sort",
+        "calendar",
+        "clock",
+        "timer",
+        "waiting",
+        "repeat",
+        "pause",
+        "done",
+        "todo",
+        "urgent",
+        "alert",
+        "info",
+        "share",
+        "copy",
+        "cut",
+        "settings",
+        "tune",
+        "box",
+        "layers",
+        "puzzle-thing",
+        "anchor",
+        "magnet",
+        "umbrella",
+        "crown-thing",
+        "gem",
+        "rocket-thing",
+        "bolt",
+        "sticky",
+        "stack",
+        "upload",
+        "download",
+        "export",
+        "import",
+        "template",
+        "warning",
+        "help",
+        "robot",
+        "ghost",
+        "heart-thing",
+        "bot-off",
+        "star-half",
+        "star-add",
+        "star-off",
+        "star-check",
+        "circle-star",
+        "square-star",
+        "time-back",
+        "clock-check",
+        "clock-add",
+        "clock-fading",
+        "alarm-off",
+        "alarm-add",
+        "timer-off",
+        "timer-reset",
+        "calendar-add",
+        "calendar-void",
+        "calendar-sync",
+        "calendar-search",
+        "calendar-config",
+        "calendar-fold",
+        "calendars",
+        "bell-ring",
+        "bell-off",
+        "bell-add",
+        "bell-dot",
+        "bell-electric",
+        "sticky-add",
+        "sticky-check",
+        "sticky-many",
+        "list-check",
+        "list-add",
+        "list-clock",
+        "list-music",
+        "list-video",
+        "list-filter",
+        "list-restart",
+        "list-up",
+        "list-down",
+        "tags",
+        "tag-add",
+        "link-off",
+        "link-two",
+        "hand",
+        "hand-heart",
+        "ruler",
+        "grid-thing",
+        "split",
+        "undo",
+        "redo",
+        "refresh",
+        "sync",
+        "gridview",
+        "zoom",
+        "fullscreen",
+        "close",
+        "more",
+        "menu",
+        "drag",
+        "rotate",
+        "flip",
+        "crop",
+        "colour",
+        "brush",
+        "eraser",
+        "pen",
+        "stamp",
+        "scaling",
+        "split-square",
+        "toggle",
+        "slider",
+        "switch",
+        "radio-button",
+        "checkbox",
+        "input",
+        "filter-thing",
+        "group-thing",
+        "ungroup",
+        "align",
+        "space",
+        "frame",
+        "sum",
+        "pi",
+        "infinity",
+        "asterisk",
+        "ampersand",
+        "section",
+        "copyright",
+        "copyleft",
+        "commons",
+        "vector",
+        "spline",
+        "cube",
+        "cone",
+        "cylinder",
+        "pyramid",
+        "torus",
+        "pentagon",
+        "octagon",
+        "diamond",
+        "ellipse",
+        "squircle",
+        "rectangle",
+        "point",
+        "crosshair",
+        "blend",
+        "contrast",
+        "pipette",
+        "lasso",
+        "square",
+        "hexagon",
+        "triangle",
+        "triangle-dashed",
+        "circle-dashed",
+        "squircle-dashed",
+        "rectangle-tall",
+        "astroid",
+        "dot",
+        "slash",
+        "crossed-out",
+        "circle-off",
+        "square-off",
+        "circle-add",
+        "circle-remove",
+        "circle-void",
+        "square-void",
+        "octagon-void",
+        "diamond-add",
+        "diamond-remove",
+        "unite",
+        "subtract",
+        "intersect",
+        "exclude",
+        "combine",
+        "box-select",
+        "scan-box",
+        "grid-four",
+        "grid-check",
+        "grid-six",
+        "up",
+        "down",
+        "left",
+        "right",
+        "swap",
+        "step-back",
+        "step-on",
+        "return",
+        "send-right",
+        "pointer-arrow",
+        "check-mark",
+        "check-line",
+        "delete-back",
+        "flag-left",
+        "flag-right",
+        "flag-off",
+        "badge-plain",
+        "circle-ellipsis",
+        "ellipsis-tall",
+        "circle-pile",
+        "shield-half",
+        "shield-ellipsis",
+        "search-alert",
+        "search-void",
+        "filter-void",
+        "funnel-add",
+        "star-remove",
+        "star-void",
+        "heart-void",
+        "unpin",
+        "equal",
+        "not-equal",
+        "approx",
+        "divide",
+        "radical",
+        "omega",
+        "phi",
+        "tangent",
+        "radius",
+        "diameter",
+        "angle",
+        "weight",
+        "weight-tilde",
+        "scale-space",
+        "rotate-space",
+        "ruler-line",
+        "dimensions",
+        "bold",
+        "italic",
+        "underline",
+        "strike",
+        "superscript",
+        "subscript",
+        "pilcrow",
+        "baseline",
+        "ligature",
+        "case-upper",
+        "case-lower",
+        "case-sensitive",
+        "whole-word",
+        "text-wrap",
+        "text-cursor",
+        "remove-format",
+        "heading",
+        "letter-size",
+        "type-letter",
+        "tally-one",
+        "tally-two",
+        "tally-three",
+        "tally-four",
+        "decimals-left",
+        "file-digit",
+        "play",
+        "play-off",
+        "pause-circle",
+        "stop-circle",
+        "skip-back",
+        "skip-on",
+        "rewind",
+        "fast-forward",
+        "repeat-one",
+        "repeat-off",
+        "loader",
+        "spinner",
+        "expand",
+        "shrink",
+        "minimise",
+        "screen-full",
+        "zoom-out",
+        "picture-in-picture",
+        "pointer",
+        "click",
+        "grab",
+        "grip",
+        "grip-flat",
+        "fist",
+        "metal",
+        "lasso-pick",
+        "brain-circuit",
+        "squiggle",
+        "line-style",
+        "line-dotted",
+        "mirror-round",
+        "mirror-flat",
+        "view",
+        "share-plain",
+        "merge-arrows",
+        "slice",
+        "cog",
+        "settings-two",
+        "command",
+        "option",
+        "power-plain",
+        "bolt-plain",
+        "currency-sign",
+        "contents",
+        "summary",
+        "layout-plain",
+        "list-layout",
+        "form",
+        "field-input",
+        "separator",
+        "stretch-wide",
+        "square-stack",
+        "layers-add",
+        "layers-remove",
+        "copy-check",
+        "copy-add",
+        "clipboard",
+        "clipboard-copy",
+        "clipboard-paste",
+        "clipboard-clock"
       ],
       "icons": [
         "puzzle",

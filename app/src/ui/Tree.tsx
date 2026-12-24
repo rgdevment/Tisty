@@ -20,6 +20,7 @@ import { fill, perCount, t } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
 import { placeOf, rulesOf, useRuling } from "../places";
 import { useAgentsWork } from "../plugins/agentsWork";
+import { official } from "../plugins/host";
 import { runAdd, useTree } from "../plugins/trees";
 import { useWent } from "../plugins/went";
 import { compactedBy } from "../tidying";
@@ -1256,6 +1257,14 @@ export default function Tree({
         )}
         {!closed && (
           <ul id={`holds-${folder.id}`}>
+            {hosted && given && folder.id === root && !official(hosted.plugin) && (
+              <li
+                className="py-0.5 pr-2 text-[11.5px] text-faint"
+                style={{ paddingLeft: `${8 + (depth + 1) * STEP}px` }}
+              >
+                {fill("pluginSheetBy", hosted.plugin.name)}
+              </li>
+            )}
             {hosted && given && (
               <PluginTreeRows
                 rows={given}

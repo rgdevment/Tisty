@@ -85,7 +85,6 @@ pub struct Card {
     pub required: Vec<Asked>,
     pub optional: Vec<Asked>,
     pub withheld: Vec<Asked>,
-    pub waiting: Vec<Asked>,
     pub warned_required: Option<Warning>,
     /// The files outside Tisty the manifest names for its `linked.*` permissions: shown before installing,
     /// approved one by one only when the plugin first needs each.
@@ -152,6 +151,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::MissingField(field) => ("missing", Some(field.clone())),
         Refused::BadLicense(license) => ("license", Some(license.clone())),
         Refused::UnknownLibrary(library) => ("library", Some(library.clone())),
+        Refused::NotLent { library, .. } => ("libraryLent", Some((*library).to_owned())),
         Refused::OwnFolder(files) => ("ownFolder", Some(files.clone())),
         Refused::NoManifest
         | Refused::BadPath(_)
@@ -190,11 +190,8 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::ArchiveLink(_) | Refused::ArchiveTooBig(_) => ("tooMuch", None),
         Refused::ApiMajor(version) => ("apiOther", Some(version.to_string())),
         Refused::ApiAhead(version) => ("apiAhead", Some(version.to_string())),
-        Refused::UnknownPermission(id) | Refused::WrongClass { id, .. } => {
-            ("unknownPermission", Some(id.clone()))
-        }
+        Refused::UnknownPermission(id) => ("unknownPermission", Some(id.clone())),
         Refused::ReservedId(name) | Refused::TistysName(name) => ("reserved", Some(name.clone())),
-        Refused::LanguageId(id) => ("languageId", Some(id.clone())),
         Refused::ReviewedFence(language) => ("reviewedFence", Some((*language).to_owned())),
         Refused::WarningUnread(id) => ("warningUnread", Some(id.clone())),
         Refused::AlreadyInstalled(id) => ("alreadyInstalled", Some(id.clone())),
@@ -473,7 +470,6 @@ fn card_of(admission: &Admission) -> Card {
         required: admission.required().map(asked).collect(),
         optional: admission.optional().map(asked).collect(),
         withheld: admission.withheld().iter().map(asked).collect(),
-        waiting: admission.waiting().iter().map(asked).collect(),
         warned_required: warning(official, admission.required()),
         linked: manifest.linked.clone(),
         documents: manifest.documents.iter().map(typed).collect(),
@@ -1075,7 +1071,7 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
     crate::plugin_agents::write::disown(&record.id);
     crate::plugin_agents::hooks::disown(&record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
-    if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
+    if tisty_plugin::reserved(&record.id) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;

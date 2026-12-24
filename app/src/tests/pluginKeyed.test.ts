@@ -7,9 +7,11 @@ import {
   KEYS_SAID,
   MENU,
   MOVED,
+  PRESSED,
   pointsAt,
   SHORTCUTS,
   STEPPED,
+  TURNED,
   told,
 } from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
@@ -145,6 +147,8 @@ describe("the keys in a plugin's frame", () => {
       ["pointerdown", true],
       ["pointerup", true],
       ["click", true],
+      ["focus", undefined],
+      ["blur", undefined],
       ["contextmenu", true],
       ["pointermove", true],
       ["scroll", true],
@@ -320,7 +324,32 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([]);
     woken.active = true;
     pointed(win, body, "click");
-    expect(one.said).toEqual([ACTED]);
+    expect(one.said).toEqual([PRESSED, ACTED]);
+  });
+
+  it("says a press of the pointer as it goes down, and nothing of one the plugin makes up", () => {
+    const { win, body } = one;
+    body.dispatchEvent(new win.Event("pointerdown", { bubbles: true, composed: true }));
+    expect(one.said).toEqual([]);
+    pointed(win, body, "pointerdown");
+    expect(one.said).toEqual([PRESSED]);
+  });
+
+  it("says that the keys came to it and left it, and nothing of a focus the plugin makes up", () => {
+    const { win } = one;
+    win.dispatchEvent(new win.Event("focus"));
+    win.dispatchEvent(new win.Event("blur"));
+    expect(one.said).toEqual([]);
+    pointed(win, win as unknown as Element, "focus");
+    pointed(win, win as unknown as Element, "blur");
+    expect(one.said).toEqual([TURNED, TURNED]);
+  });
+
+  it("never says a key was a press of the pointer", () => {
+    press(one.win, one.body, { key: "x", code: "KeyX" });
+    press(one.win, one.body, { key: "Enter", code: "Enter" });
+    press(one.win, one.body, { key: "Tab", code: "Tab" });
+    expect(one.said).toEqual([ACTED, ACTED, STEPPED]);
   });
 
   it("takes no click a plugin brings about through a label while a gesture still wakes the frame", () => {
@@ -462,12 +491,16 @@ describe("the keys in a plugin's frame", () => {
     click({ button: 0, ctrlKey: true }, ["pointerdown", "contextmenu", "pointerup"]);
     press(win, body, { key: "ContextMenu", code: "ContextMenu" });
     press(win, body, { key: "F10", code: "F10", shiftKey: true });
-    expect(said).toEqual(Array(3).fill([MENU, 0, 0]));
+    expect(said).toEqual(
+      Array(3)
+        .fill([PRESSED, [MENU, 0, 0]])
+        .flat(1),
+    );
 
     said.length = 0;
     click({ button: 0 }, ["pointerdown", "pointerup"]);
     press(win, body, { key: "F10", code: "F10" });
-    expect(said).toEqual([ACTED, ACTED]);
+    expect(said).toEqual([PRESSED, ACTED, ACTED]);
   });
 
   it("takes no held key, bare modifier nor Escape for a gesture", () => {
@@ -676,7 +709,9 @@ describe("the window that hears a plugin's frame", () => {
     document.body.append(frame);
     const onActed = vi.fn();
     const onMoved = vi.fn();
-    const drop = hearsKeys(frame, "block", { onActed, onMoved });
+    const onPressed = vi.fn();
+    const onTurned = vi.fn();
+    const drop = hearsKeys(frame, "block", { onActed, onMoved, onPressed, onTurned });
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
     Object.defineProperties(event, {
@@ -690,6 +725,11 @@ describe("the window that hears a plugin's frame", () => {
     expect(onMoved).not.toHaveBeenCalled();
     port.onmessage?.({ data: MOVED });
     expect(onMoved).toHaveBeenCalledOnce();
+    expect(onActed).toHaveBeenCalledTimes(2);
+    port.onmessage?.({ data: PRESSED });
+    expect([onPressed.mock.calls.length, onTurned.mock.calls.length]).toEqual([1, 0]);
+    port.onmessage?.({ data: TURNED });
+    expect([onPressed.mock.calls.length, onTurned.mock.calls.length]).toEqual([1, 1]);
     expect(onActed).toHaveBeenCalledTimes(2);
 
     pointsAt(frame, true);

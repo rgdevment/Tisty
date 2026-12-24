@@ -1,7 +1,6 @@
 import type { Hello, Look, TistyMethods, UiCopyArgs, UiOpenArgs } from "tisty-api";
 import { patienceFor } from "tisty-api/patience";
 
-const BRIDGE_VERSION = 1;
 const BUSY_TRIES = 30;
 const BUSY_WAIT_MS = 200;
 
@@ -77,7 +76,7 @@ function heard(event: MessageEvent) {
 if (typeof window !== "undefined")
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window.parent || !isRecord(event.data)) return;
-    if (event.data.tisty !== BRIDGE_VERSION || event.data.kind !== "hello") return;
+    if (event.data.kind !== "hello") return;
     const given = event.ports[0];
     if (!given || !isLook(event.data.look)) return;
     given.onmessage = heard;

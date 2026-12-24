@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::RESERVED_IDS;
+use crate::reserved;
 
 const FAILED_STARTS_BEFORE_SAFE: u8 = 2;
 const ENDED_HELD_BEFORE_SAFE: u8 = 2;
@@ -73,12 +73,12 @@ impl Launches {
     // An official never sends Tisty to safe mode: its installer copy comes back once, then it starts without it.
     fn crashed(&mut self, open: Open) {
         match open.loading {
-            Some(id) if is_official(&id) && self.restored.contains(&id) => {
+            Some(id) if reserved(&id) && self.restored.contains(&id) => {
                 if !self.without.contains(&id) {
                     self.without.push(id);
                 }
             }
-            Some(id) if is_official(&id) => {
+            Some(id) if reserved(&id) => {
                 self.restored.push(id.clone());
                 self.restore = Some(id);
             }
@@ -116,7 +116,7 @@ impl Launches {
         if let Some(open) = self
             .open
             .as_mut()
-            .filter(|open| open.with_plugins || is_official(id))
+            .filter(|open| open.with_plugins || reserved(id))
         {
             open.loading = Some(id.to_owned());
         }
@@ -173,10 +173,6 @@ impl Launches {
             .is_some_and(|safe| safe.suspect.as_deref() == Some(id))
             || self.without.iter().any(|one| one == id)
     }
-}
-
-fn is_official(id: &str) -> bool {
-    RESERVED_IDS.contains(&id)
 }
 
 #[cfg(test)]

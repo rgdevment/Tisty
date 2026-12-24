@@ -49,7 +49,6 @@ export interface Card {
   required: Asked[];
   optional: Asked[];
   withheld: Asked[];
-  waiting: Asked[];
   warnedRequired: Warning | null;
   linked: string[];
   documents: DocumentType[];
@@ -84,6 +83,8 @@ export interface Row {
   standing: Standing;
   why: string | null;
   about: string | null;
+  // Where its author keeps it, said only of one that does not open.
+  repository: string | null;
   failed: boolean;
   stopped: boolean;
   /** The person turned it off, and it stays off until they turn it on. */

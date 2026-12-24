@@ -10,7 +10,6 @@ import type {
 } from "tisty-api";
 import { patienceFor } from "tisty-api/patience";
 
-const BRIDGE_VERSION = 1;
 // Tisty refuses a longer message; told here, it does not travel for nothing.
 const LARGEST_MESSAGE = 1_000_000;
 
@@ -61,7 +60,7 @@ const isPictureAsked = (said: unknown): said is BlockDrawArgs =>
   isRecord(said) && typeof said.source === "string" && typeof said.dark === "boolean";
 
 const isDecided = (said: unknown): said is BlockDecidedArgs =>
-  isRecord(said) && typeof said.accepted === "boolean" && typeof said.source === "string";
+  isRecord(said) && typeof said.answer === "string" && typeof said.source === "string";
 
 // What Tisty asks of a page: its new look, a picture where the page draws them, the words being written in the block's
 // place, and whether it still answers.
@@ -136,7 +135,7 @@ function heard(event: MessageEvent) {
 // The host says hello once, on load, with the only port this frame gets: listen before anything else runs.
 window.addEventListener("message", (event: MessageEvent) => {
   if (event.source !== window.top || !isRecord(event.data)) return;
-  if (event.data.tisty !== BRIDGE_VERSION || event.data.kind !== "hello") return;
+  if (event.data.kind !== "hello") return;
   const given = event.ports[0];
   if (!given || !isLook(event.data.look)) return;
   given.onmessage = heard;

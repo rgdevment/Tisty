@@ -1,7 +1,7 @@
 //! The fences Tisty draws itself: which of them it hands to a plugin, to whom, and to only one at a time.
 
-use crate::RESERVED_IDS;
 use crate::contributes::{Block, Contributes};
+use crate::reserved;
 use crate::trust::Provenance;
 
 /// The one fence of Tisty's own a plugin may take over, once Tisty reviewed it.
@@ -64,10 +64,7 @@ pub fn drawer<'a>(
             return None;
         }
     }
-    claimants
-        .iter()
-        .find(|one| RESERVED_IDS.contains(one))
-        .copied()
+    claimants.iter().find(|one| reserved(one)).copied()
 }
 
 #[cfg(test)]

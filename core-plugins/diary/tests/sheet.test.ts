@@ -37,7 +37,6 @@ const write = (said: string) => {
 let grown: () => void;
 const started = async (doc: string | null = "today") => {
   bridge.hello.mockResolvedValue({
-    tisty: 1,
     kind: "hello",
     look: look(),
     sheet: sheet(doc),

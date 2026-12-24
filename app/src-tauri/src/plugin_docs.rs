@@ -9,6 +9,7 @@ use tisty_core::api::documents::places::Making;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainstorm;
 use tisty_core::api::syncing::agents;
+use tisty_core::api::tasks::assistant_notes;
 use tisty_core::api::tasks::herald::Happening;
 use tisty_core::event::Idea;
 use tisty_core::model::{Kept, TaskId};
@@ -362,13 +363,16 @@ impl Asked<'_> {
         }
         let root = now.paths.docs();
         let today = crate::today();
-        let page = crate::answers::diary::opening(now, &alone, today)
-            .map_err(refused)?
-            .page;
-        kept_inside(now, &page)?;
-        let was = docs::read(&root, &page).unwrap_or_default();
-        crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
-            .map_err(refused)?;
+        let (page, was) = self.signing(now, persons, |now| -> Result<_, Fault> {
+            let page = crate::answers::diary::opening(now, &alone, today)
+                .map_err(refused)?
+                .page;
+            kept_inside(now, &page)?;
+            let was = docs::read(&root, &page).unwrap_or_default();
+            crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
+                .map_err(refused)?;
+            Ok((page, was))
+        })?;
         let whole = docs::read(&root, &page).unwrap_or_else(|_| was.clone());
         written(&page, &was, &whole, !persons)
     }
@@ -396,11 +400,7 @@ impl Asked<'_> {
         }
         let persons = self.persons(class);
         let lift = |now: &mut Session| crate::answers::brainstorming::unflagging(now, &file, idea);
-        match persons {
-            true => lift(&mut now),
-            false => now.as_plugin(&self.record.id, lift),
-        }
-        .map_err(refused)?;
+        self.signing(&mut now, persons, lift).map_err(refused)?;
         written(&file, &whole, &whole, !persons)
     }
 
@@ -441,7 +441,13 @@ impl Asked<'_> {
             return Err(Refused::Cancelled.into());
         }
         let root = now.paths.docs();
-        let (at, roll) = (jiff::ZonedDateTime::now().datetime(), brainstorm::roll());
+        let (now_here, roll) = (jiff::ZonedDateTime::now(), brainstorm::roll());
+        let at = now_here.datetime();
+        let persons = self.persons(class);
+        // On the page of a day nothing else tells its words from the person's own.
+        let signed = (dated && !note && declared.write.signed && !persons)
+            .then(|| assistant_notes::signed_by(&self.record.name, &now_here, words));
+        let words = signed.as_deref().unwrap_or(words);
         let make = |now: &mut Session| -> Result<(String, String), Fault> {
             match dated {
                 true => {
@@ -479,13 +485,10 @@ impl Asked<'_> {
                 }
             }
         };
-        let (file, was) = match declared.write.persons {
-            true => make(&mut now),
-            false => now.as_plugin(&self.record.id, make),
-        }?;
+        let (file, was) = self.signing(&mut now, persons, make)?;
         // It is written already: refused for the look back, it would be written again.
         let whole = docs::read(&root, &file).unwrap_or_else(|_| was.clone());
-        written(&file, &was, &whole, !self.persons(class))
+        written(&file, &was, &whole, !persons)
     }
 
     // One that cannot be read now is still the sheet of ideas: it is waited for, and no second one made.
@@ -535,6 +538,18 @@ impl Asked<'_> {
             .as_plugin(&self.record.id, |now| made_with(now, folder, None, seed))
             .map_err(refused)?;
         written(&made.id, "", &docs::settled(seed), true)
+    }
+
+    fn signing<T>(
+        &self,
+        now: &mut Session,
+        persons: bool,
+        run: impl FnOnce(&mut Session) -> T,
+    ) -> T {
+        match persons {
+            true => run(now),
+            false => now.as_plugin(&self.record.id, run),
+        }
     }
 
     fn persons(&self, class: &str) -> bool {

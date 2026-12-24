@@ -46,6 +46,14 @@ describe("what a plugin was writing when the person left its page", () => {
     },
   );
 
+  it("goes on when Tisty stops the page for taking the keys", async () => {
+    const { bridge } = await asked("docs.addEntry");
+
+    bridge.stop("flooded");
+
+    expect(ipc.cancel).not.toHaveBeenCalled();
+  });
+
   it("stops when it only read", async () => {
     const { bridge } = await asked("tasks.list");
 

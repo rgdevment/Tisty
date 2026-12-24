@@ -1,7 +1,7 @@
 {
   "name": "tisty-plugin-ideas",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "Tisty's official Ideas, built as a plugin package.",
   "license": "MIT",
   "type": "module",

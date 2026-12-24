@@ -2,6 +2,7 @@ import type { HookEntry } from "tisty-api";
 import { hookAgentNamed } from "../assistants";
 import { originalSaid } from "../hookWords";
 import { fill, t } from "../locales";
+import { placeSaid } from "../places";
 import { type EntryTurn, setHookEntry } from "../tisty";
 import { Action, Link } from "./parts";
 import type { Hands } from "./useCard";
@@ -23,7 +24,7 @@ export default function Entry({
   const asked = one.state === "offer" || one.state === "put-back";
   return (
     <div className={`py-1.5 ${asked ? "text-ink" : "text-soft"}`}>
-      <dt className="sr-only">{one.path}</dt>
+      <dt className="sr-only">{placeSaid(one.path)}</dt>
       <dd className="m-0">
         {said}
         {acts && one.state === "taken" && (

@@ -54,6 +54,22 @@ fn a_type_of_document_offers_nothing_only_tistys_own_say() {
 }
 
 #[test]
+fn a_type_of_document_offers_no_way_of_writing_only_tisty_s_own_have() {
+    let document = fields()["properties"]["documents"]["items"]["properties"].to_string();
+
+    for own in [
+        "append-dated",
+        "append-entries",
+        "keep-entries",
+        "persons",
+        "place",
+        "signed",
+    ] {
+        assert!(!document.contains(&format!("\"{own}\"")), "{own}");
+    }
+}
+
+#[test]
 fn every_word_it_lists_is_one_a_manifest_takes() {
     for one in PLATFORMS {
         assert!(Platform::named(one).is_some(), "{one}");
@@ -81,13 +97,13 @@ fn what_goes_away_is_told_by_the_list_it_is_in_and_is_there_to_go() {
     };
     let two = [
         ("libraries", gone("mermaid@12", "mermaid@13")),
-        (PERMISSIONS, gone("sync.linked", "sync.run")),
+        (PERMISSIONS, gone("sync.read", "sync.run")),
     ];
     assert_eq!(
         json!(going(&two)),
         json!({
             "libraries": { "mermaid@12": { "since": "1.1", "instead": "mermaid@13" } },
-            "permissions": { "sync.linked": { "since": "1.1", "instead": "sync.run" } },
+            "permissions": { "sync.read": { "since": "1.1", "instead": "sync.run" } },
         })
     );
     let told = told();
@@ -107,7 +123,8 @@ fn what_goes_away_is_told_by_the_list_it_is_in_and_is_there_to_go() {
 fn a_permission_says_its_risk_and_what_narrows_it() {
     let all = permissions();
 
-    assert_eq!(all.len(), TABLE.len());
+    let served = TABLE.iter().filter(|one| crate::bridge::served(one.id));
+    assert_eq!(all.len(), served.count());
     assert_eq!(
         all["tasks.read"],
         json!({ "risk": "minimal", "reach": { "by": "list", "needed": false } })
@@ -117,5 +134,33 @@ fn a_permission_says_its_risk_and_what_narrows_it() {
         json!({ "risk": "risky", "reach": { "by": "hosts", "needed": true } })
     );
     assert_eq!(all["docs.locked"]["optionalOnly"], true);
-    assert_eq!(all["docs.protect"]["changesTisty"], true);
+    for waiting in crate::bridge::NOT_YET {
+        assert!(!all.contains_key(*waiting), "{waiting}");
+    }
+    assert!(all.values().all(|one| one.get("notYet").is_none()));
+}
+
+#[test]
+fn what_is_refused_is_listed_on_its_own() {
+    let refuses = told()["refuses"].clone();
+
+    assert_eq!(refuses["ids"], json!(crate::RESERVED_IDS));
+    assert_eq!(refuses["idPrefixes"], json!(["tisty-"]));
+    assert_eq!(
+        refuses["linkedEndings"],
+        json!(crate::targets::DENIED_ENDINGS)
+    );
+    assert_eq!(refuses["linkedFiles"], json!(crate::targets::DENIED));
+    assert_eq!(
+        refuses["linkedFolders"],
+        json!(crate::targets::DENIED_FOLDERS)
+    );
+}
+
+#[test]
+fn the_icons_and_hues_of_a_folder_are_published() {
+    let words = told()["words"].clone();
+
+    assert_eq!(words["folderIcons"], json!(tisty_markdown::vocab::ICONS));
+    assert_eq!(words["folderHues"], json!(tisty_markdown::vocab::HUES));
 }

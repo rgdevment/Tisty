@@ -4,7 +4,7 @@ import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
 import { soughtBy, t } from "./locales";
-import { openPlugins } from "./plugins/host";
+import { official, openPlugins } from "./plugins/host";
 import { shownViewsOf } from "./plugins/items";
 import { commandChoices } from "./plugins/pluginChoices";
 import { READER_ASKED, readerHere, readerOffered } from "./readerMode";
@@ -132,8 +132,10 @@ export function actions(a: Acting): Pickable[] {
       go("keeping", t("keeping"), () => a.choose({ named: "keeping" })),
       go("help", t("help"), () => a.choose({ named: "help" }), "F1"),
       ...shownViewsOf(openPlugins()).map(({ plugin, item }) => ({
-        ...go(`plugin:${plugin.id}:${item.id}`, item.title, () =>
-          a.choose({ named: "plugin", plugin: plugin.id, view: item.id }),
+        ...go(
+          `plugin:${plugin.id}:${item.id}`,
+          official(plugin) ? item.title : `${item.title} · ${plugin.name}`,
+          () => a.choose({ named: "plugin", plugin: plugin.id, view: item.id }),
         ),
         words: plugin.name,
       })),

@@ -42,6 +42,14 @@ figure.code figcaption {
   color: var(--tisty-soft);
   border-bottom: 1px solid var(--tisty-hair);
 }
+figure[data-too-many]::after {
+  content: attr(data-too-many);
+  display: block;
+  padding: 6px 14px;
+  border-top: 1px solid var(--tisty-hair);
+  color: var(--tisty-faint);
+  font-size: 12px;
+}
 .hljs-comment,
 .hljs-quote {
   color: var(--tisty-faint);

@@ -113,6 +113,7 @@ describe("the window's own actions", () => {
       {
         id: BRAIN_PLUGIN,
         name: "Brain viewer",
+        provenance: "reviewedToChangeTisty",
         contributes: { commands: [], views: [view], bars: [], blocks: [] },
         granted: ["ui.views"],
       },
@@ -126,6 +127,26 @@ describe("the window's own actions", () => {
       plugin: BRAIN_PLUGIN,
       view: "brain",
     });
+  });
+
+  it.each([
+    ["a community plugin, with whose it is", "listed", "Board · Kanban"],
+    ["one of Tisty's own, by its title alone", "reviewedToChangeTisty", "Board"],
+  ] as const)("name the view of %s", (_whose, provenance, label) => {
+    const view = { id: "board", title: "Board", icon: "map", entry: "index.html" };
+    setOpen([
+      {
+        id: "kanban",
+        name: "Kanban",
+        provenance,
+        contributes: { commands: [], views: [view], bars: [], blocks: [] },
+        granted: ["ui.views"],
+      },
+    ]);
+    const all = actions(acting());
+    setOpen(null);
+
+    expect(all.find((one) => one.key === "plugin:kanban:board")?.label).toBe(label);
   });
 
   it("offer the document's own only while one is open", () => {

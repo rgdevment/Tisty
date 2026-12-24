@@ -290,7 +290,7 @@ pub enum HookListed {
         #[cfg_attr(
             feature = "contract",
             schemars(
-                description = "The command it runs, from ~. Null when Tisty knows a secret in it."
+                description = "The command it runs, as the person wrote it but with their folder as ~. Null when Tisty knows a secret in it."
             )
         )]
         command: Option<String>,
@@ -403,7 +403,12 @@ pub struct HookPlace {
     pub agent: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
     pub name: String,
-    #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The file, named as path in AgentPlace, or empty when it has none here."
+        )
+    )]
     pub path: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookPlaceState,
@@ -556,7 +561,10 @@ pub struct HookEntry {
         schemars(description = "The id of the assistant.")
     )]
     pub agent: String,
-    #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The file, named as path in AgentPlace.")
+    )]
     pub path: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookEntryState,

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use tisty_markdown::vocab;
 
 use crate::Refusal;
 use crate::contributes::{Block, bad, key_well_formed, keyed, title};
@@ -119,9 +120,13 @@ pub(crate) fn read(said: Vec<SaidCreate>, blocks: &[Block]) -> Result<Vec<Create
 }
 
 fn homed(said: SaidHome, key: &str) -> Result<Home, Refusal> {
-    let named = |one: &Option<String>| one.as_deref().is_none_or(key_well_formed);
-    if !named(&said.icon) || !named(&said.hue) {
-        return Err(bad(KIND, key, "its folder's icon or hue is not a name"));
+    if !said.icon.as_deref().is_none_or(vocab::icon) || !said.hue.as_deref().is_none_or(vocab::hue)
+    {
+        return Err(bad(
+            KIND,
+            key,
+            "its folder's icon or hue is not one of Tisty's",
+        ));
     }
     if !names_a_folder(&said.title) {
         return Err(bad(

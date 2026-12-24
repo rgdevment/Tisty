@@ -3,12 +3,18 @@ use serde_json::json;
 use super::*;
 use crate::calls::contract::{Described, Example, Text, Who};
 use crate::calls::docs::Body;
+use crate::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use crate::calls::{Call, Refused};
 
 const TASK: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
 const LIST: &str = "01JH2ZB7E5T8QH3MWK6XVN4D0R";
 const STEP: &str = "01JH2ZC1S9PJ6FAGY2B8E7KTXM";
 const NOTE: &str = "01JH2ZDQ3HW5R0V9N4CZ7MA6PS";
+const PACE: &[(&str, u64)] = &[
+    ("callsInAWhile", MOST_AT_A_TIME as u64),
+    ("whileMs", A_WHILE_MS),
+];
+const TOO_MANY: &str = "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.";
 
 fn card() -> TaskCard {
     TaskCard {
@@ -123,7 +129,7 @@ impl Described for TasksGet {
 impl Described for TasksListLists {
     const TEXT: Text = Text {
         summary: "Lists the lists of tasks the plugin reaches.",
-        description: "In the person's order. They come all at once.",
+        description: "In the person's order.",
         who: Who::Tisty,
         since: "1.0",
         result: "lists",
@@ -147,8 +153,8 @@ impl Described for TasksListLists {
 
 impl Described for TasksCreate {
     const TEXT: Text = Text {
-        summary: "Creates a task in a list the plugin reaches.",
-        description: "Tisty writes it as this computer's agent and tells the person.",
+        summary: "Creates a task of the person's in a list the plugin reaches.",
+        description: "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -170,100 +176,15 @@ impl Described for TasksCreate {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "A task with two steps",
             args: json!({ "title": "Vaccinate Rina", "steps": ["Book the visit", "Bring her card"], "day": "2026-12-21T09:30" }),
-            value: written(),
-        }]
-    }
-}
-
-impl Described for TasksUpdate {
-    const TEXT: Text = Text {
-        summary: "Changes the title, the days or the list of a task an assistant owns.",
-        description: "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
-        who: Who::Tisty,
-        since: "1.0",
-        result: "written",
-        refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
-            (
-                Refused::Unfit,
-                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
-            ),
-            (Refused::Locked, "The task is closed."),
-            (
-                Refused::Missing,
-                "There is no such task, or it is out of the reach of the plugin.",
-            ),
-            (
-                Refused::Invalid,
-                "Nothing is asked to change, or a limit is passed.",
-            ),
-            (
-                Refused::AgentsOff,
-                "The person turned assistants off in Settings, Agents.",
-            ),
-            (
-                Refused::Behind,
-                "The person's computers do not run the same Tisty, and nothing is written until they do.",
-            ),
-        ],
-        limits: &[],
-    };
-
-    fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "A new day, and no deadline",
-            args: json!({ "id": TASK, "day": "2026-12-22", "deadline": null }),
-            value: written(),
-        }]
-    }
-}
-
-impl Described for TasksUpdateSteps {
-    const TEXT: Text = Text {
-        summary: "Adds, ticks and unticks the steps of a task an assistant owns.",
-        description: "All in one go, or nothing.",
-        who: Who::Tisty,
-        since: "1.0",
-        result: "written",
-        refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
-            (
-                Refused::Unfit,
-                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
-            ),
-            (Refused::Locked, "The task is closed."),
-            (
-                Refused::Missing,
-                "There is no such task, or it is out of the reach of the plugin.",
-            ),
-            (
-                Refused::Invalid,
-                "Nothing is asked, a limit is passed, or a step is not in the task.",
-            ),
-            (
-                Refused::AgentsOff,
-                "The person turned assistants off in Settings, Agents.",
-            ),
-            (
-                Refused::Behind,
-                "The person's computers do not run the same Tisty, and nothing is written until they do.",
-            ),
-        ],
-        limits: &[],
-    };
-
-    fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "One done and one more",
-            args: json!({ "task": TASK, "tick": [STEP], "add": ["Ask for the next dose"] }),
             value: written(),
         }]
     }
@@ -292,8 +213,9 @@ impl Described for TasksAddNote {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -353,7 +275,7 @@ impl Described for TasksListRecords {
     const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Text = Text {
         summary: "Lists the pull requests, issues and pending items filed on a task.",
-        description: "They come all at once.",
+        description: "Each comes as it stands now.",
         who: Who::Tisty,
         since: "1.0",
         result: "records",

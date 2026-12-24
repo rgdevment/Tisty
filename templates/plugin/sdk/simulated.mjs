@@ -45,8 +45,6 @@ export const ANSWERS = {
   "sync.run": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
-  "tasks.update": TASK,
-  "tasks.updateSteps": TASK,
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },
@@ -119,7 +117,6 @@ const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purp
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
-  tisty: 1,
   kind: "hello",
   api: RULES.api.split(".", 2).join("."),
   page,

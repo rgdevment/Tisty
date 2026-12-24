@@ -12,6 +12,7 @@ fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
     all.insert("app.js".to_owned(), b"x".to_vec());
+    all.insert("index.html".to_owned(), b"<html>".to_vec());
     all
 }
 
@@ -32,6 +33,13 @@ fn loose(permissions: &[&str]) -> Admission {
     admitted("kanban-board", "1.0.0", permissions, Provenance::Loose)
 }
 
+/// As one that changes Tisty stands once Tisty offers it: none does yet, so no package gets here on its own.
+fn last_withheld(mut admission: Admission) -> Admission {
+    let last = admission.offered.pop().unwrap();
+    admission.withheld.push(last);
+    admission
+}
+
 fn listed_with(permissions: &[&str]) -> Admission {
     admitted("kanban-board", "1.0.0", permissions, Provenance::Listed)
 }
@@ -41,17 +49,16 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     let (a, b, c) = (
         perm("store.own", true),
         perm("tasks.write", false),
-        perm("docs.protect", false),
+        perm("sync.run", false),
     );
-    let admission = loose(&[&a, &b, &c]);
-    assert_eq!(admission.withheld().len(), 1);
+    let admission = last_withheld(loose(&[&a, &b, &c]));
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
 
     assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert_eq!(
         ids(&record.declared),
-        ["store.own", "tasks.write", "docs.protect"]
+        ["store.own", "tasks.write", "sync.run"]
     );
 }
 
@@ -260,9 +267,8 @@ fn a_fresh_install_keeps_what_the_manifest_states() {
 
 #[test]
 fn a_withheld_permission_keeps_its_why_too() {
-    let (a, b) = (perm("store.own", true), perm("docs.protect", false));
-    let admission = loose(&[&a, &b]);
-    assert_eq!(admission.withheld().len(), 1);
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
+    let admission = last_withheld(loose(&[&a, &b]));
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
 

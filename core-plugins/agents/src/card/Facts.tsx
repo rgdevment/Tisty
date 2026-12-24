@@ -17,6 +17,7 @@ import {
 import { stamped } from "../format";
 import type { Icon } from "../icons";
 import { fill, t, type Word } from "../locales";
+import { fileSaid } from "../places";
 import { skillOf } from "../skillHead";
 import { costSaid, unseenSaid, usesSaid } from "../skillUse";
 import { copyPath, openMenu, setHere } from "../tisty";
@@ -131,8 +132,11 @@ function Folder({
   return (
     <div className="border-b border-hair py-2 last:border-b-0">
       <dt className="flex items-center gap-1.5">
-        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.path}>
-          {place.folder || place.path}
+        <code
+          className="min-w-0 flex-1 truncate font-mono text-[11.5px]"
+          title={fileSaid(place.path)}
+        >
+          {fileSaid(place.folder || place.path)}
         </code>
         <Pill tone={state.tone} glyph={state.glyph}>
           {t(state.word)}
@@ -174,8 +178,8 @@ function FileRows({
         <dt className="shrink-0 text-soft">{named("agentFileAt", "agentFileAtFor")}</dt>
         <dd className="m-0 min-w-0 text-right text-ink">
           <span className="flex items-center justify-end gap-1.5">
-            <code className="min-w-0 truncate font-mono text-[11.5px]" title={place.path}>
-              {place.path}
+            <code className="min-w-0 truncate font-mono text-[11.5px]" title={fileSaid(place.path)}>
+              {fileSaid(place.path)}
             </code>
             {rights.copy && <CopyPath at={place.path} hands={hands} />}
           </span>
@@ -308,8 +312,8 @@ export default function Facts(props: Props) {
       <Fact label={t("agentFileFormat")} value={formatOf(doc, body)} />
       {wrote && <Fact label={t("agentFileWrote")} value={stamped(wrote)} />}
       {doc.kind !== "hook" && <Fact label={t("agentFileSyncs")} value={syncsOf(doc)} />}
-      {doc.own.fields.map(([key, value]) => (
-        <Fact key={key} label={key} value={value} small />
+      {doc.own.fields.map(({ name, value }) => (
+        <Fact key={name} label={name} value={value} small />
       ))}
       {doc.own.raw !== null && (
         <pre className="m-0 border-b border-hair py-1.5 font-mono text-[11.5px] break-words whitespace-pre-wrap text-soft last:border-b-0">

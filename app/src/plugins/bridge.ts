@@ -4,7 +4,6 @@ import { LIMITS, NUMBERS } from "./api";
 import type { Hand } from "./gesture";
 import { type Reason, wordsOf } from "./saying";
 
-export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
 export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
@@ -103,7 +102,8 @@ export interface Wiring {
 
 export interface Bridge {
   call(method: string, args?: unknown, withinMs?: number): Promise<unknown>;
-  stop(): void;
+  /** What the page had already asked to write is still written. */
+  stop(fault?: Fault): void;
   readonly stopped: boolean;
   // Whether the plugin ever sent a message: only one that talks to Tisty is expected to answer it.
   readonly heard: boolean;
@@ -419,12 +419,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
         send(text);
       });
     },
-    stop() {
-      end();
+    stop(fault) {
+      end(fault, PAGE_GONE);
     },
   };
 
-  function end(fault?: Fault) {
+  function end(fault?: Fault, left?: typeof PAGE_GONE) {
     if (stopped) return;
     stopped = true;
     for (const pending of waiting.values()) {
@@ -433,7 +433,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
     waiting.clear();
     held.clear();
-    for (const halt of halting) halt.abort(fault ? undefined : PAGE_GONE);
+    for (const halt of halting) halt.abort(left);
     halting.clear();
     port.onmessage = null;
     port.close();

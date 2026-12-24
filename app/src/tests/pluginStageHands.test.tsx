@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 
@@ -7,6 +7,7 @@ const mounts: {
   plugin: { id: string; page?: string; near?: string };
   methods: Record<string, Method>;
   onActed?: () => void;
+  onStopped?: (fault?: string) => void;
   frame: HTMLIFrameElement;
 }[] = [];
 
@@ -18,11 +19,11 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: { id: string; page?: string; near?: string },
-        wiring: { methods: Record<string, Method>; onActed?: () => void },
+        wiring: Pick<(typeof mounts)[number], "methods" | "onActed" | "onStopped">,
       ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
-        mounts.push({ plugin, methods: wiring.methods, onActed: wiring.onActed, frame });
+        mounts.push({ plugin, ...wiring, frame });
         const stop = vi.fn(() => frame.remove());
         return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
       },
@@ -75,6 +76,25 @@ const acting = (isActive: boolean) =>
   Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive } });
 
 const last = () => mounts[mounts.length - 1];
+
+describe("a view Tisty stopped", () => {
+  it("says so in its place and opens again when the person asks", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={vi.fn()} />);
+    act(() => last().onStopped?.("navigated"));
+    expect(screen.getByRole("alert").textContent).toContain("Viewer stopped");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open it again" }));
+
+    expect(mounts).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says nothing of one let go with no fault", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={vi.fn()} />);
+    act(() => last().onStopped?.());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
 
 describe("PluginStage hands", () => {
   it("calls onLeave when the view asks to leave", async () => {

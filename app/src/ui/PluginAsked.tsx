@@ -48,7 +48,7 @@ export default function PluginAsked({
       data-permission={asked.id}
       data-reach={asked.key}
       data-pointed={pointed || undefined}
-      className={`flex items-start gap-3 ${titled ? "" : "border-b border-hair py-2"} ${
+      className={`flex flex-wrap items-start gap-x-3 ${titled ? "" : "border-b border-hair py-2"} ${
         pointed ? "-ml-3 border-l-[3px] border-l-accent bg-accent-soft pr-2 pl-[9px]" : ""
       }`}
     >
@@ -93,10 +93,10 @@ export default function PluginAsked({
             </select>
           </label>
         )}
-        {below}
       </span>
       {!titled && <Badge asked={asked} />}
       {children}
+      {below && <div className="basis-full">{below}</div>}
     </li>
   );
 }

@@ -15,7 +15,7 @@ const LEAST = ["minLength", "minItems", "minimum", "exclusiveMinimum", "minPrope
 const OPEN = ["properties", "required", "additionalProperties", "items", "type", "const", "deprecated"];
 const TOLD_APART = new Set([...TEXT, ...MOST, ...LEAST, ...OPEN]);
 // Of these the larger number is the one that asks more of a plugin.
-const TIGHTER_WHEN_LARGER = new Set(["heightLeast", "apartMs"]);
+const TIGHTER_WHEN_LARGER = new Set(["heightLeast", "apartMs", "whileMs"]);
 // Only a limit on size can belong to something new alone: any other holds back who already called.
 const ON_SIZE = /(Bytes|Characters|Most|Least)$|^(bytes|blocks|decisions|edges|files|headers|itemsAtOnce|keys|levels|nodes|rows)$/;
 const METHOD = new Set([
@@ -415,11 +415,10 @@ const permissionOf = (id, was, now, changes, announced) => {
   if (reach === "wider") changes.adds(`${id} is narrowed another way`);
   for (const [key, told] of [
     ["optionalOnly", "asked for only as optional"],
-    ["notYet", "served"],
     ["changesTisty", "kept for Tisty's own plugins"],
   ]) {
     if (Boolean(was[key]) === Boolean(now[key])) continue;
-    const said = `${id} is ${Boolean(now[key]) === (key !== "notYet") ? "now" : "no longer"} ${told}`;
+    const said = `${id} is ${now[key] ? "now" : "no longer"} ${told}`;
     if (now[key]) changes.breaks(said);
     else changes.adds(said);
   }
@@ -439,6 +438,12 @@ const ofManifest = (was, now, changes) => {
   }
   for (const [kind, words] of Object.entries(now.words)) {
     for (const word of words.filter((one) => !was.words[kind]?.includes(one))) changes.adds(`${kind} also takes ${word}`);
+  }
+  for (const [kind, words] of Object.entries(now.refuses)) {
+    for (const word of words.filter((one) => !was.refuses[kind]?.includes(one))) changes.breaks(`${kind} also refuses ${word}`);
+  }
+  for (const [kind, words] of Object.entries(was.refuses)) {
+    for (const word of words.filter((one) => !now.refuses[kind]?.includes(one))) changes.adds(`${kind} no longer refuses ${word}`);
   }
   for (const [id, one] of Object.entries(was.permissions)) permissionOf(id, one, now.permissions[id], changes, announced("permissions", id));
   for (const id of Object.keys(now.permissions)) if (!(id in was.permissions)) changes.adds(`${id} is a new permission`);

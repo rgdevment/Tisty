@@ -295,15 +295,13 @@ describe("reads", () => {
 
   it("asks for tasks.write on every task write", () => {
     const methods = reads("kanban-board");
-    for (const name of ["tasks.create", "tasks.update", "tasks.updateSteps", "tasks.addNote"]) {
+    for (const name of ["tasks.create", "tasks.addNote"]) {
       expect(methods[name].permission).toBe("tasks.write");
     }
   });
 
   it.each([
     ["tasks.create", { title: "x" }],
-    ["tasks.update", { id: "T1", title: "x" }],
-    ["tasks.updateSteps", { task: "T1", tick: ["S1"] }],
     ["tasks.addNote", { task: "T1", text: "x" }],
   ])(
     "leaves telling the person of %s to Rust, which knows if anything was written",

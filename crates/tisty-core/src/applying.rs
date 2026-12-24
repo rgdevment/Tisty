@@ -97,7 +97,9 @@ impl State {
         if after.is_none() || after == before {
             return;
         }
-        let who = Some(event.device.clone());
+        // A plugin writes from the person's own device, and what it places is nobody's until the person places it.
+        let by_plugin = (event.via.as_deref()).is_some_and(crate::agent::from_a_plugin);
+        let who = (!by_plugin).then(|| event.device.clone());
         match &event.op {
             Op::FolderAdd { id, .. }
             | Op::FolderRename { id, .. }

@@ -2,9 +2,10 @@ use std::collections::BTreeMap;
 
 use schemars::generate::SchemaSettings;
 use serde_json::{Map, Value, json};
+use tisty_markdown::vocab;
 
 use crate::archive::LIMITS;
-use crate::bridge::NOT_YET;
+use crate::bridge::served;
 use crate::contributes::ICONS;
 use crate::documents::INDICES;
 use crate::going::{Going, IN_MANIFEST};
@@ -14,8 +15,8 @@ use crate::manifest::Said;
 use crate::permission::{EVENTS, Narrowing, Rule, TABLE};
 use crate::theme::Token;
 use crate::{
-    bars, capture, cards, contributes, create, documents, libraries, license, manifest, settings,
-    sheets, targets, trees,
+    RESERVED_IDS, RESERVED_PREFIX, bars, capture, cards, contributes, create, documents, libraries,
+    license, manifest, settings, sheets, targets, trees,
 };
 
 const PLATFORMS: [&str; 3] = ["windows", "macos", "linux"];
@@ -32,6 +33,7 @@ pub(crate) fn told() -> Value {
     json!({
         "fields": fields,
         "words": words(),
+        "refuses": refuses(),
         "limits": limits(),
         "permissions": permissions(),
         "going": going(IN_MANIFEST),
@@ -49,6 +51,8 @@ fn going(all: &[(&'static str, Going)]) -> BTreeMap<&'static str, BTreeMap<&'sta
 fn words() -> Value {
     json!({
         "events": EVENTS,
+        "folderHues": vocab::HUES,
+        "folderIcons": vocab::ICONS,
         "icons": ICONS,
         "indices": INDICES,
         "libraries": SHARED.iter().map(|one| one.named).collect::<Vec<_>>(),
@@ -58,6 +62,17 @@ fn words() -> Value {
         "roots": ROOTS,
         "settings": SETTINGS,
         "theme": Token::ALL.map(Token::name),
+    })
+}
+
+// Lists of what is not taken: here one word more, and not one less, is what leaves a plugin out.
+fn refuses() -> Value {
+    json!({
+        "ids": RESERVED_IDS,
+        "idPrefixes": [RESERVED_PREFIX],
+        "linkedEndings": targets::DENIED_ENDINGS,
+        "linkedFiles": targets::DENIED,
+        "linkedFolders": targets::DENIED_FOLDERS,
     })
 }
 
@@ -118,8 +133,11 @@ fn limits() -> Map<String, Value> {
 }
 
 fn permissions() -> Map<String, Value> {
-    let each = TABLE.iter().map(|one| (one.id.to_owned(), permission(one)));
-    each.collect()
+    TABLE
+        .iter()
+        .filter(|one| served(one.id))
+        .map(|one| (one.id.to_owned(), permission(one)))
+        .collect()
 }
 
 fn permission(rule: &Rule) -> Value {
@@ -134,7 +152,6 @@ fn permission(rule: &Rule) -> Value {
     for (key, holds) in [
         ("optionalOnly", rule.optional_only),
         ("changesTisty", rule.changes_tisty),
-        ("notYet", NOT_YET.contains(&rule.id)),
     ] {
         if holds {
             said[key] = json!(true);

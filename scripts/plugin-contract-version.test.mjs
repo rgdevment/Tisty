@@ -104,7 +104,7 @@ test("a limit that tightens breaks and one that loosens is an addition", () => {
   const at = (name, value) => ({ limits: { [name]: value } });
   breaks(at("timeoutMs", 50), at("timeoutMs", 40));
   adds(at("timeoutMs", 40), at("timeoutMs", 50));
-  for (const name of ["heightLeast", "apartMs"]) {
+  for (const name of ["heightLeast", "apartMs", "whileMs"]) {
     breaks(at(name, 40), at(name, 50));
     adds(at(name, 50), at(name, 40));
   }
@@ -118,7 +118,7 @@ test("a first limit on size breaks alone and is an addition when it comes with a
 });
 
 test("a first limit on how often or how long breaks whatever else is new", () => {
-  for (const name of ["timeoutMs", "callsADay", "apartMs", "runningAtOnce", "callsEvery10Seconds"]) {
+  for (const name of ["timeoutMs", "callsADay", "apartMs", "runningAtOnce", "callsInAWhile", "whileMs"]) {
     breaks({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
   }
 });
@@ -369,7 +369,7 @@ test("the real manifest compared with itself gives nothing", () => {
 
 test("the manifest takes no less than it did: each field, word, limit and permission", () => {
   for (const [name, now] of [
-    ["a field is gone", (it) => delete it.fields.properties.sleeps],
+    ["a field is gone", (it) => delete it.fields.properties.awake],
     ["a field deep inside is gone", (it) => delete bars(it).properties.reason],
     ["a field is now needed", (it) => it.fields.required.push("uses")],
     ["a place of an option is gone", (it) => bars(it).properties.where.enum.pop()],
@@ -385,7 +385,8 @@ test("the manifest takes no less than it did: each field, word, limit and permis
     ["a permission is no longer narrowed", (it) => delete it.permissions["tasks.read"].reach],
     ["a permission is only optional", (it) => (it.permissions["tasks.read"].optionalOnly = true)],
     ["a permission is Tisty's alone", (it) => (it.permissions["tasks.read"].changesTisty = true)],
-    ["a permission is not served", (it) => (it.permissions["tasks.read"].notYet = true)],
+    ["one more id is refused", (it) => it.refuses.ids.push("notes")],
+    ["one more ending is refused", (it) => it.refuses.linkedEndings.push("zzz")],
     ["the manifest is not told", null],
   ]) {
     const { breaks } = now ? found(same, now) : compared(real, { ...real, "x-tisty-manifest": undefined });
@@ -415,10 +416,19 @@ test("what a manifest may say besides is an addition, and says since when", () =
 });
 
 test("a permission that asks less of whoever gives it is an addition", () => {
-  const tight = (it) => Object.assign(it.permissions["tasks.read"], { risk: "risky", optionalOnly: true, notYet: true, reach: { by: "list", needed: true } });
+  const tight = (it) => Object.assign(it.permissions["tasks.read"], { risk: "risky", optionalOnly: true, reach: { by: "list", needed: true } });
   const { breaks, adds } = found(tight, same);
   assert.deepEqual(breaks, []);
-  assert.equal(adds.length, 4, `${adds}`);
+  assert.equal(adds.length, 3, `${adds}`);
+});
+
+test("one thing less refused is an addition, in each list of what is not taken", () => {
+  for (const kind of ["ids", "idPrefixes", "linkedEndings", "linkedFiles", "linkedFolders"]) {
+    const { breaks, adds } = found(same, (it) => it.refuses[kind].pop());
+    assert.deepEqual(breaks, [], kind);
+    assert.equal(adds.length, 1, kind);
+    assert.match(adds[0], new RegExp(`^the manifest: ${kind} no longer refuses `), kind);
+  }
 });
 
 test("a new major lets go of a permission or a library only once it was said", () => {

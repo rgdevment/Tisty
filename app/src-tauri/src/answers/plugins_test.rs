@@ -1,7 +1,6 @@
 use super::asked::granted;
 use super::rows::standing;
 use super::*;
-use crate::plugin_open::unshared;
 use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
@@ -365,12 +364,11 @@ fn a_loose_package_that_has_to_change_tisty_is_over_the_ceiling() {
 }
 
 #[test]
-fn a_loose_package_is_offered_its_risks_and_held_back_from_changing_tisty() {
+fn a_loose_package_is_offered_its_risks_and_nothing_is_held_back() {
     let folder = loose(&[
         perm("processes.run", true),
         r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
-        perm("settings.tisty", false),
     ]);
     let cache = tempfile::tempdir().unwrap();
 
@@ -379,8 +377,7 @@ fn a_loose_package_is_offered_its_risks_and_held_back_from_changing_tisty() {
     let card = said(&looked);
     assert_eq!(card["warnedRequired"]["ids"][0], "processes.run");
     assert_eq!(card["optional"][0]["id"], "network.fetch");
-    assert_eq!(card["withheld"][0]["id"], "settings.tisty");
-    assert_eq!(card["withheld"].as_array().unwrap().len(), 1);
+    assert!(card["withheld"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -1008,10 +1005,6 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
     assert_eq!(
         code(&Refused::TistysName("Diario".to_owned())),
         ("reserved", Some("Diario".to_owned()))
-    );
-    assert_eq!(
-        code(&Refused::LanguageId("python".to_owned())),
-        ("languageId", Some("python".to_owned()))
     );
     assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),
@@ -2128,6 +2121,11 @@ fn the_new_refusals_have_their_own_words() {
         code(&Refused::UnknownLibrary("d3@7".to_owned())),
         ("library", Some("d3@7".to_owned()))
     );
+    let lent = Refused::NotLent {
+        library: "mermaid@12",
+        fence: "mermaid",
+    };
+    assert_eq!(code(&lent), ("libraryLent", Some("mermaid@12".to_owned())));
     for refusal in [
         Refused::BadField("tisty"),
         Refused::BundlesShared("mermaid".to_owned()),
@@ -2276,27 +2274,6 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
     let said = serde_json::to_value(paused_update(&paused, &Locales::new())).unwrap();
 
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
-}
-
-#[test]
-fn a_plugin_whose_library_tisty_no_longer_brings_says_which_one() {
-    let cache = tempfile::tempdir().unwrap();
-    let folder = cache.path().join(PACKAGES).join(ID);
-    std::fs::create_dir_all(&folder).unwrap();
-    let kept = record(ID, "1.0.0", Provenance::Loose);
-    let using = |named: &str| {
-        let text = manifest_text(ID, "").replace(
-            r#""contributes":{}"#,
-            &format!(r#""uses":["{named}"],"contributes":{{}}"#),
-        );
-        std::fs::write(folder.join("manifest.json"), text).unwrap();
-        unshared(cache.path(), &kept)
-    };
-
-    assert_eq!(using("mermaid@11"), Some("mermaid@11".to_owned()));
-    assert_eq!(using("mermaid@12"), None);
-    std::fs::remove_file(folder.join("manifest.json")).unwrap();
-    assert_eq!(unshared(cache.path(), &kept), None);
 }
 
 #[path = "plugins_mermaid_test.rs"]
