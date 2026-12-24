@@ -1834,7 +1834,7 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          at="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rgdevment%2Ftisty/versions/$VERSION"
+          at="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rgment-dev%2Ftisty/versions/$VERSION"
           code=$(curl -sS -o /dev/null -w '%{http_code}' "$at")
           if [ "$code" = "200" ]; then
             echo "::notice::the registry already carries $VERSION; nothing to send"
