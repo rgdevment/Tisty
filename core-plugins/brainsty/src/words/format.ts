@@ -1,21 +1,36 @@
-import { language } from "./index.ts";
+import { fill, language, type Word } from "./index.ts";
 
-let cached: { for: string; day: Intl.DateTimeFormat } | null = null;
+let cached: { for: string; day: Intl.DateTimeFormat; dated: Intl.DateTimeFormat } | null = null;
 
-const days = (): Intl.DateTimeFormat => {
+const days = () => {
   const code = language();
   if (cached?.for !== code) {
+    const said = { weekday: "short", day: "numeric", month: "short" } as const;
     cached = {
       for: code,
-      day: new Intl.DateTimeFormat(code, { weekday: "short", day: "numeric", month: "short" }),
+      day: new Intl.DateTimeFormat(code, said),
+      dated: new Intl.DateTimeFormat(code, { ...said, year: "numeric" }),
     };
   }
-  return cached.day;
+  return cached;
 };
+
+/** «1 node», «2 nodes»: how many there are, with the word that goes with the number. */
+export const counted = (many: number, [one, more]: readonly [Word, Word]): string => {
+  const isOne = new Intl.PluralRules(language()).select(many) === "one";
+  return fill(isOne ? one : more, numbered(many));
+};
+export const NODES = ["brainstyNode", "brainstyNodes"] as const;
+export const TIES = ["brainstyTie", "brainstyTies"] as const;
 
 export const numbered = (many: number): string => new Intl.NumberFormat(language()).format(many);
 
-export const dayOf = (iso: string): string => days().format(new Date(iso));
+/** A day, with its year when it is not this one. */
+export const dayOf = (iso: string): string => {
+  const at = new Date(iso);
+  const isThisYear = at.getFullYear() === new Date().getFullYear();
+  return days()[isThisYear ? "day" : "dated"].format(at);
+};
 
 // Every size Tisty shows is weighed by the same rule.
 export const weigh = (bytes: number): string => {

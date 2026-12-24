@@ -9,9 +9,10 @@ vi.mock("../sdk/bridge.ts", () => ({
   onAsked: bridge.onAsked,
   call: bridge.call,
   saidOf: () => undefined,
+  Refused: class extends Error {},
 }));
 vi.mock("../src/core/laying-out.ts", () => ({ readyWorker: () => undefined }));
-vi.mock("../src/ui/network.ts", () => ({ TRAVEL: "t", SPIN: "s", AGENTS: "a", OPENED: "o" }));
+vi.mock("../src/ui/network.ts", () => ({ OPENED: "o" }));
 
 import { wear } from "../sdk/look.ts";
 import { cardOf } from "../src/api/network.ts";
@@ -101,7 +102,10 @@ describe("copying a link from the card", () => {
       state: "open",
       day: null,
     } as const;
-    const panel = cardPanel({ cardOf, copyLink } as unknown as Hands, { pick: none, close: none });
+    const panel = cardPanel({ cardOf, copyLink, why: () => "no" } as unknown as Hands, {
+      pick: none,
+      close: none,
+    });
     const picked = { neuron, ties: 0, tied: [], zone: undefined, alike: [], users: [] };
     into.replaceChildren(panel.draw({ ...picked, nodeOf: none }));
     await act(none);
@@ -118,10 +122,11 @@ describe("copying a link from the card", () => {
     expect(into.textContent).toContain(t("linkCopied"));
   });
 
-  it("does not say so when Tisty refused it", async () => {
+  it("says why instead when Tisty refused it", async () => {
     copying = () => Promise.reject(new Error("refused"));
     await pressed();
     expect(into.textContent).not.toContain(t("linkCopied"));
     expect(into.textContent).toContain(t("copyLink"));
+    expect(into.querySelector('[role="alert"]')?.textContent).toBe("no");
   });
 });

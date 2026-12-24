@@ -37,8 +37,8 @@ describe("what the view asks of Tisty's window", () => {
 
   it("hands on Tisty's own words for a refusal, and the view's own when it sends none", () => {
     const said = "Your computers do not run the same version of Tisty.";
-    expect(why(new Refused("behind", { said }))).toBe(said);
+    expect(why(new Refused("behind", { said }), "brainstyFailed")).toBe(said);
     for (const one of [new Refused("failed"), new Error("timeout"), null, "failed"])
-      expect(why(one)).toBe(t("brainstyFailed"));
+      expect(why(one, "brainstyFailed")).toBe(t("brainstyFailed"));
   });
 });

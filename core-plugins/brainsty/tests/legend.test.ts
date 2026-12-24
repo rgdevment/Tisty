@@ -6,12 +6,13 @@ vi.mock("../sdk/bridge.ts", () => ({ call }));
 import { keep, kept, recalled } from "../src/api/choices.ts";
 import type { Group, Network } from "../src/core/network.ts";
 import { lineLook, nodeLook, type Palette } from "../src/ui/graph/looks.ts";
-import { LEGEND, legendPanel } from "../src/ui/legend.ts";
+import { legendPanel } from "../src/ui/legend.ts";
 import { legendOf } from "../src/ui/legend-keys.ts";
 import { fill, t } from "../src/words/index.ts";
 import { act } from "./act.ts";
 import { groupOf, networkOf, neuronOf } from "./shapes.ts";
 
+const LEGEND = "tisty.brainstyLegend";
 const network = networkOf({ nodes: [] });
 let into: HTMLElement;
 const hung = (network: Network, groups: readonly Group[]) =>
@@ -20,7 +21,7 @@ const drawn = async (left: string | null) => {
   call.mockImplementation(async (method: string) =>
     method === "store.list" ? { items: [LEGEND], next: null } : { value: left },
   );
-  await recalled([LEGEND]);
+  await recalled();
   hung(network, []);
   return into.querySelector("button[aria-expanded]") as HTMLButtonElement;
 };
@@ -28,7 +29,7 @@ const drawn = async (left: string | null) => {
 beforeEach(() => {
   call.mockReset();
   call.mockResolvedValue(null);
-  keep(LEGEND, null);
+  keep("legend", false);
   call.mockClear();
   into = document.createElement("div");
 });
@@ -136,7 +137,7 @@ describe("the legend once open", () => {
   const show = async (network: Network, groups: readonly Group[]) => {
     for (const [hue, colour] of Object.entries(palette.hues))
       document.documentElement.style.setProperty(`--tisty-hue-${hue}`, colour);
-    keep(LEGEND, "open");
+    keep("legend", true);
     hung(network, groups);
   };
 

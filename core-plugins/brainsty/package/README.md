@@ -10,8 +10,9 @@ turned on; turn it off and Tisty goes on without the view.
 - Pick a node to read its card: what it is, what points at it and what Tisty
   thinks is alike.
 
-It only reads. What it keeps is how you left it: what turns, what is shown and
-whether the legend is open. It never reaches the internet.
+It only reads. What it keeps is four choices of yours: whether the graph turns,
+whether its travellers and the agents' files show, and whether the legend is open.
+The search and the filters start anew each time. It never reaches the internet.
 
 ## What is where
 
@@ -44,13 +45,14 @@ There is no `src/index.ts`: nothing of it runs behind the window.
 1. Tisty opens `view.html` and keeps it covered until the page asks for the
    network. `src/view.ts` asks for it and for what you left chosen.
 2. `src/ui/network.ts` draws the panels and holds what you do on them: what is
-   picked, searched and filtered. Each change draws them again, and tells the
-   graph only what is other now, so the cursor stays where you write.
+   picked, searched and filtered. `src/core/seeing.ts` works out what is seen with
+   that. Each change draws the panels again and tells the graph only what is other
+   now, so the cursor stays where you write.
 3. `src/ui/graph/graph.ts` builds the canvas while a worker, `src/core/layout.worker.ts`,
    finds the place of each node. It moves them as the worker tells.
 
 The page is always in one of four states: reading, with nothing to draw, with the
-network, or saying why it could not be read.
+network, or saying why it could not be read, with a button to try again.
 
 ## What comes from Tisty
 

@@ -2,14 +2,11 @@
 :root {
   --small:
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Small", "Segoe UI", system-ui, sans-serif;
+  /* What a pixel is at the size the person gave Tisty's letters. */
+  --dot: calc(var(--tisty-size, 16px) / 16);
   --quick: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  font:
-    16px / 1.5 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI Variable Text",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -113,7 +110,6 @@ body {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--tisty-bg);
   color: var(--tisty-ink);
 }
 .brainsty > header {
@@ -129,7 +125,7 @@ body {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: calc(13 * var(--dot));
 }
 .of-title {
   width: 16px;
@@ -144,7 +140,7 @@ body {
   overflow: hidden;
   color: var(--tisty-faint);
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -161,7 +157,7 @@ body {
   display: grid;
   height: 100%;
   color: var(--tisty-faint);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
 }
 .waiting {
   gap: 16px;
@@ -174,7 +170,20 @@ body {
   text-align: center;
 }
 .said.trouble {
+  align-content: center;
+  gap: 12px;
+}
+.said.trouble p {
   color: var(--tisty-urgent);
+}
+.said.trouble button {
+  padding: 6px 12px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 6px;
+  color: var(--tisty-ink);
+}
+.said.trouble button:hover {
+  background: var(--tisty-hover);
 }
 
 /* The network, and what floats over it */
@@ -207,7 +216,7 @@ body {
   background: color-mix(in oklab, var(--tisty-bg) 70%, transparent);
   color: var(--tisty-faint);
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
@@ -250,7 +259,7 @@ body {
   min-width: 0;
   height: 32px;
   color: var(--tisty-ink);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
   outline: none;
 }
 .search input::placeholder {
@@ -277,7 +286,7 @@ body {
   max-height: 288px;
   padding: 4px 0;
   overflow: auto;
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
 }
 .hits button {
   display: flex;
@@ -299,7 +308,7 @@ body {
   flex-shrink: 0;
   color: var(--tisty-faint);
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
 }
 .hits .nothing {
   padding: 6px 12px;
@@ -323,7 +332,7 @@ body {
 .chip,
 .filters .all {
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
 }
 .filters .name {
   margin-right: 4px;
@@ -358,7 +367,7 @@ body {
   border-radius: 6px;
   background: var(--tisty-bg);
   color: var(--tisty-ink);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
 }
 .filters .all {
   align-self: flex-start;
@@ -382,7 +391,7 @@ body {
   max-width: calc(100% - 24px);
   color: var(--tisty-soft);
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
   pointer-events: none;
 }
 .corner > * {
@@ -471,7 +480,7 @@ body {
 }
 .legend h3 {
   color: var(--tisty-faint);
-  font-size: 10.5px;
+  font-size: calc(10.5 * var(--dot));
   letter-spacing: 0.025em;
   text-transform: uppercase;
 }
@@ -549,11 +558,12 @@ body {
   flex: 1;
   min-width: 0;
   color: var(--tisty-ink);
-  font-size: 13px;
+  font-size: calc(13 * var(--dot));
   line-height: 1.375;
   overflow-wrap: break-word;
 }
 .card .shut {
+  font-size: calc(16 * var(--dot));
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -576,7 +586,7 @@ body {
 .card .alike p,
 .card .why {
   font-family: var(--small);
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--dot));
 }
 .card .about {
   color: var(--tisty-faint);
@@ -609,7 +619,7 @@ body {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 12px;
-  font-size: 12px;
+  font-size: calc(12 * var(--dot));
 }
 .card dl > div {
   display: contents;
@@ -633,7 +643,7 @@ body {
 }
 .card h3 {
   color: var(--tisty-faint);
-  font-size: 11px;
+  font-size: calc(11 * var(--dot));
   letter-spacing: 0.025em;
   text-transform: uppercase;
 }
@@ -653,7 +663,7 @@ body {
   flex-wrap: wrap;
   gap: 4px 12px;
   color: var(--tisty-soft);
-  font-size: 12px;
+  font-size: calc(12 * var(--dot));
 }
 .ties span span {
   color: var(--tisty-ink);
@@ -663,7 +673,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
 }
 .pointers li,
 .pointers button {
@@ -705,7 +715,7 @@ body {
 .alike button {
   align-self: flex-start;
   color: var(--tisty-ink);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
   text-align: left;
   overflow-wrap: break-word;
 }
@@ -723,7 +733,7 @@ body {
   border: 1px solid var(--tisty-hair);
   border-radius: 999px;
   color: var(--tisty-faint);
-  font-size: 10px;
+  font-size: calc(10 * var(--dot));
   line-height: 1;
 }
 .card .what,
@@ -760,19 +770,14 @@ body {
   padding: 6px 12px;
   border-radius: 6px;
   background: var(--tisty-accent);
-  color: #fff;
-  font-size: 12.5px;
+  color: var(--tisty-on-accent);
+  font-size: calc(12.5 * var(--dot));
   font-weight: 500;
 }
 .card .open:hover {
   opacity: 0.9;
 }
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.actions > p:first-child {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -783,7 +788,7 @@ body {
   border: 1px solid var(--tisty-hair);
   border-radius: 6px;
   color: var(--tisty-soft);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--dot));
 }
 .card .why {
   color: var(--tisty-urgent);

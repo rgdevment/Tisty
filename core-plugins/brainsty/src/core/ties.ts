@@ -21,3 +21,12 @@ export function tiesAt(edges: readonly (readonly number[])[], node: number): [Ti
   }
   return TIES.flatMap((tie) => (counts.has(tie) ? [[tie, counts.get(tie) ?? 0]] : []));
 }
+
+export function degreesOf(count: number, edges: readonly (readonly number[])[]): number[] {
+  const degrees = new Array<number>(count).fill(0);
+  for (const [from, to] of edges) {
+    if (from < count) degrees[from]++;
+    if (to < count) degrees[to]++;
+  }
+  return degrees;
+}

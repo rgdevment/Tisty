@@ -8,7 +8,6 @@ import type { Hands } from "./hands.ts";
 import { icon } from "./icon.ts";
 import { type Legend, type LineKey, legendOf } from "./legend-keys.ts";
 
-export const LEGEND = "tisty.brainstyLegend";
 const FEW = 6;
 
 export interface Key {
@@ -121,7 +120,7 @@ const partsOf = (legend: Legend, more: HTMLElement, all: boolean): HTMLElement[]
 /** What each shape, colour and line of the network means, folded until the person opens it. */
 export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions: Motions) => void) {
   let drawnAs: Key | null = null;
-  let isOpen = hands.kept(LEGEND) === "open";
+  let isOpen = hands.kept("legend");
   let all = false;
   let was = "";
   let parts: readonly HTMLElement[] = [];
@@ -139,7 +138,7 @@ export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions:
       className: "head",
       onclick: () => {
         isOpen = !isOpen;
-        hands.keep(LEGEND, isOpen ? "open" : null);
+        hands.keep("legend", isOpen);
         redraw();
       },
     },

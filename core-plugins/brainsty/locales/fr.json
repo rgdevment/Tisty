@@ -11,7 +11,7 @@
     "ui.views": "Ajouter la vue Brainsty.",
     "ui.open": "Ouvrir ce qui est choisi dans le graphe.",
     "ui.copy": "Copier le lien de ce qui est choisi dans le graphe.",
-    "store.own": "Retenir si le graphe tourne, ce qu'il montre et si sa légende est ouverte.",
+    "store.own": "Retenir si le graphe tourne, si ses voyageurs et les fichiers des agents sont visibles, et si sa légende est ouverte.",
     "mcp.guide": "Expliquer aux assistants ce que montre le graphe."
   }
 }

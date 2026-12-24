@@ -1,4 +1,4 @@
-import { made, place, say } from "../../sdk/draw.ts";
+import { made, say } from "../../sdk/draw.ts";
 import { ending, family, KINDS } from "../core/files.ts";
 import type { FileFacts } from "../core/network.ts";
 import { dayOf, weigh } from "../words/format.ts";
@@ -38,18 +38,14 @@ export const fileLooks = (id: string, picture: string | null): HTMLElement =>
     ? made("img", { className: "picture", src: picture, alt: "" })
     : made("p", { className: "picture none" }, icon(fileGlyphOf(id), ""));
 
-/** The two ways to a file, and why the last one failed. */
+/** The two ways to a file. */
 export function fileActions(open: () => void, showInFolder: () => void) {
   const first = made("button", { type: "button", className: "open", onclick: open });
   const second = made("button", { type: "button", className: "beside", onclick: showInFolder });
-  const why = made("p", { className: "why", role: "alert" });
-  const element = made("div", { className: "actions" });
-  const both = made("p", {}, first, second);
-  return (trouble: string | null): HTMLElement => {
+  const element = made("p", { className: "actions" }, first, second);
+  return (): HTMLElement => {
     say(first, t("brainstyOpen"));
     say(second, t("brainstyShowInFolder"));
-    say(why, trouble ?? "");
-    place(element, [both, trouble === null ? null : why]);
     return element;
   };
 }

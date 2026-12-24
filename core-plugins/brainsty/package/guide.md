@@ -12,4 +12,4 @@ Brainsty dibuja la red de Tisty: un grafo de las tareas y los documentos de la p
 
 - Para que algo aparezca unido en la vista, nómbralo con exactitud al escribir, o ponlo como parte de la tarea o el documento que corresponde.
 - No crees tareas ni documentos solo para unir otros: la vista muestra lo que la persona guarda, no lo adorna.
-- Lo que ves en la vista lo ves también con las herramientas de Tisty; la vista no guarda nada aparte.
+- Lo que ves en la vista lo ves también con las herramientas de Tisty; la vista solo recuerda si el grafo gira, si se ven los viajeros y los archivos de los agentes, y si la leyenda está abierta.

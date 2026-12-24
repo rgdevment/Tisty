@@ -11,6 +11,7 @@ import {
 import type { Point } from "../../core/moving.ts";
 import { type Network, TIES } from "../../core/network.ts";
 import type { Spots } from "../../core/settling.ts";
+import { degreesOf } from "../../core/ties.ts";
 import {
   allTitles,
   bigTitles,
@@ -26,7 +27,6 @@ import {
   bigOnes,
   crowding,
   DASH,
-  degreesOf,
   type LineLook,
   lineLook,
   nodeLook,

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Neuron } from "../src/core/network.ts";
 import { brainShaped, outline } from "../src/core/shape.ts";
+import { degreesOf } from "../src/core/ties.ts";
 import {
   allTitles,
   bigTitles,
@@ -12,7 +13,7 @@ import {
   zoomOf,
 } from "../src/core/zoom.ts";
 import type { Drawing } from "../src/ui/graph/drawing.ts";
-import { bigOnes, degreesOf, paletteFrom, weightOf } from "../src/ui/graph/looks.ts";
+import { bigOnes, paletteFrom, weightOf } from "../src/ui/graph/looks.ts";
 import { overlaysOn } from "../src/ui/graph/overlays.ts";
 import { thumbsIn } from "../src/ui/graph/thumbs.ts";
 import { hullOf, paintZones, zonesOf } from "../src/ui/graph/zones.ts";

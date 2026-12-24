@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keep, kept, recalled } from "../src/api/choices.ts";
 import { cornerPanel } from "../src/ui/corner.ts";
 import type { Hands } from "../src/ui/hands.ts";
-import { LEGEND } from "../src/ui/legend.ts";
-import { AGENTS, networkPanel, SPIN, TRAVEL } from "../src/ui/network.ts";
 import { open } from "../src/view.ts";
 import { fill, t } from "../src/words/index.ts";
 import { act, adopt } from "./act.ts";
@@ -76,6 +74,10 @@ vi.mock("../src/core/laying-out.ts", () => ({
     return () => sigma.stopped++;
   },
 }));
+
+const TRAVEL = "tisty.brainstyTravellers";
+const SPIN = "tisty.brainstySpin";
+const AGENTS = "tisty.brainstyAgents";
 
 const PROJECTS = groupOf({ id: "f1", name: "Proyectos", color: "teal" });
 
@@ -230,7 +232,8 @@ beforeEach(() => {
       return Promise.resolve({ image: "data:image/png;base64,map" });
     return Promise.resolve(null);
   });
-  for (const key of [TRAVEL, SPIN, AGENTS, LEGEND]) keep(key, null);
+  for (const which of ["travellers", "turning"] as const) keep(which, true);
+  for (const which of ["agents", "legend"] as const) keep(which, false);
   bridge.call.mockClear();
   onLeave.mockReset();
   onOpen.mockReset();
@@ -277,7 +280,7 @@ describe("the view in the panel", () => {
   it("asks for the network near what it was opened on, counts it and leaves with Escape", async () => {
     await drawn();
 
-    shows(fill("brainstyCounted", "3", "2"));
+    shows("3 nodes · 2 connections");
     expect(asked("links.getNetwork")).toEqual([{ near: "01A" }]);
     await press("Escape");
     expect(onLeave).toHaveBeenCalledTimes(1);
@@ -323,7 +326,7 @@ describe("the view in the panel", () => {
     tisty.network = () => Promise.resolve({ ...small, leftOut: { nodes: 1200, edges: 34 } });
     await drawn();
 
-    const out = fill("brainstyLeftOut", "1,200", "34");
+    const out = fill("brainstyLeftOut", "1,200 nodes", "34 connections");
     shows(out);
     expect(into.querySelector(`[title="${t("brainstyLeftOutWhy")}"]`)?.textContent).toBe(out);
   });
@@ -431,23 +434,6 @@ describe("the network once drawn", () => {
     expect(sigma.killed).toBe(1);
     expect(sigma.stopped).toBe(1);
   });
-
-  it("takes a folder's new colour without laying the network out again", async () => {
-    let panel: ReturnType<typeof networkPanel> | undefined;
-    const hands = { kept, keep } as Hands;
-    await hung((into) => {
-      panel = networkPanel(into, { ...small, groups: [PROJECTS] }, hands);
-      return panel.close;
-    });
-
-    await act(() => panel?.regroup([{ ...PROJECTS }]));
-    expect(sigma.rethemed).toBe(0);
-    await act(() => panel?.regroup([{ ...PROJECTS, color: "amber" }]));
-
-    expect(sigma.rethemed).toBe(1);
-    expect(sigma.killed).toBe(0);
-    expect(sigma.stopped).toBe(0);
-  });
 });
 
 describe("the card of a picked node", () => {
@@ -459,7 +445,7 @@ describe("the card of a picked node", () => {
 
     const preview = need(card("Notes"));
     expect(preview.textContent).toContain("Proyectos");
-    expect(preview.textContent).toContain(fill("brainstyTies", "1"));
+    expect(preview.textContent).toContain("1 connection");
     expect(preview.textContent).toContain(fill("brainstyFactWords", "2.4 kB", "380"));
     expect(preview.textContent).toContain(t("brainstyFactMade"));
     expect(preview.textContent).toContain("EN");
@@ -619,7 +605,7 @@ describe("the card of a picked node", () => {
     for (const word of ["brainstyOpen", "brainstyShowInFolder"] as const) {
       bridge.call.mockRejectedValueOnce(new Error("timeout"));
       await click(button(t(word), preview));
-      expect(preview.querySelector('[role="alert"]')?.textContent).toBe(t("brainstyFailed"));
+      expect(preview.querySelector('[role="alert"]')?.textContent).toBe(t("brainstyNotDone"));
     }
 
     await click(button("Notes", need(region(t("brainstyUsedIn"), preview))));
@@ -865,7 +851,7 @@ describe("the corner of the view", () => {
         ],
         groups: [PROJECTS, groupOf({ id: "a1", name: "AGENTS", agents: true })],
       });
-    await recalled([TRAVEL, SPIN, AGENTS, LEGEND]);
+    await recalled();
 
     await drawn();
     await laid();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { dayOf, numbered, weigh } from "../src/words/format.ts";
+import { counted, dayOf, NODES, numbered, TIES, weigh } from "../src/words/format.ts";
 import { adopt } from "./act.ts";
 
 afterEach(() => adopt("en"));
@@ -22,6 +22,24 @@ describe("the numbers and days the view says", () => {
     expect(weigh(-5)).toBe("0 B");
     expect(weigh(Number.NaN)).toBe("—");
     expect(weigh(Number.POSITIVE_INFINITY)).toBe("—");
+  });
+
+  it("counts one apart from the rest, as each language does", () => {
+    expect([1, 2, 1200].map((many) => counted(many, TIES))).toEqual([
+      "1 connection",
+      "2 connections",
+      "1,200 connections",
+    ]);
+    adopt("es");
+    expect([counted(1, NODES), counted(0, NODES)]).toEqual(["1 nodo", "0 nodos"]);
+    adopt("fr");
+    expect(counted(0, TIES)).toBe("0 lien");
+  });
+
+  it("tells the year of a day only when it is not this one", () => {
+    const year = new Date().getFullYear();
+    expect(dayOf(`${year}-06-18T12:00:00`)).not.toContain(String(year));
+    expect(dayOf(`${year - 1}-06-18T12:00:00`)).toContain(String(year - 1));
   });
 
   it("writes numbers and days in the language Tisty speaks at that moment", () => {

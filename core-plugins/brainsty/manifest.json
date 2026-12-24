@@ -33,7 +33,7 @@
     {
       "id": "store.own",
       "required": true,
-      "why": "Remember if the graph turns, what it shows, and if its legend is open."
+      "why": "Remember whether the graph turns, whether its travelling lights and the agents' files show, and whether its legend is open."
     },
     { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
   ],

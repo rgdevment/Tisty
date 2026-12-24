@@ -1,6 +1,6 @@
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Network } from "../core/network.ts";
-import { numbered } from "../words/format.ts";
+import { counted, NODES, TIES } from "../words/format.ts";
 import { fill, t } from "../words/index.ts";
 import type { Hands } from "./hands.ts";
 import { icon } from "./icon.ts";
@@ -11,6 +11,8 @@ import { waiting } from "./waiting.ts";
 export type Read = { readonly network: Network | null } | { readonly failed: string };
 
 export interface View {
+  /** Says it is reading, as it does from the start. */
+  wait(): void;
   show(read: Read): void;
   /** Draws again what depends on how Tisty looks and speaks. */
   redraw(): void;
@@ -28,9 +30,12 @@ function counting() {
   const one = made("p", { className: "counted" });
   return (network: Network): HTMLElement => {
     const { nodes, edges, leftOut } = network;
-    say(all, fill("brainstyCounted", numbered(nodes.length), numbered(edges.length)));
+    say(all, fill("brainstyCounted", counted(nodes.length, NODES), counted(edges.length, TIES)));
     if (leftOut) {
-      say(out, fill("brainstyLeftOut", numbered(leftOut.nodes), numbered(leftOut.edges)));
+      say(
+        out,
+        fill("brainstyLeftOut", counted(leftOut.nodes, NODES), counted(leftOut.edges, TIES)),
+      );
       out.title = t("brainstyLeftOutWhy");
     }
     place(one, [all, leftOut ? out : null]);
@@ -53,19 +58,24 @@ function watchingWidth(view: Element): () => void {
 }
 
 /** The whole view: its header, and under it the wait, the network, or why there is none. */
-export function brainstyView(into: Element, hands: Hands): View {
+export function brainstyView(into: Element, hands: Hands, retry: () => void): View {
   const name = made("span");
   const title = made("h1", {}, icon("network", "of-title"), name);
   const header = made("header", {}, title);
   const inside = made("div", { className: "inside" });
   const view = made("section", { className: "brainsty" }, header, inside);
   const [drawCount, drawWait] = [counting(), waiting()];
+  const why = made("p", { role: "alert" });
+  const again = made("button", { type: "button", onclick: retry });
+  const trouble = made("div", { className: "said trouble" }, why, again);
   let read: Read | null = null;
   let panel: NetworkPanel | null = null;
 
   const insteadOf = (said: Read): HTMLElement => {
-    if ("failed" in said)
-      return made("p", { className: "said trouble", role: "alert" }, said.failed);
+    if ("failed" in said) {
+      say(again, t("brainstyRetry"));
+      return trouble;
+    }
     const word = said.network === null ? "brainstyNotYet" : "brainstyEmpty";
     return made("p", { className: "said", role: "status" }, t(word));
   };
@@ -90,8 +100,14 @@ export function brainstyView(into: Element, hands: Hands): View {
   const unwatch = watchingWidth(view);
 
   return {
+    wait() {
+      read = null;
+      draw();
+    },
     show(next) {
       const network = "network" in next ? next.network : null;
+      // Written again even when it says the same, so a screen reader tells each reading that failed.
+      if ("failed" in next) why.replaceChildren(next.failed);
       if (!network?.nodes.length) {
         read = next;
         return draw();

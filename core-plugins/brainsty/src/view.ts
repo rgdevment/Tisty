@@ -5,14 +5,13 @@ import { pictureOf } from "./api/pictures.ts";
 import { copyLink, leave, openFile, openThere, showInFolder } from "./api/places.ts";
 import { readyWorker } from "./core/laying-out.ts";
 import type { Hands } from "./ui/hands.ts";
-import { LEGEND } from "./ui/legend.ts";
-import { AGENTS, OPENED, SPIN, TRAVEL } from "./ui/network.ts";
+import { OPENED } from "./ui/network.ts";
 import { painted } from "./ui/painted.ts";
 import { brainstyView } from "./ui/view.ts";
-import { t } from "./words/index.ts";
+import { t, type Word } from "./words/index.ts";
 
-/** What Tisty says of a refusal, or the words of the view when it said none. */
-export const why = (error: unknown): string => saidOf(error) ?? t("brainstyFailed");
+/** What Tisty says of a refusal, or these words of the view when it said none. */
+export const why = (error: unknown, instead: Word): string => saidOf(error) ?? t(instead);
 
 const HANDS: Hands = {
   open: openThere,
@@ -25,7 +24,7 @@ const HANDS: Hands = {
   copyLink,
   kept,
   keep,
-  why,
+  why: (error) => why(error, "brainstyNotDone"),
 };
 
 interface How {
@@ -39,9 +38,8 @@ interface How {
 /** Opens the view and reads the network into it. */
 export function open(into: Element, { near, choices, hands }: How = {}) {
   performance.mark(OPENED);
-  const view = brainstyView(into, { ...HANDS, ...hands });
   let isOpen = true;
-  const read = async () => {
+  const asked = async () => {
     // Tisty keeps the same words over this page until it is asked, so they are on screen first.
     await painted();
     if (!isOpen) return;
@@ -49,9 +47,16 @@ export function open(into: Element, { near, choices, hands }: How = {}) {
     await choices;
     if (isOpen) view.show({ network });
   };
-  read().catch((error: unknown) => {
-    if (isOpen) view.show({ failed: why(error) });
+  const read = () => {
+    asked().catch((error: unknown) => {
+      if (isOpen) view.show({ failed: why(error, "brainstyFailed") });
+    });
+  };
+  const view = brainstyView(into, { ...HANDS, ...hands }, () => {
+    view.wait();
+    read();
   });
+  read();
   return {
     redraw: view.redraw,
     close() {
@@ -72,7 +77,7 @@ export async function start(into: Element) {
   onAsked("look.changed", () => view?.redraw());
   readyWorker();
   const { near } = await hello;
-  view = open(into, { near, choices: recalled([TRAVEL, SPIN, AGENTS, LEGEND]) });
+  view = open(into, { near, choices: recalled() });
   return view;
 }
 

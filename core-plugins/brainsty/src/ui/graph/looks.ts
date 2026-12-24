@@ -166,15 +166,6 @@ export function nodeLook(
 // A tag only says where something belongs, so it stays behind what was written.
 export const belongingFade = (kind: NeuronKind): number => (kind === "tag" ? 0.6 : 1);
 
-export function degreesOf(count: number, edges: readonly (readonly number[])[]): number[] {
-  const degrees = new Array<number>(count).fill(0);
-  for (const [from, to] of edges) {
-    if (from < count) degrees[from]++;
-    if (to < count) degrees[to]++;
-  }
-  return degrees;
-}
-
 // The few most tied nodes carry their titles at middle distance, so the map reads before every title shows.
 export function bigOnes(degrees: readonly number[], share = 0.03, least = 3): boolean[] {
   const sorted = [...degrees].sort((one, other) => other - one);

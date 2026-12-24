@@ -9,9 +9,8 @@ test("links.getNetwork answered: the network is counted and drawn", async (t) =>
   const view = await opened(t);
   await settled(view);
   const { nodes, edges } = TRIP;
-  const all = filled(words.brainstyCounted, String(nodes.length), String(edges.length));
-  await view.frame.getByText(all).waitFor();
-  await view.frame.getByText(filled(words.brainstyLeftOut, "1,200", "34")).waitFor();
+  await view.frame.getByText(`${nodes.length} nodes · ${edges.length} connections`).waitFor();
+  await view.frame.getByText("1,200 nodes and 34 connections left out").waitFor();
   assert.deepEqual(asked(view.mine, "links.getNetwork"), [
     { method: "links.getNetwork", args: {}, refused: null },
   ]);
@@ -22,6 +21,25 @@ test("links.getNetwork denied: the view says why, and draws nothing", async (t) 
   await frame.getByRole("alert").waitFor();
   assert.match((await frame.getByRole("alert").textContent()) ?? "", /What Tisty says of denied/);
   assert.equal(await graph.count(), 0);
+});
+
+test("links.getNetwork that failed: the button reads it again, and the network is drawn", async (t) => {
+  let asks = 0;
+  const view = await opened(t, {
+    answers: {
+      "links.getNetwork": () => {
+        asks += 1;
+        return asks > 2 ? TRIP : refuses("failed")();
+      },
+    },
+  });
+  const again = view.frame.getByRole("button", { name: words.brainstyRetry });
+  await again.click();
+  await eventually(() => asked(view.mine, "links.getNetwork").length === 2, "it is read again");
+  await view.frame.getByRole("alert").waitFor();
+  await again.click();
+  await settled(view);
+  assert.equal(await view.frame.getByRole("alert").count(), 0);
 });
 
 test("a Tisty that is still building it, or has nothing, says so", async (t) => {
@@ -43,10 +61,10 @@ test("links.getCard answered: the card tells the document", async (t) => {
   );
 });
 
-test("links.getCard refused: the card says what the network knows", async (t) => {
+test("links.getCard refused: the card says why, over what the network knows", async (t) => {
   const view = await opened(t, { answers: { "links.getCard": refuses("denied") } });
   await view.find("Notes");
-  await eventually(() => asked(view.mine, "links.getCard").length > 0, "the card is asked");
+  await view.card.getByRole("alert").waitFor();
   assert.equal(await view.card.locator("dl").count(), 0);
   assert.equal(await view.card.locator("h2").textContent(), "Notes");
 });
@@ -59,11 +77,14 @@ test("links.getFile and links.getPreview answered: the card shows the file", asy
   assert.deepEqual(asked(view.mine, "links.getFile")[0].args, { id: MAP });
 });
 
-test("links.getFile refused: the card says no more than its name", async (t) => {
-  const view = await opened(t, { answers: { "links.getFile": refuses("denied") } });
+test("links.getFile refused: the card says why, and nothing of a file that is not there", async (t) => {
+  const denied = await opened(t, { answers: { "links.getFile": refuses("denied") } });
+  await denied.find("map-1a");
+  await denied.card.getByRole("alert").waitFor();
+  const view = await opened(t, { answers: { "links.getFile": refuses("missing") } });
   await view.find("map-1a");
   await eventually(() => asked(view.mine, "links.getFile").length > 0, "the file is asked");
-  assert.equal(await view.card.locator("img, dl").count(), 0);
+  assert.equal(await view.card.locator("img, dl, [role=alert]").count(), 0);
 });
 
 test("links.getPreview refused: the card keeps the glyph of its kind", async (t) => {
@@ -109,11 +130,11 @@ test("ui.copy answered: the card says the link was copied", async (t) => {
   assert.deepEqual(asked(view.mine, "ui.copy")[0].args, { task: "01A" });
 });
 
-test("ui.copy denied: the card never says it was copied", async (t) => {
+test("ui.copy denied: the card says why, and never that it was copied", async (t) => {
   const view = await opened(t, { without: ["ui.copy"] });
   await view.find("Notes");
   await view.press(words.copyLink, "aside");
-  await eventually(() => asked(view.mine, "ui.copy").length > 0, "it is asked");
+  await view.card.getByRole("alert").waitFor();
   assert.equal(await view.card.getByText(words.linkCopied).count(), 0);
 });
 

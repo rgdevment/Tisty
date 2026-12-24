@@ -3,7 +3,7 @@ import { pictured } from "../core/files.ts";
 import { type Alike, wordsSaid } from "../core/guessing.ts";
 import type { Card, FileFacts, Near, Neuron, Tie } from "../core/network.ts";
 import { remembered } from "../core/remembered.ts";
-import { numbered } from "../words/format.ts";
+import { counted, numbered, TIES } from "../words/format.ts";
 import { fill, hole, t } from "../words/index.ts";
 import { CARDED, type Fact, factsOf } from "./facts.ts";
 import { fileActions, fileFactsOf, fileLooks } from "./file-card.ts";
@@ -178,12 +178,16 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
     Object.assign(mine, what);
     redraw();
   };
-  const unread = () => undefined;
+  const failed = (mine: Seen) => (error: unknown) => learned(mine, { trouble: hands.why(error) });
   const readFile = async (mine: Seen, id: string) => {
     const file = await hands.fileOf(id);
     learned(mine, { file });
     if (!file || !pictured(id)) return;
-    learned(mine, { picture: await hands.pictureOf(id) });
+    // Without its picture, the drawing of its kind stands in for it.
+    hands.pictureOf(id).then(
+      (picture) => learned(mine, { picture }),
+      () => undefined,
+    );
   };
   const meet = (neuron: Neuron): Seen => {
     const mine: Seen = {
@@ -196,20 +200,22 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
       isTold: false,
     };
     const { id, kind } = neuron;
-    if (CARDED.has(kind)) hands.cardOf(id).then((card) => learned(mine, { card }), unread);
-    if (kind === "file") readFile(mine, id).catch(unread);
+    if (CARDED.has(kind)) hands.cardOf(id).then((card) => learned(mine, { card }), failed(mine));
+    if (kind === "file") readFile(mine, id).catch(failed(mine));
     return mine;
   };
   const doing = (act: (id: string) => Promise<void>) => () => {
     const mine = seen;
     if (!mine) return;
     learned(mine, { trouble: null });
-    act(mine.neuron.id).catch((error: unknown) => learned(mine, { trouble: hands.why(error) }));
+    act(mine.neuron.id).catch(failed(mine));
   };
   const tell = () => seen && learned(seen, { isTold: !seen.isTold });
   const copy = () => {
     const mine = seen;
-    if (mine) hands.copyLink(mine.neuron).then(() => learned(mine, { isCopied: true }), unread);
+    if (!mine) return;
+    learned(mine, { trouble: null });
+    hands.copyLink(mine.neuron).then(() => learned(mine, { isCopied: true }), failed(mine));
   };
 
   const title = made("h2");
@@ -229,6 +235,7 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
   const drawLooks = remembered(fileLooks);
   const drawAddress = addressPart(tell, copy);
   const drawActions = fileActions(doing(hands.openFile), doing(hands.showInFolder));
+  const why = made("p", { className: "why", role: "alert" });
   const element = made("aside", { className: "card" });
 
   const factsNow = ({ neuron, card, file }: Seen): Fact[] => {
@@ -266,13 +273,15 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
     shut.ariaLabel = t("brainstyClosePreview");
     shut.title = t("brainstyClosePreview");
     const kind = t(`brainstyOne_${neuron.kind}`);
-    say(about, [kind, zone, fill("brainstyTies", numbered(ties))].filter(Boolean).join(" · "));
+    say(about, [kind, zone, counted(ties, TIES)].filter(Boolean).join(" · "));
     say(open, t("brainstyOpen"));
     place(scroller, insideOf(now, seen));
+    say(why, seen.trouble ?? "");
     place(element, [
       head,
       scroller,
-      seen.file && drawActions(seen.trouble),
+      seen.trouble === null ? null : why,
+      seen.file && drawActions(),
       neuron.kind === "file" ? null : open,
     ]);
     return element;

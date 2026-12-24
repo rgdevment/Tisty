@@ -1,8 +1,9 @@
 import { type Network, TIES } from "../../core/network.ts";
 import { PULL } from "../../core/settling.ts";
+import { degreesOf } from "../../core/ties.ts";
 import type { Drawing } from "./drawing.ts";
 import { PITCH_AT_MOST, type Turn } from "./globe.ts";
-import { bigOnes, degreesOf, rgba } from "./looks.ts";
+import { bigOnes, rgba } from "./looks.ts";
 import { fitted, LAID } from "./overlays.ts";
 import { ease, type Flash, setOut, stepped, type Traveller, type World } from "./travellers.ts";
 
