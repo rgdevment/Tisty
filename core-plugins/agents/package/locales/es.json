@@ -2,7 +2,7 @@
   "name": "Agentes",
   "description": "Reglas, skills, hooks y memorias para cada asistente, guardadas en la carpeta AGENTS y escritas en los archivos de cada uno solo después de que las apruebas.",
   "keywords": ["reglas", "skills", "hooks", "memoria", "asistentes", "AGENTS.md"],
-  "about": "Las reglas, skills, hooks y memorias de tus asistentes, en un solo lugar.\n\nSobre cada archivo ves a quién llega, dónde está escrito, cómo está y cuánto se usa. Si uno cambió fuera de Tisty, comparas los dos lados y eliges cuál se queda.\n\nNada se escribe en los archivos de un asistente hasta que apruebas lo que Tisty te muestra. Si lo apagas, lo que ya estaba escrito se queda igual. Nunca usa la red.",
+  "about": "Las reglas, skills, hooks y memorias de tus asistentes, en un solo lugar.\n\nSobre cada archivo ves a quién llega, dónde está escrito, si está al día y cuánto se usa. Si uno cambió fuera de Tisty, comparas los dos lados y eliges cuál se queda.\n\nNada se escribe en los archivos de un asistente hasta que apruebas lo que Tisty te muestra. Si lo apagas, lo que ya estaba escrito se queda igual. Nunca se conecta a internet.",
   "permissions": {
     "docs.read": "Leer las reglas, skills y hooks de la carpeta AGENTS.",
     "docs.locked": "Mostrar también tus reglas, skills y hooks bloqueados, sin cambiarlos.",

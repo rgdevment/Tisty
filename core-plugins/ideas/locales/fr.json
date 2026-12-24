@@ -2,7 +2,7 @@
   "name": "Idées",
   "description": "Des idées en vrac sur une seule feuille : note-les, trie-les et fais de chacune une tâche ou range-la dans son document.",
   "keywords": ["notes", "remue-méninges", "capture", "mur"],
-  "about": "Un mur pour les idées en vrac : note chacune en quelques mots, trie-les et enlève celles qui ne servent plus.\n\nQuand une idée grandit, fais-en une tâche, ou range-la dans un document ou dans le journal du jour, et ouvre l'endroit où elle est allée. Depuis la capture rapide, le mode Idée en laisse une sans ouvrir le mur.\n\nSi tu la désactives, tes idées restent dans leur document, en Markdown. Elle n'utilise jamais le réseau.",
+  "about": "Un mur pour les idées en vrac : note chacune en quelques mots, trie-les et enlève celles qui ne servent plus.\n\nQuand une idée grandit, fais-en une tâche, ou range-la dans un document ou dans le journal du jour, et ouvre l'endroit où elle est allée. Depuis la capture rapide, le mode Idée en laisse une sans ouvrir le mur.\n\nSi tu la désactives, tes idées restent dans leur document, en Markdown. Elle ne se connecte jamais à Internet.",
   "captures": {
     "idea": {
       "title": "Idée",

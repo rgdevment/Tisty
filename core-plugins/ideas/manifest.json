@@ -6,7 +6,7 @@
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "categories": ["writing", "planning"],
   "keywords": ["notes", "brainstorm", "capture", "wall"],
-  "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or in today's diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never uses the network.",
+  "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or in today's diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgdevment"

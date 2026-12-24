@@ -6,7 +6,7 @@
   "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
   "categories": ["visuals", "developers"],
   "keywords": ["mermaid", "flowchart", "mind map", "database", "classes", "gantt"],
-  "about": "Draws the Mermaid diagrams of your documents right where they are: mind maps, flowcharts, database schemas, classes, Gantt charts and the other kinds Mermaid knows.\n\nOpen one in its own window to work on its text or, in the kinds that allow it, by hand. The document changes only when you press Save. The drawing also goes with it on paper, in Word and in what you share.\n\nIf you turn it off, each diagram stays in your document as its text. It never uses the network.",
+  "about": "Draws the Mermaid diagrams of your documents right where they are: mind maps, flowcharts, database schemas, classes, Gantt charts and the other kinds Mermaid knows.\n\nOpen one in its own window to work on its text or, in the kinds that allow it, by hand. The document changes only when you press Save. The drawing also goes with it on paper, in Word and in what you share.\n\nIf you turn it off, each diagram stays in your document as Mermaid text. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgdevment"

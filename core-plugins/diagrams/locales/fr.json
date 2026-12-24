@@ -2,7 +2,7 @@
   "name": "Diagrammes",
   "description": "Dessine les diagrammes Mermaid de tes documents, avec une fenêtre pour les travailler.",
   "keywords": ["mermaid", "organigramme", "carte mentale", "base de données", "classes", "gantt"],
-  "about": "Dessine les diagrammes Mermaid de tes documents là où ils se trouvent : cartes mentales, organigrammes, schémas de base de données, classes, Gantt et les autres types que Mermaid connaît.\n\nOuvre-en un dans sa propre fenêtre pour travailler son texte ou, pour les types qui le permettent, à la main. Le document ne change que lorsque tu appuies sur Enregistrer. Le dessin l'accompagne aussi sur papier, dans Word et dans ce que tu partages.\n\nSi tu la désactives, chaque diagramme reste dans ton document sous forme de texte. Elle n'utilise jamais le réseau.",
+  "about": "Dessine les diagrammes Mermaid de tes documents là où ils se trouvent : cartes mentales, organigrammes, schémas de base de données, classes, Gantt et les autres types que Mermaid connaît.\n\nOuvre-en un dans sa propre fenêtre pour travailler son texte ou, pour les types qui le permettent, à la main. Le document ne change que lorsque tu appuies sur Enregistrer. Le dessin l'accompagne aussi sur papier, dans Word et dans ce que tu partages.\n\nSi tu la désactives, chaque diagramme reste dans ton document sous forme de texte Mermaid. Elle ne se connecte jamais à Internet.",
   "blocks": {
     "mermaid": "Diagramme"
   },
