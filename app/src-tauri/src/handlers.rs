@@ -111,6 +111,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_install,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::updates::plugin_update,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_listed,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_kept,
@@ -177,6 +179,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_failed,
         #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_stopped_by_tisty,
+        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
@@ -238,6 +242,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::directory::directory_refresh,
         #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_install,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::plugins_ahead,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]

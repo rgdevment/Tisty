@@ -43,6 +43,15 @@ impl Grant {
     pub fn same_reach(&self, other: &Self) -> bool {
         self.id == other.id && self.reach == other.reach
     }
+
+    /// Whether what this one gives already holds all the other asks for.
+    pub fn covers(&self, other: &Self) -> bool {
+        let fewer = |mine: &Reach, asked: &Reach| match (mine, asked) {
+            (Reach::Hosts(mine), Reach::Hosts(asked)) => asked.iter().all(|one| mine.contains(one)),
+            _ => mine == asked,
+        };
+        self.id == other.id && fewer(&self.reach, &other.reach)
+    }
 }
 
 // Kept as text, so a plugin whose api or permissions Tisty stopped knowing still has a name to warn with.

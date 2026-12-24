@@ -97,6 +97,8 @@ mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_sheets;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_swap;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_trees;
@@ -820,6 +822,7 @@ pub(crate) fn opened(
     {
         let home = session.paths.plugins();
         plugin_bundled::moved_home(session.paths.cache(), &home);
+        plugin_swap::mended(&home);
         let community = answers::plugins::community_waits(&session);
         app.state::<plugin_launch::Launch>().begin(&home, community);
     }

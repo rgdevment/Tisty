@@ -21,6 +21,7 @@ import {
   troubleOf,
   warningFor,
 } from "../plugins/keeping";
+import { updated } from "../plugins/updating";
 import Glyph from "./Glyph";
 import Modal from "./Modal";
 import PluginAsked, { Badge, PluginMayLeave, PluginWarned } from "./PluginAsked";
@@ -32,6 +33,8 @@ import { mild, strong } from "./Rows";
 interface Props {
   card: Card;
   places: Places | null;
+  /** What the one it takes the place of was already given. */
+  has?: readonly Asked[];
   onClose: () => void;
   onInstalled: (name: string) => void;
 }
@@ -111,13 +114,18 @@ function Basics({ all }: { all: readonly Asked[] }) {
   );
 }
 
+const GO = {
+  install: ["pluginInstallGo", "pluginInstallGive"],
+  update: ["pluginUpdate", "pluginPausedAllow"],
+} as const satisfies Record<string, readonly [Word, Word]>;
+
 const missing = (unread: readonly Asked[], unplaced: readonly Asked[]): string | undefined => {
   const all = (some: readonly Asked[]) => some.map((one) => canOf(one.id)).join(" · ");
   if (unread.length > 0) return fill("pluginMissingRead", all(unread));
   return unplaced.length > 0 ? fill("pluginMissingPlace", all(unplaced)) : undefined;
 };
 
-export default function PluginInstall({ card, places, onClose, onInstalled }: Props) {
+export default function PluginInstall({ card, places, has = [], onClose, onInstalled }: Props) {
   const [marked, setMarked] = useState<string[]>([]);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [within, setWithin] = useState(() => picksOf(card, places));
@@ -127,11 +135,13 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
   const [asking, setAsking] = useState(false);
   // One nobody reviewed has each risk accepted on its own; a signed one shows them once and takes them together.
   const loose = card.provenance === "loose";
+  const was = card.replaces;
   const name = saidOf(card, "name");
   const description = saidOf(card, "description");
   const beside = taken(card, marked);
   const asked = [...card.required, ...beside];
   const leaves = mayLeave(asked);
+  const leavesNow = !leaves && asked.length > 0 && mayLeave([...has, ...asked]);
   const riskOf = (one: Asked): Warning | null =>
     card.warnedRequired?.ids.includes(one.id) && one.required
       ? { class: one.class, ids: [one.id] }
@@ -181,12 +191,14 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
     setAsking(false);
     setBusy(true);
     setTrouble(undefined);
-    pluginInstall(card.print, {
-      taken: beside.map((one) => one.key),
+    const marked = {
+      taken: (was ? asked : beside).map((one) => one.key),
       accepted: loose ? accepted : risks.map((one) => one.key),
       within: kept(asked, within),
       unverified: loose,
-    })
+    };
+    const done = was ? updated(card, marked) : pluginInstall(card.print, marked);
+    done
       .then(() => onInstalled(name))
       .catch((problem) => {
         setStale((problem as { code?: unknown } | undefined)?.code === "lookAgain");
@@ -204,7 +216,12 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
       )}
       <div className="flex items-center justify-end gap-2">
         <p role="status" className="min-w-0 flex-1 text-[12.5px] leading-snug text-soft">
-          {lacking ?? (risks.length > 0 && !loose && !stale ? t(gives) : null)}
+          {lacking ??
+            (was
+              ? fill("pluginUpdateCancelled", was)
+              : risks.length > 0 && !loose && !stale
+                ? t(gives)
+                : null)}
         </p>
         <button type="button" onClick={onClose} className={`shrink-0 ${mild}`}>
           {t("cancel")}
@@ -215,7 +232,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           disabled={!ready}
           className={`shrink-0 ${strong}`}
         >
-          {t(risks.length > 0 && !loose ? "pluginInstallGive" : "pluginInstallGo")}
+          {t(GO[was ? "update" : "install"][risks.length > 0 && !loose ? 1 : 0])}
         </button>
       </div>
     </>
@@ -223,7 +240,13 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
 
   return (
     <>
-      <Modal title={fill("pluginInstallTitle", name)} wide uncalled onClose={onClose} foot={foot}>
+      <Modal
+        title={fill(was ? "pluginUpdateNamed" : "pluginInstallTitle", name)}
+        wide
+        uncalled
+        onClose={onClose}
+        foot={foot}
+      >
         <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-faint">
           <span className="[overflow-wrap:anywhere]">
             {[
@@ -234,13 +257,17 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           </span>
           <PluginMark from={card.provenance} />
         </p>
-        {description && (
+        {!was && description && (
           <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>
         )}
 
-        <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginAsksRequired")}</h3>
+        {!(was && card.required.length === 0) && (
+          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">
+            {t(was ? "pluginUpdateNeeds" : "pluginAsksRequired")}
+          </h3>
+        )}
         {card.required.length === 0 ? (
-          <p className="py-2 text-[13px] text-faint">{t("pluginAsksNothing")}</p>
+          !was && <p className="py-2 text-[13px] text-faint">{t("pluginAsksNothing")}</p>
         ) : (
           <>
             <p className="text-[11.5px] text-faint">{t("pluginAsksRequiredWhy")}</p>
@@ -299,6 +326,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           </>
         )}
 
+        {leavesNow && <PluginMayLeave />}
         {risks.length > 0 && (
           <p className="mt-2">
             <PluginTerms />
@@ -348,7 +376,12 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
         )}
       </Modal>
       {asking && (
-        <PluginLastWarning name={name} onClose={() => setAsking(false)} onInstall={install} />
+        <PluginLastWarning
+          name={name}
+          updating={!!was}
+          onClose={() => setAsking(false)}
+          onInstall={install}
+        />
       )}
     </>
   );

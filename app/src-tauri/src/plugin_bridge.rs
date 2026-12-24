@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
@@ -101,17 +101,30 @@ pub const MOST_ITEMS: usize = 500;
 #[derive(Default)]
 pub struct Approved {
     open: RwLock<HashMap<String, Installed>>,
+    // The ones a list Tisty read anew closed: the person closes theirs one by one, before any list.
+    fell: Mutex<BTreeSet<String>>,
 }
 
 impl Approved {
     // What the window opened is all the bridge answers for: a plugin no longer listed is closed.
     pub fn keep(&self, records: impl IntoIterator<Item = Installed>) {
-        let fresh = records
+        let fresh: HashMap<_, _> = records
             .into_iter()
             .filter(|record| record.standing(SERVED) == Standing::Ready)
             .map(|record| (record.id.clone(), record))
             .collect();
-        *self.open.write().unwrap_or_else(PoisonError::into_inner) = fresh;
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        let mut fell = self.fell.lock().unwrap_or_else(PoisonError::into_inner);
+        fell.extend(open.keys().cloned());
+        fell.retain(|id| !fresh.contains_key(id));
+        *open = fresh;
+    }
+
+    pub fn fell(&self, id: &str) -> bool {
+        self.fell
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(id)
     }
 
     pub fn hearing(&self, kind: &str) -> Vec<Installed> {
@@ -183,16 +196,19 @@ impl Approved {
     // What changed in Settings while the packages were being read stands over what was read before. Read with the lock
     // held, so whoever writes a record after this one is read renews it after this too.
     pub fn catch_up(&self, read: impl Fn(&Installed) -> Option<Installed>) {
-        self.open
-            .write()
-            .unwrap_or_else(PoisonError::into_inner)
-            .retain(|_, kept| match read(kept) {
-                Some(now) if now.is_as_judged(kept) && now.standing(SERVED) == Standing::Ready => {
-                    *kept = now;
-                    true
-                }
-                _ => false,
-            });
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        let mut fell = self.fell.lock().unwrap_or_else(PoisonError::into_inner);
+        open.retain(|id, kept| match read(kept) {
+            Some(now) if now.is_as_judged(kept) => {
+                let ready = now.standing(SERVED) == Standing::Ready;
+                *kept = now;
+                ready
+            }
+            _ => {
+                fell.insert(id.clone());
+                false
+            }
+        });
     }
 
     /// The ones open now that are not Tisty's own.
