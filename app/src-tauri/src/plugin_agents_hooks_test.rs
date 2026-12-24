@@ -179,6 +179,20 @@ fn registering_shows_the_whole_script_and_every_file_and_writes_nothing_until_th
 }
 
 #[test]
+fn taking_agents_away_leaves_the_hook_it_registered_and_its_script_as_they_were() {
+    let lab = lab("agents");
+    lab.registered();
+    assert!(lab.agents_file().contains("\"run-hook\""));
+    let before = lab.everything();
+    let paths = held(&lab.lent.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &lab.record);
+
+    assert_eq!(lab.everything(), before);
+    assert_eq!(lab.look()["state"], "registered");
+}
+
+#[test]
 fn an_agent_that_is_not_here_is_told_with_the_command_tisty_looked_for() {
     let mut lab = lab("hooks-sought");
     assert_eq!(lab.look()["places"][0]["state"], "missing");
