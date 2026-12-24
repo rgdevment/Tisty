@@ -15,7 +15,7 @@ export const installed = (home, name) => {
   cpSync(join(here, name), at, { recursive: true });
   cpSync(join(here, "probe", "bridge.js"), join(at, "bridge.js"));
   const files = Object.fromEntries(readdirSync(at).sort().map((file) => [file, sha256(readFileSync(join(at, file)))]));
-  const grants = permissions.map(({ id: asked, required, type }) => ({ id: asked, required, reach: type ? { type } : "everything" }));
+  const grants = permissions.map(({ id: asked, required, kind }) => ({ id: asked, required, reach: kind ? { type: kind } : "everything" }));
   mkdirSync(join(root, "addon-records"), { recursive: true });
   writeFileSync(
     join(root, "addon-records", `${id}.json`),
