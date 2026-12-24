@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { KeysKept } from "../plugins/keysKept";
 
 let kept: typeof import("../plugins/keysKept");
@@ -440,6 +440,43 @@ describe("a wait that outlives the page it began on", () => {
     window.dispatchEvent(new Event("focus"));
 
     expect(() => taken(100)).not.toThrow();
+
+    expect(has()).toBe(field);
+  });
+});
+
+describe("a frame inside a page of Tisty's own", () => {
+  type Look = (one: ReturnType<typeof guarded>, page: Document) => unknown;
+  it.each<[string, Look]>([
+    [
+      "the inner page hears them leave",
+      (_, page) => page.defaultView?.dispatchEvent(new Event("blur")),
+    ],
+    ["a frame says they turned", (one) => one.keys.turned()],
+    ["another frame comes to be kept", (_, page) => guarded(page.body)],
+  ])("looks from the top page when %s", (_when, look) => {
+    let deaf = false;
+    const unheard = (event: Event) => deaf && event.stopImmediatePropagation();
+    window.addEventListener("focusin", unheard, true);
+    window.addEventListener("focus", unheard, true);
+    onTestFinished(() => {
+      window.removeEventListener("focusin", unheard, true);
+      window.removeEventListener("focus", unheard, true);
+    });
+    const page = add("iframe").contentDocument as Document;
+    const words = page.createElement("input");
+    page.body.append(words);
+    const one = guarded(page.body);
+    words.focus();
+    passed(10);
+
+    deaf = true;
+    const field = add("input");
+    field.focus();
+    look(one, page);
+    passed(10);
+    deaf = false;
+    takes(one);
 
     expect(has()).toBe(field);
   });

@@ -63,6 +63,12 @@ fn opens(views: &Views, label: &str, plugin: &str) -> bool {
         )
 }
 
+pub fn main_or_its_blocks(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
+    opens(&window.state::<Views>(), window.label(), plugin)
+        .then_some(())
+        .ok_or_else(|| Refusal::of("notAllowed"))
+}
+
 pub fn main_or_its_own(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
     judged(&window.state::<Views>(), window.label(), Some(plugin))
 }
