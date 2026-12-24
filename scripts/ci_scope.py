@@ -90,6 +90,7 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-locales/",
     "crates/tisty-plugin/",
     "crates/tisty-check-plugin/",
+    "crates/tisty-officials/",
 )
 
 # What the plugin template is made of, and what checks it as an author would.
@@ -109,6 +110,7 @@ TEMPLATE_PREFIXES = (
     "locales/en/app/plugins.json",
     "locales/es/app/plugins.json",
     "locales/fr/app/plugins.json",
+    "Cargo.toml",
     "crates/tisty-cli/Cargo.toml",
     "app/src-tauri/Cargo.toml",
     "crates/tisty-plugin/",
@@ -148,6 +150,7 @@ CI_CORE_ACTION_PREFIXES = (
     ".github/actions/browsers/",
     ".github/actions/dev-drive/",
     ".github/actions/gradle/",
+    ".github/actions/officials/",
     ".github/actions/prepare/",
     ".github/actions/sidecar/",
     ".github/actions/toolchain/",
@@ -291,7 +294,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
-            _mark(scope, "deps_rust", "notices")
+            # Any crate can turn on for the window what only the template's check keeps out of it.
+            _mark(scope, "deps_rust", "notices", "template")
         # The window is what builds the shared libraries and holds them to their tables.
         if path.startswith("crates/tisty-plugin/src/libraries/"):
             _mark(scope, "window", "engines")

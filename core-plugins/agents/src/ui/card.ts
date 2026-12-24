@@ -2,7 +2,7 @@ import type { AgentPlace, CardChangedArgs } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
 import { touched } from "../core/places.ts";
 import { faultsOf } from "../core/skill-head.ts";
-import type { Words } from "../words/index.ts";
+import type { Speech } from "../words/index.ts";
 import type { Actions, Now, With } from "./actions.ts";
 import { copying } from "./copying.ts";
 import { facts } from "./facts.ts";
@@ -13,7 +13,7 @@ import { button, line, readOnly, unread } from "./parts.ts";
 import { faultSaid } from "./saying/skills.ts";
 
 /** A place that waits for another document that is written there. */
-function heldSaid({ clash, heldBy }: AgentPlace, { t, fill }: Words): HTMLElement {
+function heldSaid({ clash, heldBy }: AgentPlace, { t, fill }: Speech): HTMLElement {
   return made(
     "div",
     { className: "warning" },
@@ -30,7 +30,7 @@ function unled({ act }: With) {
   return ({ name }: AgentPlace, { rights, busy, words }: Now): HTMLElement => {
     say(said, words.fill("agentUnledSaid", name));
     const label = words.t("agentsLeadAgain");
-    place(one, [said, rights.write ? again.draw({ label, disabled: busy }) : null]);
+    place(one, [said, rights.spread ? again.draw({ label, disabled: busy }) : null]);
     return one;
   };
 }

@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use tisty_plugin::approved::is_removed;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::backing;
+pub use tisty_plugin::bundled::OFFICIALS;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
 use tisty_plugin::locale::{self, Locales};
@@ -15,7 +16,6 @@ use tisty_plugin::safe::LAUNCHES;
 use tisty_plugin::update::Paused;
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
-pub const OFFICIALS: [&str; 5] = ["agents", "brainsty", "diagrams", "diary", "ideas"];
 pub const CARRIED: &str = "plugins";
 
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));

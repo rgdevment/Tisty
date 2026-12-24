@@ -128,6 +128,7 @@ jobs:
         with:
           tool: cargo-mutants
 
+      - uses: ./.github/actions/officials
       - name: Its share of every mutant the assistant's door carries
         id: run
         run: |

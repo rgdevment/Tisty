@@ -2,6 +2,7 @@ import type {
   HookEntry,
   HookEvent,
   HookLook,
+  HookOverrideWhy,
   HookPlace,
   HookState,
   HookTools,
@@ -9,7 +10,7 @@ import type {
 } from "tisty-api";
 import { hookAgentNamed } from "../../core/assistants.ts";
 import { type Distro, isShort, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
-import type { Word, Words } from "../../words/index.ts";
+import type { Speech, Word } from "../../words/index.ts";
 import { placeSaid } from "./places.ts";
 
 const TOOLS_WORD: Record<HookTools, Word> = {
@@ -20,7 +21,7 @@ const TOOLS_WORD: Record<HookTools, Word> = {
 };
 
 /** A family of tools by its name, or as it comes when Tisty has added another. */
-export const toolsNamed = (family: string | undefined, { t }: Words): string =>
+export const toolsNamed = (family: string | undefined, { t }: Speech): string =>
   family && family in TOOLS_WORD ? t(TOOLS_WORD[family as HookTools]) : (family ?? "");
 
 export const STATE_WORD: Record<HookState, Word> = {
@@ -52,18 +53,30 @@ const STANDS_WORD: Record<HookPlace["state"], Word> = {
   "not-installed": "agentHookAgentNotInstalled",
 };
 
-export const standsSaid = ({ state, sought }: HookPlace, { t, fill }: Words): string =>
-  state === "not-installed" && sought
+const OVERRIDE_WORD: Record<HookOverrideWhy, Word> = {
+  settings: "hooksShadowSettings",
+  legacy: "hooksShadowLegacy",
+  emptied: "hooksShadowEmptied",
+};
+
+export function standsSaid(
+  { state, sought, wouldOverride }: HookPlace,
+  { t, fill }: Speech,
+): string {
+  if (wouldOverride) return fill(OVERRIDE_WORD[wouldOverride.why], wouldOverride.event ?? "");
+  return state === "not-installed" && sought
     ? fill("agentHookAgentNotFound", sought)
     : t(STANDS_WORD[state]);
+}
 
-export const warningsOf = (look: HookLook, { t, fill }: Words): string[] => [
+export const warningsOf = (look: HookLook, { t, fill }: Speech): string[] => [
+  ...(look.doorOpen ? [] : [t("agentHookDoorShut")]),
   ...(look.state === "registered" && !look.kept ? [t("agentHookScriptGone")] : []),
   ...(isShort(look) ? [fill("agentHookShortOnEveryTool", String(SHORT_ON_EVERY_TOOL))] : []),
   ...(look.needs ? [fill("agentHookNoInterpreter", look.needs)] : []),
 ];
 
-function endedSaid(code: number | null, event: HookEvent, { t, fill }: Words): string {
+function endedSaid(code: number | null, event: HookEvent, { t, fill }: Speech): string {
   const said = String(code ?? "?");
   if (event === "stop")
     return code === 2 ? t("agentHookTriedHandBack") : fill("agentHookTriedEnds", said);
@@ -76,7 +89,7 @@ export function triedSaid(
   { needs, timedOut, code }: HookTried,
   event: HookEvent,
   distro: Distro | undefined,
-  words: Words,
+  words: Speech,
 ): string {
   if (needs && distro) return words.fill("agentHookTriedMissingWsl", needs, distro.name);
   if (needs) return words.fill("agentHookTriedMissing", needs);
@@ -97,7 +110,7 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
   link: "agentHookOriginalLinked",
 };
 
-export function originalSaid({ agent, path, state }: HookEntry, { fill }: Words): string | null {
+export function originalSaid({ agent, path, state }: HookEntry, { fill }: Speech): string | null {
   const word = ORIGINAL_WORD[state];
   return word ? fill(word, hookAgentNamed(agent), placeSaid(path)) : null;
 }

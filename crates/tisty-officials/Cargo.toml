@@ -1,0 +1,15 @@
+[package]
+name = "tisty-officials"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Run before a build that carries an official from its own repository: the build itself never reaches the network.
+[dependencies]
+reqwest.workspace = true
+tisty-plugin = { workspace = true, features = ["officials"] }

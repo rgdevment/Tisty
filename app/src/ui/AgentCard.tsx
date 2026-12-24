@@ -23,7 +23,7 @@ import { assistantPill } from "./AssistantMark";
 import { whenRow } from "./agentFile";
 import FileChoice, { bringWord } from "./FileChoice";
 import Glyph from "./Glyph";
-import { askHookRegister } from "./HookSeats";
+import { askHookRegister, HookRegisterAsked } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
 import type { Anchor } from "./menuKeys";
 import ProposalAsk from "./ProposalAsk";
@@ -351,6 +351,9 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       )}
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <Choice hands={hands} />}
+      {doc.kind === "hook" && seated && (
+        <HookRegisterAsked key={card.file} file={card.file} onFailed={hands.failed} />
+      )}
       {whomAsked && (
         <SkillWhomChange
           file={card.file}

@@ -2,13 +2,13 @@ import { each, made, place, say } from "../../sdk/draw.ts";
 import { assistantNamed } from "../core/assistants.ts";
 import type { CardRead } from "../core/card.ts";
 import { unfronted } from "../core/front.ts";
-import type { Word, Words } from "../words/index.ts";
+import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 
 /** Takes a rule for everyone to the assistants that keep theirs elsewhere. */
 export function copying({ act, redraw }: With) {
-  let said: ((words: Words) => string) | null = null;
+  let said: ((words: Speech) => string) | null = null;
   let shown: CardRead | null = null;
   const tells = (one: typeof said) => {
     said = one;
@@ -41,7 +41,7 @@ export function copying({ act, redraw }: With) {
     const { doc } = read;
     shown = read;
     if (doc.kind !== "rule" || doc.level !== "global") return null;
-    const to = rights.write ? doc.copyTo : [];
+    const to = rights.spread ? doc.copyTo : [];
     const isFronted = doc.places.some((place) => place.state.kind === "fronted");
     const all = [
       ...adding(to, now),

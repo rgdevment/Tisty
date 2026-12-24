@@ -1,5 +1,5 @@
-<!-- Two files and nothing else: community-plugins/<id>/manifest.json, byte for
-byte the one of the commit below, and community-plugins/<id>/source.json. How it
+<!-- Two files and nothing else, in community-plugins/<account>/<id>/:
+manifest.json, byte for byte the one of the commit below, and source.json. How it
 goes on from here is in community-plugins/README.md. -->
 
 Refs #

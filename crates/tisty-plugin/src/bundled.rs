@@ -13,6 +13,18 @@ use crate::{Admission, Refusal, admit, manifest};
 
 pub type Prints<'a> = &'a [(&'a str, &'a str)];
 
+/// The officials every Tisty carries, wherever a build takes each one from.
+pub const OFFICIALS: [&str; 5] = ["agents", "brainsty", "diagrams", "diary", "ideas"];
+
+/// The officials that are not among these, for a build to stop instead of going out without one.
+pub fn lacking<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
+    let found: Vec<&str> = ids.into_iter().collect();
+    OFFICIALS
+        .into_iter()
+        .filter(|id| !found.contains(id))
+        .collect()
+}
+
 /// The print of each official a build finds ready, for a build script to compile in.
 pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
     let mut all = Vec::new();

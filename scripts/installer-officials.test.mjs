@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { flagOn, judged, officialsIn } from "./installer-officials.mjs";
+import { flagOn, judged, OFFICIALS, officialsIn } from "./installer-officials.mjs";
 
 const toml = (value) => `[x]\nplugins = ${value}\nrelay = true\n`;
 
@@ -48,13 +48,32 @@ test("off and one fails and names it", () => {
   assert.equal(ok, false);
   assert.match(said, /brainsty/);
 });
-test("on and whole passes", () => {
-  const paths = ["tisty.exe", "plugins/brainsty/manifest.json"];
-  assert.equal(judged(paths, true).ok, true);
+const carrying = (ids) => ["tisty.exe", ...ids.map((id) => `plugins/${id}/manifest.json`)];
+
+test("the officials are the five", () => {
+  assert.deepEqual(OFFICIALS, ["agents", "brainsty", "diagrams", "diary", "ideas"]);
+});
+test("on and the five whole passes", () => {
+  assert.equal(judged(carrying(OFFICIALS), true).ok, true);
 });
 test("on and none fails", () => assert.equal(judged(["tisty.exe"], true).ok, false));
-test("on and without its manifest fails", () => {
-  assert.equal(judged(["tisty.exe", "plugins/brainsty/view.js"], true).ok, false);
+test("on and one missing fails and names it", () => {
+  const { ok, said } = judged(carrying(OFFICIALS.filter((id) => id !== "diary")), true);
+  assert.equal(ok, false);
+  assert.match(said, /diary/);
+  assert.doesNotMatch(said, /ideas/);
+});
+test("on and one with files but no manifest fails and names it", () => {
+  const rest = carrying(OFFICIALS.filter((id) => id !== "diary"));
+  const { ok, said } = judged([...rest, "plugins/diary/view.js"], true);
+  assert.equal(ok, false);
+  assert.match(said, /diary/);
+  assert.doesNotMatch(said, /ideas/);
+});
+test("on and a strange one fails and names it", () => {
+  const { ok, said } = judged(carrying([...OFFICIALS, "kanban"]), true);
+  assert.equal(ok, false);
+  assert.match(said, /kanban/);
 });
 test("an empty listing fails either way", () => {
   assert.equal(judged([], false).ok, false);

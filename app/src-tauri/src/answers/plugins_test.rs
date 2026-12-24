@@ -1154,6 +1154,62 @@ fn what_backed_a_plugin_is_kept_when_it_installs_and_goes_when_it_is_removed() {
 }
 
 #[test]
+fn one_the_community_vouches_for_goes_in_by_no_path_while_the_switch_is_off() {
+    let (samples, cache) = (
+        crate::plugin_samples::samples(),
+        tempfile::tempdir().unwrap(),
+    );
+    let (folder, list) = (loose(&[]), samples.list("list"));
+    let (_room, zip) = zip_of(folder.path());
+    let trust = Trust {
+        keys: Some(&list),
+        now: 1,
+    };
+    for (seal, provenance) in [
+        ("listed", Provenance::Listed),
+        ("reviewed", Provenance::Reviewed),
+    ] {
+        let seal = samples.seal(seal);
+        let judge = |community| {
+            let at = LookingAt {
+                seal: Some(&seal),
+                list: Some(&samples.signed["list"]),
+                trust,
+                expected: None,
+                community,
+                cache: cache.path(),
+            };
+            let contents = read_folder(folder.path()).unwrap().unwrap();
+            let mut judged = None;
+            let looked = judged_from(contents, None, &at, &mut judged);
+            (looked, judged)
+        };
+
+        let (looked, judged) = judge(false);
+        assert_eq!(said(&looked)["code"], "communityOff");
+        assert!(judged.is_none());
+
+        let judged = judge(true).1.expect("its seal holds");
+        assert_eq!(judged.admission.provenance(), provenance);
+        let install = chosen(&judged, "all", true, false, cache.path()).unwrap_err();
+        assert_eq!(install.code, "communityOff");
+        let marked = Marked {
+            unverified: true,
+            ..Marked::default()
+        };
+        let state = tisty_core::State::default();
+        let update = updates::answered(&judged, &marked, false, cache.path(), &state).unwrap_err();
+        assert_eq!(update.code, "communityOff");
+    }
+    for at in [folder.path(), &zip] {
+        let (looked, judged) = looked_trusting(at, false, cache.path(), trust);
+        assert_eq!(said(&looked)["code"], "communityOff");
+        assert!(judged.is_none());
+    }
+    assert!(installed(cache.path()).is_empty());
+}
+
+#[test]
 fn a_loose_plugin_leaves_nothing_of_what_backed_the_one_before_it() {
     let samples = crate::plugin_samples::samples();
     let (_folder, judged) = judged_loose(&[perm("store.own", true)]);

@@ -4,7 +4,7 @@ import type { Hooked } from "../core/card.ts";
 import { asks, type Distro, registrable, runs } from "../core/hook-rules.ts";
 import { latest } from "../core/latest.ts";
 import { stamped } from "../words/format.ts";
-import type { Words } from "../words/index.ts";
+import type { Speech } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { hookEntry } from "./hook-entry.ts";
 import { hookNotes, hookScore } from "./hook-score.ts";
@@ -14,7 +14,7 @@ import { syncsOf } from "./saying/facts.ts";
 import { DISTRO_WORD, STATE_WORD, standsSaid, warningsOf } from "./saying/hooks.ts";
 import { placeSaid } from "./saying/places.ts";
 
-function placed(one: HookPlace, words: Words): HTMLElement {
+function placed(one: HookPlace, words: Speech): HTMLElement {
   const byHand = one.state === "there" && one.trustedByHand;
   return made(
     "li",
@@ -26,7 +26,6 @@ function placed(one: HookPlace, words: Words): HTMLElement {
   );
 }
 
-/** How a hook stands in each assistant, and a way to run it once. */
 function checked(distro: Distro | undefined, tools: With) {
   const label = made("dt", { className: "unseen" });
   const warnings = made("div");
@@ -107,7 +106,7 @@ function seat(distro: Distro | undefined, tools: With) {
   };
 }
 
-function cameSaid({ via, at }: NonNullable<HookLook["came"]>, words: Words): string {
+function cameSaid({ via, at }: NonNullable<HookLook["came"]>, words: Speech): string {
   const when = stamped(words, at);
   return via
     ? words.fill("agentHookCame", via, when)
@@ -142,7 +141,6 @@ function ranRows(tools: With) {
   };
 }
 
-/** Where a hook runs, where it came from and how it has run. */
 export function hookFacts(tools: With) {
   const alone = fact();
   const here = seat(undefined, tools);

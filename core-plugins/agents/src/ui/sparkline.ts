@@ -47,7 +47,6 @@ function bar(one: Bar, at: number, most: number): SVGElement {
   );
 }
 
-/** The calls of each day, one bar beside another. */
 export function sparkline(bars: readonly Bar[], label: string): SVGSVGElement {
   const most = Math.max(1, ...bars.map((one) => one.calls));
   const wide = bars.length * STEP - (STEP - WIDE);

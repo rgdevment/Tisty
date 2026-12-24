@@ -98,6 +98,7 @@ jobs:
           # One job per system writes the cache: it builds the tests, and on main runs clippy too, for the clippy job to find its own there.
           save-if: ${{ github.ref == 'refs/heads/main' && matrix.part == '1/4' }}
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -167,6 +168,7 @@ jobs:
           shared-key: workspace-macOS
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: ". -> target"
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -215,6 +217,7 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.rust == 'true' }}
+      - uses: ./.github/actions/officials
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: needs.changes.outputs.rust == 'true'
         with:
@@ -279,6 +282,7 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-android
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/officials
       - name: The runner's NDK compiles the C the crates carry
         run: |
           ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
@@ -864,6 +868,8 @@ jobs:
           shared-key: ${{ github.event_name == 'pull_request' && 'release-windows-light' || 'release-windows' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: '. -> ../dev-drive/target'
+      # Before the version is stamped: an official says the first Tisty it runs on, and 0.0.1 is older than any.
+      - uses: ./.github/actions/officials
       # An unstamped 0.1.0 is taken for a developer's copy, which leaves the PATH alone.
       - uses: ./.github/actions/prepare
         with:
@@ -924,6 +930,8 @@ jobs:
           shared-key: release-windows-light
           save-if: true
           workspaces: '. -> ../dev-drive/target'
+      # Before the version is stamped: an official says the first Tisty it runs on, and 0.0.1 is older than any.
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/prepare
         with:
           version: 0.0.1
@@ -978,6 +986,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/officials
       # The debug CLI is the one the window carries and the one the cases run as an assistant would.
       - name: The CLI rides along
         shell: bash
@@ -1320,11 +1329,16 @@ jobs:
         with:
           tool: nextest
 
+      # This checks out the head of the pull request, and one cut from an older main has no such step.
+      - uses: ./.github/actions/officials
+        if: hashFiles('.github/actions/officials/action.yml') != ''
       - name: The crates the window does not need to build
         run: |
+          officials=()
+          if [ -d crates/tisty-officials ]; then officials=(-p tisty-officials); fi
           cargo llvm-cov nextest \
             -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google -p tisty-onedrive -p tisty-webdav \
-            -p tisty-cli -p tisty-share-proto -p tisty-envelope -p tisty-sharing -p tisty-platform -p tisty-gauge -p tisty-plugin \
+            -p tisty-cli -p tisty-share-proto -p tisty-envelope -p tisty-sharing -p tisty-platform -p tisty-gauge -p tisty-plugin "${officials[@]}" \
             --partition count:${{ matrix.part }} \
             --lcov --output-path lcov-rust-${{ matrix.index }}.info
 

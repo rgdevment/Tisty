@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { becomes, called, eventually, hook, like, nap, quiet, sent } from "../agents.ts";
+import { becomes, called, eventually, hook, like, nap, quiet, row, sent } from "../agents.ts";
 import { shown, sidebar, sidebarAnswers, told } from "../sidebar.ts";
 
 const AT_ONCE = 4;
@@ -180,12 +180,63 @@ describe("making something new from the sidebar", () => {
     });
 
     it(`fails ${command} when nothing could be made`, async (t) => {
-      const { mine, run } = await sidebar(t, { answers: { [method]: refuses("failed") } });
+      const { mine, run } = await sidebar(t, { answers: { [method]: refuses("agents-off") } });
       const said = await run(command);
-      assert.equal(said.ok, false);
+      assert.equal(said.refused?.message, "agents-off");
       assert.deepEqual(called(mine, "ui.open"), []);
     });
   }
+
+  const unfit = (...rows: ReturnType<typeof row>[]) => ({
+    "agents.createRule": refuses("unfit"),
+    "agents.list": { items: rows, next: null },
+  });
+  const others = [
+    row("other", { level: "claude" }),
+    row("local", { level: "codex", everyone: false }),
+    row("skill", { level: "codex", kind: "skill" }),
+  ];
+
+  for (const [choice, level] of [
+    ["codex", "codex"],
+    [null, "global"],
+  ] as const)
+    it(`opens the rule that is already there for ${level}, and ends well`, async (t) => {
+      const answers = unfit(...others, row("there", { level }));
+      const { mine, run } = await sidebar(t, { answers });
+      const said = await run("rule-new", choice);
+      assert.equal(said.ok, true);
+      assert.deepEqual(sent(mine, "agents.createRule"), [{ to: level }]);
+      assert.deepEqual(sent(mine, "ui.open"), [{ kind: "doc", id: "there" }]);
+    });
+
+  it("opens no rule of another assistant, nor one that is not for everyone", async (t) => {
+    const { mine, run } = await sidebar(t, { answers: unfit(...others) });
+    const said = await run("rule-new", "codex");
+    assert.equal(said.refused?.message, "unfit");
+    assert.deepEqual(called(mine, "ui.open"), []);
+  });
+
+  it("looks for no rule after a refusal other than unfit", async (t) => {
+    const answers = {
+      ...unfit(row("there", { level: "codex" })),
+      "agents.createRule": refuses("failed"),
+    };
+    const { mine, run } = await sidebar(t, { answers });
+    const listed = called(mine, "agents.list").length;
+    const said = await run("rule-new", "codex");
+    assert.equal(said.ok, false);
+    assert.equal(called(mine, "agents.list").length, listed);
+    assert.deepEqual(called(mine, "ui.open"), []);
+  });
+
+  it("fails when the rule that was there cannot be opened", async (t) => {
+    const answers = { ...unfit(row("there", { level: "codex" })), "ui.open": refuses("failed") };
+    const { mine, run } = await sidebar(t, { answers });
+    const said = await run("rule-new", "codex");
+    assert.equal(said.ok, false);
+    assert.equal(called(mine, "ui.open")[0]?.refused, "failed");
+  });
 
   it("opens nothing when it was declined or the command is not its own", async (t) => {
     const { mine, held, run } = await sidebar(t);

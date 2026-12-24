@@ -2,7 +2,7 @@ import type { AgentWhom, SkillFolder } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Plan } from "../core/card.ts";
 import { whomOf } from "../core/places.ts";
-import type { Word, Words } from "../words/index.ts";
+import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import type { Fold } from "./folding.ts";
 import { chips, readOnly, unread } from "./parts.ts";
@@ -20,7 +20,7 @@ const CHANGE = {
   leave: { sign: "-", word: "skillChange-" },
 } as const;
 
-function planned({ change, folder, readers }: SkillFolder, { t }: Words): HTMLElement {
+function planned({ change, folder, readers }: SkillFolder, { t }: Speech): HTMLElement {
   const { sign, word } = CHANGE[change];
   return made(
     "li",
@@ -42,7 +42,7 @@ function choice({ to, label, said }: (typeof CHOICES)[number], pick: () => void)
   const title = made("span", { className: "name" }, name);
   const about = made("span");
   const one = made("label", {}, radio, made("span", {}, title, about));
-  return (picked: AgentWhom, { t }: Words): HTMLElement => {
+  return (picked: AgentWhom, { t }: Speech): HTMLElement => {
     say(name, t(label));
     say(best, t("skillRecommended"));
     place(title, [name, to === "global" ? best : null]);
@@ -73,7 +73,7 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
   const foot = made("div", { className: "actions" }, cancel, save);
   const one = made("div", { className: "whom" });
 
-  const shown = ({ folders, unseen: why }: Plan, busy: boolean, { t }: Words): HTMLElement => {
+  const shown = ({ folders, unseen: why }: Plan, busy: boolean, { t }: Speech): HTMLElement => {
     if (why) return unseen({ what: t("skillPlanUnread"), why }, busy, t("retry"));
     return folders.length > 0 ? list : none;
   };

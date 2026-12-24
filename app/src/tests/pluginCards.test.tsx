@@ -21,7 +21,8 @@ const ipc = vi.hoisted(() => ({
   copied: [] as unknown[],
   refusal: null as unknown,
   card: null as unknown,
-  ways: [] as unknown[],
+  replies: {} as Record<string, () => Promise<unknown>>,
+  sent: [] as { cmd: string; args: unknown }[],
   // Rust tells each place from the home folder.
   told: (at: string) => at.replace("/home/me", "{home}"),
   hold: undefined as Promise<void> | undefined,
@@ -42,6 +43,9 @@ vi.mock("@tauri-apps/api/core", () => ({
     args?: { at: string; among: string[]; method: string; args: unknown; call: string },
   ) => {
     ipc.calls.push(cmd);
+    ipc.sent.push({ cmd, args });
+    const reply = ipc.replies[cmd];
+    if (reply) return reply();
     if (cmd === "plugin_cancel") ipc.cancelled.push(args?.call ?? "");
     if (cmd === "plugin_call" && args && ipc.held.includes(args.method))
       return new Promise((answer, refuse) => {
@@ -55,7 +59,6 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     if (cmd === "plugin_card_place")
       return args?.among.find((one) => ipc.told(one) === args.at) ?? null;
-    if (cmd === "plugin_sheet_ways") return ipc.ways;
     if (cmd !== "plugin_card") return null;
     await ipc.hold;
     return ipc.card;
@@ -69,6 +72,7 @@ vi.mock("../featureFlags", async (real) => ({
 }));
 const desk = vi.hoisted(() => ({ papersChanged: vi.fn() }));
 vi.mock("../desk", () => ({ useDesk: () => desk, useDeskActs: () => desk }));
+vi.mock("../sure", () => ({ sure: () => Promise.resolve(true) }));
 const asks = vi.hoisted(() => ({ answer: { answer: "done" } as unknown, order: [] as string[] }));
 vi.mock("../plugins/linkedProposing", () => ({
   proposes: (_: unknown, hand: { claimToAsk(): Promise<unknown> }) => ({
@@ -137,8 +141,10 @@ import { setOpen } from "../plugins/host";
 import { FOLDER, seeWays } from "../plugins/sheets";
 import AgentCard, { AgentButtons } from "../ui/AgentCard";
 import { whenRow } from "../ui/agentFile";
+import { askHookRegister } from "../ui/HookSeats";
 import * as keys from "../ui/menuKeys";
 import { useAgentShelf } from "../ui/useAgentCard";
+import type { HookLook } from "../userHooks";
 
 const FILE = "claude-rule.md";
 const AT = "/home/me/.claude/CLAUDE.md";
@@ -256,6 +262,8 @@ beforeEach(() => {
   ipc.held = [];
   ipc.asked = [];
   ipc.cancelled = [];
+  ipc.replies = {};
+  ipc.sent = [];
   asks.answer = { answer: "done" };
   asks.order = [];
   setOpen([official()]);
@@ -401,7 +409,8 @@ describe("the card of a plugin over an agents document", () => {
   });
 
   const folderWay = async (plugin: string | undefined) => {
-    ipc.ways = [{ kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] }];
+    const way = { kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] };
+    ipc.replies = { plugin_sheet_ways: async () => [way] };
     await act(() => seeWays([official()]));
   };
 
@@ -428,7 +437,6 @@ describe("the card of a plugin over an agents document", () => {
       known = done;
     });
     ipc.card = null;
-    ipc.ways = [];
     render(<Shown />);
     expect(facts()).toBeNull();
 
@@ -1004,5 +1012,97 @@ describe("the heights kept", () => {
     expect(heightOf(mounted(), "1.md")).toBe(2);
     expect(heightOf(mounted(), "200.md")).toBe(201);
     expect(Object.keys(JSON.parse(localStorage.getItem("tisty.cards") ?? "{}"))).toHaveLength(200);
+  });
+});
+
+describe("approving and registering a hook on a card an official draws", () => {
+  const look: HookLook = {
+    file: "claude-rule.md",
+    name: "guard.sh",
+    script: "echo guarded\nexit 2\n",
+    event: "before-tool",
+    tools: "shell",
+    timeout: 10,
+    agents: ["claude-code"],
+    print: "print-2",
+    state: "changed",
+    door: true,
+    kept: true,
+    here: [
+      {
+        agent: "claude-code",
+        name: "Claude Code",
+        at: "/home/me/.claude/settings.json",
+        takes: true,
+        installed: true,
+        present: false,
+        here: false,
+        apart: false,
+        unread: false,
+        trustedByHand: false,
+        stuck: null,
+      },
+    ],
+    distros: [],
+    missing: null,
+    came: null,
+  };
+  const proposal: AgentDoc["proposal"] = {
+    print: "q1",
+    via: "Claude Code",
+    at: "2026-11-19T10:42:00Z",
+    stale: false,
+    unfit: null,
+    against: "registered",
+    signals: [],
+    lines: [{ side: "file", text: "exit 2" }],
+  };
+  const sent = (cmd: string) => ipc.sent.filter((one) => one.cmd === cmd);
+  const press = (name: string) => act(async () => screen.getByRole("button", { name }).click());
+  const approved = async () => {
+    await opened({ one: doc({ kind: "hook", name: "hours.sh", proposal }) });
+    await press(t("agentApproveRegister"));
+    return screen.findByRole("dialog");
+  };
+  beforeEach(() => {
+    ipc.replies = {
+      agent_hook_look: () => Promise.resolve(look),
+      agent_hook_register: () => Promise.resolve({ ...look, state: "registered" }),
+    };
+  });
+
+  it("asks with the new script, registers on the yes and tells the card again", async () => {
+    const dialog = await approved();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(dialog.querySelector("pre")?.textContent).toBe(look.script);
+    expect(sent("agent_hook_register")).toEqual([]);
+
+    last().call.mockClear();
+    await press(t("agentHookAskYes"));
+
+    expect(sent("agent_hook_register").map((one) => one.args)).toEqual([
+      { file: FILE, print: "print-2", distro: null },
+    ]);
+    await waitFor(() =>
+      expect(last().call).toHaveBeenCalledWith("card.changed", told({ rowsAbove: true }), 2000),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(hands.onError).not.toHaveBeenCalled();
+  });
+
+  it("tells in plain words why it could not be registered", async () => {
+    ipc.replies.agent_hook_register = () => Promise.reject({ code: "agentHookChangedSince" });
+    await approved();
+    await press(t("agentHookAskYes"));
+
+    await waitFor(() => expect(hands.onError).toHaveBeenCalledWith(t("agentHookChangedSince")));
+  });
+
+  it("opens nothing for the request of another file", async () => {
+    await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    await act(async () => askHookRegister("other.md"));
+
+    expect(sent("agent_hook_look")).toEqual([]);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
