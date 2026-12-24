@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
-import type { CardChangedArgs } from "tisty-api";
+import type { CardChangedArgs, PluginCardAhead } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
 import { fill } from "../locales";
 import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
-import { type Ahead, allAhead } from "./ahead";
+import { type Ahead, allAhead, allowedOf } from "./ahead";
 import { sized } from "./blocks";
 import { type Bridge, BridgeRefusal, type Method, ungranted } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
@@ -95,6 +95,8 @@ export default function PluginCard(props: Props) {
       ownPlace(owner.id),
     ]);
   const title = card?.title;
+  const asksAhead = useRef<readonly PluginCardAhead[]>([]);
+  asksAhead.current = card?.ahead ?? [];
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
   useEffect(() => {
@@ -190,17 +192,14 @@ export default function PluginCard(props: Props) {
       },
     };
     const grants = grantsOf(owner);
-    // Tisty's own card asks for these two as it opens, one after the other, so they wait for no frame to load.
-    const known = mounted.official && grants.has("agents.read") && grants.has("docs.read");
-    const early = known
-      ? allAhead(methods, { "agents.get": { id: file }, "docs.get": { id: file } }, FRESH_MS)
-      : null;
+    const allowed = allowedOf(asksAhead.current, methods, grants, () => ({ id: file }));
+    const early = allAhead(methods, allowed, FRESH_MS);
     ahead.current = early;
     const mount = mountPlugin(
       room,
       { id: owner.id, page: "card", entry: mounted.entry, hears: owner.hears, card: told.current },
       {
-        methods: early?.methods ?? methods,
+        methods: early.methods,
         grants,
         off: owner.off,
         acting: () => here && gesture.recent(),
@@ -221,7 +220,7 @@ export default function PluginCard(props: Props) {
       here = false;
       bridge.current = null;
       ahead.current = null;
-      early?.stop();
+      early.stop();
       mount.stop();
     };
   }, [runsAs, mounted.card, mounted.entry, file]);

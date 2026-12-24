@@ -1,7 +1,22 @@
-import { BridgeRefusal, type Method, type Methods, type Refusal } from "./bridge";
+import { BridgeRefusal, type Grants, type Method, type Methods, type Refusal } from "./bridge";
 
 // Asked again after these; any other refusal is an answer, and whoever asked gets it as it came.
 const PASSING: ReadonlySet<Refusal> = new Set<Refusal>(["busy", "failed", "stopped", "timeout"]);
+
+/** What of it the person allows, by method: the rest is not asked ahead, and the page hears why when it asks. */
+export const allowedOf = <T extends { readonly method: string }>(
+  asks: readonly T[],
+  methods: Methods,
+  grants: Grants,
+  argsOf: (one: T) => unknown,
+): Record<string, unknown> => {
+  const may = (permission?: string) => permission !== undefined && grants.has(permission);
+  return Object.fromEntries(
+    asks
+      .filter(({ method }) => may(methods[method]?.permission) || may(methods[method]?.beside))
+      .map((one) => [one.method, argsOf(one)]),
+  );
+};
 
 export interface Ahead {
   readonly methods: Methods;

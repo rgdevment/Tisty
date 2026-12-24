@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PluginAhead } from "tisty-api";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
-import { allAhead } from "./ahead";
-import type { Grants, Methods } from "./bridge";
+import { allAhead, allowedOf } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, useHosted, viewNames, viewOf } from "./host";
@@ -34,24 +33,6 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
 };
 
 const NEAR = "links.getNetwork";
-
-// What the person did not allow is not asked ahead, and the page hears why when it asks.
-const allowedOf = (
-  asks: readonly PluginAhead[],
-  methods: Methods,
-  grants: Grants,
-  near: string | undefined,
-): Record<string, unknown> => {
-  const may = (permission?: string) => permission !== undefined && grants.has(permission);
-  return Object.fromEntries(
-    asks
-      .filter(({ method }) => may(methods[method]?.permission) || may(methods[method]?.beside))
-      .map(({ method, args }) => [
-        method,
-        { ...args, ...(method === NEAR && near !== undefined && { near }) },
-      ]),
-  );
-};
 
 interface Props {
   readonly plugin?: string;
@@ -102,7 +83,10 @@ export default function PluginStage({
     const hand = handWhile(() => here, gesture);
     const reading = reads(owner.id);
     const grants = grantsOf(owner);
-    const early = allowedOf(asks.current, reading, grants, near);
+    const early = allowedOf(asks.current, reading, grants, ({ method, args }) => ({
+      ...args,
+      ...(method === NEAR && near !== undefined && { near }),
+    }));
     const covers = opening === "until-asked" && Object.keys(early).length > 0;
     const ahead = allAhead(reading, early, OPENS_WITHIN_MS, () => setCovered(false));
     setCovered(covers);

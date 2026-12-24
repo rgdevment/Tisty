@@ -21510,6 +21510,26 @@
               "items": {
                 "additionalProperties": false,
                 "properties": {
+                  "ahead": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "args": {
+                          "additionalProperties": true,
+                          "default": {},
+                          "type": "object"
+                        },
+                        "method": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "method"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "entry": {
                     "type": "string"
                   },

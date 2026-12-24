@@ -1,4 +1,5 @@
 use super::*;
+use crate::bridge::Method;
 use crate::manifest;
 
 const LINKS: &str = r#"{"id":"links.read","why":"It needs it.","required":true}"#;

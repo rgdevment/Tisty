@@ -3858,6 +3858,14 @@ export interface PluginTreeAction extends PluginChoice {
   readonly command: string;
 }
 
+// The reads a card may have made ahead, of the document it is of.
+export type CardAheadMethod = "docs.get" | "links.getCard" | "agents.get";
+
+// As `PluginAhead`, but its arguments are never said: Tisty gives the `id` of the document. Let go after 1 s.
+export interface PluginCardAhead {
+  readonly method: CardAheadMethod;
+}
+
 // A card over the text of each document in a folder Tisty itself knows, under ui.cards, for a plugin that reads that folder.
 // Tisty always draws above it what the document is, whose, how it stands and all the person approves, and under the text its
 // own buttons. The card of one of Tisty's own plugins takes the place of the rest; any other comes after it, under its name.
@@ -3866,6 +3874,8 @@ export interface PluginCard {
   readonly title: string;
   readonly root: "agents";
   readonly entry: string;
+  // Up to three, each method once.
+  readonly ahead?: readonly PluginCardAhead[];
 }
 
 export interface PluginSettingWords {
