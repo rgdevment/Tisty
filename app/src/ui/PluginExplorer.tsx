@@ -12,6 +12,7 @@ import { CLASS_WORD, canOf, matching, refusedAs, troubleOf } from "../plugins/ke
 import Modal from "./Modal";
 import { Note } from "./RowNotes";
 import { mild, off, strong } from "./Rows";
+import { searchField } from "./searchField";
 
 interface Props {
   onClose: () => void;
@@ -101,6 +102,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
         <>
           <div className="flex items-center gap-2">
             <input
+              {...searchField}
               ref={search}
               type="search"
               value={asked}

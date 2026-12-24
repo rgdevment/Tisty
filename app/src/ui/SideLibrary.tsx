@@ -23,6 +23,7 @@ import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
 import { Leaning } from "./SideTasks";
 import SkillNew from "./SkillNew";
+import { searchField } from "./searchField";
 import Tree, { type useFolds } from "./Tree";
 
 export type Revealed = { folder: string; at: number };
@@ -360,6 +361,7 @@ function Sift({
     >
       <Glyph name="filter" className="h-[13px] w-[13px]" />
       <input
+        {...searchField}
         ref={field}
         value={query}
         placeholder={t("siftDocs")}

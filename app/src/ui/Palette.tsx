@@ -15,6 +15,7 @@ import { letterOf, modKey, shortcut } from "./macKeys";
 import { finderAsked } from "./PageFinder";
 import { optionOf, PickList, usePicker } from "./Picker";
 import { useSearch } from "./Search";
+import { searchField } from "./searchField";
 
 export const PALETTE_KEY = shortcut("P");
 export const ACTIONS_KEY = platform.keys.shiftedShortcut("P");
@@ -163,6 +164,7 @@ function Opened({
         className="flex max-h-[min(520px,76vh)] w-full max-w-[560px] flex-col self-start rounded-[10px] border border-hair bg-bg p-1.5 shadow-lift-tall"
       >
         <input
+          {...searchField}
           value={asked}
           role="combobox"
           aria-expanded="true"
@@ -170,7 +172,6 @@ function Opened({
           aria-activedescendant={optionOf(list, on)}
           aria-label={t("paletteLabel")}
           placeholder={t(commanding ? "paletteActionsHint" : "paletteHint")}
-          spellCheck={false}
           onFocus={(event) => event.currentTarget.setSelectionRange(asked.length, asked.length)}
           onChange={(event) => onAsked(event.target.value)}
           onKeyDown={(event) => {

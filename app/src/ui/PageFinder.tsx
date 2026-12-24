@@ -3,6 +3,7 @@ import type { Editing } from "tisty-editor/edit";
 import { fill, t } from "../locales";
 import { BLOCK_DRAWN } from "../plugins/blocks";
 import { pageSeeker, type Seeker, type Sought, textSeeker } from "./pageSeeking";
+import { searchField } from "./searchField";
 import { findAsked } from "./wholeKeys";
 
 type Viewed = Editing["view"];
@@ -133,12 +134,12 @@ function Finder({
         className="pointer-events-auto absolute top-2 right-3 flex items-center gap-1 rounded-[10px] border border-line bg-bg py-1 pr-1 pl-2.5 shadow-lift"
       >
         <input
+          {...searchField}
           ref={field}
           type="search"
           value={said}
           placeholder={t("seekPage")}
           aria-label={t("seekPage")}
-          spellCheck={false}
           onChange={(event) => seek(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
