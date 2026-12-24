@@ -175,11 +175,10 @@ fn a_risky_required_permission_is_told_and_not_refused() {
 
     assert!(asked.required);
     assert_eq!(asked.class, Class::Risky);
-    assert!(!asked.not_yet);
 }
 
 #[test]
-fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
+fn a_permission_this_tisty_does_not_offer_is_refused_even_as_optional() {
     let dir = good(
         "open-tasks",
         &[
@@ -189,15 +188,8 @@ fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
         ],
         all_systems(),
     );
-    let said = told(dir.path(), From::Community).unwrap();
 
-    assert!(
-        said.permissions
-            .iter()
-            .find(|one| one.id == "share.folio")
-            .unwrap()
-            .not_yet
-    );
+    assert!(refused(&dir).contains("share.folio"));
 }
 
 #[test]
@@ -231,6 +223,14 @@ fn one_of_tistys_own_is_judged_when_it_is_said_to_be_one() {
         assert_eq!(said.id, *id);
         assert_eq!(said.permissions[0].class, Class::Critical);
     }
+}
+
+#[test]
+fn an_id_that_starts_as_tisty_s_own_is_one_of_tisty_s_alone() {
+    let dir = good("tisty-notes", &[COMMANDS, VIEWS], all_systems());
+
+    assert!(refused(&dir).contains("tisty-notes"));
+    assert_eq!(told(dir.path(), From::Tisty).unwrap().id, "tisty-notes");
 }
 
 #[test]
@@ -383,7 +383,11 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
 fn the_rules_tell_what_is_known_of_any_package() {
     let said = rules().unwrap();
 
-    assert_eq!(said.permissions.len(), permission::TABLE.len());
+    let served = permission::TABLE.iter().filter(|one| served(one.id));
+    let told: Vec<_> = said.permissions.iter().map(|one| one.id).collect();
+    assert_eq!(told, served.map(|one| one.id).collect::<Vec<_>>());
+    assert_eq!(said.reserved, RESERVED_IDS);
+    assert_eq!(said.reserved_prefix, "tisty-");
     assert_eq!(said.methods, methods());
     assert!(said.licenses.iter().all(|one| license::fits(one)));
     assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));

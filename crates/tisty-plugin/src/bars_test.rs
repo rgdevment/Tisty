@@ -156,7 +156,7 @@ fn read_block(bars: &str) -> Result<BarItem, Refusal> {
         "author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",
         "license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{asked}],
         "contributes":{{"bars":[{bars}],
-        "blocks":[{{"language":"kanban","title":"T","entry":"a.html","window":"w.html"}}]}}}}"#
+        "blocks":[{{"language":"kanban:board","title":"T","entry":"a.html","window":"w.html"}}]}}}}"#
     );
     manifest::read(bytes.as_bytes()).map(|one| one.contributes.bars[0].clone())
 }

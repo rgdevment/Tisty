@@ -11,10 +11,12 @@ const TABLE: &[Library] = &[
     Library {
         named: "mermaid@11",
         table: "# mermaid 11.4.0\n56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  mermaid.min.js\n",
+        fence: Some("mermaid"),
     },
     Library {
         named: "katex@0",
         table: "# katex 0.19.1\n56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  katex.min.js\n",
+        fence: None,
     },
 ];
 
@@ -44,6 +46,23 @@ fn bundling(entries: Value) -> Result<Manifest, Refusal> {
     read_in(json!({"bundles": entries}), vec![asking(true)])
 }
 
+fn drawing() -> Vec<Value> {
+    vec![json!({"id": "ui.blocks", "why": "It draws them.", "required": true})]
+}
+
+fn drawn(mut extra: Value) -> Value {
+    extra["contributes"] = json!({
+        "blocks": [{"language": "mermaid", "title": "Diagram", "entry": "block.html"}]
+    });
+    extra
+}
+
+fn carrying(entries: Value) -> Result<Manifest, Refusal> {
+    let mut asked = drawing();
+    asked.push(asking(true));
+    read_in(drawn(json!({"bundles": entries})), asked)
+}
+
 fn marked() -> Value {
     json!({"name": "marked", "version": "4.3.0", "license": "MIT"})
 }
@@ -57,7 +76,7 @@ fn unfitting(field: &'static str) -> Refusal {
 
 #[test]
 fn a_declared_shared_library_is_kept() {
-    let manifest = read_in(json!({"uses": ["mermaid@11", "katex@0"]}), vec![]).unwrap();
+    let manifest = read_in(drawn(json!({"uses": ["mermaid@11", "katex@0"]})), drawing()).unwrap();
 
     assert_eq!(manifest.uses, ["mermaid@11", "katex@0"]);
     assert!(manifest.bundles.is_empty());
@@ -104,7 +123,7 @@ fn more_than_twenty_uses_are_refused() {
 fn mermaid_is_the_one_library_tisty_brings_and_only_by_its_major() {
     let reading = |named: &str| {
         manifest::read(
-            made(json!({"uses": [named]}), vec![])
+            made(drawn(json!({"uses": [named]})), drawing())
                 .to_string()
                 .as_bytes(),
         )
@@ -196,14 +215,40 @@ fn asking_for_the_permission_as_optional_is_unfitting() {
 }
 
 #[test]
-fn bundling_a_library_tisty_brings_is_refused_whatever_its_version() {
+fn who_draws_the_blocks_of_a_library_is_lent_it_and_never_carries_it() {
     for version in ["11.0.0", "10.9.1", "1.0.0"] {
         assert_eq!(
-            bundling(json!([{"name": "mermaid", "version": version, "license": "MIT"}])),
+            carrying(json!([{"name": "mermaid", "version": version, "license": "MIT"}])),
             Err(Refusal::BundlesShared("mermaid".to_owned())),
             "{version}"
         );
     }
+}
+
+#[test]
+fn who_does_not_draw_the_blocks_of_a_library_carries_it_and_is_not_lent_it() {
+    let own = json!([{"name": "mermaid", "version": "11.4.0", "license": "MIT"}]);
+    assert_eq!(bundling(own).unwrap().bundles[0].name, "mermaid");
+
+    let mut other = json!({"uses": ["mermaid@11"]});
+    let refused = Err(Refusal::NotLent {
+        library: "mermaid@11",
+        fence: "mermaid",
+    });
+    assert_eq!(read_in(other.clone(), vec![]), refused);
+    other["contributes"] = json!({
+        "blocks": [{"language": "kanban-board:board", "title": "Board", "entry": "block.html"}]
+    });
+    assert_eq!(read_in(other, drawing()), refused);
+}
+
+#[test]
+fn a_library_lent_for_no_fence_goes_to_anyone_and_nobody_carries_it() {
+    assert!(read_in(json!({"uses": ["katex@0"]}), vec![]).is_ok());
+    assert_eq!(
+        bundling(json!([{"name": "katex", "version": "0.19.1", "license": "MIT"}])),
+        Err(Refusal::BundlesShared("katex".to_owned()))
+    );
 }
 
 #[test]
@@ -308,7 +353,7 @@ fn a_shared_library_not_modified_or_with_modified_false_is_still_refused() {
         json!({"name": "mermaid", "version": "11.4.0", "license": "MIT", "modified": false}),
     ] {
         assert_eq!(
-            bundling(json!([one])),
+            carrying(json!([one])),
             Err(Refusal::BundlesShared("mermaid".to_owned()))
         );
     }

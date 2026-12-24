@@ -18,9 +18,21 @@ pub struct CardResize {
     pub height: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[schemars(description = "What a card points at.")]
+#[serde(rename_all = "kebab-case")]
+pub enum CardThing {
+    #[schemars(
+        description = "One place of a document of Agents, by the path agents.get tells it in."
+    )]
+    AgentPlace,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CardOpenMenu {
+    #[schemars(description = "What the menu is of.")]
+    pub kind: CardThing,
     #[schemars(
         description = "The place of the document the menu is of, as agents.get tells it in path.",
         length(min = 1, max = LONGEST_PLACE)
@@ -37,6 +49,8 @@ pub struct CardOpenMenu {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CardCopyPath {
+    #[schemars(description = "What the path is of.")]
+    pub kind: CardThing,
     #[schemars(
         description = "The place of the document whose path is copied, as agents.get tells it in path.",
         length(min = 1, max = LONGEST_PLACE)
@@ -55,8 +69,9 @@ pub struct CardChanged {
     pub locked: bool,
     #[schemars(description = "Whether the person is writing in it now.")]
     pub editing: bool,
+    #[serde(default)]
     #[schemars(
-        description = "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own."
+        description = "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. Left out, there are none."
     )]
     pub rows_above: bool,
 }
@@ -127,7 +142,10 @@ impl Described for CardOpenMenu {
                 "The plugin may not show a card, or no click or key of the person is behind the call.",
             ),
             (Refused::Missing, "The document has no such place."),
-            (Refused::Invalid, "x or y is not a number."),
+            (
+                Refused::Invalid,
+                "The kind is not one of these, path is not a text, or x or y is not a number.",
+            ),
         ],
         limits: &[],
     };
@@ -135,7 +153,7 @@ impl Described for CardOpenMenu {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "The button of a folder was pressed",
-            args: json!({ "path": "~/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
+            args: json!({ "kind": "agent-place", "path": "{home}/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
             value: (),
         }]
     }
@@ -145,7 +163,7 @@ impl Described for CardCopyPath {
     const ALSO: &'static [&'static str] = &["ui.copy"];
     const TEXT: Text = Text {
         summary: "Copies the whole path of one place of the document, for the person to open it.",
-        description: "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+        description: "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees {home}, and the plugin never receives the whole path.",
         who: Who::Window,
         since: "1.0",
         result: "nothing",
@@ -155,7 +173,10 @@ impl Described for CardCopyPath {
                 "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
             ),
             (Refused::Missing, "The document has no such place."),
-            (Refused::Invalid, "path is not a text."),
+            (
+                Refused::Invalid,
+                "The kind is not one of these, or path is not a text.",
+            ),
             (Refused::Failed, "The clipboard did not take it."),
         ],
         limits: &[],
@@ -164,7 +185,7 @@ impl Described for CardCopyPath {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "The button beside a path was pressed",
-            args: json!({ "path": "~/.claude/CLAUDE.md" }),
+            args: json!({ "kind": "agent-place", "path": "{home}/.claude/CLAUDE.md" }),
             value: (),
         }]
     }

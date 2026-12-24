@@ -107,6 +107,14 @@ export interface AgentDoc {
   readonly wrote: AgentWrote | null;
 }
 
+/** A property a file of an assistant opens with. */
+export interface AgentField {
+  /** Its name. */
+  readonly name: string;
+  /** What it says. */
+  readonly value: string;
+}
+
 /** An assistant found on this computer. */
 export interface AgentFound {
   /** Its id. */
@@ -121,8 +129,8 @@ export interface AgentFound {
 export interface AgentFront {
   /** What it is for, or null. */
   readonly about: string | null;
-  /** The rest, each with its name and what it says. */
-  readonly fields: readonly (readonly [string, string])[];
+  /** The rest. */
+  readonly fields: readonly AgentField[];
   /** The lines as they are when Tisty cannot tell them apart, or null. */
   readonly raw: string | null;
 }
@@ -259,7 +267,12 @@ export interface AgentPlace {
   readonly heldBy: readonly string[];
   /** Its name. */
   readonly name: string;
-  /** The file, from ~. */
+  /**
+   * The file, from a folder with a name and with / between its parts, never its whole path: {home}/
+   * for the person's own folder, {env:NAME}/ for the one that variable names, {wsl}/ for the one of
+   * a Linux of WSL. When none holds it, {other}/, a mark that only tells its folder from another,
+   * and its name.
+   */
   readonly path: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
@@ -361,8 +374,8 @@ export type AgentPlaceState =
   /** The document cannot be written as a file. */
   | {
       readonly kind: "broken";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
+      /** Why. */
+      readonly why: AgentPlaceWhy;
       readonly gone?: never;
       readonly mine?: never;
     }
@@ -376,11 +389,32 @@ export type AgentPlaceState =
   /** Tisty cannot read the file. */
   | {
       readonly kind: "unreadable";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
+      /** Why. */
+      readonly why: AgentPlaceWhy;
       readonly gone?: never;
       readonly mine?: never;
     };
+
+/** Why a file cannot be written or read. */
+export type AgentPlaceWhy =
+  /** Its name or its level cannot be written as an address of the assistant. */
+  | "name"
+  /** The document says nothing of an assistant any more. */
+  | "no-card"
+  /** The block of code that holds the file is no longer whole. */
+  | "broken-fence"
+  /** The file is not text. */
+  | "not-text"
+  /** It is larger than a document may be. */
+  | "too-big"
+  /** It reads as if it held a password or a key. */
+  | "secret"
+  /** It is a link, and Tisty follows none. */
+  | "linked"
+  /** Tisty did not write the file, so it leaves it as it is. */
+  | "foreign"
+  /** Any other reason, such as one of the disk. */
+  | "failed";
 
 /** A change of an assistant that waits for the person. What it says only Tisty shows. */
 export interface AgentProposal {
@@ -391,13 +425,21 @@ export interface AgentProposal {
   /** What names its words. */
   readonly print: string;
   /** On a hook whose trigger it changes, when it ran and when it would run. Null otherwise. */
-  readonly retimed: readonly [string, string] | null;
+  readonly retimed: AgentRetimed | null;
   /** Whether the document changed since. */
   readonly stale: boolean;
   /** Why it can no longer be approved, or null. */
   readonly unfit: AgentUnfit | null;
   /** The assistant by its name, or a plugin by its id. Null when it said none. */
   readonly via: string | null;
+}
+
+/** What a proposal changes of when a hook runs. */
+export interface AgentRetimed {
+  /** The lines that say it now, as approved. */
+  readonly from: string;
+  /** The lines the proposal says it with. */
+  readonly to: string;
 }
 
 /**
@@ -426,7 +468,7 @@ export interface AgentSessions {
   readonly items: readonly AgentClient[];
   /** The last session that led it, or null when none is known. */
   readonly lead: AgentLead | null;
-  /** Always null: they come all at once. */
+  /** Where to go on when there are more, or null. */
   readonly next: string | null;
 }
 
@@ -443,7 +485,7 @@ export type AgentSide =
 export interface AgentTheirs {
   /** Whether the person chose to keep it. */
   readonly kept: boolean;
-  /** The file or the folder, from ~. */
+  /** The file or the folder, named as path in AgentPlace. */
   readonly unit: string;
 }
 
@@ -518,7 +560,7 @@ export interface AgentsState {
 /** What could still come into the AGENTS folder. */
 export interface AgentsWaiting {
   /**
-   * The files of the assistants that could be brought, from ~, the person's own folder. Null until
+   * The files of the assistants that could be brought, each named as path in AgentPlace. Null until
    * they say yes to Agents on this computer.
    */
   readonly files: readonly string[] | null;
@@ -553,7 +595,7 @@ export type HookDistroState = "registered" | "changed" | "waiting";
 export interface HookEntry {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
+  /** The file, named as path in AgentPlace. */
   readonly path: string;
   /** How it stands. */
   readonly state: HookEntryState;
@@ -645,7 +687,10 @@ export type HookListed =
   | {
       /** The ids of the assistants that run it. */
       readonly agents: readonly string[];
-      /** The command it runs, from ~. Null when Tisty knows a secret in it. */
+      /**
+       * The command it runs, as the person wrote it but with their folder as ~. Null when Tisty
+       * knows a secret in it.
+       */
       readonly command: string | null;
       /** When it runs, or null when Tisty has no such moment. */
       readonly event: HookEvent | null;
@@ -768,7 +813,7 @@ export interface HookPlace {
   readonly agent: string;
   /** Its name. */
   readonly name: string;
-  /** The file, from ~. */
+  /** The file, named as path in AgentPlace, or empty when it has none here. */
   readonly path: string;
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
@@ -1170,22 +1215,42 @@ export interface MeterWarning {
 
 /** Why a part of the grade is what it is. */
 export type MeterWhy =
+  /** Nothing is wrong: every call was checked, or it runs as it declares. */
   | "all"
+  /** Some calls went through unchecked. count and of say how many. */
   | "some"
+  /** Some unchecked calls published to a remote. count says how many. */
   | "published"
+  /**
+   * It stopped calls or sent turns back. count says how many, name on what tool when all were on
+   * one, and share what part of its calls are on tools where it never acted.
+   */
   | "on"
+  /** It acted, but part of its calls are on tools where it never did. share says what part. */
   | "spread"
+  /** It ran and never changed anything. count says how many times. */
   | "never"
+  /** It has not stopped anything yet, and it is too soon to tell. */
   | "early"
+  /** At that moment Tisty sees that it runs, and not what it does. */
   | "unseen"
+  /** It is about its times, which the meter tells. */
   | "said"
+  /** There are too few calls to tell. */
   | "few"
+  /** It declares any tool and has only acted on one kind. name says which. */
   | "narrow"
+  /** An assistant on its list never called it. name says which. */
   | "silent"
+  /** An assistant calls it without the person's yes. name says which. */
   | "unasked"
+  /** It ended with 2 where that changes nothing. count says how many times. */
   | "deaf"
+  /** It stopped calls and gave no reason. count says how many. */
   | "mute"
+  /** It seems to answer with what it prints, which Tisty does not read. */
   | "speaks"
+  /** It looks for files next to it, and Tisty runs a copy kept in another folder. */
   | "beside";
 
 /** What happens to a folder of a skill. */
@@ -1201,7 +1266,7 @@ export type SkillChange =
 export interface SkillFolder {
   /** What happens to it. */
   readonly change: SkillChange;
-  /** The folder, from ~. */
+  /** The folder, named as path in AgentPlace. */
   readonly folder: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
@@ -1236,7 +1301,7 @@ export interface SkillMeter {
 export interface SkillReader {
   /** The skills it has there by the name of one of Tisty's, which Tisty does not write over. */
   readonly clashes: readonly string[];
-  /** Its folder of skills, from ~. */
+  /** Its folder of skills, named as path in AgentPlace. */
   readonly folder: string;
   /** Its id. */
   readonly id: string;

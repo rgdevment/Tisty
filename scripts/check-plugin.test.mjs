@@ -125,8 +125,8 @@ const METHODS = {
 };
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
-const told = (ids, contributes = {}, notYet = []) => ({
-  permissions: ids.map((id) => ({ id, required: true, class: "minimal", not_yet: notYet.includes(id) })),
+const told = (ids, contributes = {}) => ({
+  permissions: ids.map((id) => ({ id, required: true, class: "minimal" })),
   methods: METHODS,
   contributes: { ...NONE, ...contributes },
 });
@@ -261,12 +261,6 @@ test("settings.own needs a setting and a call to settings.get", () => {
   assert.match(unmatched(told(["settings.own"]), calling("settings.get"))[0], /contributes no settings/);
   assert.match(unmatched(told(["settings.own"], one), calling())[0], /calls none of settings\.get/);
   assert.deepEqual(unmatched(told(["settings.own"], one), calling("settings.get")), []);
-});
-
-test("a permission this Tisty opens nothing with yet is spare", () => {
-  const wrong = unmatched(told(["docs.write"], {}, ["docs.write"]), calling());
-  assert.equal(wrong.length, 1);
-  assert.match(wrong[0], /asks for docs\.write and this Tisty opens nothing with it yet/);
 });
 
 test("docs.locked is for docs.read, which it widens", () => {
@@ -444,7 +438,7 @@ const MANIFEST = {
   permissions: asks("tasks.read", "ui.views"),
   contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "view.html" }] },
 };
-const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
+const BLOCK = { language: "demo-plugin:chess", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
 const HEARS = { id: "events.hear", required: true, why, event: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
@@ -457,6 +451,7 @@ const CREATE = { id: "chart", title: "New chart", language: BLOCK.language, star
 const creating = (create, files = { "starts/x.mmd": "a\n" }) => ({ manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK], create } }, files });
 const PACKAGES = {
   "a view": {},
+  "an id that is a code language": { manifest: { id: "python" } },
   "a command and every kind of file": {
     manifest: { permissions: asks("ui.commands"), contributes: { commands: [COMMAND] } },
     files: { "a/b.JS": "1", "c.svg": "<svg/>", "d.unknown": "x", LICENSE: "MIT", "e.woff2": "f", ".hidden": "x", "with space.js": "x" },
@@ -500,7 +495,10 @@ for (const [name, one] of Object.entries(PACKAGES)) {
 for (const [name, one, text] of [
   ["a page that is not there", { without: ["view.html"] }, /has no view\.html, which Tisty opens/],
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
-  ["a code language for an id", { manifest: { id: "python" } }, /is a code language Tisty colours/],
+  ["a permission this Tisty does not offer", { manifest: { permissions: [...asks("ui.views"), { ...asks("share.folio")[0], required: false }] } }, /share\.folio/],
+  ["a block under its bare id", { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [{ ...BLOCK, language: "demo-plugin" }] } } }, /blocks/],
+  ["a library lent only for its blocks", { manifest: { uses: ["mermaid@12"] } }, /lends mermaid@12 only to a plugin that draws its mermaid blocks/],
+  ["a library Tisty does not bring", { manifest: { uses: ["d3@7"] } }, /no library called "d3@7"/],
   ["a last Tisty it runs on", { manifest: { tisty: ">=1.60.0, <2.0.0" } }, /only the first Tisty the plugin runs on/],
   ["a last Tisty it runs on, implied", { manifest: { tisty: "^1.60.0" } }, /only the first Tisty the plugin runs on/],
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
@@ -533,6 +531,8 @@ for (const [name, one, text] of [
 test("an id of Tisty's is for its own plugins alone, and they take no other", async () => {
   const [own] = RULES.reserved;
   assert.match(misnamed(own).join(), /belongs to a plugin of Tisty/);
+  assert.match(misnamed("tisty-notes").join(), /belongs to a plugin of Tisty/);
+  assert.deepEqual(misnamed("tisty-notes", true), []);
   assert.match(misnamed("open-tasks", true).join(), /is not one of Tisty's own/);
   assert.deepEqual([misnamed("open-tasks"), misnamed(own, true)], [[], []]);
 
@@ -541,6 +541,9 @@ test("an id of Tisty's is for its own plugins alone, and they take no other", as
   assert.equal(read(built).told.id, own);
   assert.match((await binary(built)).refused.join(), /belongs to a plugin of Tisty/);
   assert.equal((await official(built)).told.id, own);
+  const later = packageOf("later official", { manifest: { id: "tisty-notes" } });
+  assert.match((await binary(later)).refused.join(), /belongs to a plugin of Tisty/);
+  assert.equal((await official(later)).told.id, "tisty-notes");
 });
 
 test("a package over what it may weigh is refused", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CommandDone } from "tisty-api";
+import type { BlockAnswer, CommandDone } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
@@ -317,11 +317,11 @@ export default function BlockWindow({ shown, onAgain }: Props) {
     return () => clearTimeout(arming);
   }, [waits, asking]);
 
-  const decided = (accepted: boolean) => {
+  const decided = (yes: boolean) => {
     const now = pending.current;
-    // While the accepted change is being written, nothing else is decided on it.
+    // While the change the person took is being written, nothing else is decided on it.
     if (now === null || writing.current) return;
-    const done = (kept: boolean) => {
+    const ended = (answer: BlockAnswer) => {
       pending.current = null;
       writing.current = false;
       setBusy(false);
@@ -329,10 +329,10 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       setMoved(false);
       known.current = source.current;
       void mounted.current?.bridge
-        .call(BLOCK_DECIDED, { accepted: kept, source: source.current })
+        .call(BLOCK_DECIDED, { answer, source: source.current })
         .catch(() => {});
     };
-    if (!accepted) return done(false);
+    if (!yes) return ended("declined");
     writing.current = true;
     setBusy(true);
     pluginBlock({ kind: "accept", now, over: source.current })
@@ -340,7 +340,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         if (says === null) {
           source.current = now;
           setNote(null);
-          return done(true);
+          return ended("done");
         }
         source.current = says;
         writing.current = false;
@@ -350,7 +350,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       })
       .catch((e) => {
         setNote(saidPlainly(e));
-        done(false);
+        ended("failed");
       });
   };
 

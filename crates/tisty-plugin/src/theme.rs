@@ -201,6 +201,13 @@ pub(crate) fn read(said: SaidTheme) -> Result<Theme, Refusal> {
     })
 }
 
+pub(crate) fn read_again(said: SaidTheme) -> Result<Option<Theme>, Refusal> {
+    match read(said) {
+        Err(Refusal::LowContrast { .. }) => Ok(None),
+        read => read.map(Some),
+    }
+}
+
 fn mode(mode: Mode, said: &BTreeMap<String, String>) -> Result<BTreeMap<Token, Color>, Refusal> {
     let mut tokens = BTreeMap::new();
     for (name, value) in said {

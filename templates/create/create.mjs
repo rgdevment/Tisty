@@ -30,14 +30,11 @@ const NOBODY = "Your name";
 const USAGE = `npm create tisty-plugin <folder> [-- --name "My plugin"] [--author "Your name"] [--github you]`;
 
 /// What is wrong with an id, which is the name of the folder, or nothing.
-export function amiss(id, { reserved, languages }) {
+export function amiss(id, { reserved, reserved_prefix: prefix }) {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id) || id.length < 3 || id.length > 40) {
     return `"${id}" cannot be the id of a plugin: 3 to 40 lowercase letters, digits and single dashes, with a letter first, as in my-plugin`;
   }
-  if (languages.includes(id)) {
-    return `"${id}" is a language of code Tisty colours: choose another name for the folder`;
-  }
-  return reserved.includes(id)
+  return reserved.includes(id) || id.startsWith(prefix)
     ? `"${id}" is the id of a plugin of Tisty: choose another name for the folder`
     : null;
 }

@@ -284,7 +284,7 @@ describe("BlockWindow", () => {
       over: "one\ntwo",
     });
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: true,
+      answer: "done",
       source: "one\nthree",
     });
     expect(container.querySelector(".tisty-own")).toBeNull();
@@ -294,7 +294,7 @@ describe("BlockWindow", () => {
     });
   });
 
-  it("refusing tells the plugin accepted:false with the unchanged source, and writes nothing", async () => {
+  it("refusing tells the plugin declined with the unchanged source, and writes nothing", async () => {
     const { container } = render(<BlockWindow shown={shown()} />);
     await act(async () => {
       await methods()["block.propose"].run({ source: "one\nthree" });
@@ -303,13 +303,13 @@ describe("BlockWindow", () => {
     await act(async () => refuse?.click());
     expect(pluginBlock).not.toHaveBeenCalled();
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: false,
+      answer: "declined",
       source: "one\ntwo",
     });
     expect(container.querySelector(".tisty-own")).toBeNull();
   });
 
-  it("an accept that Rust refuses tells the plugin accepted:false, keeps the source and shows a note", async () => {
+  it("an accept that Rust refuses tells the plugin it failed, keeps the source and shows a note", async () => {
     pluginBlock.mockRejectedValueOnce(new Error("moved"));
     const { container } = render(<BlockWindow shown={shown()} />);
     await act(async () => {
@@ -317,7 +317,7 @@ describe("BlockWindow", () => {
     });
     await accepted(container);
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: false,
+      answer: "failed",
       source: "one\ntwo",
     });
     expect(await methods()["block.get"].run(undefined)).toEqual({
@@ -348,7 +348,7 @@ describe("BlockWindow", () => {
     expect(mounts[0].call).not.toHaveBeenCalled();
     await act(async () => finish());
     expect(mounts[0].call).toHaveBeenCalledTimes(1);
-    expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { accepted: true, source: "q" });
+    expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { answer: "done", source: "q" });
   });
 
   it("one write at a time: a write or a proposal asked meanwhile is refused as busy", async () => {
@@ -575,13 +575,13 @@ describe("BlockWindow", () => {
         over: "fresh",
       });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "fresh\nmore",
       });
       expect(await read()).toEqual({ language: "chart", source: "fresh\nmore", asks: false });
     });
 
-    it("tells the plugin it was not accepted when Rust refuses the accept as moved, and keeps its words", async () => {
+    it("tells the plugin it failed when Rust refuses the accept as moved, and keeps its words", async () => {
       pluginBlock.mockRejectedValueOnce(new Error("pieceMoved"));
       const { container } = render(<BlockWindow shown={shown()} />);
       await act(async () => {
@@ -592,7 +592,7 @@ describe("BlockWindow", () => {
 
       expect(pluginBlock).toHaveBeenCalledWith({ kind: "accept", now: "q", over: "one\ntwo" });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: false,
+        answer: "failed",
         source: "one\ntwo",
       });
       expect(await read()).toEqual({ language: "chart", source: "one\ntwo", asks: false });
@@ -904,7 +904,7 @@ describe("BlockWindow over an agent's own file", () => {
       expect(refuse(container).disabled).toBe(false);
       await act(async () => refuse(container).click());
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: false,
+        answer: "declined",
         source: "one\ntwo",
       });
     } finally {
@@ -931,7 +931,7 @@ describe("BlockWindow over an agent's own file", () => {
       over: "one\ntwo",
     });
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: true,
+      answer: "done",
       source: "one\nthree",
     });
   });
@@ -1008,7 +1008,7 @@ describe("BlockWindow over an agent's own file", () => {
         over: MOVED,
       });
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "one\nthree",
       });
       expect(container.querySelector(".tisty-own")).toBeNull();
@@ -1027,7 +1027,7 @@ describe("BlockWindow over an agent's own file", () => {
 
       expect(pluginBlock).toHaveBeenCalledTimes(1);
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: false,
+        answer: "declined",
         source: MOVED,
       });
       expect(container.querySelector(".tisty-own")).toBeNull();
@@ -1050,7 +1050,7 @@ describe("BlockWindow over an agent's own file", () => {
         over: "one\nagain",
       });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "one\nthree",
       });
     });

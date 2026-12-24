@@ -101,7 +101,7 @@ impl Call for UiSetItems {
 mod told {
     use serde_json::json;
 
-    use super::{MOST_AT_A_TIME, UiSetItems};
+    use super::{A_WHILE_MS, MOST_AT_A_TIME, UiSetItems};
     use crate::calls::Refused;
     use crate::calls::contract::{Described, Example, Text, Who};
 
@@ -125,7 +125,10 @@ mod told {
                 (Refused::Missing, "The manifest declares no such entry."),
                 (Refused::Busy, "It was called too many times in a while."),
             ],
-            limits: &[("callsEvery10Seconds", MOST_AT_A_TIME as u64)],
+            limits: &[
+                ("callsInAWhile", MOST_AT_A_TIME as u64),
+                ("whileMs", A_WHILE_MS),
+            ],
         };
 
         fn examples() -> Vec<Example<()>> {

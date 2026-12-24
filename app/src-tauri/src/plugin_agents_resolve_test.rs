@@ -8,6 +8,7 @@ use crate::answers::agents_sync::tests::{
     put, room,
 };
 use crate::answers::laying;
+use crate::plugin_agents::named_places::place_named;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
 use serde_json::json;
@@ -46,7 +47,7 @@ fn plugin(id: &str) -> Installed {
 fn desk(id: &str, room: Room, name: &str, on: &str) -> Desk {
     Desk {
         file: file_brought_from(&room, name),
-        at: from_home(&room.homes, &room.at(on)),
+        at: place_named(&room.homes, &room.at(on)),
         on_disk: PathBuf::from(room.at(on)),
         record: plugin(id),
         lent: lend(room),
@@ -236,7 +237,8 @@ fn a_file_holding_a_secret_is_told_to_nobody() {
 fn a_place_the_card_does_not_name_is_never_read() {
     let desk = outside("diff-place");
     let bare = desk.on_disk.to_string_lossy().into_owned();
-    for at in ["~/.claude/other.md", "~", &bare] {
+    let tilde = format!("~/{CLAUDE}");
+    for at in ["{home}/.claude/other.md", "{home}", &tilde, &bare] {
         let args = json!({ "id": desk.file, "path": at });
         for method in [Method::AgentsGetDiff, Method::AgentsGetCopy] {
             assert_eq!(
@@ -503,7 +505,7 @@ fn a_file_too_long_to_compare_never_comes_into_a_document_that_reaches_others() 
     put(&room.home.join(on), "Changed.\n");
     let desk = Desk {
         file,
-        at: from_home(&room.homes, &room.at(on)),
+        at: place_named(&room.homes, &room.at(on)),
         on_disk: PathBuf::from(room.at(on)),
         record: plugin("keep-long-shared"),
         lent: lend(room),
@@ -1005,7 +1007,7 @@ fn a_file_two_documents_contend_for_is_kept_for_neither_side() {
     let rival = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
     round_here(&mut room.session, &room.homes, HERE).unwrap();
     put(&room.home.join(CLAUDE), THEIRS);
-    let at = from_home(&room.homes, &room.at(CLAUDE));
+    let at = place_named(&room.homes, &room.at(CLAUDE));
     let lent = lend(room);
     let record = plugin("keep-contended");
 
@@ -1054,7 +1056,7 @@ fn several(hide: bool, id: &str) -> (Lent, Installed, Value) {
     if hide {
         hide_from_plugins(&mut room, &rival);
     }
-    let at = from_home(&room.homes, &room.at(CLAUDE));
+    let at = place_named(&room.homes, &room.at(CLAUDE));
     (
         lend(room),
         plugin(id),
@@ -1096,7 +1098,7 @@ fn a_file_last_written_from_a_document_out_of_reach_is_denied_to_all_three() {
     let newer = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
     moved_out(&mut room, &writer);
     put(&room.home.join(CLAUDE), THEIRS);
-    let at = from_home(&room.homes, &room.at(CLAUDE));
+    let at = place_named(&room.homes, &room.at(CLAUDE));
     let on_disk = PathBuf::from(room.at(CLAUDE));
     let data = room.session.paths.data().to_path_buf();
     let applied: Vec<String> = agents::Ledger::open(&data, HERE)
@@ -1528,7 +1530,7 @@ fn twins(id: &str, before_lending: impl FnOnce(&mut Room, &str)) -> (Desk, Strin
     before_lending(&mut room, &twin);
     let desk = Desk {
         file: first,
-        at: from_home(&room.homes, &room.at(SHARED)),
+        at: place_named(&room.homes, &room.at(SHARED)),
         on_disk: PathBuf::from(room.at(SHARED)),
         record: plugin(id),
         lent: lend(room),

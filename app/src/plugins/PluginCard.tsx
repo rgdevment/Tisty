@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CardChangedArgs } from "tisty-api";
+import type { CardChangedArgs, CardThing } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
@@ -51,17 +51,18 @@ interface Props {
 const declined = (said: unknown): boolean =>
   (said as { answer?: unknown } | null)?.answer === "declined";
 
-const menuAsked = (args: unknown) => {
-  const { path, x, y } = (args ?? {}) as { path?: unknown; x?: unknown; y?: unknown };
-  if (typeof path !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
-    throw new BridgeRefusal("invalid");
-  return { path, x: x as number, y: y as number };
-};
+const AGENT_PLACE: CardThing = "agent-place";
 
 const pathAsked = (args: unknown): string => {
-  const { path } = (args ?? {}) as { path?: unknown };
-  if (typeof path !== "string") throw new BridgeRefusal("invalid");
+  const { kind, path } = (args ?? {}) as { kind?: unknown; path?: unknown };
+  if (kind !== AGENT_PLACE || typeof path !== "string") throw new BridgeRefusal("invalid");
   return path;
+};
+
+const menuAsked = (args: unknown) => {
+  const { x, y } = (args ?? {}) as { x?: unknown; y?: unknown };
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new BridgeRefusal("invalid");
+  return { path: pathAsked(args), x: x as number, y: y as number };
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.

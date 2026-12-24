@@ -4,7 +4,6 @@ import { LIMITS, NUMBERS } from "./api";
 import type { Hand } from "./gesture";
 import { type Reason, wordsOf } from "./saying";
 
-export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
 export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;

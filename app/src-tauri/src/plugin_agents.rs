@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -22,8 +21,9 @@ use crate::answers::{
     skill_meter, user_hooks,
 };
 use crate::plugin_bridge::{Refused, doc_reached, json, lacks};
-use crate::wiring::agents::{Homes, shown_home};
+use crate::wiring::agents::Homes;
 use crate::{Session, held};
+use named_places::place_named;
 
 #[path = "plugin_agents_entry.rs"]
 pub mod entry;
@@ -31,6 +31,8 @@ pub mod entry;
 pub mod form;
 #[path = "plugin_agents_hooks.rs"]
 pub mod hooks;
+#[path = "plugin_agents_places.rs"]
+pub(crate) mod named_places;
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
 #[path = "plugin_agents_tickets.rs"]
@@ -134,7 +136,7 @@ fn answered(
             files_told(&session, record)?;
             json(&AgentsWaiting {
                 files: agents_takeable::takeable(&session, homes, here)
-                    .map(|all| all.iter().map(|at| from_home(homes, at)).collect()),
+                    .map(|all| all.iter().map(|at| place_named(homes, at)).collect()),
                 memories: agents_takeable::memory_waiting(&session, homes, here)
                     .iter()
                     .map(ToString::to_string)
@@ -148,7 +150,7 @@ fn answered(
             let session = held(session);
             let mut readers = agents_readers::readers_said(&session, homes, here);
             for one in &mut readers {
-                one.folder = from_home(homes, &one.folder);
+                one.folder = place_named(homes, &one.folder);
                 one.clashes.retain(|skill| named.skills.contains(skill));
             }
             let mut short = agent_skills::short_here(&session, homes, here);
@@ -163,7 +165,9 @@ fn answered(
             files_told(&held(session), record)?;
             let from = from.0.map(level);
             let plan = agent_skills::planned(session, homes, name.as_str(), from, level(to));
-            json(&Listed::whole(told::plan(&plan)?))?
+            json(&Listed::whole(told::plan(&plan, |at| {
+                place_named(homes, at)
+            })?))?
         }
         Method::AgentsGetMeters => {
             let AgentsGetMeters {} = read(args)?;
@@ -246,12 +250,7 @@ fn card(
     let Some(card) = card.map_err(|_| Refused::Failed)? else {
         return Ok(None);
     };
-    told::card(&card, |at| home_of(homes, at)).map(Some)
-}
-
-fn home_of(homes: &Homes, at: &Value) -> Value {
-    at.as_str()
-        .map_or(Value::Null, |at| Value::String(from_home(homes, at)))
+    told::card(&card, |at| place_named(homes, at)).map(Some)
 }
 
 #[derive(Debug, Default)]
@@ -288,10 +287,6 @@ fn hooks_told(
         }
     }
     hooks
-}
-
-pub(crate) fn from_home(homes: &Homes, at: &str) -> String {
-    shown_home(homes, Path::new(at))
 }
 
 fn rows(

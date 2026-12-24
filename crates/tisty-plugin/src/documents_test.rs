@@ -80,6 +80,16 @@ fn a_valid_declaration_is_read_and_its_place_defaults_to_open() {
 }
 
 #[test]
+fn signed_may_be_left_out_and_reads_as_not_signed() {
+    let mut said = valid();
+    said["write"].as_object_mut().unwrap().remove("signed");
+
+    let read = read_all(&[said]).unwrap();
+
+    assert!(!read[0].write.signed);
+}
+
+#[test]
 fn a_manifest_without_documents_declares_none() {
     let bytes = json!({
         "id": "kanban-board", "name": "Kanban", "version": "1.0.0", "api": "1.0.0",

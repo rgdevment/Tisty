@@ -106,7 +106,7 @@ impl Described for LinkedCheck {
     const OR: &'static [&'static str] = &["linked.read", "linked.write", "linked.resolve"];
     const TEXT: Text = Text {
         summary: "Tells how the files the plugin wrote outside Tisty stand.",
-        description: "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once.",
+        description: "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out.",
         who: Who::Tisty,
         since: "1.0",
         result: "files",

@@ -27,9 +27,9 @@ pub enum Said {
     NoConsent,
     Empty,
     Linked,
-    Broken { why: String },
+    Broken { why: String, word: &'static str },
     Fronted,
-    Unreadable { why: String },
+    Unreadable { why: String, word: &'static str },
 }
 
 #[derive(serde::Serialize, Debug, PartialEq, Eq)]
@@ -189,9 +189,27 @@ pub(crate) fn said(standing: Standing, piece: usize) -> Said {
             ..
         } => Said::Fronted,
         Standing::Broken { why, .. } => Said::Broken {
+            word: word(&why),
             why: why.to_string(),
         },
-        Standing::Unreadable(why) => Said::Unreadable { why },
+        Standing::Unreadable(why) => Said::Unreadable {
+            word: word(&why),
+            why: why.to_string(),
+        },
+    }
+}
+
+const fn word(why: &Refused) -> &'static str {
+    match why {
+        Refused::Name => "name",
+        Refused::NoCard => "no-card",
+        Refused::BrokenFence => "broken-fence",
+        Refused::NotText => "not-text",
+        Refused::TooBig => "too-big",
+        Refused::Secret(_) => "secret",
+        Refused::Linked => "linked",
+        Refused::Foreign => "foreign",
+        _ => "failed",
     }
 }
 

@@ -19,6 +19,7 @@ import { fill, t } from "../locales";
 import { leftUnsaved } from "../saving";
 import { sure } from "../sure";
 import PluginApproved from "../ui/PluginApproved";
+import PluginElsewhere from "../ui/PluginElsewhere";
 import PluginPaused from "../ui/PluginPaused";
 import PluginPermissions, { Allowing, type Pointed } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
@@ -238,6 +239,7 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
           ].join(" · ")}
         </span>
         {!well && <PluginStanding row={row} paused={paused} />}
+        <PluginElsewhere row={row} paused={paused} />
       </span>
       {paused && (
         <button

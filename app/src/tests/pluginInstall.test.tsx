@@ -63,7 +63,6 @@ const card = (over: Partial<Card> = {}): Card => ({
     }),
   ],
   withheld: [asking("sync.run", { required: false })],
-  waiting: [],
   warnedRequired: null,
   linked: [],
   documents: [],
@@ -415,16 +414,6 @@ describe("the install dialog", () => {
       accepted: [run],
       within: { 'tasks.write {"list":"Inbox"}': "L2", 'docs.write {"folder":"Notes"}': "F1" },
     });
-  });
-
-  it("says apart what Tisty does not do yet, and gives none of it", async () => {
-    mount(card({ optional: [], waiting: [asking("docs.write", { required: false })] }));
-    const said = screen.getByText(t("pluginWaiting"));
-    expect(said.nextElementSibling?.textContent).toContain("Create and change your documents");
-    expect(screen.queryByRole("checkbox", { name: "Create and change your documents" })).toBeNull();
-    await userEvent.click(installButton());
-    await waitFor(() => expect(installs()).toHaveLength(1));
-    expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [] });
   });
 
   it("asks to accept each risky one it cannot work without, under it", async () => {

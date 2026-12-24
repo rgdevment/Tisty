@@ -392,7 +392,7 @@ impl Described for AgentsGet {
                 places: vec![AgentPlace {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
-                    path: "~/.claude/CLAUDE.md".to_owned(),
+                    path: "{home}/.claude/CLAUDE.md".to_owned(),
                     state: AgentPlaceState::Outside {
                         mine: true,
                         gone: false,
@@ -409,7 +409,7 @@ impl Described for AgentsGet {
                     clash: false,
                     theirs: None,
                     readers: vec!["Claude Code".to_owned()],
-                    folder: "~/.claude".to_owned(),
+                    folder: "{home}/.claude".to_owned(),
                 }],
                 proposal: None,
                 agreeing: None,
@@ -467,7 +467,7 @@ impl Described for AgentsGetCopy {
     fn examples() -> Vec<Example<AgentCopy>> {
         vec![Example {
             name: "The file as it is now",
-            args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md"}),
+            args: json!({"id": "2026-12-01-how-i-write.md", "path": "{home}/.claude/CLAUDE.md"}),
             value: AgentCopy {
                 body: Body {
                     text: "Write short.\n".to_owned(),
@@ -507,7 +507,7 @@ impl Described for AgentsGetDiff {
     fn examples() -> Vec<Example<Partly<AgentLine>>> {
         vec![Example {
             name: "One line added outside",
-            args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md"}),
+            args: json!({"id": "2026-12-01-how-i-write.md", "path": "{home}/.claude/CLAUDE.md"}),
             value: Partly {
                 items: vec![
                     AgentLine {
@@ -568,7 +568,7 @@ impl Described for AgentsGetHook {
                 places: vec![HookPlace {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
-                    path: "~/.claude/settings.json".to_owned(),
+                    path: "{home}/.claude/settings.json".to_owned(),
                     state: HookPlaceState::There,
                     sought: None,
                     trusted_by_hand: false,
@@ -705,14 +705,14 @@ impl Described for AgentsKeep {
         vec![
             Example {
                 name: "The document takes what the file says",
-                args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md", "keep": "file"}),
+                args: json!({"id": "2026-12-01-how-i-write.md", "path": "{home}/.claude/CLAUDE.md", "keep": "file"}),
                 value: Answered {
                     answer: Answer::Done,
                 },
             },
             Example {
                 name: "A copy is put back",
-                args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md", "keep": "copy", "copy": 1}),
+                args: json!({"id": "2026-12-01-how-i-write.md", "path": "{home}/.claude/CLAUDE.md", "keep": "copy", "copy": 1}),
                 value: Answered {
                     answer: Answer::Declined,
                 },
@@ -725,7 +725,7 @@ impl Described for AgentsList {
     const MAY: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Lists the documents of the AGENTS folder that carry something of an assistant.",
-        description: "They come in the order the person gave them in the sidebar, all at once. A document docs.read does not reach is left out.",
+        description: "They come in the order the person gave them in the sidebar. A document docs.read does not reach is left out.",
         who: Who::Tisty,
         since: "1.0",
         result: "rows",
@@ -757,7 +757,7 @@ impl Described for AgentsListHooks {
     const MAY: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Lists the hooks of Tisty, or the ones found in the files of the assistants.",
-        description: "They come all at once. One of Tisty whose document docs.read does not reach is left out.",
+        description: "One of Tisty whose document docs.read does not reach is left out.",
         who: Who::Tisty,
         since: "1.0",
         result: "hooks",
@@ -831,7 +831,7 @@ impl Described for AgentsGetReaders {
                 readers: vec![SkillReader {
                     id: "kiro".to_owned(),
                     name: "Kiro".to_owned(),
-                    folder: "~/.kiro/skills".to_owned(),
+                    folder: "{home}/.kiro/skills".to_owned(),
                     said: SkillReaderSaid::Unasked,
                     clashes: Vec::new(),
                 }],
@@ -907,7 +907,7 @@ impl Described for AgentsGetWaiting {
             name: "One file",
             args: json!({}),
             value: AgentsWaiting {
-                files: Some(vec!["~/.codex/AGENTS.md".to_owned()]),
+                files: Some(vec!["{home}/.codex/AGENTS.md".to_owned()]),
                 memories: Vec::new(),
             },
         }]
@@ -1004,7 +1004,7 @@ impl Described for AgentsPlanSkill {
     const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells the folders a skill would be written to, against where it is now.",
-        description: "It writes nothing. They come all at once.",
+        description: "It writes nothing.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",
@@ -1026,7 +1026,7 @@ impl Described for AgentsPlanSkill {
             name: "A new one for Claude Code",
             args: json!({"name": "release-notes", "to": "claude"}),
             value: Listed::whole(vec![SkillFolder {
-                folder: "~/.claude/skills/release-notes".to_owned(),
+                folder: "{home}/.claude/skills/release-notes".to_owned(),
                 readers: vec!["Claude Code".to_owned()],
                 change: SkillChange::Add,
             }]),
@@ -1227,7 +1227,7 @@ impl Described for AgentsSetHookEntry {
     fn examples() -> Vec<Example<Answered>> {
         vec![Example {
             name: "Taken out",
-            args: json!({"id": "2026-12-03-guard.md", "agent": "claude", "path": "~/.claude/settings.json", "do": "take"}),
+            args: json!({"id": "2026-12-03-guard.md", "agent": "claude", "path": "{home}/.claude/settings.json", "do": "take"}),
             value: Answered {
                 answer: Answer::Done,
             },

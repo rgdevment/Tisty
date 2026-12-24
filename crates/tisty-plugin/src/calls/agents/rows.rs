@@ -129,7 +129,7 @@ pub struct AgentsWaiting {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The files of the assistants that could be brought, from ~, the person's own folder. Null until they say yes to Agents on this computer."
+            description = "The files of the assistants that could be brought, each named as path in AgentPlace. Null until they say yes to Agents on this computer."
         )
     )]
     pub files: Option<Vec<String>>,
@@ -174,7 +174,7 @@ pub struct SkillReader {
     pub name: String,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its folder of skills, from ~.")
+        schemars(description = "Its folder of skills, named as path in AgentPlace.")
     )]
     pub folder: String,
     #[cfg_attr(feature = "contract", schemars(description = "What the person said."))]
@@ -273,7 +273,10 @@ pub enum SkillChange {
     schemars(description = "A folder a skill is written to.")
 )]
 pub struct SkillFolder {
-    #[cfg_attr(feature = "contract", schemars(description = "The folder, from ~."))]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The folder, named as path in AgentPlace.")
+    )]
     pub folder: String,
     #[cfg_attr(
         feature = "contract",
@@ -395,7 +398,7 @@ pub struct AgentSessions {
     pub items: Vec<AgentClient>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Always null: they come all at once.")
+        schemars(description = "Where to go on when there are more, or null.")
     )]
     pub next: Option<String>,
     #[cfg_attr(

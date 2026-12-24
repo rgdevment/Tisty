@@ -427,6 +427,7 @@ const SHARED_TABLE: &[Library] = &[Library {
 56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  mermaid.min.js
 56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  style.css
 ",
+    fence: None,
 }];
 
 // A plugin that declares the library, one that does not, and the folder holding the library's files.

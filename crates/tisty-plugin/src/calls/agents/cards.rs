@@ -3,6 +3,60 @@ use serde::{Deserialize, Serialize};
 use super::rows::AgentKind;
 use crate::calls::docs::Body;
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "Why a file cannot be written or read.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum AgentPlaceWhy {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Its name or its level cannot be written as an address of the assistant."
+        )
+    )]
+    Name,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The document says nothing of an assistant any more.")
+    )]
+    NoCard,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The block of code that holds the file is no longer whole.")
+    )]
+    BrokenFence,
+    #[cfg_attr(feature = "contract", schemars(description = "The file is not text."))]
+    NotText,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is larger than a document may be.")
+    )]
+    TooBig,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It reads as if it held a password or a key.")
+    )]
+    Secret,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is a link, and Tisty follows none.")
+    )]
+    Linked,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Tisty did not write the file, so it leaves it as it is.")
+    )]
+    Foreign,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Any other reason, such as one of the disk.")
+    )]
+    Failed,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[cfg_attr(
     feature = "contract",
@@ -92,11 +146,8 @@ pub enum AgentPlaceState {
         schemars(description = "The document cannot be written as a file.")
     )]
     Broken {
-        #[cfg_attr(
-            feature = "contract",
-            schemars(description = "The reason, in one word of Tisty.")
-        )]
-        why: String,
+        #[cfg_attr(feature = "contract", schemars(description = "Why."))]
+        why: AgentPlaceWhy,
     },
     #[cfg_attr(
         feature = "contract",
@@ -110,11 +161,8 @@ pub enum AgentPlaceState {
         schemars(description = "Tisty cannot read the file.")
     )]
     Unreadable {
-        #[cfg_attr(
-            feature = "contract",
-            schemars(description = "The reason, in one word of Tisty.")
-        )]
-        why: String,
+        #[cfg_attr(feature = "contract", schemars(description = "Why."))]
+        why: AgentPlaceWhy,
     },
 }
 
@@ -151,7 +199,7 @@ pub struct AgentBackup {
 pub struct AgentTheirs {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The file or the folder, from ~.")
+        schemars(description = "The file or the folder, named as path in AgentPlace.")
     )]
     pub unit: String,
     #[cfg_attr(
@@ -176,7 +224,12 @@ pub struct AgentPlace {
     pub agent: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
     pub name: String,
-    #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The file, from a folder with a name and with / between its parts, never its whole path: {home}/ for the person's own folder, {env:NAME}/ for the one that variable names, {wsl}/ for the one of a Linux of WSL. When none holds it, {other}/, a mark that only tells its folder from another, and its name."
+        )
+    )]
     pub path: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: AgentPlaceState,
@@ -358,6 +411,25 @@ pub enum AgentAgainst {
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),
+    schemars(description = "What a proposal changes of when a hook runs.")
+)]
+pub struct AgentRetimed {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The lines that say it now, as approved.")
+    )]
+    pub from: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The lines the proposal says it with.")
+    )]
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
     schemars(
         description = "A change of an assistant that waits for the person. What it says only Tisty shows."
     )
@@ -395,7 +467,7 @@ pub struct AgentProposal {
             description = "On a hook whose trigger it changes, when it ran and when it would run. Null otherwise."
         )
     )]
-    pub retimed: Option<(String, String)>,
+    pub retimed: Option<AgentRetimed>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -500,6 +572,19 @@ pub struct AgentWrote {
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),
+    schemars(description = "A property a file of an assistant opens with.")
+)]
+pub struct AgentField {
+    #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
+    pub name: String,
+    #[cfg_attr(feature = "contract", schemars(description = "What it says."))]
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
     schemars(description = "The properties a file of an assistant opens with.")
 )]
 pub struct AgentFront {
@@ -508,11 +593,8 @@ pub struct AgentFront {
         schemars(description = "What it is for, or null.")
     )]
     pub about: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The rest, each with its name and what it says.")
-    )]
-    pub fields: Vec<(String, String)>,
+    #[cfg_attr(feature = "contract", schemars(description = "The rest."))]
+    pub fields: Vec<AgentField>,
     #[cfg_attr(
         feature = "contract",
         schemars(

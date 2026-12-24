@@ -14,6 +14,7 @@ import {
   warningsOf,
 } from "../hookWords";
 import { fill, t } from "../locales";
+import { placeSaid } from "../places";
 import { hookOf, setHook } from "../tisty";
 import type { Rights } from "./Card";
 import HookEntry from "./HookEntry";
@@ -46,7 +47,9 @@ function Detail({ look, children }: Readonly<{ look: HookLook; children?: ReactN
               <span className="font-medium">{one.name}</span>
               <span className="text-soft"> · {standsSaid(one)}</span>
               {one.path && (
-                <code className="block font-mono text-[11.5px] text-faint">{one.path}</code>
+                <code className="block font-mono text-[11.5px] text-faint">
+                  {placeSaid(one.path)}
+                </code>
               )}
               {one.state === "there" && one.trustedByHand && (
                 <span className="block text-hue-amber">{t("agentGroupHooksCodex")}</span>

@@ -415,8 +415,8 @@ fn a_capture_is_worded_only_as_its_manifest_adds_it() {
 const NEW: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
 "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
 "permissions":[{"id":"ui.blocks","why":"It needs it.","required":true}],
-"contributes":{"blocks":[{"language":"kanban-board","title":"Board","entry":"board.html"}],
-"create":[{"id":"chart","title":"Chart","language":"kanban-board","folder":{"title":"Charts"},
+"contributes":{"blocks":[{"language":"kanban-board:board","title":"Board","entry":"board.html"}],
+"create":[{"id":"chart","title":"Chart","language":"kanban-board:board","folder":{"title":"Charts"},
 "starts":[{"id":"blank","title":"Blank","source":"starts/x.mmd"}]}]}}"#;
 
 fn worded_new(said: &str) -> Result<Admission, Refusal> {
@@ -662,7 +662,7 @@ fn a_worded_title_takes_no_braces_but_the_document_in_a_block_window() {
         .replace(
             r#""commands":[{"id":"sort","title":"Sort"}]"#,
             r#""commands":[{"id":"sort","title":"Sort"}],
-            "blocks":[{"language":"kanban-board","title":"T","entry":"board.html","window":"board.html"}],
+            "blocks":[{"language":"kanban-board:board","title":"T","entry":"board.html","window":"board.html"}],
             "bars":[{"id":"plain","title":"Plain","where":"doc","command":"sort"},
             {"id":"send","title":"Send {document}","where":"block","command":"send"}]"#,
         );

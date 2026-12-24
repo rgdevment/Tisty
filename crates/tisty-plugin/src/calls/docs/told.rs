@@ -116,7 +116,7 @@ impl Described for DocsGet {
 impl Described for DocsListFolders {
     const TEXT: Text = Text {
         summary: "Lists the folders the plugin reaches.",
-        description: "In the person's order, all at once. With docs.private alone, the ones that hold a document of its type.",
+        description: "In the person's order. With docs.private alone, the ones that hold a document of its type.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",

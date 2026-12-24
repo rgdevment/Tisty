@@ -97,6 +97,28 @@ fn tisty_own_palettes_pass_in_both_modes_at_once() {
 }
 
 #[test]
+fn one_read_again_without_contrast_goes_without_its_theme_and_any_other_fault_stays() {
+    let said = |json: &str| serde_json::from_str::<SaidTheme>(json).unwrap();
+    let faded = &format!(
+        r#"{{"light":{}}}"#,
+        mode_json(&LIGHT, &[("ink", "#ffffff")], &[])
+    );
+
+    assert!(matches!(theme(faded), Err(Refusal::LowContrast { .. })));
+    assert_eq!(read_again(said(faded)), Ok(None));
+    assert_eq!(read_again(said("{}")), Err(Refusal::EmptyTheme));
+    assert_eq!(
+        read_again(said(r##"{"light":{"ink":"red"}}"##)),
+        Err(Refusal::BadColor {
+            mode: "light",
+            token: "ink"
+        })
+    );
+    let kept = r##"{"light":{"hover":"#00000010"}}"##;
+    assert_eq!(read_again(said(kept)), theme(kept).map(Some));
+}
+
+#[test]
 fn a_single_mode_leaves_the_other_empty() {
     let theme = light(&[]).unwrap();
 

@@ -15,7 +15,7 @@ use tisty_plugin::calls::docs::Body;
 use tisty_plugin::calls::{Cause, Fault, Partly, read};
 use tisty_plugin::record::Installed;
 
-use super::from_home;
+use super::named_places::place_named;
 use super::told::as_declared;
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
@@ -144,7 +144,7 @@ fn spot(
         return Err(Refused::Missing);
     }
     let spot = agent_docs::spot(session, homes, here, file, |one: &Path| {
-        from_home(homes, &one.to_string_lossy()) == at
+        place_named(homes, &one.to_string_lossy()) == at
     })
     .map_err(stuck)?;
     let past = |file: &str| match tells {

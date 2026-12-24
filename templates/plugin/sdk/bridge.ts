@@ -127,7 +127,6 @@ function settle(id: number, reply: Record<string, unknown>) {
 const isHello = (said: unknown): said is Hello =>
   isRecord(said) &&
   said.kind === "hello" &&
-  said.tisty === 1 &&
   isRecord(said.look) &&
   isRecord(said.look.theme);
 

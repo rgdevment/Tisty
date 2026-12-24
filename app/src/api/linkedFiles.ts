@@ -15,7 +15,6 @@ import type {
 import type { Shelf } from "./documents";
 
 export type {
-  AgentFront as OwnFront,
   AgentHand as Hand,
   AgentKind,
   AgentLine as Line,
@@ -30,6 +29,7 @@ export type {
   Backup,
   Here,
   NamedDoc,
+  OwnFront,
   Place,
   PlanRow,
   Proposal,

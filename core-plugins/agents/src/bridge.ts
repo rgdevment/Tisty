@@ -1,8 +1,6 @@
 import type { Hello, Look } from "tisty-api";
 import { patienceFor } from "tisty-api/patience";
 
-const BRIDGE_VERSION = 1;
-
 type Heard = (said: never) => unknown;
 
 let asked = 0;
@@ -81,7 +79,7 @@ function onPort(event: MessageEvent) {
 
 window.addEventListener("message", (event: MessageEvent) => {
   if (event.source !== window.parent || !isRecord(event.data)) return;
-  if (event.data.tisty !== BRIDGE_VERSION || event.data.kind !== "hello") return;
+  if (event.data.kind !== "hello") return;
   const port = event.ports[0];
   if (!port || !isLook(event.data.look)) return;
   port.onmessage = onPort;

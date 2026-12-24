@@ -148,7 +148,7 @@ fn the_coverage_check_names_a_method_left_out() {
 }
 
 #[test]
-fn ten_methods_of_the_tasks_area_are_declared() {
+fn eight_methods_of_the_tasks_area_are_declared() {
     let document = document();
     let tasks: BTreeSet<&str> = declared_names(&document)
         .into_iter()
@@ -163,8 +163,6 @@ fn ten_methods_of_the_tasks_area_are_declared() {
         "tasks.listNotes",
         "tasks.listRecords",
         "tasks.search",
-        "tasks.update",
-        "tasks.updateSteps",
     ]);
     assert_eq!(tasks, expected);
 }
@@ -834,7 +832,7 @@ fn the_greeting_is_declared_with_every_page_a_plugin_has() {
     let schemas = &document["components"]["schemas"];
     assert_eq!(
         schemas["Hello"]["required"],
-        json!(["tisty", "kind", "api", "page", "permissions", "look"])
+        json!(["kind", "api", "page", "permissions", "look"])
     );
     let pages: Vec<&str> = schemas["PageKind"]["oneOf"]
         .as_array()
@@ -905,4 +903,37 @@ fn every_call_said_to_go_away_is_a_call_and_so_is_none_twice() {
         method_of(&document, one.name);
         assert!(seen.insert(one.name), "{}", one.name);
     }
+}
+
+#[test]
+fn a_limit_on_how_often_is_told_as_calls_in_a_while_and_how_long_that_is() {
+    let document = document();
+    let text = document.to_string();
+
+    assert!(!text.contains("callsEvery10Seconds") && !text.contains("callsASecond"));
+    for one in document["methods"].as_array().unwrap() {
+        let limits = &one["x-tisty-limits"];
+        assert_eq!(
+            limits.get("callsInAWhile").is_some(),
+            limits.get("whileMs").is_some(),
+            "{}",
+            one["name"]
+        );
+    }
+}
+
+#[test]
+fn what_a_card_points_at_is_needed_and_rows_above_it_may_be_left_out() {
+    let document = document();
+    let needed = |schema: &str| {
+        document["components"]["schemas"][schema]["required"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+
+    for args in ["CardOpenMenuArgs", "CardCopyPathArgs"] {
+        assert!(needed(args).contains(&json!("kind")), "{args}");
+    }
+    assert!(!needed("CardChangedArgs").contains(&json!("rowsAbove")));
 }

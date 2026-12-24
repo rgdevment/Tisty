@@ -4,7 +4,6 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_markdown::diagrams::handed_over;
-use tisty_plugin::Refusal;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::backing::Backs;
@@ -138,15 +137,6 @@ pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
 
 pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
-}
-
-// The library it declares as this Tisty no longer brings it: it never opens until its author catches up.
-pub(crate) fn unshared(cache: &Path, record: &Installed) -> Option<String> {
-    let manifest = cache.join(PACKAGES).join(&record.id).join("manifest.json");
-    match tisty_plugin::manifest::read(&std::fs::read(manifest).ok()?) {
-        Err(Refusal::UnknownLibrary(library)) => Some(library),
-        _ => None,
-    }
 }
 
 // One whose level nothing backs is not opened at all: never let down to a lower one, which would hide what happened.

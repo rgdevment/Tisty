@@ -110,6 +110,14 @@ export interface AgentDoc {
   readonly wrote: AgentWrote | null;
 }
 
+/** A property a file of an assistant opens with. */
+export interface AgentField {
+  /** Its name. */
+  readonly name: string;
+  /** What it says. */
+  readonly value: string;
+}
+
 /** An assistant found on this computer. */
 export interface AgentFound {
   /** Its id. */
@@ -124,8 +132,8 @@ export interface AgentFound {
 export interface AgentFront {
   /** What it is for, or null. */
   readonly about: string | null;
-  /** The rest, each with its name and what it says. */
-  readonly fields: readonly (readonly [string, string])[];
+  /** The rest. */
+  readonly fields: readonly AgentField[];
   /** The lines as they are when Tisty cannot tell them apart, or null. */
   readonly raw: string | null;
 }
@@ -262,7 +270,12 @@ export interface AgentPlace {
   readonly heldBy: readonly string[];
   /** Its name. */
   readonly name: string;
-  /** The file, from ~. */
+  /**
+   * The file, from a folder with a name and with / between its parts, never its whole path: {home}/
+   * for the person's own folder, {env:NAME}/ for the one that variable names, {wsl}/ for the one of
+   * a Linux of WSL. When none holds it, {other}/, a mark that only tells its folder from another,
+   * and its name.
+   */
   readonly path: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
@@ -364,8 +377,8 @@ export type AgentPlaceState =
   /** The document cannot be written as a file. */
   | {
       readonly kind: "broken";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
+      /** Why. */
+      readonly why: AgentPlaceWhy;
       readonly gone?: never;
       readonly mine?: never;
     }
@@ -379,11 +392,32 @@ export type AgentPlaceState =
   /** Tisty cannot read the file. */
   | {
       readonly kind: "unreadable";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
+      /** Why. */
+      readonly why: AgentPlaceWhy;
       readonly gone?: never;
       readonly mine?: never;
     };
+
+/** Why a file cannot be written or read. */
+export type AgentPlaceWhy =
+  /** Its name or its level cannot be written as an address of the assistant. */
+  | "name"
+  /** The document says nothing of an assistant any more. */
+  | "no-card"
+  /** The block of code that holds the file is no longer whole. */
+  | "broken-fence"
+  /** The file is not text. */
+  | "not-text"
+  /** It is larger than a document may be. */
+  | "too-big"
+  /** It reads as if it held a password or a key. */
+  | "secret"
+  /** It is a link, and Tisty follows none. */
+  | "linked"
+  /** Tisty did not write the file, so it leaves it as it is. */
+  | "foreign"
+  /** Any other reason, such as one of the disk. */
+  | "failed";
 
 /** A change of an assistant that waits for the person. What it says only Tisty shows. */
 export interface AgentProposal {
@@ -394,13 +428,21 @@ export interface AgentProposal {
   /** What names its words. */
   readonly print: string;
   /** On a hook whose trigger it changes, when it ran and when it would run. Null otherwise. */
-  readonly retimed: readonly [string, string] | null;
+  readonly retimed: AgentRetimed | null;
   /** Whether the document changed since. */
   readonly stale: boolean;
   /** Why it can no longer be approved, or null. */
   readonly unfit: AgentUnfit | null;
   /** The assistant by its name, or a plugin by its id. Null when it said none. */
   readonly via: string | null;
+}
+
+/** What a proposal changes of when a hook runs. */
+export interface AgentRetimed {
+  /** The lines that say it now, as approved. */
+  readonly from: string;
+  /** The lines the proposal says it with. */
+  readonly to: string;
 }
 
 /**
@@ -429,7 +471,7 @@ export interface AgentSessions {
   readonly items: readonly AgentClient[];
   /** The last session that led it, or null when none is known. */
   readonly lead: AgentLead | null;
-  /** Always null: they come all at once. */
+  /** Where to go on when there are more, or null. */
   readonly next: string | null;
 }
 
@@ -446,7 +488,7 @@ export type AgentSide =
 export interface AgentTheirs {
   /** Whether the person chose to keep it. */
   readonly kept: boolean;
-  /** The file or the folder, from ~. */
+  /** The file or the folder, named as path in AgentPlace. */
   readonly unit: string;
 }
 
@@ -521,7 +563,7 @@ export interface AgentsState {
 /** What could still come into the AGENTS folder. */
 export interface AgentsWaiting {
   /**
-   * The files of the assistants that could be brought, from ~, the person's own folder. Null until
+   * The files of the assistants that could be brought, each named as path in AgentPlace. Null until
    * they say yes to Agents on this computer.
    */
   readonly files: readonly string[] | null;
@@ -556,7 +598,7 @@ export type HookDistroState = "registered" | "changed" | "waiting";
 export interface HookEntry {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
+  /** The file, named as path in AgentPlace. */
   readonly path: string;
   /** How it stands. */
   readonly state: HookEntryState;
@@ -648,7 +690,10 @@ export type HookListed =
   | {
       /** The ids of the assistants that run it. */
       readonly agents: readonly string[];
-      /** The command it runs, from ~. Null when Tisty knows a secret in it. */
+      /**
+       * The command it runs, as the person wrote it but with their folder as ~. Null when Tisty
+       * knows a secret in it.
+       */
       readonly command: string | null;
       /** When it runs, or null when Tisty has no such moment. */
       readonly event: HookEvent | null;
@@ -771,7 +816,7 @@ export interface HookPlace {
   readonly agent: string;
   /** Its name. */
   readonly name: string;
-  /** The file, from ~. */
+  /** The file, named as path in AgentPlace, or empty when it has none here. */
   readonly path: string;
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
@@ -1173,22 +1218,42 @@ export interface MeterWarning {
 
 /** Why a part of the grade is what it is. */
 export type MeterWhy =
+  /** Nothing is wrong: every call was checked, or it runs as it declares. */
   | "all"
+  /** Some calls went through unchecked. count and of say how many. */
   | "some"
+  /** Some unchecked calls published to a remote. count says how many. */
   | "published"
+  /**
+   * It stopped calls or sent turns back. count says how many, name on what tool when all were on
+   * one, and share what part of its calls are on tools where it never acted.
+   */
   | "on"
+  /** It acted, but part of its calls are on tools where it never did. share says what part. */
   | "spread"
+  /** It ran and never changed anything. count says how many times. */
   | "never"
+  /** It has not stopped anything yet, and it is too soon to tell. */
   | "early"
+  /** At that moment Tisty sees that it runs, and not what it does. */
   | "unseen"
+  /** It is about its times, which the meter tells. */
   | "said"
+  /** There are too few calls to tell. */
   | "few"
+  /** It declares any tool and has only acted on one kind. name says which. */
   | "narrow"
+  /** An assistant on its list never called it. name says which. */
   | "silent"
+  /** An assistant calls it without the person's yes. name says which. */
   | "unasked"
+  /** It ended with 2 where that changes nothing. count says how many times. */
   | "deaf"
+  /** It stopped calls and gave no reason. count says how many. */
   | "mute"
+  /** It seems to answer with what it prints, which Tisty does not read. */
   | "speaks"
+  /** It looks for files next to it, and Tisty runs a copy kept in another folder. */
   | "beside";
 
 /** What happens to a folder of a skill. */
@@ -1204,7 +1269,7 @@ export type SkillChange =
 export interface SkillFolder {
   /** What happens to it. */
   readonly change: SkillChange;
-  /** The folder, from ~. */
+  /** The folder, named as path in AgentPlace. */
   readonly folder: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
@@ -1239,7 +1304,7 @@ export interface SkillMeter {
 export interface SkillReader {
   /** The skills it has there by the name of one of Tisty's, which Tisty does not write over. */
   readonly clashes: readonly string[];
-  /** Its folder of skills, from ~. */
+  /** Its folder of skills, named as path in AgentPlace. */
   readonly folder: string;
   /** Its id. */
   readonly id: string;
@@ -1335,7 +1400,7 @@ export interface AgentsGetArgs {
 export interface AgentsGetCopyArgs {
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
   /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
   readonly copy?: number;
@@ -1344,7 +1409,7 @@ export interface AgentsGetCopyArgs {
 export interface AgentsGetDiffArgs {
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
 }
 
@@ -1369,7 +1434,7 @@ export interface AgentsKeepArgs {
   readonly id: string;
   /** Which side stays. */
   readonly keep: AgentKeep;
-  /** The file, as agents.get tells it, from ~. */
+  /** The file, as path in AgentPlace names it. */
   readonly path: string;
   /**
    * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
@@ -1456,8 +1521,8 @@ export interface BlockChangedArgs {
 }
 
 export interface BlockDecidedArgs {
-  /** Whether the person accepted the change and it was written. */
-  readonly accepted: boolean;
+  /** How it ended. */
+  readonly answer: BlockAnswer;
   /** What the fence says from now on. */
   readonly source: string;
 }
@@ -1525,18 +1590,22 @@ export interface CardChangedArgs {
   readonly locked: boolean;
   /**
    * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
-   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
-   * true for a plugin of Tisty's own.
+   * closes that box: its first box goes with no gap above, nor round corners at its top. Left out,
+   * there are none.
    */
-  readonly rowsAbove: boolean;
+  readonly rowsAbove?: boolean;
 }
 
 export interface CardCopyPathArgs {
+  /** What the path is of. */
+  readonly kind: CardThing;
   /** The place of the document whose path is copied, as agents.get tells it in path. */
   readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
+  /** What the menu is of. */
+  readonly kind: CardThing;
   /** The place of the document the menu is of, as agents.get tells it in path. */
   readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
@@ -1682,7 +1751,10 @@ export interface DocsUpdateArgs {
 }
 
 export interface EventsChangedArgs {
-  /** The tasks that changed, of those the plugin may read. Empty for any other kind. */
+  /**
+   * What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind
+   * it comes empty, and a later version may name there what changed of that kind.
+   */
   readonly items: readonly TaskChange[];
   /** What kind of thing changed. */
   readonly kind: EventKind;
@@ -1705,8 +1777,6 @@ export interface Hello {
   readonly page: PageKind;
   /** The permissions the person gave the plugin. */
   readonly permissions: readonly string[];
-  /** The version of this greeting. */
-  readonly tisty: number;
   /** The document a card is beside. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
@@ -1993,33 +2063,6 @@ export interface TasksSearchArgs {
   readonly query: string;
   /** How many to tell at most. Left out, 20. */
   readonly limit?: number;
-}
-
-export interface TasksUpdateArgs {
-  /** The id of the task. */
-  readonly id: string;
-  /**
-   * The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.
-   * Null takes it off.
-   */
-  readonly day?: string | null;
-  /** The day it is due by, written as day is. Null takes it off. */
-  readonly deadline?: string | null;
-  /** The id of the list to move it to. */
-  readonly list?: string;
-  /** What the task is to say. */
-  readonly title?: string;
-}
-
-export interface TasksUpdateStepsArgs {
-  /** The id of the task. */
-  readonly task: string;
-  /** Steps to add at the end, in order. */
-  readonly add?: readonly string[];
-  /** The ids of the steps to tick. */
-  readonly tick?: readonly string[];
-  /** The ids of the steps to open again. */
-  readonly untick?: readonly string[];
 }
 
 export interface TreeShowArgs {
@@ -3084,15 +3127,14 @@ export interface TistyMethods {
   "agents.keep": { args: AgentsKeepArgs; value: Answered };
   /**
    * Lists the documents of the AGENTS folder that carry something of an assistant. They come in the
-   * order the person gave them in the sidebar, all at once. A document docs.read does not reach is
-   * left out. Permission `agents.read` (medium). Part of it needs `docs.read` (minimal) too. Since
-   * 1.0.
+   * order the person gave them in the sidebar. A document docs.read does not reach is left out.
+   * Permission `agents.read` (medium). Part of it needs `docs.read` (minimal) too. Since 1.0.
    */
   "agents.list": { args: AgentsListArgs; value: ListOfAgentRow };
   /**
-   * Lists the hooks of Tisty, or the ones found in the files of the assistants. They come all at
-   * once. One of Tisty whose document docs.read does not reach is left out. Permission
-   * `agents.hooks` (critical). Part of it needs `docs.read` (minimal) too. Since 1.0.
+   * Lists the hooks of Tisty, or the ones found in the files of the assistants. One of Tisty whose
+   * document docs.read does not reach is left out. Permission `agents.hooks` (critical). Part of it
+   * needs `docs.read` (minimal) too. Since 1.0.
    */
   "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
   /**
@@ -3130,8 +3172,8 @@ export interface TistyMethods {
    */
   "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
   /**
-   * Tells the folders a skill would be written to, against where it is now. It writes nothing. They
-   * come all at once. Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
+   * Tells the folders a skill would be written to, against where it is now. It writes nothing.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
    */
   "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
   /**
@@ -3227,9 +3269,9 @@ export interface TistyMethods {
    */
   "docs.get": { args: DocsGetArgs; value: DocRead };
   /**
-   * Lists the folders the plugin reaches. In the person's order, all at once. With docs.private
-   * alone, the ones that hold a document of its type. Permission `docs.read` (minimal) or
-   * `docs.private` (risky). Since 1.0.
+   * Lists the folders the plugin reaches. In the person's order. With docs.private alone, the ones
+   * that hold a document of its type. Permission `docs.read` (minimal) or `docs.private` (risky).
+   * Since 1.0.
    */
   "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
   /**
@@ -3296,9 +3338,9 @@ export interface TistyMethods {
   "linked.ask": { args: LinkedAskArgs; value: LinkedApproved };
   /**
    * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
-   * print of what the file holds now. A file the person no longer approves is left out. They come
-   * all at once. Permission `linked.status` (medium) or `linked.read` (critical) or `linked.write`
-   * (critical) or `linked.resolve` (critical). Since 1.0.
+   * print of what the file holds now. A file the person no longer approves is left out. Permission
+   * `linked.status` (medium) or `linked.read` (critical) or `linked.write` (critical) or
+   * `linked.resolve` (critical). Since 1.0.
    */
   "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
   /**
@@ -3354,7 +3396,7 @@ export interface TistyMethods {
   /**
    * Copies the whole path of one place of the document, for the person to open it. Once for a click
    * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
-   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * folder where the plugin sees {home}, and the plugin never receives the whole path. Permission
    * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
    */
   "card.copyPath": { args: CardCopyPathArgs; value: null };
@@ -3400,7 +3442,7 @@ export interface TistyMethods {
   "permissions.check": { args: PermissionsCheckArgs; value: Lacking };
   /**
    * Lists every Linux the person has on Windows. It reads what is registered and what runs, and
-   * starts none. They come all at once. Permission `platform.wsl` (critical). Since 1.0.
+   * starts none. Permission `platform.wsl` (critical). Since 1.0.
    */
   "platform.listWsl": { args: PlatformListWslArgs; value: ListOfWslDistro };
   /**
@@ -3412,13 +3454,12 @@ export interface TistyMethods {
   "processes.run": { args: ProcessesRunArgs; value: ProcessEnded };
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
-   * default where nothing was chosen. Only the person writes them. When one changes, Tisty calls
-   * the plugin with settings.changed. Permission `settings.own` (minimal). Since 1.0.
+   * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
+   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
+   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
+   * `settings.own` (minimal). Since 1.0.
    */
-  "settings.get": {
-    args: SettingsGetArgs;
-    value: Readonly<Record<string, boolean | string | number | null>>;
-  };
+  "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**
    * Says what the sheet holds and has not saved, so Tisty can save it if the page goes. Only a
    * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
@@ -3451,8 +3492,8 @@ export interface TistyMethods {
    */
   "store.delete": { args: StoreDeleteArgs; value: Deleted };
   /**
-   * Lists the names the plugin kept something under. In alphabetical order. They come all at once.
-   * Permission `store.own` (minimal). Since 1.0.
+   * Lists the names the plugin kept something under. In alphabetical order. Permission `store.own`
+   * (minimal). Since 1.0.
    */
   "store.list": { args: StoreListArgs; value: ListOfKey };
   /**
@@ -3478,8 +3519,8 @@ export interface TistyMethods {
    */
   "tasks.get": { args: TasksGetArgs; value: TaskRead };
   /**
-   * Lists the lists of tasks the plugin reaches. In the person's order. They come all at once.
-   * Permission `tasks.read` (minimal). Since 1.0.
+   * Lists the lists of tasks the plugin reaches. In the person's order. Permission `tasks.read`
+   * (minimal). Since 1.0.
    */
   "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
   /**
@@ -3488,19 +3529,6 @@ export interface TistyMethods {
    * by the plugin, and tells the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
-  /**
-   * Changes the title, the days or the list of a task an assistant owns. On one of the person's it
-   * answers unfit, also on those the plugin created. What is left out stays as it was. Asking for
-   * what it already says writes nothing. Tisty writes it as this computer's agent and tells the
-   * person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
-  /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. On one of the person's it
-   * answers unfit, also on those the plugin created. All in one go, or nothing. Permission
-   * `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
   /**
    * Leaves a note in a task's journal. Also on a task of the person's. Tisty writes it as this
    * computer's agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
@@ -3513,15 +3541,15 @@ export interface TistyMethods {
    */
   "tasks.listNotes": { args: TasksListNotesArgs; value: ListOfTaskNote };
   /**
-   * Lists the pull requests, issues and pending items filed on a task. They come all at once.
+   * Lists the pull requests, issues and pending items filed on a task. Each comes as it stands now.
    * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
    */
   "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
   /**
-   * Searches the tasks the plugin reads, open and done, in the order the window shows them. It
-   * finds a task by what tasks.get tells of it: its title, description, tags, steps and, where
-   * docs.read reaches it, its page. It never says that something out of reach matched. Permission
-   * `tasks.read` (minimal). Part of it needs `docs.read` (minimal) too. Since 1.0.
+   * Searches the tasks the plugin reads, open and done. It finds a task by what tasks.get tells of
+   * it: its title, description, tags, steps and, where docs.read reaches it, its page. It never
+   * says that something out of reach matched. Permission `tasks.read` (minimal). Part of it needs
+   * `docs.read` (minimal) too. Since 1.0.
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
@@ -3729,6 +3757,7 @@ export interface PluginBarItem {
 }
 
 export interface PluginBlock {
+  // The fence it goes in: the plugin's id, a colon and a name. Tisty's own `mermaid` goes to one Tisty reviewed.
   readonly language: string;
   readonly title: string;
   readonly entry: string;
@@ -3797,6 +3826,7 @@ export interface PluginCreate {
   readonly id: string;
   readonly title: string;
   readonly language: string;
+  // The icon and the hue are Tisty's own; the contract lists them as folderIcons and folderHues.
   readonly folder?: { readonly title: string; readonly icon?: string; readonly hue?: string };
   readonly starts: readonly PluginStart[];
 }
@@ -3907,7 +3937,6 @@ export interface PluginPermission {
   readonly required: boolean;
   // Why the plugin needs it, in up to 200 characters.
   readonly why: string;
-  readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
   // The name of a folder to suggest: the person picks the real one.
   readonly folder?: string;
@@ -3926,7 +3955,7 @@ export interface BundledLibrary {
   readonly name: string;
   readonly version: string;
   readonly license: PluginLicense;
-  // Changed by the plugin's own build. Only then may it be one Tisty brings, which is otherwise declared in `uses`.
+  // Changed by the plugin's own build. Only then may it be one Tisty lends this plugin, which is otherwise declared in `uses`.
   readonly modified?: boolean;
 }
 
@@ -3943,7 +3972,6 @@ export interface PluginDocument {
   readonly write: {
     // What an assistant may do in one: write as it likes, or nothing.
     readonly mode: "free" | "none";
-    readonly signed: false;
     // Whether an assistant may change the words already there. "no" when nothing is written.
     readonly rewrite: "yes" | "no";
     readonly attach: boolean;
@@ -3986,7 +4014,8 @@ export interface PluginManifest {
     readonly trees?: readonly PluginTree[];
     readonly cards?: readonly PluginCard[];
   };
-  // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
+  // Libraries Tisty lends, as "name@major": `mermaid@12`, and only to a plugin that draws the `mermaid` blocks. Any other
+  // carries its own copy, in `bundles`. Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
   // What it carries beyond those, which asks for the `libraries.bundled` permission as required.
   readonly bundles?: readonly BundledLibrary[];
@@ -4043,6 +4072,15 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+/** How a proposal of a block ended. */
+export type BlockAnswer =
+  /** The person said yes and it was written. */
+  | "done"
+  /** The person said no. */
+  | "declined"
+  /** The person said yes and it could not be written. Tisty told them why. */
+  | "failed";
+
 /** A block, as its document says it. */
 export interface BlockSaid {
   /** The language its fence is written in. */
@@ -4078,6 +4116,11 @@ export type By =
   | "system"
   /** This system has no such thing. */
   | "nowhere";
+
+/** What a card points at. */
+export type CardThing =
+  /** One place of a document of Agents, by the path agents.get tells it in. */
+  "agent-place";
 
 /** How a round of sync ended. */
 export type Carried =

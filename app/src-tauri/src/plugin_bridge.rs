@@ -916,10 +916,7 @@ fn planned(
         | Method::AgentsRunHook
         | Method::AgentsSetHookEntry
         | Method::AgentsOpenImport => Err(Refused::Unknown.into()),
-        Method::TasksCreate
-        | Method::TasksUpdate
-        | Method::TasksUpdateSteps
-        | Method::TasksAddNote => Err(Refused::Unknown.into()),
+        Method::TasksCreate | Method::TasksAddNote => Err(Refused::Unknown.into()),
         Method::DocsUpdate
         | Method::DocsAddEntry
         | Method::DocsAppend

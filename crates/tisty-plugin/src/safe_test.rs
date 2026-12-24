@@ -136,6 +136,18 @@ fn an_official_that_brings_tisty_down_comes_back_from_the_installer_without_safe
 }
 
 #[test]
+fn one_whose_id_starts_as_tisty_s_own_comes_back_from_the_installer_too() {
+    let mut launches = Launches::default();
+    launches.begin(true);
+    launches.loading("tisty-notes");
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    assert_eq!(launches.take_restore().as_deref(), Some("tisty-notes"));
+    assert_eq!(launches.take_restore(), None);
+    assert!(launches.without().is_empty());
+}
+
+#[test]
 fn an_official_whose_installer_copy_also_falls_is_left_out_instead_of_looping() {
     let mut launches = Launches::default();
     for _ in 0..3 {

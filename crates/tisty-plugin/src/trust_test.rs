@@ -70,6 +70,17 @@ fn no_seal_makes_a_plugin_tistys_own() {
 }
 
 #[test]
+fn an_id_that_starts_as_tisty_s_own_takes_no_seal() {
+    let later = package("tisty-notes", "1.0.0", b"x");
+
+    assert_eq!(fault(&later, "listed", "list"), SealFault::Reserved);
+    assert_eq!(
+        admit(&later, Provenance::Reviewed),
+        Err(Refusal::ReservedId("tisty-notes".to_owned()))
+    );
+}
+
+#[test]
 fn a_seal_an_ed25519_key_signed_is_refused_even_if_a_list_named_that_key() {
     assert_eq!(
         fault(&kanban(), "listed-ed25519", "list"),

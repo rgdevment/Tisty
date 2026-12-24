@@ -102,7 +102,11 @@ mod told {
     use crate::calls::tasks::TaskCard;
     use crate::calls::{Partly, Refused};
 
-    const LIMITS: &[(&str, u64)] = &[("callsAtOnce", 1), ("callsEvery10Seconds", 20)];
+    const LIMITS: &[(&str, u64)] = &[
+        ("callsAtOnce", 1),
+        ("callsInAWhile", 20),
+        ("whileMs", 10_000),
+    ];
 
     impl Described for DocsSearch {
         const MAY: &'static [&'static str] = &["docs.locked"];
@@ -144,7 +148,7 @@ mod told {
     impl Described for TasksSearch {
         const MAY: &'static [&'static str] = &["docs.read"];
         const TEXT: Text = Text {
-            summary: "Searches the tasks the plugin reads, open and done, in the order the window shows them.",
+            summary: "Searches the tasks the plugin reads, open and done.",
             description: "It finds a task by what tasks.get tells of it: its title, description, tags, steps and, where docs.read reaches it, its page. It never says that something out of reach matched.",
             who: Who::Tisty,
             since: "1.0",

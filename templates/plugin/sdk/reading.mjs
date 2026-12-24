@@ -88,7 +88,7 @@ function unstartable(contributes, bytes, limits) {
 
 /// Whether the id is one this plugin may have: Tisty keeps some for its own, which take no other.
 export function misnamed(id, official = false) {
-  const own = RULES.reserved.includes(id);
+  const own = RULES.reserved.includes(id) || id.startsWith(RULES.reserved_prefix);
   if (own === official) return [];
   return [own ? `the id "${id}" belongs to a plugin of Tisty` : `the id "${id}" is not one of Tisty's own`];
 }
@@ -109,13 +109,12 @@ export function read(built) {
   if (total > limits.total_bytes) refused.push(`the package holds ${total} bytes, over the ${limits.total_bytes} it may`);
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
-  if (RULES.languages.includes(said.id)) refused.push(`the id "${said.id}" is a code language Tisty colours`);
 
   if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=1.60.0"`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));
-  for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
+  for (const id of asks) if (!known.has(id)) refused.push(`this version of Tisty offers no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
     ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
@@ -126,6 +125,14 @@ export function read(built) {
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
     if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
+  }
+  for (const { language } of contributes.blocks) {
+    if (language !== "mermaid" && !String(language).startsWith(`${said.id}:`)) refused.push(`manifest.json draws the blocks "${language}", and a plugin draws those of its own id, a colon and a name, as "${said.id}:board"`);
+  }
+  for (const one of said.uses ?? []) {
+    const fence = RULES.libraries[one];
+    if (fence === undefined) refused.push(`Tisty brings no library called "${one}"`);
+    else if (fence && !contributes.blocks.some(({ language }) => language === fence)) refused.push(`Tisty lends ${one} only to a plugin that draws its ${fence} blocks: carry your own copy, under bundles`);
   }
   for (const { kind } of added(contributes, "sheets")) {
     const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets-others";
@@ -151,7 +158,7 @@ export function read(built) {
       license: said.license,
       weight,
       most: limits.packed_bytes,
-      permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class, not_yet: known.get(id).not_yet })),
+      permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class })),
       unsaid: unsaid(said.permissions, locales),
       contributes,
       entries: [...entries].sort(),

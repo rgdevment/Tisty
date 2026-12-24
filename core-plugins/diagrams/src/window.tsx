@@ -77,9 +77,9 @@ export function DiagramWindow({
   };
 
   useEffect(() => {
-    onDecided(({ accepted, source: says }) => {
+    onDecided(({ answer, source: says }) => {
       setSaving(false);
-      if (accepted) {
+      if (answer === "done") {
         setTheirs(null);
         setKept(asRead(says));
       } else if (asRead(says) !== kept) setTheirs(says);

@@ -28,7 +28,7 @@ pub struct EventsChanged {
     #[schemars(description = "What kind of thing changed.")]
     pub kind: EventKind,
     #[schemars(
-        description = "The tasks that changed, of those the plugin may read. Empty for any other kind."
+        description = "What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind it comes empty, and a later version may name there what changed of that kind."
     )]
     pub items: Vec<TaskChange>,
     #[schemars(description = "Whether more changed than is named: read again what you show.")]

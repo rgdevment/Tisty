@@ -111,8 +111,6 @@ import type {
   TasksListNotesArgs,
   TasksListRecordsArgs,
   TasksSearchArgs,
-  TasksUpdateArgs,
-  TasksUpdateStepsArgs,
   TreeShowArgs,
   UiCopyArgs,
   UiLeaveArgs,
@@ -296,15 +294,14 @@ export interface TistyMethods {
   "agents.keep": { args: AgentsKeepArgs; value: Answered };
   /**
    * Lists the documents of the AGENTS folder that carry something of an assistant. They come in the
-   * order the person gave them in the sidebar, all at once. A document docs.read does not reach is
-   * left out. Permission `agents.read` (medium). Part of it needs `docs.read` (minimal) too. Since
-   * 1.0.
+   * order the person gave them in the sidebar. A document docs.read does not reach is left out.
+   * Permission `agents.read` (medium). Part of it needs `docs.read` (minimal) too. Since 1.0.
    */
   "agents.list": { args: AgentsListArgs; value: ListOfAgentRow };
   /**
-   * Lists the hooks of Tisty, or the ones found in the files of the assistants. They come all at
-   * once. One of Tisty whose document docs.read does not reach is left out. Permission
-   * `agents.hooks` (critical). Part of it needs `docs.read` (minimal) too. Since 1.0.
+   * Lists the hooks of Tisty, or the ones found in the files of the assistants. One of Tisty whose
+   * document docs.read does not reach is left out. Permission `agents.hooks` (critical). Part of it
+   * needs `docs.read` (minimal) too. Since 1.0.
    */
   "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
   /**
@@ -342,8 +339,8 @@ export interface TistyMethods {
    */
   "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
   /**
-   * Tells the folders a skill would be written to, against where it is now. It writes nothing. They
-   * come all at once. Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
+   * Tells the folders a skill would be written to, against where it is now. It writes nothing.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
    */
   "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
   /**
@@ -439,9 +436,9 @@ export interface TistyMethods {
    */
   "docs.get": { args: DocsGetArgs; value: DocRead };
   /**
-   * Lists the folders the plugin reaches. In the person's order, all at once. With docs.private
-   * alone, the ones that hold a document of its type. Permission `docs.read` (minimal) or
-   * `docs.private` (risky). Since 1.0.
+   * Lists the folders the plugin reaches. In the person's order. With docs.private alone, the ones
+   * that hold a document of its type. Permission `docs.read` (minimal) or `docs.private` (risky).
+   * Since 1.0.
    */
   "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
   /**
@@ -508,9 +505,9 @@ export interface TistyMethods {
   "linked.ask": { args: LinkedAskArgs; value: LinkedApproved };
   /**
    * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
-   * print of what the file holds now. A file the person no longer approves is left out. They come
-   * all at once. Permission `linked.status` (medium) or `linked.read` (critical) or `linked.write`
-   * (critical) or `linked.resolve` (critical). Since 1.0.
+   * print of what the file holds now. A file the person no longer approves is left out. Permission
+   * `linked.status` (medium) or `linked.read` (critical) or `linked.write` (critical) or
+   * `linked.resolve` (critical). Since 1.0.
    */
   "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
   /**
@@ -566,7 +563,7 @@ export interface TistyMethods {
   /**
    * Copies the whole path of one place of the document, for the person to open it. Once for a click
    * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
-   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * folder where the plugin sees {home}, and the plugin never receives the whole path. Permission
    * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
    */
   "card.copyPath": { args: CardCopyPathArgs; value: null };
@@ -612,7 +609,7 @@ export interface TistyMethods {
   "permissions.check": { args: PermissionsCheckArgs; value: Lacking };
   /**
    * Lists every Linux the person has on Windows. It reads what is registered and what runs, and
-   * starts none. They come all at once. Permission `platform.wsl` (critical). Since 1.0.
+   * starts none. Permission `platform.wsl` (critical). Since 1.0.
    */
   "platform.listWsl": { args: PlatformListWslArgs; value: ListOfWslDistro };
   /**
@@ -624,13 +621,12 @@ export interface TistyMethods {
   "processes.run": { args: ProcessesRunArgs; value: ProcessEnded };
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
-   * default where nothing was chosen. Only the person writes them. When one changes, Tisty calls
-   * the plugin with settings.changed. Permission `settings.own` (minimal). Since 1.0.
+   * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
+   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
+   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
+   * `settings.own` (minimal). Since 1.0.
    */
-  "settings.get": {
-    args: SettingsGetArgs;
-    value: Readonly<Record<string, boolean | string | number | null>>;
-  };
+  "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**
    * Says what the sheet holds and has not saved, so Tisty can save it if the page goes. Only a
    * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
@@ -663,8 +659,8 @@ export interface TistyMethods {
    */
   "store.delete": { args: StoreDeleteArgs; value: Deleted };
   /**
-   * Lists the names the plugin kept something under. In alphabetical order. They come all at once.
-   * Permission `store.own` (minimal). Since 1.0.
+   * Lists the names the plugin kept something under. In alphabetical order. Permission `store.own`
+   * (minimal). Since 1.0.
    */
   "store.list": { args: StoreListArgs; value: ListOfKey };
   /**
@@ -690,8 +686,8 @@ export interface TistyMethods {
    */
   "tasks.get": { args: TasksGetArgs; value: TaskRead };
   /**
-   * Lists the lists of tasks the plugin reaches. In the person's order. They come all at once.
-   * Permission `tasks.read` (minimal). Since 1.0.
+   * Lists the lists of tasks the plugin reaches. In the person's order. Permission `tasks.read`
+   * (minimal). Since 1.0.
    */
   "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
   /**
@@ -700,19 +696,6 @@ export interface TistyMethods {
    * by the plugin, and tells the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
-  /**
-   * Changes the title, the days or the list of a task an assistant owns. On one of the person's it
-   * answers unfit, also on those the plugin created. What is left out stays as it was. Asking for
-   * what it already says writes nothing. Tisty writes it as this computer's agent and tells the
-   * person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
-  /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. On one of the person's it
-   * answers unfit, also on those the plugin created. All in one go, or nothing. Permission
-   * `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
   /**
    * Leaves a note in a task's journal. Also on a task of the person's. Tisty writes it as this
    * computer's agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
@@ -725,15 +708,15 @@ export interface TistyMethods {
    */
   "tasks.listNotes": { args: TasksListNotesArgs; value: ListOfTaskNote };
   /**
-   * Lists the pull requests, issues and pending items filed on a task. They come all at once.
+   * Lists the pull requests, issues and pending items filed on a task. Each comes as it stands now.
    * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
    */
   "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
   /**
-   * Searches the tasks the plugin reads, open and done, in the order the window shows them. It
-   * finds a task by what tasks.get tells of it: its title, description, tags, steps and, where
-   * docs.read reaches it, its page. It never says that something out of reach matched. Permission
-   * `tasks.read` (minimal). Part of it needs `docs.read` (minimal) too. Since 1.0.
+   * Searches the tasks the plugin reads, open and done. It finds a task by what tasks.get tells of
+   * it: its title, description, tags, steps and, where docs.read reaches it, its page. It never
+   * says that something out of reach matched. Permission `tasks.read` (minimal). Part of it needs
+   * `docs.read` (minimal) too. Since 1.0.
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**

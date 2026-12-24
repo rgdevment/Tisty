@@ -2,7 +2,7 @@ import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-a
 import { platform } from "tisty-platform";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { API_VERSION } from "./api";
-import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
+import { type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
@@ -151,7 +151,6 @@ export function mountPlugin(
     }
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
     const hello: Hello = {
-      tisty: BRIDGE_VERSION,
       kind: "hello",
       api: API_VERSION,
       page: plugin.page,
