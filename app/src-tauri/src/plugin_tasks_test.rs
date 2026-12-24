@@ -511,7 +511,7 @@ fn a_note_written_through_the_store_carries_the_plugin_and_the_agent_device() {
 
     let said = planned(&state, &record, Some(&agent()), Method::TasksAddNote, &args).unwrap();
     let done = written(&paths, &agent(), &record, said).unwrap();
-    assert_eq!(done.told, task);
+    assert_eq!(done.told, Some(task));
     let reply = done.said;
 
     let (state, events) = replayed(&paths);
@@ -1016,4 +1016,242 @@ fn more_writes_than_the_pace_lets_in_all_land_in_the_order_they_were_sent() {
         })
         .collect();
     assert_eq!(made, titles);
+}
+
+const PULL: &str = "https://github.com/ana/calendar/pull/7";
+
+fn from_page(source: &str, list: Option<ListId>) -> Value {
+    let mut args = json!({ "title": "Review the change", "source": source });
+    if let Some(list) = list {
+        args["list"] = json!(list.to_string());
+    }
+    args
+}
+
+fn answer(session: &Mutex<Session>, record: &Installed, source: &str) -> Written {
+    let args = from_page(source, None);
+    call(session, record, Method::TasksCreate, &args, &|| false).unwrap()
+}
+
+fn by_person(session: &Mutex<Session>, op: Op) {
+    let root = held(session).paths.store().to_owned();
+    Store::open(root, person()).unwrap().write_one(op).unwrap();
+}
+
+#[test]
+fn a_page_makes_one_task_however_it_is_written_and_the_second_call_gives_it_back() {
+    let (_kept, session) = opened();
+    let first = answer(&session, &writer(), PULL);
+    let id = first.told.unwrap();
+    assert_eq!(first.said, json!({ "id": id.to_string(), "created": true }));
+
+    let written = events(&session);
+    for same in [
+        PULL,
+        "https://www.github.com/ana/calendar/pull/7/?utm_source=mail#discussion",
+        "https://api.github.com/repos/ana/calendar/pulls/7",
+        "HTTPS://github.com/ana/calendar/issues/7",
+    ] {
+        let again = answer(&session, &writer(), same);
+        assert_eq!(
+            again.said,
+            json!({ "id": id.to_string(), "created": false }),
+            "{same}"
+        );
+        assert!(again.told.is_none(), "{same}");
+    }
+    assert_eq!(events(&session), written);
+
+    by_person(&session, Op::TaskDone { id, filled: false });
+    let done = answer(&session, &writer(), PULL);
+    assert_eq!(done.said, json!({ "id": id.to_string(), "created": false }));
+}
+
+#[test]
+fn what_follows_an_address_tells_two_pages_apart_and_tracking_does_not() {
+    let (_kept, session) = opened();
+    let mut made = std::collections::BTreeSet::new();
+    for page in [
+        "https://news.ycombinator.com/item?id=1",
+        "https://news.ycombinator.com/item?id=2",
+        "https://app.example.com/#/a",
+        "https://app.example.com/#/b",
+        "https://docs.google.com/spreadsheets/d/1aB/edit#gid=1",
+        "https://docs.google.com/spreadsheets/d/1aB/edit#gid=2",
+    ] {
+        made.insert(answer(&session, &writer(), page).told.unwrap());
+    }
+    assert_eq!(made.len(), 6);
+    for same in [
+        "https://news.ycombinator.com/item?id=1&utm_source=mail",
+        "https://news.ycombinator.com/item?id=1&mc_eid=9fA2kLm83Q#comments",
+        "https://news.ycombinator.com/item?id=1#:~:text=a=b",
+        "https://app.example.com/#/a?utm_source=mail",
+    ] {
+        let again = answer(&session, &writer(), same);
+        assert!(again.told.is_none(), "{same}");
+    }
+}
+
+#[test]
+fn a_page_with_a_key_is_refused_and_nothing_is_written() {
+    let (_kept, session) = opened();
+    let before = events(&session);
+    for page in [
+        "https://app.example.com/invite?token=9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/login?token=9fA2kLm83QzX&next=/home?tab=1",
+        "https://app.example.com/back#access_token=9fA2kLm83QzXc71VbN40pTrY",
+        "https://ana:Hunter2pass@example.org/x",
+    ] {
+        let args = from_page(page, None);
+        let refused = call(&session, &writer(), Method::TasksCreate, &args, &|| false);
+        assert_eq!(refused.err().unwrap().why, Refused::Invalid, "{page}");
+    }
+    assert_eq!(events(&session), before);
+}
+
+#[test]
+fn a_task_the_person_let_go_is_not_made_again_and_nothing_of_it_is_told() {
+    for let_go in [|id| Op::TaskDrop { id }, |id| Op::TaskDelete { id }] {
+        let (_kept, session) = opened();
+        let id = answer(&session, &writer(), PULL).told.unwrap();
+        by_person(&session, let_go(id));
+
+        let written = events(&session);
+        let again = answer(&session, &writer(), PULL);
+        assert_eq!(again.said, json!({ "id": null, "created": false }));
+        assert_eq!(events(&session), written);
+    }
+}
+
+#[test]
+fn one_still_standing_answers_before_a_newer_one_the_person_dropped() {
+    let mut state = seated();
+    let [first, second] = [(); 2].map(|()| {
+        let id = Ulid::generate();
+        let mut d = TaskAdd::new("Review", "a0");
+        d.source = Some(PULL.to_owned());
+        put(&mut state, &person(), Op::TaskAdd { id, d });
+        id
+    });
+    put(
+        &mut state,
+        &person(),
+        Op::TaskDrop {
+            id: second.max(first),
+        },
+    );
+    put(
+        &mut state,
+        &person(),
+        Op::TaskDone {
+            id: second.min(first),
+            filled: false,
+        },
+    );
+
+    let told = already_there(&state, &writer(), PULL)
+        .unwrap()
+        .unwrap()
+        .said;
+    let standing = second.min(first).to_string();
+    assert_eq!(told, json!({ "id": standing, "created": false }));
+}
+
+#[test]
+fn one_made_by_someone_else_out_of_reach_is_known_and_its_id_is_not_told() {
+    let mut state = seated();
+    let (mine, other) = (list(&mut state, "Mine"), list(&mut state, "Other"));
+    let id = Ulid::generate();
+    let mut d = TaskAdd::new("Hers", "a0");
+    (d.list, d.source) = (Some(other), Some(PULL.to_owned()));
+    put(&mut state, &person(), Op::TaskAdd { id, d });
+
+    let told = |record: &Installed| already_there(&state, record, PULL).unwrap().unwrap().said;
+    assert_eq!(told(&only(mine)), json!({ "id": null, "created": false }));
+    assert_eq!(
+        told(&writer()),
+        json!({ "id": id.to_string(), "created": false })
+    );
+}
+
+#[test]
+fn the_store_is_looked_at_again_before_writing_one_planned_with_old_eyes() {
+    let (_kept, paths) = stored();
+    let (list, _) = seeded(&paths);
+    let state = replayed(&paths).0;
+    let two = [(); 2].map(|()| {
+        planned(
+            &state,
+            &writer(),
+            Some(&agent()),
+            Method::TasksCreate,
+            &from_page(PULL, Some(list)),
+        )
+        .unwrap()
+    });
+    let [first, second] = two.map(|one| written(&paths, &agent(), &writer(), one).unwrap());
+
+    let id = first.told.unwrap();
+    assert_eq!(
+        second.said,
+        json!({ "id": id.to_string(), "created": false })
+    );
+    let from: Vec<TaskId> = replayed(&paths)
+        .0
+        .tasks
+        .values()
+        .filter(|task| task.source.as_deref() == Some(PULL))
+        .map(|task| task.id)
+        .collect();
+    assert_eq!(from, [id]);
+}
+
+#[test]
+fn a_source_is_a_page_over_https_and_goes_in_without_who_follows_it() {
+    let mut state = seated();
+    for wrong in [
+        "http://example.com/a",
+        "example.com/a",
+        "ana/calendar#7",
+        "git@github.com:ana/calendar.git",
+        "01JZX3#Vaccinate Rina",
+        "7f3a@calendar.example.com",
+        "https://",
+        "https://example.com/a b",
+        "file:///C:/notes.md",
+        "https://example.com/invite?token=aaa",
+        "",
+    ] {
+        let fault = fault_of(
+            &state,
+            &writer(),
+            Method::TasksCreate,
+            from_page(wrong, None),
+        );
+        assert_eq!(fault, Fault::invalid("source"), "{wrong}");
+    }
+    let long = format!("https://example.com/{}", "a".repeat(2000));
+    let fault = fault_of(
+        &state,
+        &writer(),
+        Method::TasksCreate,
+        from_page(&long, None),
+    );
+    assert_eq!(fault, Fault::invalid("source"));
+
+    let kept = "https://ana@example.com/a?page=2&utm_source=x";
+    let made = run(&mut state, Method::TasksCreate, from_page(kept, None)).named;
+    assert_eq!(
+        state.tasks[&made].source.as_deref(),
+        Some("https://example.com/a?page=2")
+    );
+}
+
+#[test]
+fn asking_for_a_page_that_has_its_task_spends_no_turn_of_the_pace() {
+    let (_kept, session) = opened();
+    for _ in 0..MOST_AT_A_TIME * 2 {
+        answer(&session, &writer(), PULL);
+    }
 }

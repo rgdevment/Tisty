@@ -16,7 +16,7 @@ test("a person sees their tasks, runs the command and the new one shows up by it
       "tasks.create": ({ title }) => {
         const made = task(title);
         tasks.push(made);
-        return { id: made.id };
+        return { id: made.id, created: true };
       },
     },
   });

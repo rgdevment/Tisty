@@ -1,12 +1,15 @@
 {
   "id": "diary",
   "name": "Diary",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "api": "1.0.0",
   "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
+  "categories": ["personal", "writing"],
+  "keywords": ["journal", "day", "notes", "daily"],
+  "about": "Write what happened today right above your days, or stick a short note on the day. The quick capture has a Diary mode too.\n\nTisty keeps your days as Markdown: this plugin only hands over your words, and never reads the days you already wrote. If you turn it off, they stay where they are.\n\nIt never connects to the internet.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
   "repository": "https://github.com/rgdevment/Tisty",
-  "license": "MIT",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [

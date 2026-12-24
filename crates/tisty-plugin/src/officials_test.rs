@@ -408,11 +408,34 @@ fn the_english_words_of_each_official_are_its_manifest_s_own() {
 }
 
 #[test]
-fn each_official_manifest_is_under_its_license() {
+fn each_official_is_under_mit_with_the_reciprocity_terms_and_carries_them() {
     for id in IDS {
-        let free = ["agents", "diary", "ideas"].contains(&id);
-        let license = if free { "MIT" } else { "AGPL-3.0-only" };
-        assert_eq!(manifest_of(id).license, license, "{id}");
+        assert_eq!(
+            manifest_of(id).license,
+            "MIT AND LicenseRef-ART-1.0",
+            "{id}"
+        );
+        assert!(contents(id).contains_key("ART.md"), "{id}");
+    }
+}
+
+#[test]
+fn each_official_says_how_it_is_found_in_every_language() {
+    for id in IDS {
+        let manifest = manifest_of(id);
+        assert!(!manifest.categories.is_empty(), "{id}");
+        assert!(
+            !manifest.keywords.is_empty() && manifest.about.is_some(),
+            "{id}"
+        );
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
+        for tongue in ["es", "fr"] {
+            let said = &admission.locales()[tongue];
+            assert!(
+                !said.keywords.is_empty() && said.about.is_some(),
+                "{id}/{tongue}"
+            );
+        }
     }
 }
 
@@ -458,7 +481,6 @@ const DIAGRAMS_CARRIED: [&str; 6] = [
 fn diagrams_has_a_reserved_id_its_manifest_reads_under() {
     assert!(RESERVED_IDS.contains(&DIAGRAMS));
     assert_eq!(manifest_of(DIAGRAMS).id, DIAGRAMS);
-    assert_eq!(manifest_of(DIAGRAMS).license, "AGPL-3.0-only");
     assert!(api::served(&manifest_of(DIAGRAMS).api.to_string()).is_ok());
 }
 

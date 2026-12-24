@@ -7,6 +7,7 @@
     "!app/reports",
     "!mutants.out",
     "!ART.md",
+    "!core-plugins/*/ART.md",
     "!THIRD-PARTY-BUNDLED.md",
     "!THIRD-PARTY-LICENSES.md",
     "!crates/tisty-markdown/reference",

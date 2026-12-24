@@ -1,9 +1,9 @@
 {
   "name": "tisty-plugin-agents",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Tisty's official Agents, built as a plugin package.",
-  "license": "MIT",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"

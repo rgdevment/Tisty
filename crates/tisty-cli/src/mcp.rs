@@ -74,7 +74,6 @@ mod routines;
 mod saying;
 mod secrets_out;
 mod sectioned;
-mod sourced;
 mod spoken;
 mod step_named;
 mod step_order;
@@ -100,7 +99,7 @@ use gists::{A_GIST_IN_A_LINE, gist_of, gist_told};
 use hitching::hitch;
 use looking::{NEWEST_SHOWN, gone, how_it_ended};
 use parting::{Part, WHOLE_UP_TO, nothing_between, part_asked};
-use sourced::{alike, already};
+use tisty_core::api::tasks::sourced::{alike, already};
 
 pub(crate) use catalogue::{is_tool, writes};
 pub(crate) use open_task::{TURN_LEFT_UNWRITTEN, ready_to_say_done};

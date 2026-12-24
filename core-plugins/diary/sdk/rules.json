@@ -1637,6 +1637,14 @@
         "timeoutMs": 10000
       },
       "arguments": {
+        "secret.setting": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "secret.user": {
+          "maxLength": 200,
+          "minLength": 1
+        },
         "url": {
           "maxLength": 4096,
           "minLength": 1
@@ -1647,7 +1655,8 @@
         "denied",
         "failed",
         "invalid",
-        "too-big"
+        "too-big",
+        "unfit"
       ]
     },
     "notices.show": {
@@ -1987,6 +1996,10 @@
         "whileMs": 10000
       },
       "arguments": {
+        "source": {
+          "maxLength": 2000,
+          "minLength": 1
+        },
         "steps": {
           "maxItems": 50
         },
@@ -2261,6 +2274,7 @@
       "sectionsMost": 12,
       "settingHintCharacters": 200,
       "settingNumberMost": 1000000000,
+      "settingSecretCharacters": 4000,
       "settingTextCharacters": 200,
       "settingTitleCharacters": 60,
       "settingsMost": 20,
