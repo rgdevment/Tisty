@@ -159,6 +159,17 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(document.querySelector("svg")).toBeNull();
   });
 
+  it("offers the language of that code block, as of any other", async () => {
+    setOpen([]);
+    worn(pageWith(TWO), () => true, { onLanguage: () => {} } as unknown as Reaching);
+    await settled();
+
+    expect(Array.from(document.querySelectorAll(".code-lang"), (one) => one.textContent)).toEqual([
+      "mermaid",
+      "mmd",
+    ]);
+  });
+
   it("never shows Tisty's drawing while the plugins are still on their way", async () => {
     const page = pageWith(TWO);
     worn(page, () => true);

@@ -8,7 +8,7 @@ import { pluginBlocksAgain } from "../plugins/blocks";
 import { drawsMermaid } from "../plugins/handed";
 import { lentAnywhere } from "../plugins/lending";
 import { unnavigated } from "../unnavigated";
-import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
+import { fitted, languaged, type Reaching, type Worn, wired, worn } from "./dressing";
 import { dressedAsWindow, framed } from "./framed";
 import { wornLaid } from "./pageDressing";
 import { followTheme } from "./theming";
@@ -122,7 +122,12 @@ export default function Frame(props: Readonly<Props>) {
       dressedUp = worn(page, () => live && drawing === mine, said.current.reach());
     };
     const diagramsDrawn = (page: Document) => {
-      if (!drawsMermaid(said.current.reach().file)) return asCode(page);
+      const { file, onLanguage } = said.current.reach();
+      if (!drawsMermaid(file)) {
+        asCode(page);
+        if (onLanguage) languaged(page);
+        return;
+      }
       const mine = drawing;
       void diagrams(
         page,

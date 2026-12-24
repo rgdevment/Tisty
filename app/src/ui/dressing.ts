@@ -324,7 +324,6 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
   page.documentElement.classList.toggle("ticking", !!reach?.onTick);
   if (reach?.onStick) stickable(page);
   if (reach?.onWiden) gripped(page);
-  if (reach?.onLanguage) languaged(page);
   const tables = Boolean(reach?.onTable);
   const writable = tables && !reach?.tablesRead;
   if (tables) tabled(page, writable);
@@ -351,6 +350,8 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     },
     sites: reach && { glimpses: GLIMPSES },
   });
+  // Once read, so a fence nobody draws is offered its languages as any code block is.
+  if (reach?.onLanguage) languaged(page);
   if (reach) placedCards(page, reach);
   if (reach?.onPart) offeredAsParts(page, t("stepToPart"), reach.body);
   return { lent, kept: [...held, ...read.kept] };
