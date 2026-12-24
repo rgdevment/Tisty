@@ -5,6 +5,7 @@ import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
 import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
+import { lackingSince } from "./lacking";
 import { wake } from "./onDemand";
 import { holderOf } from "./sheets";
 
@@ -12,6 +13,18 @@ type Context = Omit<CommandRunArgs, "command">;
 type FailWith = (text: string) => void;
 
 const PLAIN = "puzzle";
+
+/** What could not be done is said once: a permission it lacks is already told, with the way to give it. */
+export const commandSaid = (
+  plugin: Pick<OpenPlugin, "id" | "name">,
+  asked: CommandRunArgs,
+  failWith: FailWith,
+): void => {
+  const lacked = lackingSince(plugin.id);
+  void runCommand(plugin.id, asked).catch(() => {
+    if (!lacked()) failWith(fill("pluginNoAnswer", plugin.name));
+  });
+};
 
 const choice = (
   plugin: OpenPlugin,
@@ -25,8 +38,7 @@ const choice = (
   label: title,
   hint: plugin.name,
   words: plugin.name,
-  onPick: () =>
-    void runCommand(plugin.id, asked).catch(() => failWith(fill("pluginNoAnswer", plugin.name))),
+  onPick: () => commandSaid(plugin, asked, failWith),
 });
 
 const holds = (item: PluginBarItem, plugin: string, seen: Seen): boolean => {

@@ -1,5 +1,5 @@
 import type { Theme } from "../core";
-import { PLUGINS } from "../featureFlags";
+import { COMMUNITY_PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { useHosted } from "../plugins/host";
 import { themedOf, useThemeChosen } from "../plugins/theming";
@@ -87,7 +87,7 @@ export function ShadeChoice({
 export const usePluginColours = (): boolean => {
   const { plugins } = useHosted();
   const chosen = useThemeChosen();
-  return PLUGINS && themedOf(plugins).some((one) => one.id === chosen);
+  return COMMUNITY_PLUGINS && themedOf(plugins).some((one) => one.id === chosen);
 };
 
 export default function LookOptions() {

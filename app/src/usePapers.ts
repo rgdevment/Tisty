@@ -27,6 +27,7 @@ import { leftBehind } from "./leftBehind";
 import { fill, t } from "./locales";
 import { drafted, draftedBy, placeOf } from "./making";
 import { type Creating, openedIn } from "./plugins/creating";
+import { guideFiles } from "./plugins/handed";
 import { LENDING_CHANGED } from "./plugins/lending";
 import { saidPlainly } from "./refusal";
 import { cut } from "./saving";
@@ -80,6 +81,12 @@ export function usePapers({
   const [papers, setPapers] = useState<Papers>({ folders: [], docs: [] });
   const chosenNow = useRef(chosen);
   chosenNow.current = chosen;
+  useEffect(() => {
+    const guides = new Set(
+      papers.folders.filter((one) => one.icon === "guide").map((one) => one.id),
+    );
+    guideFiles(papers.docs.filter((one) => guides.has(one.folder ?? "")).map((one) => one.file));
+  }, [papers]);
 
   const newDoc = (folder?: string, pageOf?: string) =>
     docNew(folder, pageOf, true)

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use tisty_plugin::approved::is_turned_off;
 use tisty_plugin::health::FAILURES_BEFORE_STOP;
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::{Grant, Installed};
@@ -526,4 +527,79 @@ fn marks_that_cannot_be_opened_are_left_as_they_are() {
     assert!(paused(cache.path(), "brain", true).is_err());
 
     assert!(cache.path().join(HEALTH).is_dir());
+}
+
+#[test]
+fn a_plugin_the_person_turns_off_leaves_the_bridge_and_the_frames_at_once_and_the_rest_stay() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, live) = opened("kanban-board");
+    assert!(approved.open(record("clock")));
+    assert!(live.open("clock", std::path::PathBuf::from("y")));
+
+    turned_off(cache.path(), &approved, Some(&live), "kanban-board").unwrap();
+
+    assert!(approved.record("kanban-board").is_none());
+    assert!(live.folder("kanban-board").is_none());
+    assert!(approved.record("clock").is_some());
+    assert!(live.folder("clock").is_some());
+    assert!(is_turned_off(cache.path(), "kanban-board"));
+    assert!(!is_turned_off(cache.path(), "clock"));
+
+    cleared(cache.path(), "kanban-board").unwrap();
+    assert!(!is_turned_off(cache.path(), "kanban-board"));
+}
+
+#[test]
+fn a_plugin_turned_off_stays_off_when_the_health_marks_are_lost_and_a_removal_forgets_it() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, _) = opened("kanban-board");
+    turned_off(cache.path(), &approved, None, "kanban-board").unwrap();
+    std::fs::write(cache.path().join(HEALTH), b"{").unwrap();
+
+    paused(cache.path(), "agents", false).unwrap();
+
+    let read = marks(cache.path());
+    assert!(tisty_plugin::approved::keeps_shut(
+        cache.path(),
+        &read,
+        &record("kanban-board")
+    ));
+
+    unmarked(cache.path(), "kanban-board").unwrap();
+    assert!(!is_turned_off(cache.path(), "kanban-board"));
+}
+
+#[test]
+fn an_id_no_plugin_can_have_never_reaches_a_file() {
+    let cache = tempfile::tempdir().unwrap();
+    let marks = cache.path().join(TURNED_OFF);
+    let inside = marks.join("deeper");
+    std::fs::create_dir_all(&inside).unwrap();
+    let kept = [cache.path().join("kept"), inside.join("kept")];
+    for file in &kept {
+        std::fs::write(file, b"").unwrap();
+    }
+    let whole = kept[0].to_str().unwrap();
+    let (approved, _) = opened("clock");
+
+    for id in [
+        "../kept",
+        "..\\kept",
+        "deeper/kept",
+        "deeper\\kept",
+        whole,
+        "",
+        "nul",
+    ] {
+        assert!(!is_turned_off(cache.path(), id), "{id}");
+        cleared(cache.path(), id).unwrap();
+        unmarked(cache.path(), id).unwrap();
+        assert!(
+            turned_off(cache.path(), &approved, None, id).is_err(),
+            "{id}"
+        );
+    }
+
+    assert!(kept.iter().all(|file| file.exists()));
+    assert_eq!(std::fs::read_dir(&marks).unwrap().count(), 1);
 }

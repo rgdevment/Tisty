@@ -18,6 +18,7 @@ import {
   syncState,
   wakeFor,
 } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { adopt, spokenTongues, t, tongueNow } from "../locales";
 import { folderAhead, saidPlainly } from "../refusal";
 import { causeSaid, lasts } from "../syncSaid";
@@ -27,14 +28,24 @@ import Choosing from "./Choosing";
 import Modal from "./Modal";
 import Older from "./Older";
 import WelcomeAgents, { Dots } from "./WelcomeAgents";
+import WelcomePlugins from "./WelcomePlugins";
 
 interface Props {
   onDone: (paper?: string) => void;
 }
 
-type Step = "tongue" | "copies" | "signing" | "agents";
+type Step = "tongue" | "copies" | "signing" | "plugins" | "agents";
 
-const STEPS: Step[] = ["tongue", "copies", "signing", "agents"];
+const STEPS: Step[] = [
+  "tongue",
+  "copies",
+  "signing",
+  ...(PLUGINS ? (["plugins"] as const) : []),
+  "agents",
+];
+
+// The step after the alias, or after the copies for who already signs.
+const PRESENTED: Step = PLUGINS ? "plugins" : "agents";
 
 const TRIES = 3;
 
@@ -168,7 +179,7 @@ export default function Welcome({ onDone }: Props) {
   const next = useCallback(
     (name?: string) => {
       setCarrying(false);
-      setStep((name ?? named) ? "agents" : "signing");
+      setStep((name ?? named) ? PRESENTED : "signing");
       return Promise.resolve();
     },
     [named],
@@ -319,7 +330,7 @@ export default function Welcome({ onDone }: Props) {
     hid.current = true;
     setHidden(true);
     setCarrying(false);
-    setStep("agents");
+    setStep(PRESENTED);
   };
 
   const signAs = () => {
@@ -327,7 +338,7 @@ export default function Welcome({ onDone }: Props) {
     setBusy(true);
     setTrouble(undefined);
     (said ? sign(said) : Promise.resolve(null))
-      .then(() => setStep("agents"))
+      .then(() => setStep(PRESENTED))
       .catch((e) => setTrouble(saidPlainly(e)))
       .finally(() => setBusy(false));
   };
@@ -344,12 +355,24 @@ export default function Welcome({ onDone }: Props) {
     );
   }
 
+  const toAlias = named || hidden ? undefined : () => setStep("signing");
+
+  if (step === "plugins") {
+    return (
+      <WelcomePlugins
+        path={{ at, steps: path }}
+        onBack={toAlias}
+        onNext={() => setStep("agents")}
+      />
+    );
+  }
+
   if (step === "agents") {
     return (
       <WelcomeAgents
         at={at}
         steps={path}
-        onBack={named || hidden ? undefined : () => setStep("signing")}
+        onBack={PLUGINS ? () => setStep("plugins") : toAlias}
         onDone={() => void finish()}
       />
     );
@@ -496,7 +519,7 @@ export default function Welcome({ onDone }: Props) {
               type="button"
               disabled={busy}
               data-testid="welcome-not-now"
-              onClick={() => setStep("agents")}
+              onClick={() => setStep(PRESENTED)}
               className="ml-auto text-faint hover:text-ink disabled:opacity-60"
             >
               {t("welcomeNotNow")}

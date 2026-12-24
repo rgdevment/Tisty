@@ -26,6 +26,8 @@ const said = new Set<string>();
 const keyOf = ({ plugin, option, lacks }: Lacking) =>
   JSON.stringify([plugin, lacks.by, lacks.permission, option]);
 
+const toldAt = new Map<string, number>();
+let turns = 0;
 const answers = new Map<string, Map<string, Asked>>();
 interface Asked {
   readonly method: string;
@@ -50,9 +52,20 @@ export function tellsLacking(one: Lacking) {
   const { by, ask } = one.lacks;
   if (by === "nowhere" || (by === "person" && ask === "never") || silenced(one.lacks)) return;
   const key = keyOf(one);
-  if (said.has(key) || shown.some((other) => keyOf(other) === key)) return;
-  changed([...shown, one]);
+  if (said.has(key)) return;
+  if (!shown.some((other) => keyOf(other) === key)) changed([...shown, one]);
+  // Only the first of each plugin is drawn: one that waits behind it is told to nobody yet.
+  const drawn = shown.find((other) => other.plugin === one.plugin);
+  if (!drawn || keyOf(drawn) !== key) return;
+  turns += 1;
+  toldAt.set(one.plugin, turns);
 }
+
+/** Asked at the end: whether, since then, the person was told of a permission this plugin lacks. */
+export const lackingSince = (plugin: string): (() => boolean) => {
+  const from = turns;
+  return () => (toldAt.get(plugin) ?? 0) > from;
+};
 
 const without = (gone: (one: Lacking) => boolean) => {
   if (shown.some(gone)) changed(shown.filter((one) => !gone(one)));

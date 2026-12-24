@@ -57,8 +57,9 @@ export const pdfOf = async (
   bodies: string[],
   sheet: PaperSheet,
   lent?: LentPages,
+  file?: string,
 ): Promise<Blob> => {
-  const page = await webPage(bodies, "", sheet, undefined, undefined, lent);
+  const page = await webPage(bodies, "", sheet, undefined, undefined, lent, file);
   const paper = sheet.landscape ? `${sheet.leaf}-landscape` : sheet.leaf;
   return new Blob([new Uint8Array(await pagePdf(page, paper))], { type: "application/pdf" });
 };

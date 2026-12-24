@@ -17,8 +17,8 @@ type Leaving = {
   readonly onError: (said: string) => void;
 };
 
-const leaveAsHtml = async ({ bodies, lent }: Book, { called, design, dateline }: Leaving) => {
-  const made = await webPage(bodies, called, undefined, design, dateline, lent);
+const leaveAsHtml = async ({ bodies, lent, file }: Book, { called, design, dateline }: Leaving) => {
+  const made = await webPage(bodies, called, undefined, design, dateline, lent, file);
   // Whichever way the export was asked for, what will not leave as seen is said on the dialog that comes before it.
   const where = await intoFile({
     title: unlikeSaid(bodies, "HTML"),
@@ -28,9 +28,9 @@ const leaveAsHtml = async ({ bodies, lent }: Book, { called, design, dateline }:
   if (where) await keepFile(where, Array.from(new TextEncoder().encode(made)));
 };
 
-const leaveAsWord = async ({ bodies, lent }: Book, { called, dateline }: Leaving) => {
+const leaveAsWord = async ({ bodies, lent, file }: Book, { called, dateline }: Leaving) => {
   // The diagrams are drawn while the dialog is open, so the file is written as soon as it closes.
-  const drawings = drawingsForWord(bodies, { lent });
+  const drawings = drawingsForWord(bodies, { lent, file });
   const where = await intoFile({
     title: unlikeSaid(bodies, "Word"),
     defaultPath: `${called}.docx`,
