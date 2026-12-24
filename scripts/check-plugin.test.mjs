@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -1488,6 +1488,22 @@ test("a plugin whose sdk/ was written in is refused, with the way back, and one 
   const wrong = rewritten(folder);
   assert.deepEqual(wrong.map((one) => one.split(". ")[0]), ["sdk/.own.ts is not Tisty's", "sdk/bridge.ts was changed", "sdk/own.ts is not Tisty's"]);
   for (const one of wrong) assert.match(one, /goes in src\/.*npm run update -- --anyway/);
+});
+
+test("in sdk/ only a file may be named .DS_Store, and a link is never Tisty's", () => {
+  const kit = kitIn("hidden in/sdk", { "bridge.ts": "one" });
+  const away = join(kit, "../away");
+  mkdirSync(away, { recursive: true });
+  mkdirSync(join(kit, "inner"), { recursive: true });
+  writeFileSync(join(kit, "inner/.DS_Store"), "Finder's");
+  assert.deepEqual(touched(kit), []);
+  mkdirSync(join(kit, ".DS_Store"));
+  writeFileSync(join(kit, ".DS_Store/own.ts"), "mine");
+  assert.deepEqual(touched(kit), ["sdk/.DS_Store/own.ts is not Tisty's"]);
+  rmSync(join(kit, ".DS_Store"), { recursive: true });
+  symlinkSync(away, join(kit, ".DS_Store"), "junction");
+  symlinkSync(away, join(kit, "more"), "junction");
+  assert.deepEqual(touched(kit), ["sdk/.DS_Store is not Tisty's", "sdk/more is not Tisty's"]);
 });
 
 test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
