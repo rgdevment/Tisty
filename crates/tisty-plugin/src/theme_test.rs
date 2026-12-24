@@ -120,6 +120,35 @@ fn a_theme_that_sets_no_token_is_refused() {
 }
 
 #[test]
+fn a_surface_of_the_red_of_critical_is_refused_in_both_modes() {
+    assert_eq!(
+        light(&[("bg", "#c6292e")]),
+        Err(low("light", "urgent", "bg"))
+    );
+    assert_eq!(
+        theme(&format!(
+            r#"{{"dark":{}}}"#,
+            mode_json(&DARK, &[("bg", "#ff6860")], &[])
+        )),
+        Err(low("dark", "urgent", "bg"))
+    );
+}
+
+#[test]
+fn the_reds_of_critical_are_the_ones_the_window_paints() {
+    let painted: Vec<&str> = include_str!("../../../app/src/index.css")
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("--tisty-urgent:"))
+        .map(|said| said.trim().trim_end_matches(';'))
+        .collect();
+
+    assert_eq!(
+        painted,
+        [urgent(Mode::Light).css(), urgent(Mode::Dark).css()]
+    );
+}
+
+#[test]
 fn a_mode_tisty_does_not_have_is_unreadable() {
     assert!(serde_json::from_str::<SaidTheme>(r##"{"sepia":{"bg":"#ffffff"}}"##).is_err());
 }

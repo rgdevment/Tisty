@@ -369,7 +369,7 @@ test("the real manifest compared with itself gives nothing", () => {
 
 test("the manifest takes no less than it did: each field, word, limit and permission", () => {
   for (const [name, now] of [
-    ["a field is gone", (it) => delete it.fields.properties.sleeps],
+    ["a field is gone", (it) => delete it.fields.properties.awake],
     ["a field deep inside is gone", (it) => delete bars(it).properties.reason],
     ["a field is now needed", (it) => it.fields.required.push("uses")],
     ["a place of an option is gone", (it) => bars(it).properties.where.enum.pop()],

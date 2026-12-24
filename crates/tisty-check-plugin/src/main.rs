@@ -17,7 +17,6 @@ use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
-use tisty_plugin::share::PROVIDER;
 use tisty_plugin::sheets;
 use tisty_plugin::trust::Provenance;
 use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, languages, license, manifest};
@@ -250,8 +249,8 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
 // The pages Tisty opens: those the manifest adds, and the one behind the window, which also shares and hears.
 fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<String>, String> {
     let asks = |id: &str| said.permissions.iter().any(|one| one.rule.id == id);
-    let mut entries = said.contributes.entries();
-    if asks(PROVIDER) || (asks("events.hear") && said.contributes.views.is_empty()) {
+    let mut entries = said.entries();
+    if asks("events.hear") && said.contributes.views.is_empty() {
         entries.insert(MAIN_ENTRY);
     }
     match entries.iter().find(|one| !contents.contains_key(**one)) {

@@ -1,13 +1,16 @@
 import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-api";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
-import { ownPlace } from "./homes";
+import { isTistys, ownPlace } from "./homes";
+import { openPlugins } from "./host";
 import { hearsKeys } from "./keyed";
+import { keysKept, walks } from "./keysKept";
 import { follows, GESTURE, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { writes } from "./methods";
@@ -55,6 +58,8 @@ export function mountPlugin(
     near?: string;
     sheet?: SheetChangedArgs;
     card?: CardChangedArgs;
+    /** Who it is, in a window that holds no list of the open ones. */
+    from?: OpenPlugin;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -81,6 +86,7 @@ export function mountPlugin(
   let unkeyed = () => {};
   let unfollowed = () => {};
   let unheld = () => {};
+  let unkept = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
@@ -106,6 +112,7 @@ export function mountPlugin(
       unkeyed();
       unfollowed();
       unheld();
+      unkept();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -157,7 +164,21 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, plugin.page, wiring);
+  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
+  const keys = keysKept(frame, isTistys(from), () => {
+    void failed(plugin.id, "flooded");
+    bridge.stop();
+  });
+  unkept = keys.stop;
+  unkeyed = hearsKeys(frame, plugin.page, {
+    ...wiring,
+    onActed: (walking) => {
+      if (walking) walks();
+      wiring.onActed?.(walking);
+    },
+    onPressed: keys.pressed,
+    onTurned: keys.turned,
+  });
   frame.src = address;
   into.append(frame);
   mounted = {

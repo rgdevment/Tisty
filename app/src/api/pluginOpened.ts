@@ -43,7 +43,8 @@ export interface OpenPlugin {
   readonly drawsMermaid?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
-  // Its page out of sight closes when nobody has used it for a while, and opens again when it is needed.
+  // Its page out of sight closes when nobody has used it for a while, and opens again when it is needed. One that does
+  // not has it open all along, whatever it adds.
   readonly sleeps?: boolean;
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
   readonly theme?: PluginTheme;

@@ -3,12 +3,18 @@ use serde_json::json;
 use super::*;
 use crate::calls::contract::{Described, Example, Text, Who};
 use crate::calls::docs::Body;
+use crate::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use crate::calls::{Call, Refused};
 
 const TASK: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
 const LIST: &str = "01JH2ZB7E5T8QH3MWK6XVN4D0R";
 const STEP: &str = "01JH2ZC1S9PJ6FAGY2B8E7KTXM";
 const NOTE: &str = "01JH2ZDQ3HW5R0V9N4CZ7MA6PS";
+const PACE: &[(&str, u64)] = &[
+    ("callsInAWhile", MOST_AT_A_TIME as u64),
+    ("whileMs", A_WHILE_MS),
+];
+const TOO_MANY: &str = "It changed the tasks too many times in a while.";
 
 fn card() -> TaskCard {
     TaskCard {
@@ -170,8 +176,9 @@ impl Described for TasksCreate {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -213,8 +220,9 @@ impl Described for TasksUpdate {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -256,8 +264,9 @@ impl Described for TasksUpdateSteps {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -292,8 +301,9 @@ impl Described for TasksAddNote {
                 Refused::Behind,
                 "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {

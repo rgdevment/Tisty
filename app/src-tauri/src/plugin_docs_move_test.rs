@@ -798,3 +798,30 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
         assert_eq!(room.body(&there), format!("{HELD}\n{ARRIVED}"));
     }
 }
+
+#[test]
+fn moving_an_idea_to_a_task_spends_the_pace_of_the_plugins_writes_to_the_tasks() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let other = room.sheet(SHEET);
+    let who = guest();
+    let create = || {
+        crate::plugin_tasks::call(
+            &room.session,
+            &who,
+            Method::TasksCreate,
+            &json!({"title": "x"}),
+            &|| false,
+        )
+        .map(|_| ())
+        .map_err(|fault| fault.why)
+    };
+    for _ in 1..20 {
+        create().unwrap();
+    }
+
+    room.shift(&who, &sheet, SECOND, "task", None).unwrap();
+
+    assert_eq!(create(), Err(Refused::Busy));
+    room.stays(&who, &other, "task", None, Refused::Busy);
+}

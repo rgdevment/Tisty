@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "author": {
@@ -12,7 +12,6 @@
   "license": "MIT",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
-  "sleeps": true,
   "permissions": [
     {
       "id": "docs.read",

@@ -1417,6 +1417,91 @@ fn every_declared_example_of_a_task_write_is_planned() {
     }
 }
 
+fn opened() -> (tempfile::TempDir, Mutex<Session>) {
+    let (tmp, paths) = stored();
+    seeded(&paths);
+    let session = Mutex::new(Session::at(paths).unwrap());
+    {
+        let mut now = held(&session);
+        now.config.agent_id = Some(agent());
+        now.reload().ok().unwrap();
+        assert!(now.seated_agent().is_some());
+    }
+    (tmp, session)
+}
+
+fn asked_of(
+    session: &Mutex<Session>,
+    record: &Installed,
+    method: Method,
+    args: Value,
+) -> Result<Value, Refused> {
+    call(session, record, method, &args, &|| false)
+        .map(|written| written.said)
+        .map_err(|fault| fault.why)
+}
+
+fn events(session: &Mutex<Session>) -> usize {
+    let paths = held(session).paths.clone();
+    tisty_core::store::read_all(paths.store()).unwrap().len()
+}
+
+#[test]
+fn a_community_plugin_writes_twenty_times_in_ten_seconds_whatever_the_method_and_is_then_busy() {
+    let (_tmp, session) = opened();
+    let record = writer();
+    let create = || json!({"title": "water"});
+    let made = asked_of(&session, &record, Method::TasksCreate, create()).unwrap();
+    let id = made["id"].as_str().unwrap();
+    for turn in 1..MOST_AT_A_TIME {
+        let (method, args) = match turn % 3 {
+            0 => (Method::TasksCreate, create()),
+            1 => (
+                Method::TasksUpdate,
+                json!({"id": id, "title": format!("t{turn}")}),
+            ),
+            _ => (Method::TasksAddNote, json!({"task": id, "text": "noted"})),
+        };
+        asked_of(&session, &record, method, args).unwrap();
+    }
+    let written = events(&session);
+
+    for (method, args) in [
+        (Method::TasksCreate, create()),
+        (
+            Method::TasksAddNote,
+            json!({"task": id, "text": "once more"}),
+        ),
+    ] {
+        let said = asked_of(&session, &record, method, args);
+        assert_eq!(said, Err(Refused::Busy), "{method:?}");
+    }
+    assert_eq!(events(&session), written);
+
+    let mut other = writer();
+    other.id = "other-board".to_owned();
+    asked_of(&session, &other, Method::TasksCreate, create()).unwrap();
+}
+
+#[test]
+fn one_of_tistys_own_writes_past_the_pace() {
+    let (_tmp, session) = opened();
+    let mut record = writer();
+    record.id = "ideas".to_owned();
+    record.provenance = Provenance::ReviewedToChangeTisty;
+    assert!(record.is_official());
+
+    for turn in 0..=MOST_AT_A_TIME + 4 {
+        let said = asked_of(
+            &session,
+            &record,
+            Method::TasksCreate,
+            json!({"title": "x"}),
+        );
+        assert!(said.is_ok(), "{turn}: {said:?}");
+    }
+}
+
 #[test]
 fn a_closed_task_is_missing_out_of_reach_and_locked_only_to_who_reaches_it() {
     let mut state = seated();
@@ -1439,4 +1524,20 @@ fn a_closed_task_is_missing_out_of_reach_and_locked_only_to_who_reaches_it() {
             Some(why)
         );
     }
+}
+
+#[test]
+fn a_plugin_may_write_again_once_the_while_is_past() {
+    let mut pace = Pace::default();
+    let record = writer();
+    let now = Instant::now();
+    for _ in 0..MOST_AT_A_TIME {
+        pace.asked(&record, now).unwrap();
+    }
+
+    let soon = pace.asked(&record, now + A_WHILE - Duration::from_millis(1));
+    let later = pace.asked(&record, now + A_WHILE);
+
+    assert_eq!(soon, Err(Refused::Busy));
+    assert_eq!(later, Ok(()));
 }

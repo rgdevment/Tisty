@@ -339,6 +339,19 @@ fn a_file_no_page_can_be_given_comes_with_no_headers() {
 }
 
 #[test]
+fn the_page_behind_the_window_is_opened_for_what_stays_awake_without_adding_anything() {
+    let said = String::from_utf8(manifest("open-tasks", &[], all_systems(), "{}")).unwrap();
+    let said = said.replacen('{', r#"{"awake":true,"#, 1).into_bytes();
+    let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
+    assert_eq!(
+        told(whole.path(), From::Community).unwrap().entries,
+        ["index.html"]
+    );
+    let bare = folder(&[("manifest.json", &said)]);
+    assert!(refused(&bare).contains("index.html"));
+}
+
+#[test]
 fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
     const SHARES: &str = r#"{"id":"share.provider","required":true,"why":"Share."}"#;
     const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;

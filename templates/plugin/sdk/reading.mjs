@@ -118,7 +118,7 @@ export function read(built) {
   for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
     ...added(contributes, "cards").map((one) => one.entry),

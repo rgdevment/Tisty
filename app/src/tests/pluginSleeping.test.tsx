@@ -209,6 +209,21 @@ describe("the page of a plugin that says it sleeps", () => {
   });
 });
 
+describe("a plugin that stays awake", () => {
+  it("has its page open all along, with nothing to run out of sight", async () => {
+    const captures = [{ id: "note", title: "Note" }];
+    const quiet = { commands: [], views: [], bars: [], blocks: [], captures } as unknown;
+    await hosting([
+      plugin("awake", { sleeps: false, contributes: quiet as OpenPlugin["contributes"] }),
+      plugin("sleepy", { contributes: quiet as OpenPlugin["contributes"] }),
+    ]);
+
+    expect(made.map((one) => one.id)).toEqual(["awake"]);
+    await passed(IDLE_MS * 2);
+    expect(made[0].bridge.stop).not.toHaveBeenCalled();
+  });
+});
+
 describe("who sleeps", () => {
   it.each([
     ["one that says so and has commands", {}, true],

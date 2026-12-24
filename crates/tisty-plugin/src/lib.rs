@@ -289,7 +289,13 @@ fn names_of<'a>(
     locales: &'a locale::Locales,
 ) -> impl Iterator<Item = &'a str> {
     let said = locales.values().filter_map(|one| one.name.as_deref());
-    std::iter::once(manifest.name.as_str()).chain(said)
+    // Tisty writes the title of a block at the head of its window, where its own name would stand.
+    let blocks = manifest.contributes.blocks.iter();
+    let titles = locales.values().flat_map(|one| one.blocks.values());
+    std::iter::once(manifest.name.as_str())
+        .chain(said)
+        .chain(blocks.map(|one| one.title.as_str()))
+        .chain(titles.map(String::as_str))
 }
 
 pub fn admit(package: &Package, vouched: impl Into<Vouched>) -> Result<Admission, Refusal> {
@@ -320,7 +326,6 @@ pub fn admit_on(
     }
     create::judged(&manifest, package)?;
     if let Some(missing) = manifest
-        .contributes
         .entries()
         .into_iter()
         .find(|entry| !package.files().contains_key(*entry))

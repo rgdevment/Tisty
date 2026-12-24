@@ -1015,31 +1015,28 @@ fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
 }
 
 #[test]
-fn a_page_sleeps_only_when_the_manifest_says_so() {
-    let saying = |sleeps: Value| {
+fn a_page_stays_awake_only_when_the_manifest_says_so() {
+    let saying = |awake: Value| {
         let mut all = complete();
-        all["sleeps"] = sleeps;
+        all["awake"] = awake;
         read(all.to_string().as_bytes())
     };
 
-    assert!(!perms("").unwrap().sleeps);
-    assert!(!saying(json!(false)).unwrap().sleeps);
-    assert!(saying(json!(true)).unwrap().sleeps);
+    assert!(!perms("").unwrap().awake);
+    assert!(!saying(json!(false)).unwrap().awake);
+    assert!(saying(json!(true)).unwrap().awake);
     assert!(matches!(saying(json!("yes")), Err(Refusal::Unreadable(_))));
 }
 
 #[test]
-fn a_plugin_that_shares_cannot_sleep() {
+fn a_plugin_that_shares_is_always_awake() {
     let mut all = complete();
     all["permissions"] = json!([
         {"id": "share.provider", "why": "It needs it.", "required": true}
     ]);
-    assert!(read(all.to_string().as_bytes()).is_ok());
+    assert!(read(all.to_string().as_bytes()).unwrap().awake);
 
-    all["sleeps"] = json!(true);
+    all["awake"] = json!(false);
 
-    assert_eq!(
-        read(all.to_string().as_bytes()),
-        Err(unfitting("share.provider", "sleeps"))
-    );
+    assert!(read(all.to_string().as_bytes()).unwrap().awake);
 }

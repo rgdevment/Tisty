@@ -12,6 +12,7 @@ fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
     all.insert("app.js".to_owned(), b"x".to_vec());
+    all.insert("index.html".to_owned(), b"<html>".to_vec());
     all
 }
 

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::api;
 use crate::bars;
-use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
+use crate::contributes::{self, Contributes, MAIN_ENTRY, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
 use crate::languages;
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
@@ -48,8 +48,8 @@ pub struct Manifest {
     /// The production libraries it carries in its own package.
     pub bundles: Vec<Bundled>,
     pub linked: Vec<String>,
-    /// Tisty may close its page out of sight while nobody uses it.
-    pub sleeps: bool,
+    /// Its page out of sight stays open while nobody uses it, where Tisty closes any other.
+    pub awake: bool,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
     /// The types of document it declares, which give it no reach over them.
@@ -57,6 +57,15 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    /// The pages Tisty opens: those it adds, and the one out of sight for what runs there or stays awake.
+    pub fn entries(&self) -> BTreeSet<&str> {
+        let mut entries = self.contributes.entries();
+        if self.awake {
+            entries.insert(MAIN_ENTRY);
+        }
+        entries
+    }
+
     pub fn asks_once(&self, id: &str) -> bool {
         self.permissions
             .iter()
@@ -139,7 +148,7 @@ pub(crate) struct Said {
     #[serde(default)]
     linked: Option<Vec<String>>,
     #[serde(default)]
-    sleeps: bool,
+    awake: bool,
     #[serde(default)]
     theme: Option<SaidTheme>,
     #[cfg_attr(feature = "contract", schemars(required))]
@@ -229,7 +238,8 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         permissions.push(permission);
     }
     let linked = linked(&permissions, said.linked.as_deref())?;
-    let sleeps = sleeps(&permissions, said.sleeps)?;
+    // What is shared goes through its page whenever Tisty asks, so that page never closes.
+    let awake = said.awake || permissions.iter().any(|one| one.rule.id == share::PROVIDER);
     let uses = libraries::uses(said.uses, shared)?;
     let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
@@ -257,7 +267,7 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         uses,
         bundles,
         linked,
-        sleeps,
+        awake,
         theme,
         contributes,
         documents,
@@ -355,18 +365,6 @@ fn linked(permissions: &[Permission], said: Option<&[String]>) -> Result<Vec<Str
         }),
         (Some(_), Some(said)) => targets::read(said),
     }
-}
-
-// What is shared goes through its page whenever Tisty asks, so that page never closes.
-fn sleeps(permissions: &[Permission], said: bool) -> Result<bool, Refusal> {
-    let shares = permissions.iter().any(|one| one.rule.id == share::PROVIDER);
-    if said && shares {
-        return Err(Refusal::Unfitting {
-            id: share::PROVIDER.to_owned(),
-            field: "sleeps",
-        });
-    }
-    Ok(said)
 }
 
 fn permission(said: SaidPermission) -> Result<Permission, Refusal> {
