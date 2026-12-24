@@ -167,7 +167,7 @@ describe("the sheets card in Settings", () => {
     await showing([way({ kind: FOLDER, plugin: undefined, others: ["other"] })]);
     render(<PluginSheets fail={vi.fn()} />);
 
-    expect(screen.getByText(t("pluginSheetAgents"))).toBeTruthy();
+    expect(screen.getByText(t("agentsName"))).toBeTruthy();
     expect(
       within(screen.getByRole("combobox"))
         .getAllByRole("option")
@@ -272,9 +272,7 @@ describe("the question about a plugin that is new", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(fill("pluginSheetAskNow", t("pluginSheetTisty")))).toBeTruthy();
-    expect(
-      within(dialog).getByText(fill("pluginSheetAskTitle", t("pluginSheetAgents"))),
-    ).toBeTruthy();
+    expect(within(dialog).getByText(fill("pluginSheetAskTitle", t("agentsName")))).toBeTruthy();
   });
 
   it("keeps who opens it, tells Rust and closes", async () => {

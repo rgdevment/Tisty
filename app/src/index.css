@@ -622,6 +622,9 @@ label:has(> input.sr-only:focus-visible) {
   overflow-y: auto;
   padding-bottom: 12px;
 }
+.lent-above:empty {
+  display: none;
+}
 /* An agent's ribbon is the top of its card: as wide, framed the same, and its folders always shown. */
 .ribbon.agent-ribbon {
   max-width: 760px;

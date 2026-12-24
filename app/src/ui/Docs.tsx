@@ -1165,8 +1165,10 @@ export default function Docs({
                     ) : leftHere ? (
                       <>
                         {placed}
-                        <ProposalLeft card={leftHere} shelf={shelf} />
-                        <AgentCardLent card={leftHere} shelf={shelf} />
+                        <div className="lent-above">
+                          <ProposalLeft card={leftHere} shelf={shelf} />
+                          <AgentCardLent card={leftHere} shelf={shelf} />
+                        </div>
                       </>
                     ) : (
                       placed

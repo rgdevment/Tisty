@@ -428,7 +428,7 @@ describe("the card of a plugin over an agents document", () => {
       known = done;
     });
     ipc.card = null;
-  ipc.ways = [];
+    ipc.ways = [];
     render(<Shown />);
     expect(facts()).toBeNull();
 

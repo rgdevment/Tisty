@@ -19,7 +19,7 @@ export const FOLDER = "folder:agents";
 const TISTYS: Readonly<Record<string, Word>> = {
   diary: "diary",
   ideas: "brainstorm",
-  [FOLDER]: "pluginSheetAgents",
+  [FOLDER]: "agentsName",
 };
 
 export const kindNamed = (kind: string): string => (TISTYS[kind] ? t(TISTYS[kind]) : kind);

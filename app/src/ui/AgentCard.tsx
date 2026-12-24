@@ -181,7 +181,7 @@ export function AgentCardLent({ card, shelf }: { card: CardProps; shelf: AgentSh
   const lent = useCardHere(card.file, JSON.stringify([card.locked, card.doc.here]));
   if (!lent.mounted) return null;
   return (
-    <div className="lent-above">
+    <div>
       <CardBy mounted={lent.mounted} />
       <PluginCard
         file={card.file}
