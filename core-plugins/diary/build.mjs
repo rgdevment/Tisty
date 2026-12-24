@@ -44,7 +44,7 @@ const carried = [
   "manifest.json",
   "LICENSE",
   "README.md",
-  ...readdirSync(here).filter((name) => /^guide(\.[a-z]+)?\.md$/.test(name)),
+  ...readdirSync(here).filter((name) => /^(?:ART|guide(?:\.[a-z]+)?)\.md$/.test(name)),
   ...readdirSync(join(here, "locales")).map((name) => `locales/${name}`),
 ];
 for (const name of carried) {

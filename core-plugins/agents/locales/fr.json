@@ -1,6 +1,8 @@
 {
   "name": "Agents",
   "description": "Règles, skills, hooks et mémoires pour chaque assistant, gardés dans le dossier AGENTS et écrits dans les fichiers de chacun seulement après ton accord.",
+  "keywords": ["règles", "skills", "hooks", "mémoire", "assistants", "AGENTS.md"],
+  "about": "Les règles, skills, hooks et mémoires de tes assistants, au même endroit.\n\nAu-dessus de chaque fichier, tu vois à qui il s'adresse, où il est écrit, où il en est et combien il sert. Si un fichier a changé hors de Tisty, tu compares les deux versions et tu choisis celle qui reste.\n\nRien n'est écrit dans les fichiers d'un assistant avant que tu approuves ce que Tisty te montre. Si tu la désactives, ce qui était déjà écrit reste tel quel. Elle n'utilise jamais le réseau.",
   "permissions": {
     "docs.read": "Lire les règles, skills et hooks du dossier AGENTS.",
     "docs.locked": "Montrer aussi tes règles, skills et hooks verrouillés, sans les modifier.",

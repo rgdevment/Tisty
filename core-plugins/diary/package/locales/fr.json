@@ -1,6 +1,8 @@
 {
   "name": "Journal",
   "description": "Ton journal : écris ce qui s'est passé aujourd'hui, colle de courtes notes sur la journée et garde tout en Markdown.",
+  "keywords": ["journal intime", "jour", "notes", "quotidien"],
+  "about": "Écris ce qui s'est passé aujourd'hui juste au-dessus de tes journées, ou colle une courte note sur la journée. La capture rapide a aussi un mode Journal.\n\nTisty garde tes journées en Markdown : cette extension ne fait que transmettre tes mots, et ne lit jamais les journées déjà écrites. Si tu la désactives, elles restent où elles sont.\n\nElle n'utilise jamais le réseau.",
   "captures": {
     "day": {
       "title": "Journal",

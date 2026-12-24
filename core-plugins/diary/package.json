@@ -1,9 +1,9 @@
 {
   "name": "tisty-plugin-diary",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Tisty's official diary, built as a plugin package.",
-  "license": "MIT",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"

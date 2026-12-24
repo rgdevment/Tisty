@@ -1,6 +1,8 @@
 {
   "name": "Brainsty",
   "description": "Tes tâches et tes documents dessinés comme un réseau vivant, reliés par les liens entre eux.",
+  "keywords": ["graphe", "réseau", "liens", "carte", "cerveau"],
+  "about": "Regarde comment tes tâches et tes documents se relient : chacun est un point, et les liens entre eux sont les lignes.\n\nParcours le réseau avec la souris, les flèches ou la recherche, et filtre-le par type, état, date ou étiquette. Choisis un point pour lire ce que c'est, ce qui pointe vers lui et ce que Tisty trouve semblable, et ouvre-le de là.\n\nElle ne fait que lire : elle ne modifie aucune de tes tâches ni aucun de tes documents. Elle n'utilise jamais Internet.",
   "views": { "brainsty": "Brainsty" },
   "permissions": {
     "links.read": "Tracer les liens entre les tâches et les documents, et montrer les fichiers liés.",

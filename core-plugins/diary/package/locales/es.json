@@ -1,6 +1,8 @@
 {
   "name": "Diario",
   "description": "Tu diario: escribe lo que pasó hoy, pega notas cortas en el día y guárdalo todo como Markdown.",
+  "keywords": ["bitácora", "día", "notas", "diario personal"],
+  "about": "Escribe lo que pasó hoy justo encima de tus días, o pega una nota corta en el día. La captura rápida también tiene un modo Diario.\n\nTisty guarda tus días como Markdown: este complemento solo entrega tus palabras, y nunca lee los días que ya escribiste. Si lo apagas, se quedan donde están.\n\nNunca usa la red.",
   "captures": {
     "day": { "title": "Diario", "hint": "¿Qué pasó hoy?", "to": "la página de hoy de tu diario" }
   },

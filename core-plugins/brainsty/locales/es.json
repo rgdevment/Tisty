@@ -1,6 +1,8 @@
 {
   "name": "Brainsty",
   "description": "Tus tareas y documentos dibujados como una red viva, unidos por los enlaces entre ellos.",
+  "keywords": ["grafo", "red", "enlaces", "mapa", "cerebro"],
+  "about": "Mira cómo se conectan tus tareas y documentos: cada uno es un punto, y los enlaces entre ellos son las líneas.\n\nRecorre la red con el ratón, las flechas o la búsqueda, y fíltrala por tipo, estado, fecha o etiqueta. Elige un punto para leer qué es, qué apunta a él y qué encuentra Tisty parecido, y ábrelo desde ahí.\n\nSolo lee: no cambia ninguna de tus tareas ni de tus documentos. Nunca usa internet.",
   "views": { "brainsty": "Brainsty" },
   "permissions": {
     "links.read": "Trazar las líneas entre tus tareas y documentos, y mostrar los archivos que enlazan.",
