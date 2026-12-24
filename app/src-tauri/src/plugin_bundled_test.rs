@@ -144,8 +144,9 @@ fn each_official_has_its_print_compiled_in() {
 
 #[test]
 fn the_window_and_tisty_mcp_are_built_with_the_same_officials() {
-    let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../core-plugins");
-    let told_to_agents = bundled::prints_under(&beside).unwrap();
+    let home = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let told_to_agents =
+        tisty_plugin::published::prints(&home.join("../../core-plugins"), home).unwrap();
     let laid: Vec<(String, String)> = PRINTS
         .iter()
         .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))

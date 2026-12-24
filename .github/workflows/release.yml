@@ -354,6 +354,8 @@ jobs:
       - name: Tauri CLI
         run: pnpm install --frozen-lockfile
 
+      - uses: ./.github/actions/officials
+
       # Built where `tauri build` builds, without `--target`, reusing Dev Drive target artifacts.
       - name: The CLI rides along
         shell: bash
@@ -724,6 +726,8 @@ jobs:
 
       - name: Tauri CLI
         run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/officials
 
       - name: The CLI rides along
         run: |

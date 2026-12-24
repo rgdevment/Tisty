@@ -23,6 +23,9 @@ pub struct Keys {
     pub until: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub community: Option<Key>,
+    /// Signs what Tisty publishes of its own; until one is named, the community's does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub officials: Option<Key>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub revoked: Vec<Key>,
     /// Packages taken back one by one, by their print, while the key that sealed them goes on.
@@ -73,6 +76,7 @@ fn well_formed(keys: &Keys, roots: &Roots) -> bool {
     let signers = [&roots.main, &roots.spare]
         .into_iter()
         .chain(&keys.community)
+        .chain(&keys.officials)
         .chain(&keys.revoked)
         .all(|key| key.bare().is_some_and(|one| seen.insert(one)));
     packages && signers
@@ -105,7 +109,16 @@ pub enum NoKey {
 
 impl Keys {
     pub fn for_community(&self, now: u64) -> Result<&Key, NoKey> {
-        let key = self.community.as_ref().ok_or(NoKey::None)?;
+        self.standing(self.community.as_ref(), now)
+    }
+
+    #[cfg(feature = "officials")]
+    pub fn for_officials(&self, now: u64) -> Result<&Key, NoKey> {
+        self.standing(self.officials.as_ref().or(self.community.as_ref()), now)
+    }
+
+    fn standing<'a>(&self, key: Option<&'a Key>, now: u64) -> Result<&'a Key, NoKey> {
+        let key = key.ok_or(NoKey::None)?;
         if now > self.until {
             return Err(NoKey::Expired);
         }

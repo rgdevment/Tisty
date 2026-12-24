@@ -350,6 +350,24 @@ TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
 Turning `relay` on for good also brings back what `PRIVACY.md` and the help said
 about it.
 
+## The official plugins
+
+An official comes from `core-plugins/<id>/package`, unless
+[`app/src-tauri/officials.json`](app/src-tauri/officials.json) fixes it at a
+version published from its own repository, with the sha256 of its `.zip`:
+
+```json
+{ "agents": { "version": "1.2.0", "sha256": "…" } }
+```
+
+With one fixed, run this once before you build with the `plugins` flag. It
+downloads the `.zip` and checks its signature; the build itself never reaches
+the network, and says so when the `.zip` is missing:
+
+```sh
+cargo run -p tisty-officials
+```
+
 ## The contract
 
 `contracts/` is what Tisty and whoever shows a document agree on. If what its

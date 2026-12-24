@@ -105,26 +105,67 @@ pub fn vouched(
     sealed(&manifest, package, seal, trust).map_err(Refusal::Seal)
 }
 
+/// As `vouched`, for whoever signs or builds in one of Tisty's own, and for no other: a running Tisty refuses a seal over a reserved id.
+#[cfg(feature = "officials")]
+pub fn vouched_own(package: &Package, seal: &[u8], trust: Trust<'_>) -> Result<Vouched, Refusal> {
+    let manifest = manifest::read(package.manifest())?;
+    if !reserved(&manifest.id) {
+        return Err(Refusal::Seal(SealFault::Another));
+    }
+    opened(seal)
+        .and_then(|seal| {
+            let keys = trust.keys.ok_or(SealFault::NoKey)?;
+            held_to(
+                &manifest,
+                package,
+                &seal,
+                keys,
+                keys.for_officials(trust.now),
+            )
+        })
+        .map_err(Refusal::Seal)
+}
+
+fn opened(seal: &[u8]) -> Result<Sealed, SealFault> {
+    if seal.len() > SEAL_AT_MOST {
+        return Err(SealFault::Unreadable);
+    }
+    serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)
+}
+
 fn sealed(
     manifest: &Manifest,
     package: &Package,
     seal: &[u8],
     trust: Trust<'_>,
 ) -> Result<Vouched, SealFault> {
-    if seal.len() > SEAL_AT_MOST {
-        return Err(SealFault::Unreadable);
-    }
-    let seal: Sealed = serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)?;
+    let seal = opened(seal)?;
     if reserved(&manifest.id) {
         return Err(SealFault::Reserved);
     }
     let keys = trust.keys.ok_or(SealFault::NoKey)?;
-    let key = keys.for_community(trust.now).map_err(|why| match why {
+    held_to(
+        manifest,
+        package,
+        &seal,
+        keys,
+        keys.for_community(trust.now),
+    )
+}
+
+fn held_to(
+    manifest: &Manifest,
+    package: &Package,
+    seal: &Sealed,
+    keys: &Keys,
+    key: Result<&Key, NoKey>,
+) -> Result<Vouched, SealFault> {
+    let key = key.map_err(|why| match why {
         NoKey::None => SealFault::NoKey,
         NoKey::Expired => SealFault::Expired,
     })?;
-    let provenance = said_by(key, manifest, package, &seal).map_err(|why| match why {
-        SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
+    let provenance = said_by(key, manifest, package, seal).map_err(|why| match why {
+        SealFault::Broken if was_revoked(seal, keys) => SealFault::Revoked,
         why => why,
     })?;
     if keys.has_taken_back(&package.print()) {

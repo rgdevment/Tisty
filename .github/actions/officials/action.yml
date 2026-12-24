@@ -1,0 +1,16 @@
+name: The officials fixed at a published version
+description: >-
+  A build never reaches the network, so what app/src-tauri/officials.json fixes is
+  downloaded and its signature checked here, before anything that compiles the
+  window or the CLI. With nothing fixed it does nothing.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        if [ "$(tr -d '[:space:]' < app/src-tauri/officials.json)" = "{}" ]; then
+          echo "no official is fixed at a published version"
+        else
+          cargo run --locked -p tisty-officials
+        fi
