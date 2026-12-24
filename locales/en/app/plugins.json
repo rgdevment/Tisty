@@ -36,7 +36,6 @@
   "pluginFromReviewed": "Tisty reviewed this plugin.",
   "pluginFromReviewedToChangeTisty": "Tisty reviewed this plugin and lets it change Tisty.",
   "pluginConfigure": "Configure",
-  "pluginConfigureNamed": "Configure {{name}}",
   "pluginConfigureUnder": "Settings",
   "pluginStandingReady": "On",
   "pluginStandingOff": "Stopped: community plugins are off.",

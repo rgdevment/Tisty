@@ -36,7 +36,6 @@
   "pluginFromReviewed": "Tisty a vérifié cette extension.",
   "pluginFromReviewedToChangeTisty": "Tisty a vérifié cette extension et l'autorise à modifier Tisty.",
   "pluginConfigure": "Configurer",
-  "pluginConfigureNamed": "Configurer {{name}}",
   "pluginConfigureUnder": "Réglages",
   "pluginStandingReady": "Active",
   "pluginStandingOff": "Arrêtée : les extensions de la communauté sont désactivées.",
