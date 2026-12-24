@@ -15875,6 +15875,13 @@
         "togetherBytes": 4194304
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -15991,6 +15998,11 @@
       },
       "x-tisty-permissions": {
         "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
           {
             "id": "docs.write",
             "reach": "folder",

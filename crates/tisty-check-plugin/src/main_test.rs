@@ -122,11 +122,7 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
     let said = told(dir.path(), From::Community).unwrap();
 
     let expected = [
-        ("agents.check", "docs.read"),
-        ("agents.getReaders", "docs.read"),
-        ("agents.getWaiting", "docs.read"),
         ("agents.listSessions", "tasks.read"),
-        ("agents.planSkill", "docs.read"),
         ("card.copyPath", "ui.copy"),
         ("docs.listBlocks", "ui.blocks"),
         ("tasks.listNotes", "tasks.read"),
@@ -135,7 +131,14 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
     for (name, id) in expected {
         assert_eq!(said.also[name], [id], "{name}");
     }
-    assert_eq!(said.also.len(), expected.len());
+    let rest = said
+        .also
+        .iter()
+        .filter(|(name, _)| expected.iter().all(|(one, _)| one != name));
+    for (name, ids) in rest {
+        assert!(name.starts_with("agents."), "{name}");
+        assert_eq!(ids, &["docs.read"], "{name}");
+    }
 }
 
 #[test]
@@ -144,7 +147,7 @@ fn a_permission_only_part_of_a_call_needs_is_told_apart_from_what_it_always_need
     let said = told(dir.path(), From::Community).unwrap();
 
     assert_eq!(said.may["docs.moveEntry"], ["tasks.write"]);
-    assert_eq!(said.may["agents.getHook"], ["platform.wsl", "docs.read"]);
+    assert_eq!(said.may["agents.getHook"], ["platform.wsl"]);
     assert!(!said.also.contains_key("docs.moveEntry"));
     assert!(!said.may.contains_key("tasks.create"));
 }

@@ -564,7 +564,11 @@
     "docs.search": [
       "docs.locked"
     ],
+    "linked.propose": [
+      "docs.read"
+    ],
     "linked.resolve": [
+      "docs.read",
       "docs.write"
     ],
     "notices.show": [

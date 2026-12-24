@@ -751,7 +751,7 @@ test("what says more or less than Tisty takes is refused with the reason Tisty g
     ["view.html", "tasks.search", { query: "a".repeat(201) }, "invalid", "query"],
     ["view.html", "tasks.create", { title: "" }, "invalid", "title"],
     ["view.html", "tasks.create", { title: "a", steps: ["b", "c".repeat(501)] }, "invalid", "steps"],
-    ["view.html", "store.set", { key: "a", value: "a".repeat(limits.valueBytes) }, "invalid", "value"],
+    ["view.html", "store.set", { key: "a", value: "a".repeat(limits.valueBytes) }, "too-big"],
     ["view.html", "linked.propose", { changes: [] }, "invalid", "changes"],
     ["view.html", "docs.update", { id: "a", print: "b", text: "á".repeat(300_000) }, "too-big"],
     ["board.html", "block.update", { source: "a".repeat(200_001) }, "invalid", "source"],
