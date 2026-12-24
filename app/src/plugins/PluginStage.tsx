@@ -5,6 +5,7 @@ import { askedAhead } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { BRAIN_PLUGIN, grantsOf, useHosted, viewOf } from "./host";
+import { givesTheKeys } from "./keysKept";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -23,7 +24,7 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
   const from = page.activeElement;
   const loaded = () => {
     const now = page.activeElement;
-    if (now === from || now === page.body) frame.focus({ preventScroll: true });
+    if (now === from || now === page.body) givesTheKeys(frame);
   };
   frame.addEventListener("load", loaded, { once: true });
 };

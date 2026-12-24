@@ -17,6 +17,7 @@ import { commanded, handWhile, oneGesture } from "./gesture";
 import { answered, PING_METHOD } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
+import { givesTheKeys } from "./keysKept";
 import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
@@ -232,7 +233,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     runs.current = async ({ command, menu }, left) => {
       setTold(null);
       if (menu) {
-        frame.frame.focus();
+        givesTheKeys(frame.frame);
         const closed = await frame.bridge.call(COMMAND_METHOD, { command, left }, MENU_OPEN_MS);
         return (closed as { back?: unknown } | null)?.back === true;
       }

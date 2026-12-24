@@ -11,6 +11,7 @@ vi.mock("../featureFlags", () => ({ PLUGINS: true }));
 
 import { pluginFailed, pluginsHear } from "../api/plugins";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
+import { ACTED, KEYS_SAID, PRESSED, STEPPED, TURNED } from "../plugins/keyed";
 
 const mounted: PluginFrame[] = [];
 const told = vi.mocked(pluginFailed);
@@ -119,5 +120,87 @@ describe("a frame joining the hall", () => {
     one.stop();
 
     await vi.waitFor(() => expect(pluginsHear).toHaveBeenLastCalledWith([]));
+  });
+});
+
+describe("a frame that takes the keys the person did not give it", () => {
+  const writing = () => {
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    return field;
+  };
+  const keyed = (frame: HTMLIFrameElement) => {
+    const port = {
+      postMessage: vi.fn(),
+      close: vi.fn(),
+      onmessage: null as ((said: { data: unknown }) => void) | null,
+    };
+    const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
+    Object.defineProperties(event, {
+      source: { value: frame.contentWindow },
+      ports: { value: [port] },
+    });
+    window.dispatchEvent(event);
+    return (data: string) => port.onmessage?.({ data });
+  };
+  const takes = async (frame: HTMLIFrameElement, say: (data: string) => void) => {
+    frame.focus();
+    say(TURNED);
+    await vi.advanceTimersByTimeAsync(100);
+  };
+
+  let later = 0;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    vi.spyOn(HTMLIFrameElement.prototype, "contentDocument", "get").mockReturnValue(null);
+    later += 60_000;
+    vi.advanceTimersByTime(later);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("is stopped for insisting, and counted as flooding", async () => {
+    const { one } = frameOf("kanban-board");
+    const say = keyed(one.frame);
+    const field = writing();
+
+    await takes(one.frame, say);
+    await takes(one.frame, say);
+    expect(document.activeElement).toBe(field);
+    expect(one.bridge.stopped).toBe(false);
+    await takes(one.frame, say);
+
+    expect(one.bridge.stopped).toBe(true);
+    expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "flooded");
+  });
+
+  it("keeps them when its page says the person walked there with Tab", async () => {
+    const { one } = frameOf("kanban-board");
+    const say = keyed(one.frame);
+    writing();
+
+    say(STEPPED);
+    await takes(one.frame, say);
+
+    expect(document.activeElement).toBe(one.frame);
+  });
+
+  it.each([
+    ["pressed inside it", PRESSED],
+    ["only acted", ACTED],
+  ])("is judged by what its page says, when the person %s", async (_what, word) => {
+    const { one } = frameOf("kanban-board");
+    const say = keyed(one.frame);
+    const field = writing();
+    vi.advanceTimersByTime(10);
+
+    say(word);
+    await takes(one.frame, say);
+
+    expect(document.activeElement).toBe(word === PRESSED ? one.frame : field);
   });
 });
