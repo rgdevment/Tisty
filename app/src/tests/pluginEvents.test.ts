@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Bridge, BridgeRefusal, openBridge } from "../plugins/bridge";
 import {
@@ -13,6 +12,7 @@ import {
   merged,
   openHall,
 } from "../plugins/events";
+import { above } from "./above";
 
 const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const open: { close(): void }[] = [];
@@ -354,10 +354,7 @@ describe("reporting what is wanted", () => {
 
 describe("the event kinds", () => {
   it("match the EVENTS table in the Rust permission module", () => {
-    const source = readFileSync(
-      resolve(process.cwd(), "../crates/tisty-plugin/src/permission.rs"),
-      "utf8",
-    );
+    const source = readFileSync(above("crates/tisty-plugin/src/permission.rs"), "utf8");
     const found = /pub const EVENTS: &\[&str\] = &\[([^\]]*)\]/.exec(source);
     expect(found).not.toBeNull();
     const rust = [...(found?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((one) => one[1]);
