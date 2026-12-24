@@ -143,7 +143,7 @@ test("each thing that is not written as it has to is told", () => {
     [manifestOf({ repository: "https://example.com/chess" }), sourceOf(), /repository in manifest/],
     [manifestOf({ permissions: [{ id: "tasks.burn" }] }), sourceOf(), /permission Tisty does not have/],
     [manifestOf({ permissions: "all" }), sourceOf(), /permission Tisty does not have/],
-    ...[undefined, [], "personal", ["chess"], ["personal", "planning", "writing"]].map((categories) => [manifestOf({ categories }), sourceOf(), /one or two of the categories/]),
+    ...[undefined, [], "personal", ["chess"], ["personal", "personal"], ["personal", "planning", "writing"]].map((categories) => [manifestOf({ categories }), sourceOf(), /one or two of the categories/]),
     [manifestOf(), sourceOf({ commit: "main" }), /40 characters/],
     [manifestOf(), sourceOf({ repositoryId: "7" }), /repositoryId/],
     [manifestOf(), sourceOf({ branch: "x" }), /and nothing else/],

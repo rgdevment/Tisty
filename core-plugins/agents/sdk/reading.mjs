@@ -105,6 +105,7 @@ const over = (what, text, most) =>
 /// What it is found by past what Tisty takes, in the manifest and in each language.
 function unfindable(where, { keywords = [], about }) {
   const { limits } = RULES.manifest;
+  if (!Array.isArray(keywords)) return [`${where} has keywords that are not a list: write them as ["git", "review"]`];
   return [
     ...(keywords.length > limits.keywordsMost ? [`${where} has ${keywords.length} in keywords, over the ${limits.keywordsMost} it may`] : []),
     ...(new Set(keywords.map((one) => String(one).toLowerCase())).size < keywords.length ? [`${where} says one of its keywords twice`] : []),
@@ -117,6 +118,7 @@ function unfindable(where, { keywords = [], about }) {
 export function unfiled({ categories = [] }, known = RULES.categories) {
   const among = `one or two of ${known.join(", ")}`;
   if (categories.length === 0) return [`manifest.json has no categories: say ${among}`];
+  if (new Set(categories).size < categories.length) return ["manifest.json says the same category twice"];
   return categories
     .filter((one) => !known.includes(one))
     .map((one) => `manifest.json says "${one}" among its categories, which is none of Tisty's: say ${among}, and keep words of your own for keywords`);

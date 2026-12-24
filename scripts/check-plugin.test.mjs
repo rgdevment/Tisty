@@ -8,7 +8,7 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
@@ -102,6 +102,15 @@ const scripts = { types: "tsc -p .", build: "node build.mjs", test: "node --test
 
 test("a manifest and a package.json that agree have nothing at odds", () => {
   assert.deepEqual(atOdds({ version: "1.0.0", license: "MIT" }, { version: "1.0.0", license: "MIT", scripts }), []);
+});
+
+test("a licence that names an annex asks for it, and any other asks for none", () => {
+  const folder = repository("under the terms");
+  const license = "MIT AND LicenseRef-ART-1.0";
+  assert.deepEqual(lacking(folder, { license: "MIT" }), []);
+  assert.match(lacking(folder, { license }).join(), /ART\.md is missing/);
+  write(folder, { "ART.md": "the terms" });
+  assert.deepEqual(lacking(folder, { license }), []);
 });
 
 test("a version or a licence that differs is told with both values", () => {
@@ -570,6 +579,7 @@ for (const [name, one, text] of [
   ["a keyword that is too long", { manifest: { keywords: ["é".repeat(31)] } }, /the keyword "é+" of manifest\.json has 31 characters, over the 30/],
   ["an about that is too long", { manifest: { about: "é".repeat(1001) } }, /the about of manifest\.json has 1001 characters, over the 1000/],
   ["a translated keyword that is too long", { files: { "locales/es.json": JSON.stringify({ keywords: ["a".repeat(31)] }) } }, /of locales\/es\.json has 31 characters/],
+  ["translated keywords that are no list", { files: { "locales/es.json": '{"keywords":"git"}' } }, /locales\/es\.json has keywords that are not a list/],
   ["a translated about that is too long", { files: { "locales/fr.json": JSON.stringify({ about: "a".repeat(1001) }) } }, /the about of locales\/fr\.json has 1001 characters/],
   ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
   ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
@@ -595,6 +605,7 @@ test("a plugin says what it is filed under, in one or two of the categories Tist
   assert.deepEqual(unfiled({ categories: ["writing", "personal"] }), []);
   assert.match(unfiled({}).join(), /has no categories: say one or two of developers, writing,/);
   assert.match(unfiled({ categories: [] }).join(), /has no categories/);
+  assert.match(unfiled({ categories: ["writing", "writing"] }).join(), /the same category twice/);
   const [only, ...rest] = unfiled({ categories: ["writing", "git"] });
   assert.match(only, /says "git" among its categories, which is none of Tisty's/);
   assert.deepEqual(rest, []);

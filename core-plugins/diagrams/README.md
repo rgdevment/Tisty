@@ -48,8 +48,8 @@ package/          what the build leaves, byte by byte what the installer carries
 `src/ui/studio/` and `src/words/studio/` are Tisty's own diagram studio, copied
 from `packages/tisty-diagrams` and `locales/`. Tisty still carries its own. When
 it no longer does, that one goes and this stays as the only one, to be laid out
-as the rest of the plugin. There it is under Tisty's AGPL-3.0-only, and here under
-this plugin's license: the author of both is the same.
+as the rest of the plugin. There it is under AGPL-3.0-only, as the
+rest of Tisty; its author gives this copy under this plugin's license.
 
 Until then, change it in `packages/tisty-diagrams` first and bring it here whole:
 `app/src/tests/diagramsPluginStudio.test.ts` fails when the two part. Three files

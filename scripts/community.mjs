@@ -36,7 +36,7 @@ export function proposing(files) {
 
 export const aboutPlugins = (files) => files.some((one) => [one.filename, one.previous_filename].some((path) => path?.startsWith(`${FOLDER}/`) && path.split("/").length > 2));
 
-const filed = (said, known, most) => Array.isArray(said) && said.length > 0 && said.length <= most && said.every((one) => known.includes(one));
+const filed = (said, known, most) => Array.isArray(said) && said.length > 0 && said.length <= most && new Set(said).size === said.length && said.every((one) => known.includes(one));
 
 const isText = (rule, said) => typeof said === "string" && rule.test(said);
 

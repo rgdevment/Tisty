@@ -20,6 +20,9 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const FILES = ["manifest.json", "package.json", "package-lock.json", "LICENSE", "README.md"];
 const FOLDERS = ["src", "locales", "tests"];
 
+// An annex the licence names goes wherever the licence does.
+const annexesOf = ({ license }) => (String(license).includes("LicenseRef-ART-") ? ["ART.md"] : []);
+
 export function misplaced(folder) {
   const is = (name, kind) => existsSync(join(folder, name)) && statSync(join(folder, name))[kind]();
   const holds = (name, ending) =>
@@ -34,6 +37,9 @@ export function misplaced(folder) {
       : []),
   ];
 }
+
+export const lacking = (folder, manifest) =>
+  annexesOf(manifest).filter((name) => !existsSync(join(folder, name))).map((name) => `manifest.json says its license is ${manifest.license}, and ${name} is missing`);
 
 export function atOdds(manifest, npm) {
   const wrong = ["version", "license"]
@@ -185,6 +191,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const [manifest, npm, lock] = ["manifest.json", "package.json", "package-lock.json"].map((name) => json(join(folder, name)));
   const id = String(manifest.id);
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
+  step("its licence is whole", lacking(folder, manifest));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
   const written = existsSync(join(folder, "sdk")) ? touched(join(folder, "sdk")) : [];
   if (official) step("sdk/ is as Tisty left it", written);
@@ -206,8 +213,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
 
   const built = join(folder, "package");
   const maps = mapsOf(built);
-  // An annex the licence names goes wherever the licence does.
-  const stale = ["manifest.json", "LICENSE", ...["ART.md"].filter((name) => existsSync(join(folder, name)))].filter(
+  const stale = ["manifest.json", "LICENSE", ...annexesOf(manifest)].filter(
     (name) => !existsSync(join(built, name)) || !readFileSync(join(built, name)).equals(readFileSync(join(folder, name))),
   );
   step("package/ carries its manifest and its licence", stale.map((name) => `package/${name} is not the ${name} of the repository`));
