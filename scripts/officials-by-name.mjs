@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ID = "(?:agents|brain|brainsty|diagrams|diary|ideas)";
+export const IDS = ["agents", "brain", "brainsty", "diagrams", "diary", "ideas"];
+const ID = `(?:${IDS.join("|")})`;
 const QUOTED = `["'\`]${ID}["'\`]`;
 const IDENTITY = "(?:\\b(?:id|plugin|pluginId|plugin_id)\\b|\\.(?:id|plugin)\\b)(?:\\(\\))?(?:\\.as_str\\(\\))?";
 
@@ -13,6 +14,9 @@ const DECIDES = [
   new RegExp(`\\b(?:pluginCall|pluginViewKey|plugin_call)\\(\\s*${QUOTED}`),
   new RegExp(`["'\`]plugin:${ID}[/"'\`]`),
   new RegExp(`\\[[^\\]]*${QUOTED}[^\\]]*\\]\\.(?:includes|contains)\\([^)]*${IDENTITY}`),
+  new RegExp(`\\bmatches!\\([^,]*${IDENTITY}[^,]*,[^)]*${QUOTED}`),
+  new RegExp(`${IDENTITY}\\.starts(?:With|_with)\\(\\s*${QUOTED}`),
+  new RegExp(`\\b[A-Z][A-Z0-9_]*(?:\\[|\\.(?:has|get|contains)\\()[^\\])]*\\b(?:plugin|owner|record|manifest)\\.id\\b`),
 ];
 
 const NAMED = new RegExp(`\\b(?:const|static|let)\\s+([A-Z][A-Z0-9_]*)\\b[^=\\n]*=\\s*${QUOTED}\\s*;`, "g");
