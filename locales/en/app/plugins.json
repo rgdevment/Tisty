@@ -125,6 +125,7 @@
   "pluginSheetsWhy": "Which plugin opens the types of document it did not make, such as your diary. The common sheet is the one Tisty brings.",
   "pluginSheetCommon": "The common sheet",
   "pluginSheetBy": "Shown by {{name}}",
+  "pluginBlocksMany": "{{name}} draws {{other}} blocks of a document at most, so this one stays as it is written.",
   "pluginSheetPlain": "See it as Markdown",
   "pluginSheetWith": "See it with {{name}}",
   "pluginSheetAskTitle": "Another way to open {{name}}",

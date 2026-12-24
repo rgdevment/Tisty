@@ -125,6 +125,7 @@
   "pluginSheetsWhy": "Qué complemento abre los tipos de documento que no hizo él, como tu diario. La hoja común es la que trae Tisty.",
   "pluginSheetCommon": "La hoja común",
   "pluginSheetBy": "Lo muestra {{name}}",
+  "pluginBlocksMany": "{{name}} dibuja como mucho {{other}} bloques por documento. Este queda como está escrito.",
   "pluginSheetPlain": "Ver como Markdown",
   "pluginSheetWith": "Ver con {{name}}",
   "pluginSheetAskTitle": "Otra forma de abrir {{name}}",

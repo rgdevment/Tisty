@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -392,6 +394,19 @@ describe("the card of a plugin over an agents document", () => {
     await resize(0);
     expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([true, -1]);
     await expect(last().methods["card.resize"].run({ height: "tall" })).rejects.toThrow();
+  });
+
+  it("stands no taller than the contract lets a card ask", async () => {
+    const { methods } = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+    ) as { methods: { name: string; "x-tisty-limits"?: { tallest: number } }[] };
+    const tallest = methods.find((one) => one.name === "card.resize")?.["x-tisty-limits"]?.tallest;
+    await opened();
+
+    await resize(12_000);
+
+    expect(tallest).toBe(2_400);
+    expect(last().frame.style.height).toBe(`${tallest}px`);
   });
 
   it("opens each document as tall as its card last was", async () => {
