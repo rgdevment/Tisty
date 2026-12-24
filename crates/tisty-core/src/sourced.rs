@@ -129,9 +129,12 @@ fn parts_of(said: &str) -> impl Iterator<Item = &str> {
     said.split(['-', '_', '.']).filter(|one| !one.is_empty())
 }
 
+// A word is written in one case, save its first letter: capitals here and there are a key's.
 fn a_word_or_a_number(part: &str) -> bool {
-    part.bytes().all(|byte| byte.is_ascii_alphabetic())
-        || part.bytes().all(|byte| byte.is_ascii_digit())
+    let low = |said: &str| said.bytes().all(|byte| byte.is_ascii_lowercase());
+    let word = part.bytes().all(|byte| byte.is_ascii_uppercase())
+        || part.starts_with(|first: char| first.is_ascii_alphabetic()) && low(&part[1..]);
+    word || part.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 // `eyJ` only opens a JSON in base64, which a page may carry: a token is three of them or more, with dots between.

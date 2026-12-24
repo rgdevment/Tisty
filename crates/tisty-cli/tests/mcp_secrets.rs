@@ -430,6 +430,26 @@ fn from_source_finds_a_repo_whatever_the_spelling_it_was_filed_with() {
 }
 
 #[test]
+fn from_source_tells_no_case_apart_on_any_site_and_two_pages_stay_two() {
+    let served = Served::new();
+    served.from("Uno", "https://git.example.com/Acme/App/issues/7");
+    let other = served.from("Dos", "https://git.example.com/acme/app/issues/7");
+    assert!(proposed(&other), "{other}");
+
+    let found = served.call(
+        "workspace_search",
+        json!({ "from_source": "https://git.example.com/ACME" }),
+    );
+
+    for title in ["Uno", "Dos"] {
+        assert!(
+            text(&found).contains(&format!("\"{title}\"")),
+            "{title}: {found}"
+        );
+    }
+}
+
+#[test]
 fn a_forge_is_searched_and_told_apart_whatever_the_case_of_its_projects() {
     let served = Served::new();
     for (title, filed, folder, again) in [

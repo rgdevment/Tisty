@@ -317,3 +317,16 @@ fn a_token_in_three_parts_is_a_key_under_any_name_and_one_part_only_under_its_ow
     assert_eq!(page(&format!("https://e.com/x?token={part}")), None);
     assert!(page(&format!("https://e.com/x?r={part}")).is_some());
 }
+
+#[test]
+fn capitals_here_and_there_are_no_title_neither_in_a_weak_name_nor_after_the_start_of_a_key() {
+    let mixed = ["QwErTyUiOpAsDf", "GhJkLzXcVbNm"].join("-");
+    assert_eq!(page(&format!("https://e.com/x?session={mixed}")), None);
+    assert_eq!(page(&format!("https://e.com/a/sk-{mixed}")), None);
+    for titled in [
+        "https://e.com/x?session=Opening-Keynote-and-WELCOME-2026",
+        "https://e.com/a/sk-Learning-pipelines-EXPLAINED-2026",
+    ] {
+        assert_eq!(page(titled).as_deref(), Some(titled));
+    }
+}
