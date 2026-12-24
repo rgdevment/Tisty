@@ -7,7 +7,7 @@
     "tasks.read": "Nommer chaque tâche dans le graphe.",
     "docs.read": "Nommer chaque document dans le graphe.",
     "docs.locked": "Montrer aussi dans le graphe les documents verrouillés.",
-    "libraries.bundled": "Disposer et dessiner le graphe avec graphology et sigma, sur React.",
+    "libraries.bundled": "Disposer et dessiner le graphe avec graphology et sigma.",
     "ui.views": "Ajouter la vue Brainsty.",
     "ui.open": "Ouvrir ce qui est choisi dans le graphe.",
     "ui.copy": "Copier le lien de ce qui est choisi dans le graphe.",

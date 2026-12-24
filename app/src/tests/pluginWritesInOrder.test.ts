@@ -224,7 +224,7 @@ describe("what a plugin writes, one call right after another", () => {
       .map((one) => one.name);
     expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
     for (const own of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
-      const at = ["tisty", "src"]
+      const at = ["sdk", "src"]
         .map((folder) => `../core-plugins/${own}/${folder}/bridge.ts`)
         .find((one) => existsSync(one));
       const code = readFileSync(at ?? "", "utf8");

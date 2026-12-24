@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { usersOf } from "../src/ui/brainsty/cardFacts";
-import { fileGlyphOf, fileKindOf } from "../src/ui/brainsty/FileCard";
-import { neuronOf } from "./shapes";
+import { usersOf } from "../src/core/ties.ts";
+import { fileGlyphOf, fileKindOf } from "../src/ui/file-card.ts";
+import { neuronOf } from "./shapes.ts";
 
 const nodes = [
   { id: "zeta.md", kind: "doc" as const, title: "Zeta" },

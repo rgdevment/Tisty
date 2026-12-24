@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { layOut, readyWorker } from "../src/ui/brainsty/layingOut";
+import { layOut, readyWorker } from "../src/core/laying-out.ts";
 import {
   edgesOf,
   forcesFor,
@@ -10,8 +10,8 @@ import {
   settle,
   spotsOf,
   weightsOf,
-} from "../src/ui/brainsty/settling";
-import { neuronOf } from "./shapes";
+} from "../src/core/settling.ts";
+import { neuronOf } from "./shapes.ts";
 
 afterEach(() => {
   vi.useRealTimers();

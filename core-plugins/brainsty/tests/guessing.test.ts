@@ -6,8 +6,8 @@ import {
   curvesOf,
   curvesShown,
   wordsSaid,
-} from "../src/ui/brainsty/guessing";
-import { networkOf } from "./shapes";
+} from "../src/core/guessing.ts";
+import { networkOf } from "./shapes.ts";
 
 const network = networkOf({
   nodes: [

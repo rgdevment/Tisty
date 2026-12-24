@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pictured } from "../src/previews";
+import { pictured } from "../src/core/files.ts";
 
 describe("the files that show a picture", () => {
   it("are the ones the page draws and the HEIC that Tisty draws for it", () => {

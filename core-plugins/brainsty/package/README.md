@@ -1,24 +1,87 @@
 # Brainsty
 
-Tisty's official plugin that draws the network: a graph of tasks and documents,
-drawn from the Links API alone. It ships with the installer, signed and turned
-on; remove it and Tisty goes on without the view.
+Tisty's official plugin that draws the network: your tasks and documents as a
+living graph, joined by the links between them. It ships with the installer,
+turned on; turn it off and Tisty goes on without the view.
 
-This folder is also an example of how a plugin is made:
+- Walk the network with the arrows, the mouse or the search, and open what you
+  find.
+- Filter it by kind, state, date or tag.
+- Pick a node to read its card: what it is, what points at it and what Tisty
+  thinks is alike.
 
-- `manifest.json`: its id, version, author, repository, license, the versions
-  of Tisty and the api it was written for, and its permissions, each with why it
-  needs it. Tisty's own table sets each permission's class, not the manifest.
-  Brainsty asks only for reading links, tasks and documents, adding its view,
-  opening what you choose in it, remembering how you left it, offering a guide,
-  and bringing the libraries it draws with, each named in `bundles` with its
-  version and license.
-- `guide.md`, `guide.en.md`, `guide.fr.md`: what an agent reads through
-  `workspace_help` with `kind: "plugins"`, behind `mcp.guide`. Each is at most
-  24,000 characters, and none changes Tisty's rules.
-- `LICENSE`: AGPL-3.0-only, like Tisty.
-- Code takes nothing from Tisty but `tisty-api` and its own files; CI fails on
-  anything else.
+It only reads. What it keeps is how you left it: what turns, what is shown and
+whether the legend is open. It never reaches the internet.
 
-`src/index.ts` is where the view starts, `tests/` holds its tests, and
-`npm run build` writes `package/`, the bytes Tisty signs and serves.
+## What is where
+
+Read `manifest.json` first: what the plugin is, what it adds to Tisty and each
+permission it asks for, with its reason.
+
+```text
+manifest.json     what it is, what it adds and what it asks for
+guide.md          what an assistant reads of it, and guide.en.md and guide.fr.md
+locales/          what Tisty says of it without opening it, by language
+src/
+  view.ts         the page: reads the network and gives the view all it may do
+  view.css        how it looks, over what sdk/look.css gives
+  ui/             the panels: draw what they are given, and never call Tisty
+  ui/graph/       the graph itself, on canvases: sigma, and what is drawn over it
+  api/            the calls to Tisty, by name
+  core/           its own rules, with no screen: what is hidden, found, alike, and
+                  where each node goes, which a worker works out
+  words/          what its pages say, by language
+tests/            unit, integration and e2e run in Node; those beside them, with
+                  Tisty's window
+sdk/              how it talks to Tisty and looks like it: do not edit it
+package/          what the build leaves, byte by byte what the installer carries
+```
+
+There is no `src/index.ts`: nothing of it runs behind the window.
+
+## How it acts
+
+1. Tisty opens `view.html` and keeps it covered until the page asks for the
+   network. `src/view.ts` asks for it and for what you left chosen.
+2. `src/ui/network.ts` draws the panels and holds what you do on them: what is
+   picked, searched and filtered. Each change draws them again, and tells the
+   graph only what is other now, so the cursor stays where you write.
+3. `src/ui/graph/graph.ts` builds the canvas while a worker, `src/core/layout.worker.ts`,
+   finds the place of each node. It moves them as the worker tells.
+
+The page is always in one of four states: reading, with nothing to draw, with the
+network, or saying why it could not be read.
+
+## What comes from Tisty
+
+Tisty still has a brain of its own, and this plugin was made from it. Until that
+one goes, these are twins of `app/src/ui/brainsty`, and a fix in one is due in the
+other: `src/ui/graph/`, and in `src/core/` the layout, the shape, the filters, the
+guesses and the zoom. The drawing of the wait is the one Tisty shows over the
+page, and `tests/joining.test.ts` holds them equal.
+
+## Its libraries
+
+[Sigma](https://www.sigmajs.org) draws thousands of nodes on WebGL without holding
+the page, and [graphology](https://graphology.github.io) with ForceAtlas2 lays them
+out: both would take long to make again, and worse. The build changes the shaders of
+sigma so the globe turns, in `src/ui/graph/globe-shader.ts`. All are MIT, and
+`package/NOTICES.txt` carries their notices. The panels use none.
+
+## Work on it
+
+```sh
+npm ci
+npm run build    # leaves the plugin in package/, which is committed with the code
+npm run check    # everything a plugin has to pass, with its tests in Node
+```
+
+The tests beside those run from `app/`, with `pnpm exec vitest run core-plugins/brainsty`.
+
+`sdk/` is written by `node scripts/plugin-kit.mjs`, from the root of the
+repository, and is the same as in `templates/plugin`.
+
+## License
+
+[AGPL-3.0-only](LICENSE), as Tisty is. The icons are Lucide's and Feather's:
+[icons-notice.txt](icons-notice.txt).

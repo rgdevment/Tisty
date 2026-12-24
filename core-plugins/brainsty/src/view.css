@@ -1,78 +1,79 @@
-@import "tailwindcss";
-
-@source "./";
-
-@theme inline {
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-small:
+/* What Brainsty adds to sdk/look.css: a page with no scroll of its own, and panels over a canvas that fills it. */
+:root {
+  --small:
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Small", "Segoe UI", system-ui, sans-serif;
+  --quick: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  font:
+    16px / 1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
-  --color-bg: var(--tisty-bg);
-  --color-panel: var(--tisty-panel);
-  --color-sheet: var(--tisty-sheet);
-  --color-ink: var(--tisty-ink);
-  --color-soft: var(--tisty-soft);
-  --color-faint: var(--tisty-faint);
-  --color-line: var(--tisty-line);
-  --color-hair: var(--tisty-hair);
-  --color-hover: var(--tisty-hover);
-  --color-active: var(--tisty-active);
-  --color-accent: var(--tisty-accent);
-  --color-accent-soft: var(--tisty-accent-soft);
-  --color-hue-red: var(--tisty-hue-red);
-  --color-hue-orange: var(--tisty-hue-orange);
-  --color-hue-amber: var(--tisty-hue-amber);
-  --color-hue-green: var(--tisty-hue-green);
-  --color-hue-teal: var(--tisty-hue-teal);
-  --color-hue-blue: var(--tisty-hue-blue);
-  --color-hue-indigo: var(--tisty-hue-indigo);
-  --color-hue-purple: var(--tisty-hue-purple);
-  --color-hue-pink: var(--tisty-hue-pink);
-  --color-hue-brown: var(--tisty-hue-brown);
-  --color-hue-gray: var(--tisty-hue-gray);
-  --color-hue-coral: var(--tisty-hue-coral);
-  --color-urgent: var(--tisty-urgent);
-  --shadow-lift: var(--tisty-lift);
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
 }
 
 html,
 body,
 #root {
   height: 100%;
-  margin: 0;
 }
 
+body {
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+
+/* The card takes its room from the width of the view, which is not the one of the window. */
 #root {
   display: grid;
+  container-type: inline-size;
 }
 
-html,
-body {
-  background: transparent;
+:where(button, select, input) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
 }
-
-body {
-  color: var(--tisty-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+:where(button:hover, button:active, button[aria-pressed="true"]) {
+  background: none;
 }
-
-[class*="text-[9px]"],
-[class*="text-[10.5px]"],
-[class*="text-[11.5px]"] {
-  font-family: var(--font-small);
+:where(:focus-visible) {
+  outline: revert;
+  outline-offset: revert;
 }
-
-.scroller {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+:where(h1, h2, h3) {
+  font-size: inherit;
+  font-weight: 600;
 }
-
-.scroller:hover {
-  scrollbar-color: var(--tisty-line) transparent;
+:where(* + h2, * + h3) {
+  margin-top: 0;
+}
+:where(p) {
+  max-width: none;
+}
+:where(ul) {
+  list-style: none;
+}
+:where(svg, img) {
+  display: block;
+  flex-shrink: 0;
+}
+/* The pictures over the graph are images too, and hide as they leave it. */
+[hidden] {
+  display: none !important;
 }
 
 .glyph {
@@ -82,8 +83,708 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
 .glyph .solid {
   fill: currentColor;
   stroke: none;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scroller {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scroller:hover {
+  scrollbar-color: var(--tisty-line) transparent;
+}
+
+/* The view and its header */
+.brainsty {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tisty-bg);
+  color: var(--tisty-ink);
+}
+.brainsty > header {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--tisty-hair);
+}
+.brainsty h1 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.of-title {
+  width: 16px;
+  height: 16px;
+  color: var(--tisty-accent);
+}
+.counted {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inside {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Instead of the network */
+.waiting,
+.said {
+  display: grid;
+  height: 100%;
+  color: var(--tisty-faint);
+  font-size: 12.5px;
+}
+.waiting {
+  gap: 16px;
+  place-content: center;
+  justify-items: center;
+}
+.said {
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+}
+.said.trouble {
+  color: var(--tisty-urgent);
+}
+
+/* The network, and what floats over it */
+.brain,
+.network {
+  position: absolute;
+  inset: 0;
+}
+.network {
+  outline: none;
+}
+.network:focus-visible {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: -2px;
+}
+.floating {
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+  background: var(--tisty-bg);
+  box-shadow: var(--tisty-lift);
+}
+.keys {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--tisty-bg) 70%, transparent);
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The search and the filters */
+.finder {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  pointer-events: none;
+}
+.finder > * {
+  pointer-events: auto;
+}
+.search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 10px;
+}
+.search .glyph {
+  width: 14px;
+  height: 14px;
+}
+.search > .glyph,
+.search button {
+  color: var(--tisty-faint);
+}
+.search button.on {
+  color: var(--tisty-accent);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+  outline: none;
+}
+.search input::placeholder {
+  color: var(--tisty-faint);
+}
+.search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.search button:hover,
+.hits button:hover,
+.chip:hover {
+  background: var(--tisty-hover);
+}
+.hits {
+  max-height: 288px;
+  padding: 4px 0;
+  overflow: auto;
+  font-size: 12.5px;
+}
+.hits button {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 6px 12px;
+  text-align: left;
+}
+.hits .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tisty-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hits .kind {
+  flex-shrink: 0;
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+.hits .nothing {
+  padding: 6px 12px;
+  color: var(--tisty-faint);
+}
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+}
+.filters .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.filters .name,
+.filters label,
+.chip,
+.filters .all {
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+.filters .name {
+  margin-right: 4px;
+  color: var(--tisty-faint);
+}
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 999px;
+  color: var(--tisty-soft);
+  transition:
+    color var(--quick),
+    background-color var(--quick),
+    border-color var(--quick);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--tisty-accent);
+  background: var(--tisty-accent-soft);
+  color: var(--tisty-accent);
+}
+.filters label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--tisty-faint);
+}
+.filters select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 6px;
+  background: var(--tisty-bg);
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+}
+.filters .all {
+  align-self: flex-start;
+  color: var(--tisty-accent);
+}
+.filters .all:hover,
+.pointers button:hover,
+.alike button:hover {
+  text-decoration: underline;
+}
+
+/* The legend and the cost of a frame */
+.corner {
+  position: absolute;
+  bottom: 36px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  max-width: calc(100% - 24px);
+  color: var(--tisty-soft);
+  font-family: var(--small);
+  font-size: 11.5px;
+  pointer-events: none;
+}
+.corner > * {
+  background: color-mix(in oklab, var(--tisty-bg) 95%, transparent);
+}
+.cost {
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.legend {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 60vh;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.legend.open {
+  width: min(440px, calc(100% - 24px));
+}
+.legend .head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  font-weight: 600;
+  text-align: left;
+}
+.legend .head:hover,
+.legend .more:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+.legend .head .glyph {
+  width: 12px;
+  height: 12px;
+  color: var(--tisty-faint);
+  rotate: -90deg;
+  transition: rotate var(--quick);
+}
+.legend.open .head .glyph {
+  rotate: none;
+}
+.legend .scroller {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  min-height: 0;
+  padding: 0 12px 12px;
+}
+.legend .motion {
+  display: flex;
+  grid-column: span 2;
+  gap: 16px;
+  align-items: center;
+}
+.legend [role="switch"] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 2px;
+  border-radius: 6px;
+}
+.legend [role="switch"]:hover {
+  color: var(--tisty-ink);
+}
+.light {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--tisty-faint);
+  border-radius: 999px;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick);
+}
+[aria-checked="true"] > .light {
+  border: 0;
+  background: var(--tisty-accent);
+  box-shadow: 0 0 6px var(--tisty-accent);
+}
+.legend .part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.legend h3 {
+  color: var(--tisty-faint);
+  font-size: 10.5px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+.key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.key .mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+}
+.key .line {
+  width: 24px;
+  height: 8px;
+}
+.key .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot {
+  border-radius: 2px;
+}
+.dot.circle {
+  border-radius: 999px;
+}
+.legend .more {
+  align-self: flex-start;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--tisty-faint);
+}
+.plain-tone {
+  color: var(--tisty-faint);
+}
+
+/* The card of the node picked */
+.card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  max-height: calc(100% - 24px);
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+  background: var(--tisty-sheet);
+  box-shadow: var(--tisty-lift);
+}
+@container (width < 720px) {
+  .card {
+    top: 56px;
+    max-height: calc(100% - 68px);
+  }
+}
+.card .top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.card .top > div {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.card h2 {
+  flex: 1;
+  min-width: 0;
+  color: var(--tisty-ink);
+  font-size: 13px;
+  line-height: 1.375;
+  overflow-wrap: break-word;
+}
+.card .shut {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--tisty-faint);
+}
+.card .shut:hover,
+.card .ask:hover,
+.card .beside:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+.card .about,
+.card .what,
+.card .address,
+.card .tags,
+.card .alike h3,
+.card .alike p,
+.card .why {
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+.card .about {
+  color: var(--tisty-faint);
+}
+.card .scroller {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.picture {
+  flex-shrink: 0;
+  width: 100%;
+  max-height: 160px;
+  border-radius: 6px;
+  background: var(--tisty-hover);
+  object-fit: contain;
+}
+.picture.none {
+  display: grid;
+  place-items: center;
+  height: 80px;
+  color: var(--tisty-faint);
+}
+.picture .glyph {
+  width: 32px;
+  height: 32px;
+}
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+.card dl > div {
+  display: contents;
+}
+.card dt {
+  color: var(--tisty-faint);
+}
+.card dd {
+  color: var(--tisty-ink);
+  font-variant-numeric: tabular-nums;
+}
+.card .part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.card .part .head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.card h3 {
+  color: var(--tisty-faint);
+  font-size: 11px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tags span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tisty-hover);
+  color: var(--tisty-soft);
+}
+.ties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--tisty-soft);
+  font-size: 12px;
+}
+.ties span span {
+  color: var(--tisty-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pointers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+.pointers li,
+.pointers button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pointers button {
+  max-width: 100%;
+  color: var(--tisty-ink);
+  text-align: left;
+}
+.pointers span {
+  color: var(--tisty-soft);
+}
+.pointers .more {
+  color: var(--tisty-faint);
+}
+.card .alike {
+  flex-shrink: 0;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tisty-hair);
+}
+.card .alike h3 {
+  color: var(--tisty-hue-amber);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.alike ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.alike li {
+  display: flex;
+  flex-direction: column;
+}
+.alike button {
+  align-self: flex-start;
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.alike p {
+  color: var(--tisty-faint);
+}
+.alike em {
+  color: var(--tisty-soft);
+}
+.card .ask {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 999px;
+  color: var(--tisty-faint);
+  font-size: 10px;
+  line-height: 1;
+}
+.card .what,
+.card .address code {
+  color: var(--tisty-soft);
+}
+.card .address {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.card .address code {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .address button {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--tisty-accent);
+}
+.card .address button:hover {
+  background: var(--tisty-hover);
+}
+.card > .open {
+  align-self: flex-start;
+}
+.card .open {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--tisty-accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.card .open:hover {
+  opacity: 0.9;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.actions > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.card .beside {
+  padding: 6px 12px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 6px;
+  color: var(--tisty-soft);
+  font-size: 12.5px;
+}
+.card .why {
+  color: var(--tisty-urgent);
 }

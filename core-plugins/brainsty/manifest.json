@@ -1,7 +1,7 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.14",
+  "version": "0.4.15",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
@@ -25,7 +25,7 @@
     {
       "id": "libraries.bundled",
       "required": true,
-      "why": "Lay out and draw the graph with graphology and sigma, on React."
+      "why": "Lay out and draw the graph with graphology and sigma."
     },
     { "id": "ui.views", "required": true, "why": "Add the Brainsty view." },
     { "id": "ui.open", "required": true, "why": "Open what you choose in the graph." },
@@ -43,9 +43,6 @@
     { "name": "graphology-layout-forceatlas2", "version": "0.10.1", "license": "MIT" },
     { "name": "graphology-types", "version": "0.24.8", "license": "MIT" },
     { "name": "graphology-utils", "version": "2.5.2", "license": "MIT" },
-    { "name": "react", "version": "19.3.1", "license": "MIT" },
-    { "name": "react-dom", "version": "19.3.1", "license": "MIT" },
-    { "name": "scheduler", "version": "0.28.0", "license": "MIT" },
     { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
   ],
   "contributes": {
@@ -54,7 +51,7 @@
         "id": "brainsty",
         "title": "Brainsty",
         "icon": "network",
-        "entry": "index.html",
+        "entry": "view.html",
         "header": "own",
         "ahead": [{ "method": "links.getNetwork" }],
         "opening": "until-asked"

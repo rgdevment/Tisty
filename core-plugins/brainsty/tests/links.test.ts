@@ -2,16 +2,17 @@ import type { Network, Neuron } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({ call: vi.fn() }));
-vi.mock("../src/bridge", () => bridge);
+vi.mock("../sdk/bridge.ts", () => bridge);
 
-import { serve } from "../src/inUse";
-import { t } from "../src/locales";
-import { factsOf } from "../src/ui/brainsty/cardFacts";
-import { alikeOf } from "../src/ui/brainsty/guessing";
-import { legendOf } from "../src/ui/brainsty/legendKeys";
-import { paletteFrom, standingOf } from "../src/ui/brainsty/looks";
-import { EVERYTHING, hiddenBy } from "../src/ui/brainsty/sifting";
-import { card } from "./card";
+import { pictureOf as serve } from "../src/api/pictures.ts";
+import { alikeOf } from "../src/core/guessing.ts";
+import { EVERYTHING, hiddenBy } from "../src/core/sifting.ts";
+import { standingOf } from "../src/core/standing.ts";
+import { factsOf } from "../src/ui/facts.ts";
+import { paletteFrom } from "../src/ui/graph/looks.ts";
+import { legendOf } from "../src/ui/legend-keys.ts";
+import { t } from "../src/words/index.ts";
+import { card } from "./card.ts";
 
 const task: Neuron = {
   id: "t1",

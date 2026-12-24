@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bendOf, curvesOn, paintCurves } from "../src/ui/brainsty/curves";
-import type { Drawing } from "../src/ui/brainsty/drawing";
-import { paletteFrom } from "../src/ui/brainsty/looks";
-import { networkOf } from "./shapes";
+import { bendOf, curvesOn, paintCurves } from "../src/ui/graph/curves.ts";
+import type { Drawing } from "../src/ui/graph/drawing.ts";
+import { paletteFrom } from "../src/ui/graph/looks.ts";
+import { networkOf } from "./shapes.ts";
 
 interface Stroke {
   colour: string;

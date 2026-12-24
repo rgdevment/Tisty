@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { edgesOf, type Step, seeded } from "../src/ui/brainsty/settling";
-import { neuronOf } from "./shapes";
+import { edgesOf, type Step, seeded } from "../src/core/settling.ts";
+import { neuronOf } from "./shapes.ts";
 
 afterEach(() => {
   self.onmessage = null;
@@ -10,7 +10,7 @@ afterEach(() => {
 describe("the layout worker", () => {
   it("answers what it is asked with the settled places, handing their memory over", async () => {
     const posted = vi.spyOn(self, "postMessage").mockImplementation(() => undefined);
-    await import("../src/ui/brainsty/layout.worker");
+    await import("../src/core/layout.worker.ts");
     const nodes = ["a", "b", "c"].map((id) => neuronOf({ id, kind: "task", title: id }));
 
     self.onmessage?.({

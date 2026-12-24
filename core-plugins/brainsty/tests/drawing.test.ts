@@ -1,9 +1,9 @@
 import type Graph from "graphology";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { drawNetwork } from "../src/ui/brainsty/drawing";
-import { depthOf, radiusOf, rotated, trigOf } from "../src/ui/brainsty/globe";
-import { type Palette, paletteFrom } from "../src/ui/brainsty/looks";
-import { networkOf } from "./shapes";
+import { drawNetwork } from "../src/ui/graph/drawing.ts";
+import { depthOf, radiusOf, rotated, trigOf } from "../src/ui/graph/globe.ts";
+import { type Palette, paletteFrom } from "../src/ui/graph/looks.ts";
+import { networkOf } from "./shapes.ts";
 
 type Styled = (
   attributes: Record<string, unknown>,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Drawing } from "../src/ui/brainsty/drawing";
+import type { Drawing } from "../src/ui/graph/drawing.ts";
 import {
   depthOf,
   FRONT,
@@ -10,11 +10,11 @@ import {
   sewnInto,
   spinning,
   trigOf,
-} from "../src/ui/brainsty/globe";
-import { type Clock, livingOn, paceFor } from "../src/ui/brainsty/living";
-import { type Flash, setOut, stepped, type World } from "../src/ui/brainsty/travellers";
-import { turnedByHand } from "../src/ui/brainsty/turning";
-import { networkOf } from "./shapes";
+} from "../src/ui/graph/globe.ts";
+import { type Clock, livingOn, paceFor } from "../src/ui/graph/living.ts";
+import { type Flash, setOut, stepped, type World } from "../src/ui/graph/travellers.ts";
+import { turnedByHand } from "../src/ui/graph/turning.ts";
+import { networkOf } from "./shapes.ts";
 
 const program = (named: boolean) => ({ named });
 

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Drawing } from "../src/ui/brainsty/drawing";
-import { glyphOf, iconSource, iconsOn } from "../src/ui/brainsty/icons";
-import { networkOf } from "./shapes";
+import type { Drawing } from "../src/ui/graph/drawing.ts";
+import { glyphOf, iconSource, iconsOn } from "../src/ui/graph/icons.ts";
+import { networkOf } from "./shapes.ts";
 
 const drawings = vi.hoisted(() => ({ missing: "", asked: [] as string[] }));
 
-vi.mock("../src/files", async (real) => {
-  const read = await real<typeof import("../src/files")>();
+vi.mock("../src/ui/icon.ts", async (real) => {
+  const read = await real<typeof import("../src/core/files.ts")>();
   return {
     ...read,
     markup: (name: string) => {

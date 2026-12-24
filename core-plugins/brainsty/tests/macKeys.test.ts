@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const keysOn = async (agent: string) => {
   vi.resetModules();
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
-  return import("../src/ui/macKeys");
+  return import("../src/ui/keys.ts");
 };
 
 const held = { key: "m", code: "KeyM", ctrlKey: true, metaKey: false };

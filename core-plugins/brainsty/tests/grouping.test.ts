@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Group } from "../src/brainsty";
-import { groupsKey } from "../src/ui/brainsty/grouping";
-import { EVERYTHING, hiddenBy } from "../src/ui/brainsty/sifting";
-import { groupOf, networkOf } from "./shapes";
+import { groupsKey } from "../src/core/grouping.ts";
+import type { Group } from "../src/core/network.ts";
+import { EVERYTHING, hiddenBy } from "../src/core/sifting.ts";
+import { groupOf, networkOf } from "./shapes.ts";
 
 const network = networkOf({
   nodes: [

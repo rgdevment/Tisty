@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Neuron } from "../src/brainsty";
-import type { Drawing } from "../src/ui/brainsty/drawing";
-import { bigOnes, degreesOf, paletteFrom, weightOf } from "../src/ui/brainsty/looks";
-import { overlaysOn } from "../src/ui/brainsty/overlays";
-import { brainShaped, outline } from "../src/ui/brainsty/shape";
-import { thumbsIn } from "../src/ui/brainsty/thumbs";
-import { hullOf, paintZones, zonesOf } from "../src/ui/brainsty/zones";
+import type { Neuron } from "../src/core/network.ts";
+import { brainShaped, outline } from "../src/core/shape.ts";
 import {
   allTitles,
   bigTitles,
@@ -15,8 +10,13 @@ import {
   thumbsShown,
   zonesShown,
   zoomOf,
-} from "../src/ui/brainsty/zoom";
-import { networkOf, neuronOf } from "./shapes";
+} from "../src/core/zoom.ts";
+import type { Drawing } from "../src/ui/graph/drawing.ts";
+import { bigOnes, degreesOf, paletteFrom, weightOf } from "../src/ui/graph/looks.ts";
+import { overlaysOn } from "../src/ui/graph/overlays.ts";
+import { thumbsIn } from "../src/ui/graph/thumbs.ts";
+import { hullOf, paintZones, zonesOf } from "../src/ui/graph/zones.ts";
+import { networkOf, neuronOf } from "./shapes.ts";
 
 const neuron = (id: string, group: string | null = null, kind: Neuron["kind"] = "task") =>
   neuronOf({ id, kind, title: id, group });

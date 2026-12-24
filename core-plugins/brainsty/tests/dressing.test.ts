@@ -2,12 +2,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Look } from "tisty-api";
 import { describe, expect, it } from "vitest";
-import { KINDS, markup } from "../src/files";
-import { adopt, fill, t } from "../src/locales";
-import { wear } from "../src/look";
-import en from "../src/words/en.json";
-import es from "../src/words/es.json";
-import fr from "../src/words/fr.json";
+import { wear } from "../sdk/look.ts";
+import { KINDS } from "../src/core/files.ts";
+import { markup } from "../src/ui/icon.ts";
+import { en } from "../src/words/en.ts";
+import { es } from "../src/words/es.ts";
+import { fr } from "../src/words/fr.ts";
+import { fill, t } from "../src/words/index.ts";
+import { adopt } from "./act.ts";
 
 const SRC = join(import.meta.dirname, "../src");
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
@@ -44,7 +46,7 @@ describe("the words the view says", () => {
 describe("what the view wears", () => {
   it("has a drawing for every glyph the code names", () => {
     const named = sources.flatMap((code) =>
-      [...code.matchAll(/<Glyph[^>]*?name="([\w-]+)"/g)].map(([, name]) => name),
+      [...code.matchAll(/\bicon\(\s*"([\w-]+)"/g)].map(([, name]) => name),
     );
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((name) => !markup(name))).toEqual([]);

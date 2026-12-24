@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { dayOf, numbered, weigh } from "../src/format";
-import { adopt } from "../src/locales";
+import { dayOf, numbered, weigh } from "../src/words/format.ts";
+import { adopt } from "./act.ts";
 
 afterEach(() => adopt("en"));
 

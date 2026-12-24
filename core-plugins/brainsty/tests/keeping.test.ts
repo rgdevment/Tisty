@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const call = vi.hoisted(() => vi.fn());
-vi.mock("../src/bridge", () => ({ call }));
+vi.mock("../sdk/bridge.ts", () => ({ call }));
 
-import { keep, kept, recalled } from "../src/keeping";
+import { keep, kept, recalled } from "../src/api/choices.ts";
 
 beforeEach(() => {
   call.mockReset();

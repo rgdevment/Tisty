@@ -64,10 +64,6 @@
                       "!../**",
                       "!graphology",
                       "!graphology-layout-forceatlas2",
-                      "!react",
-                      "!react/**",
-                      "!react-dom",
-                      "!react-dom/**",
                       "!sigma",
                       "!sigma/**"
                     ],

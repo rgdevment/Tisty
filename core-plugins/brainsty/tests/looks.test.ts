@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Neuron } from "../src/brainsty";
+import type { Neuron } from "../src/core/network.ts";
+import { standingOf } from "../src/core/standing.ts";
 import {
   HUE_KEYS,
   lineLook,
@@ -8,8 +9,7 @@ import {
   paletteFrom,
   rgba,
   shapeOf,
-  standingOf,
-} from "../src/ui/brainsty/looks";
+} from "../src/ui/graph/looks.ts";
 
 const palette: Palette = paletteFrom((name) =>
   name === "--tisty-ink"

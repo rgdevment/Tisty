@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Neuron } from "../src/brainsty";
-import type { Drawing } from "../src/ui/brainsty/drawing";
-import { stepped, wayOf } from "../src/ui/brainsty/moving";
-import { EVERYTHING, found, hiddenBy, holdersOf, sifting } from "../src/ui/brainsty/sifting";
-import { walker } from "../src/ui/brainsty/walking";
-import { networkOf, neuronOf } from "./shapes";
+import { stepped, wayOf } from "../src/core/moving.ts";
+import type { Neuron } from "../src/core/network.ts";
+import { EVERYTHING, found, hiddenBy, holdersOf, sifting } from "../src/core/sifting.ts";
+import type { Drawing } from "../src/ui/graph/drawing.ts";
+import { walker } from "../src/ui/graph/walking.ts";
+import { networkOf, neuronOf } from "./shapes.ts";
 
 const one = (
   id: string,

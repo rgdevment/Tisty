@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { painted } from "../src/painted";
+import { painted } from "../src/ui/painted.ts";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {

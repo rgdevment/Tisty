@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GLOBE_READ_NODE_DATA, globed, globeShaders } from "../src/ui/brainsty/globeShader";
+import { GLOBE_READ_NODE_DATA, globed, globeShaders } from "../src/ui/graph/globe-shader.ts";
 
 const sigma = dirname(createRequire(import.meta.url).resolve("sigma/package.json"));
 const factory = readdirSync(join(sigma, "dist")).filter((one) =>

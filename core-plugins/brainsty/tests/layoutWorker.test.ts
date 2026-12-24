@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { createContext, Script } from "node:vm";
 import { parseAst } from "vite";
 import { describe, expect, it } from "vitest";
-import type { Neuron } from "../src/brainsty";
-import { edgesOf, type Step, seeded } from "../src/ui/brainsty/settling";
+import type { Neuron } from "../src/core/network.ts";
+import { edgesOf, type Step, seeded } from "../src/core/settling.ts";
 
 const VIEW = readFileSync(join(import.meta.dirname, "../package/view.js"), "utf8");
 

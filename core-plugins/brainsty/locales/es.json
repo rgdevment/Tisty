@@ -7,7 +7,7 @@
     "tasks.read": "Nombrar cada tarea en el grafo.",
     "docs.read": "Nombrar cada documento en el grafo.",
     "docs.locked": "Mostrar también en el grafo los documentos que bloqueaste.",
-    "libraries.bundled": "Ordenar y dibujar el grafo con graphology y sigma, sobre React.",
+    "libraries.bundled": "Ordenar y dibujar el grafo con graphology y sigma.",
     "ui.views": "Agregar la vista Brainsty.",
     "ui.open": "Abrir lo que elijas en el grafo.",
     "ui.copy": "Copiar el enlace de lo que elijas en el grafo.",
