@@ -405,6 +405,19 @@ describe("the bridge answering the plugin", () => {
     expect(seen).toEqual([error(3, 2, "busy"), error(4, 2, "busy")]);
   });
 
+  it("takes what the page writes though its readings fill the most pending", async () => {
+    const run = () => new Promise<never>(() => {});
+    const kept = { permission: "read", lasting: true as const, run: async () => "written" };
+    const { say, seen, settled } = connect(
+      { hang: { permission: "read", run }, keep: kept },
+      { mostPending: 1, timeoutMs: 5_000, full: () => false },
+    );
+    say({ id: 1, method: "hang" });
+    say({ id: 2, method: "keep" });
+    await settled(1);
+    expect(seen).toEqual([{ jsonrpc: "2.0", id: 2, result: "written" }]);
+  });
+
   it("keeps a timed-out run's slot until the run itself ends", async () => {
     let finish: () => void = () => {};
     const run = () =>
