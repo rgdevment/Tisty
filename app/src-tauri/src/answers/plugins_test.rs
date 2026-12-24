@@ -1,4 +1,7 @@
+use super::asked::granted;
+use super::rows::standing;
 use super::*;
+use crate::plugin_open::unshared;
 use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
@@ -122,6 +125,7 @@ fn chosen(
         },
         accepted: if warning_read { every } else { Vec::new() },
         within: BTreeMap::new(),
+        unverified: true,
     };
     chosen_record(judged, &marked, community, cache, &state)
 }
@@ -435,6 +439,7 @@ fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sen
             taken: Vec::new(),
             accepted: accepted.iter().map(|id| key(id)).collect(),
             within: BTreeMap::new(),
+            unverified: true,
         };
         chosen_record(&judged, &marked, true, cache.path(), &State::default())
     };
@@ -448,6 +453,22 @@ fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sen
         granted_ids(&record),
         ["store.own", "processes.run", "platform.wsl"]
     );
+}
+
+#[test]
+fn a_loose_package_installs_only_past_the_last_warning() {
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let install = |unverified| {
+        let marked = Marked {
+            unverified,
+            ..Marked::default()
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    assert_eq!(install(false).unwrap_err().code, "unverified");
+    assert_eq!(granted_ids(&install(true).unwrap()), ["store.own"]);
 }
 
 #[test]
@@ -670,6 +691,7 @@ fn only_what_was_marked_is_granted_beside_the_required() {
     let taking = |id: &str| {
         let marked = Marked {
             taken: vec![key_of(id, &Reach::Everything)],
+            unverified: true,
             ..Marked::default()
         };
         chosen_record(&judged, &marked, true, cache.path(), &state)
@@ -726,6 +748,7 @@ fn a_pick_for_a_list_that_is_gone_refuses_the_install() {
 
     let marked = Marked {
         within,
+        unverified: true,
         ..Marked::default()
     };
 
@@ -904,6 +927,18 @@ fn a_doubted_plugin_is_read_again_unless_its_new_version_waits_for_an_answer() {
 
     std::fs::remove_file(&file).unwrap();
     assert_eq!(judged(&stale, true, false).unwrap_err().code, "gone");
+}
+
+#[test]
+fn a_row_tells_what_its_package_says_and_nothing_once_the_package_is_another() {
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+
+    let said = says_of(cache.path(), &record, "es").unwrap();
+    assert_eq!((&*said.description, &*said.author), ("A board.", "Ana"));
+
+    record.print = "another".to_owned();
+    assert_eq!(says_of(cache.path(), &record, "es"), None);
 }
 
 #[test]

@@ -4,16 +4,17 @@ import { syncState } from "../core";
 import { COMMUNITY_PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
+import { OFFICIAL_WHY } from "../officialWords";
 import Glyph from "./Glyph";
 import Modal from "./Modal";
 import { Dots } from "./WelcomeAgents";
 
 const FIVE = [
-  ["diary", "welcomePluginDiary", "welcomePluginDiaryWhy"],
-  ["ideas", "welcomePluginIdeas", "welcomePluginIdeasWhy"],
-  ["brain", "welcomePluginBrain", "welcomePluginBrainWhy"],
-  ["diagrams", "welcomePluginDiagrams", "welcomePluginDiagramsWhy"],
-  ["agents", "welcomePluginAgents", "welcomePluginAgentsWhy"],
+  ["diary", "welcomePluginDiary"],
+  ["ideas", "welcomePluginIdeas"],
+  ["brain", "welcomePluginBrain"],
+  ["diagrams", "welcomePluginDiagrams"],
+  ["agents", "welcomePluginAgents"],
 ] as const;
 
 interface Props {
@@ -42,12 +43,14 @@ export default function WelcomePlugins({ path, onBack, onNext }: Props) {
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-soft">{t("welcomePluginsSame")}</p>
       )}
       <ul className="mt-5 flex flex-col gap-3">
-        {FIVE.map(([id, name, why]) => (
+        {FIVE.map(([id, name]) => (
           <li key={name} className="flex items-start gap-2.5">
             <Glyph name={OFFICIAL_ICONS[id]} className="mt-0.5 h-4 w-4 shrink-0 text-soft" />
             <span className="min-w-0">
               <span className="block text-[13px] font-medium">{t(name)}</span>
-              <span className="block text-[11.5px] leading-relaxed text-soft">{t(why)}</span>
+              <span className="block text-[11.5px] leading-relaxed text-soft">
+                {t(OFFICIAL_WHY[id])}
+              </span>
             </span>
           </li>
         ))}

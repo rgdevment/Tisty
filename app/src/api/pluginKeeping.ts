@@ -43,6 +43,7 @@ export interface Card {
   name: string;
   version: string;
   description: string;
+  author: string;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
@@ -87,6 +88,10 @@ export interface Row {
   stopped: boolean;
   /** The person turned it off, and it stays off until they turn it on. */
   turnedOff?: boolean;
+  /** One of Tisty's own that the person took out of the list. */
+  hidden?: boolean;
+  /** What its package says of it; none when the package is no longer the one approved. */
+  says?: { description: string; author: string; icon: string | null } | null;
   /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
   withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];
@@ -114,6 +119,8 @@ export interface Marked {
   taken: string[];
   accepted: string[];
   within: Record<string, string>;
+  /** The last warning about a plugin nobody reviewed was answered. */
+  unverified: boolean;
 }
 
 export const pluginLook = (at: string): Promise<Looked> => invoke("plugin_look", { at });
@@ -151,6 +158,11 @@ export const pluginUpdateApprove = (
   print: string,
   within: Record<string, string>,
 ): Promise<void> => invoke("plugin_update_approve", { id, print, within });
+
+export const pluginTurnOff = (id: string): Promise<void> => invoke("plugin_turn_off", { id });
+/** Out of the list of Settings, or back in it, for Tisty's own; what is on stays on. */
+export const pluginHide = (id: string, on: boolean): Promise<void> =>
+  invoke("plugin_hide", { id, on });
 
 export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
 
