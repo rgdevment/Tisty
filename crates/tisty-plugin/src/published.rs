@@ -8,9 +8,9 @@ use semver::Version;
 use serde::Deserialize;
 
 use crate::archive::{self, LIMITS};
-use crate::bundled::prints_under;
+use crate::bundled::{OFFICIALS, prints_under};
 use crate::package::{Package, is_sha256, sha256};
-use crate::{RESERVED_IDS, Refusal, manifest};
+use crate::{Refusal, manifest};
 #[cfg(feature = "officials")]
 use crate::{
     admit_on,
@@ -81,7 +81,7 @@ pub fn pins(home: &Path) -> Result<Pins, Fault> {
     let pins: Pins =
         serde_json::from_slice(&bytes).map_err(|why| Fault::Unreadable(why.to_string()))?;
     for (id, pin) in &pins {
-        if id == "tisty" || !RESERVED_IDS.contains(&id.as_str()) {
+        if !OFFICIALS.contains(&id.as_str()) {
             return Err(Fault::Stranger(id.clone()));
         }
         if !is_sha256(&pin.sha256) {
