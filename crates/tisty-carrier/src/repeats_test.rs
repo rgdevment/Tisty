@@ -257,6 +257,27 @@ fn with_what_was_kept_of_the_rounds_lost_both_stay() {
     }
 }
 
+#[test]
+fn a_round_with_nothing_of_a_plugin_to_send_leaves_what_is_kept_as_it_was() {
+    for setting in settings() {
+        let who = &setting.name;
+        let all = seats(&setting, 2);
+        settles(&all);
+        let kept = || std::fs::read(all[1].desk.here.aside.join("offered")).unwrap();
+        let was = kept();
+        for way in [Way::Both, Way::Push, Way::Both] {
+            all[1].round(way);
+            assert_eq!(kept(), was, "{who}");
+        }
+        all[1].makes(1).unwrap();
+        all[1].round(Way::Both);
+        let now = kept();
+        assert_ne!(now, was, "{who}");
+        all[1].round(Way::Both);
+        assert_eq!(kept(), now, "{who}");
+    }
+}
+
 #[derive(Debug, Clone)]
 enum Step {
     Makes(usize, usize),

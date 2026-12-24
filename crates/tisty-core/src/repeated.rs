@@ -24,22 +24,43 @@ fn offered(aside: &Path) -> Option<u64> {
 #[must_use]
 pub struct Offering<'a> {
     aside: Option<&'a Path>,
+    seen: Option<(&'a Path, String)>,
 }
 
 impl<'a> Offering<'a> {
     pub fn begins(aside: Option<&'a Path>) -> Self {
-        let it = Self { aside };
-        it.said();
+        let it = Self { aside, seen: None };
+        it.said(0);
+        it
+    }
+
+    /// The same for a round, which comes every few minutes: it writes only when what is kept would leave a task out.
+    /// `seen` is the store's fingerprint from before `told` was read, so a line that came later shows at the end.
+    pub fn of_a_round(
+        aside: Option<&'a Path>,
+        store: &'a Path,
+        seen: String,
+        told: &State,
+    ) -> Self {
+        let newest = newest_of_a_plugin(told);
+        let kept = aside.and_then(offered).is_some_and(|until| newest <= until);
+        let it = Self {
+            aside,
+            seen: Some((store, seen)),
+        };
+        if !kept {
+            it.said(newest);
+        }
         it
     }
 
     // A clock set back never makes what already left look new, and with nothing written nothing is known to have stayed.
-    fn said(&self) {
+    fn said(&self, newest: u64) {
         let Some(aside) = self.aside else {
             return;
         };
         let at = aside.join(OFFERED);
-        let until = now().max(offered(aside).unwrap_or_default());
+        let until = now().max(newest).max(offered(aside).unwrap_or_default());
         let kept = std::fs::create_dir_all(aside).is_ok()
             && crate::store::write_atomic(&at, until.to_string().as_bytes()).is_ok();
         if !kept {
@@ -50,8 +71,22 @@ impl<'a> Offering<'a> {
 
 impl Drop for Offering<'_> {
     fn drop(&mut self) {
-        self.said();
+        let as_it_was = self.seen.as_ref().is_some_and(|(store, seen)| {
+            !seen.is_empty() && crate::cache::fingerprint(store) == *seen
+        });
+        if !as_it_was {
+            self.said(0);
+        }
     }
+}
+
+// Whatever its page, since a later Tisty may read as one what this one does not.
+fn newest_of_a_plugin(state: &State) -> u64 {
+    let of_a_plugin = |task: &&Task| task.created_via.as_deref().is_some_and(from_a_plugin);
+    let all = state.tasks.values().filter(of_a_plugin);
+    all.map(|task| task.id.timestamp_ms())
+        .max()
+        .unwrap_or_default()
 }
 
 fn of_one_page(state: &State) -> impl Iterator<Item = Vec<&Task>> {

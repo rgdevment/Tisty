@@ -382,6 +382,7 @@ pub fn carry_through(
     let mut moved = Moved::default();
     let mut alike = Alike::default();
     let mut said = None;
+    let mut seen = String::new();
     if taking {
         if place_layered {
             guarding::before_taking(data)?;
@@ -406,6 +407,7 @@ pub fn carry_through(
         )?;
         adopting.retain(|one| moved.coming.contains(one) || moved.unsaid.contains(one));
         keep_adopting(data, aside, dest, holds_ours, &adopting);
+        seen = tisty_core::cache::fingerprint(&store);
         said = as_told(&store, aside);
         if moved.brought > 0 {
             saying(Reached::Log);
@@ -418,6 +420,7 @@ pub fn carry_through(
                 repeated::never_left(state, aside, |by, task| holds_task(dest, by, task));
             if !repeated.is_empty() && guarding::allowed_to_write(&store, device).is_ok() {
                 saying(Reached::Repeated(repeated));
+                seen = tisty_core::cache::fingerprint(&store);
                 said = as_told(&store, aside);
             }
         }
@@ -426,13 +429,14 @@ pub fn carry_through(
     let mut behind = std::collections::BTreeSet::new();
     if giving {
         if said.is_none() {
+            seen = tisty_core::cache::fingerprint(&store);
             pushed = as_told(&store, aside);
         }
         let Some(given) = said.as_ref().or(pushed.as_ref()) else {
             return Err(Trouble::Unreadable(store.display().to_string()));
         };
         guarding::allowed_to_write(&store, device)?;
-        let _offering = repeated::Offering::begins(aside);
+        let _offering = repeated::Offering::of_a_round(aside, &store, seen, given);
         shape::raised_to(dest, shape::floor(given))?;
         let marker = dest.join(STORE).join(MARKER);
         if std::fs::read_to_string(&marker).ok().as_deref() != Some(ours.as_str()) {
