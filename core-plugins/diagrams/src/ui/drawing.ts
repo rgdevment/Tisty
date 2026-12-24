@@ -41,7 +41,7 @@ function drawings(nameNext: () => string) {
       if (!one) return null;
       kept.delete(key);
       kept.set(key, one);
-      return one.svg.replaceAll(one.named, nameNext());
+      return one.svg.split(one.named).join(nameNext());
     },
     keep(key: string, one: Kept) {
       kept.set(key, one);

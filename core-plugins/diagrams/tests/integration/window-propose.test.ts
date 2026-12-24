@@ -21,7 +21,7 @@ async function asking(t: TestContext, how: Parameters<typeof diagramWindow>[1] =
   return { ...page, decide, propose };
 }
 
-test("the text is proposed and never written, with no save offered until Tisty says", async (t) => {
+test("the text is proposed once and never written, and is not saved until Tisty says", async (t) => {
   const page = await asking(t);
   await page.propose();
   await page.save();
@@ -29,7 +29,7 @@ test("the text is proposed and never written, with no save offered until Tisty s
 
   assert.deepEqual(page.proposals(), [{ source: MINE }]);
   assert.deepEqual(page.writes(), []);
-  await page.saveable(false);
+  await page.saveable(true);
   assert.equal(page.holds(), MINE);
 });
 
@@ -40,7 +40,7 @@ test("it is saved once the person accepts", async (t) => {
   await page.decide("done", MINE);
 
   await page.says(null);
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
   assert.equal(await page.text.inputValue(), MINE);
 });
 
@@ -67,7 +67,7 @@ test("a refusal that says other words offers the document's", async (t) => {
   assert.equal(await page.alert.textContent(), en.moved);
   assert.equal(await page.text.inputValue(), MINE);
   assert.equal(page.holds(), MINE);
-  assert.equal(page.nothingToSave(), true);
+  assert.equal(page.nothingToSave(), false);
   assert.equal(await page.button(en.keepMine).isEnabled(), true);
   assert.equal(await page.button(en.takeTheirs).isEnabled(), true);
 });
@@ -81,7 +81,7 @@ test("taking the document's words leaves nothing to save and proposes nothing", 
 
   await page.says(null);
   assert.equal(await page.text.inputValue(), THEIRS);
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
   assert.equal(await page.button(en.keepMine).count(), 0);
   assert.equal(page.proposals().length, 1);
 });

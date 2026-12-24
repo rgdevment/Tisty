@@ -47,19 +47,25 @@ test("a write refused as changed reads the document, says so and offers both", a
   assert.equal(await page.keepMine.isEnabled(), true);
   assert.equal(page.reads(), 1);
   assert.deepEqual(page.writes(), [{ source: MINE }]);
-  await page.saveable(false);
+  await page.saveable(true);
   assert.equal(await page.text.inputValue(), MINE);
   assert.ok(!((await page.frame.locator("body").textContent()) ?? "").includes(en.notSaved));
   assert.equal(page.holds(), MINE);
 });
 
-test("nothing is sent by Save or Control and S until the person picks", async (t) => {
+test("Save, or Control and S, sends nothing until the person picks, and takes them to the question", async (t) => {
   const page = await moving(t);
   await page.changed();
   await page.alert.waitFor();
 
+  const question = page.frame.getByRole("group", { name: en.moved });
+  const focused = () => question.evaluate((one) => document.activeElement === one);
+  assert.equal(await focused(), false);
+
   await page.save();
+  await eventually(focused, "Save did not take them to the question");
   await page.text.press("Control+s");
+  await eventually(focused, "Control and S did not take them to the question");
   await quiet();
 
   assert.equal(page.writes().length, 1);
@@ -84,7 +90,7 @@ test("the document's words are loaded when asked, writing nothing", async (t) =>
 
   await page.says(null);
   assert.equal(await page.text.inputValue(), THEIRS);
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
   assert.equal(await page.keepMine.count(), 0);
   assert.equal(await page.alert.count(), 0);
   assert.equal(page.writes().length, 1);
@@ -104,7 +110,7 @@ test("words taken and then changed are written again", async (t) => {
 
   await page.says(null);
   assert.deepEqual(page.writes(), [{ source: MINE }, { source: words }]);
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
 });
 
 test("keeping mine sends it again, and it is saved", async (t) => {

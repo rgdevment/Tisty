@@ -40,13 +40,28 @@ interface Props {
 interface MovedProps {
   readonly words: Words;
   readonly disabled: boolean;
+  /** How many times they pressed Save with this still unanswered. */
+  readonly askedAgain: number;
   onTake(): void;
   onKeep(): void;
 }
 
-function Moved({ words, disabled, onTake, onKeep }: MovedProps) {
+function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
+  const question = useRef<HTMLDivElement>(null);
+  const asked = useRef(askedAgain);
+  useEffect(() => {
+    if (asked.current !== askedAgain) question.current?.focus();
+    asked.current = askedAgain;
+  }, [askedAgain]);
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5">
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset draws a frame of its own.
+    <div
+      ref={question}
+      role="group"
+      aria-label={words.moved}
+      tabIndex={-1}
+      className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5 outline-none focus:bg-accent-soft"
+    >
       <p className="m-0 text-[12.5px] text-urgent" role="alert">
         {words.moved}
       </p>
@@ -146,6 +161,7 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
         <Moved
           words={words}
           disabled={saving.saving}
+          askedAgain={saving.askedAgain}
           onTake={saving.takeTheirs}
           onKeep={() => void saving.saveAnyway()}
         />

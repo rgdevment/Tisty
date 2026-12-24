@@ -30,6 +30,7 @@ export function useSaving(
   const [notHeld, setNotHeld] = useState(false);
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
+  const [askedAgain, setAskedAgain] = useState(0);
   const unsaved = asRead(text) !== kept;
   const held = unsaved || typing ? text : null;
 
@@ -54,10 +55,11 @@ export function useSaving(
     }
   };
 
-  const free = !saving && theirs === null;
-  const canSave = free && (unsaved || typing);
   const save = () => {
-    if (free && unsaved) void saveAnyway();
+    if (saving || !unsaved) return;
+    // Only their answer writes over what the document says now.
+    if (theirs === null) void saveAnyway();
+    else setAskedAgain((times) => times + 1);
   };
 
   useEffect(() => {
@@ -101,7 +103,9 @@ export function useSaving(
     notSaved,
     notHeld,
     theirs,
-    canSave,
+    // What Tisty calls not saved, so its button and its words never part.
+    canSave: held !== null,
+    askedAgain,
     save,
     saveAnyway,
     takeTheirs,

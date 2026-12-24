@@ -196,7 +196,7 @@ describe("a mind map in the diagram window", () => {
   it("puts the words being typed for an idea in the text on Ctrl+S", () => {
     opened();
     fireEvent.doubleClick(idea("Servidor"));
-    const field = screen.getByDisplayValue("Servidor", { selector: "input" }) as HTMLInputElement;
+    const field = document.querySelector(".diagram-drawn input") as HTMLInputElement;
     field.focus();
     fireEvent.change(field, { target: { value: "Worker" } });
     expect(text()).toBe(MAP);
