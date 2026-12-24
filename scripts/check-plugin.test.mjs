@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, test } from "node:test";
+import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
@@ -15,7 +15,7 @@ import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
@@ -811,6 +811,66 @@ test("an address that is no address is one the plugin does not have, and the tes
   }
 });
 
+test("a page opens as large as Tisty shows it, and a sheet on the document the test says, or on none", async () => {
+  const views = [{ id: "open", entry: "view.html" }];
+  const sheets = [
+    { kind: "diary", entry: "days.html", layout: "days" },
+    { kind: "shown/wall", entry: "wall.html", layout: "own" },
+  ];
+  const blocks = [{ language: "shown", entry: "block.html", window: "window.html" }];
+  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = JSON.stringify([data.sheet?.doc, data.sheet?.title]); });';
+  const { built, told } = packed("shown", { ...view(says), "days.html": page(), "wall.html": page(), "block.html": page(), "window.html": page() }, { views, sheets, blocks });
+  const mine = await simulated({ built, told });
+  const shown = async (entry, how) => {
+    const { frame } = await mine.open(entry, how);
+    return { size: await frame.evaluate(() => [innerWidth, innerHeight]), says: JSON.parse(await frame.title()) };
+  };
+  const LARGE = [1040, 676];
+  try {
+    for (const entry of ["view.html", "wall.html", "window.html"]) assert.deepEqual((await shown(entry)).size, LARGE, entry);
+    for (const entry of ["days.html", "block.html"]) assert.notDeepEqual((await shown(entry)).size, LARGE, entry);
+    assert.deepEqual((await shown("days.html", { sheet: { doc: null } })).says, [null, null]);
+    assert.deepEqual((await shown("days.html")).says, ["2026-01-01-sheet.md", "Sheet"]);
+    await assert.rejects(mine.open("view.html", { sheet: { doc: null } }), /view\.html is not the page of a sheet/);
+  } finally {
+    await mine.close();
+  }
+});
+
+test("an author's test says which document its sheet shows, and asks what the page called", async (t) => {
+  const says = 'window.addEventListener("message", ({ data, ports: [port] }) => { document.title = String(data.sheet?.doc); port?.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ui.copy", params: { text: "a" } })); });';
+  const files = { "sheet.html": page(), "view.js": ANSWERS + says };
+  const built = packageOf("an author's sheet/package", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, files });
+  const from = process.cwd();
+  process.chdir(dirname(built));
+  try {
+    const mine = await tisty(t);
+    const frame = await mine.open("sheet.html", { sheet: { doc: null } });
+    assert.equal(await frame.title(), "null");
+    await eventually(() => mine.asked("ui.copy").length === 1, "the page asks to copy");
+    assert.deepEqual([mine.asked("ui.copy")[0].args, mine.asked("ui.open")], [{ text: "a" }, []]);
+  } finally {
+    process.chdir(from);
+  }
+});
+
+test("what comes a moment later is waited for, and what never comes is told by its name", async () => {
+  let looks = 0;
+  await eventually(() => ++looks === 3, "it is looked at three times");
+  assert.equal(looks, 3);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    // One never is so, and the other waits for good by itself.
+    for (const isSo of [() => false, () => new Promise(() => {})]) {
+      const never = assert.rejects(eventually(isSo, "the task is added"), /it never came to be that the task is added/);
+      mock.timers.tick(5_000);
+      await never;
+    }
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 const BORROWS = `import(new URL("@uses/mermaid@12/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
 
 test("a library Tisty lends is there for the plugin that declares it: enough to open, or the one the test gives", async () => {
@@ -993,8 +1053,8 @@ test("a part that takes from where it may not is told, with where it may", () =>
   assert.deepEqual(disordered(folder, OPENS_VIEW), [
     "src/core/sorted.ts takes ../words/index.ts, and src/core/ takes only from core/",
     "src/handlers/add.ts takes ../view.ts, and src/handlers/ takes only from handlers/, api/, core/, words/, sdk/",
-    "src/ui/list.ts takes ../api/tasks.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
-    "src/ui/list.ts takes ../../sdk/bridge.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
+    "src/ui/list.ts takes ../api/tasks.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts, sdk/keys.ts",
+    "src/ui/list.ts takes ../../sdk/bridge.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts, sdk/keys.ts",
   ]);
 });
 
@@ -1003,7 +1063,7 @@ test("a page takes its own stylesheet, a layer may be named by its folder, and a
     ...ORDERED,
     "src/view.css": "",
     "src/view.ts": 'import "./view.css";\nimport { sorted } from "./core";\n',
-    "src/ui/list.ts": 'import { sorted } from "../core";\nimport { place } from "../../sdk/draw.ts";\n',
+    "src/ui/list.ts": 'import { sorted } from "../core";\nimport { place } from "../../sdk/draw.ts";\nimport { modKey } from "../../sdk/keys";\n',
     "src/handlers/add.ts": 'import { decline, Refused } from "../../sdk/bridge.ts";\n',
   });
   assert.deepEqual(disordered(folder, OPENS_VIEW), []);
