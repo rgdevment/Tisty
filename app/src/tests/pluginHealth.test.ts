@@ -157,7 +157,13 @@ describe("worked", () => {
 describe("watched", () => {
   function bridgeThat(answer: () => Promise<unknown>, heard = true) {
     const call = vi.fn(answer);
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: false,
+      heard,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     return { bridge, call };
   }
 
@@ -247,6 +253,7 @@ describe("counted", () => {
     stop: vi.fn(),
     stopped,
     heard,
+    usedAt: Number.NEGATIVE_INFINITY,
   });
 
   it("counts silence and garbage from a frame that talks", () => {
@@ -294,7 +301,13 @@ describe("watched answered", () => {
       .fn()
       .mockRejectedValueOnce(new BridgeRefusal("invalid"))
       .mockResolvedValue(null);
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: false,
+      heard: true,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     const stop = watched("kanban-board", bridge, 1_000, 500);
 
     await vi.advanceTimersByTimeAsync(3_000);
@@ -308,7 +321,13 @@ describe("watched answered", () => {
   it("does not count a ping that finds the bridge already stopped", async () => {
     vi.useFakeTimers();
     const call = vi.fn().mockRejectedValue(new BridgeRefusal("stopped"));
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: true, heard: true };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: true,
+      heard: true,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     const stop = watched("kanban-board", bridge, 1_000, 500);
 
     await vi.advanceTimersByTimeAsync(3_000);

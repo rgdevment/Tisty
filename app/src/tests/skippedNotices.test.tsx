@@ -215,9 +215,14 @@ describe("skipping a notice", () => {
     expect(bar().getByRole("tab", { name: "Seguridad · 1" })).toBeTruthy();
 
     await press(/^Volver a mostrar · La captura/);
-    focused(PHRASE);
+    focused(KEYS);
     expect(screen.getByText("Por atender · 3")).toBeTruthy();
     expect(screen.queryByText(/omitido/)).toBeNull();
+  });
+
+  it("does not pass its rows for a notice standing in the window, which would take the Esc", async () => {
+    await three();
+    expect(document.querySelector("[data-notice]")).toBeNull();
   });
 
   it("moves the focus to the next row, then the previous one, then the way to the skipped", async () => {

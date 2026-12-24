@@ -108,13 +108,13 @@ La [guía](https://markdown.tisty.app/es/lo-que-queda-fuera-del-lenguaje) lo det
 Hace un `.docx` con sus títulos, listas, tablas, enlaces, rotuladores e imágenes dentro.
 El código va en Consolas, para que vuelva a entrar como código si lo importas de nuevo.
 Cada página y cada salto de página empieza una hoja nueva.
-Bajo el título va [la fecha del documento](Documentos#la-fecha-del-documento), salvo con **Hojas** activado.
+Bajo el título va [la fecha del documento](Documentos#la-fecha-del-documento), salvo cuando se ve en hojas.
 
 ## De Markdown a HTML
 
 En el menú del documento, elige **Exportar** y luego **Exportar como HTML…**.
 Hace una sola página web que viaja sola: el documento y sus páginas en orden, con el aspecto de la página y sus imágenes dentro. Sus widgets van como su código.
-Bajo el título va la fecha del documento, salvo con **Hojas** activado.
+Bajo el título va la fecha del documento, salvo cuando se ve en hojas.
 
 ## De Markdown a PDF
 

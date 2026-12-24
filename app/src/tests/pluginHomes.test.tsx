@@ -9,6 +9,7 @@ const ipc = vi.hoisted(() => ({
   cancel: vi.fn(),
   failed: vi.fn(),
   open: vi.fn(),
+  forgot: vi.fn(async () => undefined),
 }));
 const ports = vi.hoisted(() => [] as MessagePort[]);
 
@@ -23,6 +24,7 @@ vi.mock("../api/plugins", async (original) => ({
   pluginCall: ipc.call,
   pluginCancel: ipc.cancel,
   pluginFailed: ipc.failed,
+  pluginItemsForget: ipc.forgot,
   pluginWorked: vi.fn(async () => undefined),
   pluginsOpen: ipc.open,
 }));
@@ -66,6 +68,7 @@ const on = async (system: keyof typeof SYSTEMS) => {
     return {
       host: await import("../plugins/host"),
       health: await import("../plugins/health"),
+      onDemand: await import("../plugins/onDemand"),
       frame: await import("../plugins/frame"),
       blocks: await import("../plugins/blocks"),
       saving: await import("../saving"),
@@ -104,6 +107,7 @@ beforeEach(() => {
   ipc.cancel.mockReset().mockResolvedValue(undefined);
   ipc.failed.mockReset().mockResolvedValue("again");
   ipc.open.mockReset().mockResolvedValue([]);
+  ipc.forgot.mockClear();
 });
 
 afterEach(() => {
@@ -467,5 +471,104 @@ describe("when Tisty's own are parted", () => {
       ),
     );
     expect(document.contains(kept)).toBe(true);
+  });
+});
+
+describe("a page that sleeps while Tisty's own are parted", () => {
+  const room = Element.prototype as unknown as { moveBefore?: (one: Node) => void };
+  beforeEach(() => {
+    vi.useFakeTimers({
+      shouldAdvanceTime: true,
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance", "Date"],
+    });
+    room.moveBefore = function (this: Element, one: Node) {
+      this.append(one);
+    };
+  });
+  afterEach(() => {
+    delete room.moveBefore;
+  });
+
+  const commanding = {
+    granted: ["ui.commands"],
+    contributes: { ...nothing, commands: [{ id: "go", title: "Go" }] },
+  };
+  const BRAIN = `${SHARED}/brain/index.html`;
+  const APART = `${alone("brain")}/brain/index.html`;
+
+  const hosting = async () => {
+    const tisty = await on("windows");
+    const list = [own("brain", commanding), own("ideas", { ...commanding, sleeps: true })];
+    render(<tisty.PluginHost load={() => Promise.resolve(list)} />);
+    await waitFor(() => expect(srcs()).toEqual([BRAIN]), { timeout: 20_000 });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    await act(async () => tisty.onDemand.wake("ideas"));
+    await waitFor(() => expect(srcs()).toEqual([BRAIN, `${SHARED}/ideas/index.html`]));
+    return tisty;
+  };
+  const asleep = async () => {
+    const tisty = await hosting();
+    await act(() => vi.advanceTimersByTimeAsync(tisty.onDemand.IDLE_MS));
+    expect(srcs()).toEqual([BRAIN]);
+    return tisty;
+  };
+
+  it("is not woken by it, and opens at its own place once it is asked for a command", async () => {
+    const { health, host } = await asleep();
+
+    await act(() => health.failed("brain", "silent"));
+    await waitFor(() => expect(srcs()).toEqual([APART]));
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(srcs()).toEqual([APART]);
+
+    let said: Promise<unknown> = Promise.resolve();
+    act(() => {
+      said = host.runCommand("ideas", { command: "go" });
+    });
+    await waitFor(() => expect(srcs()).toEqual([APART, `${alone("ideas")}/ideas/index.html`]));
+    page();
+    await act(async () => void (await said));
+  });
+
+  it("is made anew at its own place when it was awake", async () => {
+    const { health } = await hosting();
+
+    await act(() => health.failed("brain", "silent"));
+
+    await waitFor(() =>
+      expect(srcs().sort()).toEqual([APART, `${alone("ideas")}/ideas/index.html`].sort()),
+    );
+  });
+
+  it("finds its entries as it left them when it opens at its own place", async () => {
+    const { health, onDemand } = await asleep();
+    const forgotten = () => ipc.forgot.mock.calls.filter((one) => String(one) === "ideas");
+    expect(forgotten()).toHaveLength(1);
+
+    await act(() => health.failed("brain", "silent"));
+    await act(async () => onDemand.wake("ideas"));
+
+    await waitFor(() => expect(srcs()).toContain(`${alone("ideas")}/ideas/index.html`));
+    expect(forgotten()).toHaveLength(1);
+  });
+
+  it("starts anew, with nothing it had changed, when it was stopped while it slept", async () => {
+    const { health, host } = await asleep();
+    const forgotten = () => ipc.forgot.mock.calls.filter((one) => String(one) === "ideas");
+    const listed = host.openPlugins();
+
+    await act(async () => health.letGo("ideas"));
+    await act(async () => host.setOpen(listed));
+    expect(srcs()).toEqual([BRAIN]);
+    let said: Promise<unknown> = Promise.resolve();
+    act(() => {
+      said = host.runCommand("ideas", { command: "go" });
+    });
+    await waitFor(() => expect(srcs()).toHaveLength(2));
+    page();
+    await act(async () => void (await said));
+
+    expect(srcs()[1]).toMatch(movedTo("ideas"));
+    expect(forgotten()).toHaveLength(2);
   });
 });

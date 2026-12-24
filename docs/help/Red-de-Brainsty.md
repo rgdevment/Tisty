@@ -40,7 +40,7 @@ El documento o la tarea en que estabas queda como punto de partida de las flecha
 - **Se ajusta al panel.** Si el panel cambia de ancho, por ejemplo al plegar la barra lateral, la red se vuelve a dibujar a su medida.
 - **Mientras la miras, no se rehace sola.** Si llega algo nuevo, como un paso que marca tu agente o una ronda de sincronización, la red conserva la vista, el acomodo y tus interruptores. Lo nuevo aparece la próxima vez que entras.
 - Solo un cambio en tus carpetas o listas (una nueva, otro nombre) la dibuja de nuevo. Un color nuevo se ve al momento.
-- **Sigue a Tisty**, como cualquier vista: el tema claro u oscuro y el idioma. En oscuro, la red toma los colores oscuros.
+- **Sigue a Tisty**, como cualquier vista: en claro u oscuro y en tu idioma. En oscuro, la red toma los colores oscuros.
 
 **Para salir**
 
@@ -135,7 +135,7 @@ No hace falta aprenderse estas tablas: **Leyenda** dice qué significa cada form
 
 Arriba lleva dos interruptores, **Viajeros** y **Girar**, que cuenta [La red viva](#la-red-viva). Debajo tiene cuatro partes.
 
-Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en tema oscuro:
+Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en oscuro:
 
 | Parte | Qué muestra |
 | :-- | :-- |
@@ -159,7 +159,7 @@ Una carpeta sin color, como **Recetas**, no está en la lista: sus documentos se
 
 Mientras la miras, la red se mueve: gira y la recorren viajeros por sus líneas. Viene así de fábrica. Si la prefieres quieta, la apagas desde la leyenda.
 
-![La ventana de Tisty con Brainsty abierto, en el tema oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![La ventana de Tisty con Brainsty abierto, en oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **El giro**
 
