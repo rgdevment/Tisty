@@ -49,6 +49,20 @@ export function button(kind: "action" | "link", onclick: () => void, icon?: Icon
   };
 }
 
+/** What could not be read and why, said as it comes, with the way to read it again. */
+export function unread(className: string, retry: () => void) {
+  const [what, why] = [made("p"), made("p")];
+  const again = button("action", retry, "refresh");
+  const one = made("div", { role: "alert" });
+  return (said: { readonly what?: string; readonly why: string }, label: string): HTMLElement => {
+    one.className = className;
+    say(what, said.what ?? "");
+    say(why, said.why);
+    place(one, [said.what ? what : null, why, again.draw({ label })]);
+    return one;
+  };
+}
+
 export interface Told {
   readonly label: string;
   readonly value: string;

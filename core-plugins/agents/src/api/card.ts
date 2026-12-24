@@ -26,15 +26,16 @@ const hookedOf = async (id: string): Promise<Pick<CardRead, "hook">> => {
   return { hook };
 };
 
-const moreOf = (doc: AgentDoc, id: string): Promise<Partial<CardRead>> => {
+const moreOf = async (doc: AgentDoc, id: string, seesHooks: boolean): Promise<Partial<CardRead>> => {
   if (doc.kind === "skill") return useOf(doc);
-  return doc.kind === "hook" ? hookedOf(id).catch(() => ({})) : Promise.resolve({});
+  if (doc.kind !== "hook" || !seesHooks) return {};
+  return hookedOf(id).catch((why: unknown) => ({ hookFailed: why }));
 };
 
 /** All the card says of a document, or null for one that carries nothing of an assistant. */
-export async function readCard(id: string): Promise<CardRead | null> {
+export async function readCard(id: string, seesHooks: boolean): Promise<CardRead | null> {
   const doc = await agentDoc(id);
   if (!doc) return null;
-  const [body, more] = await Promise.all([textOf(id), moreOf(doc, id)]);
+  const [body, more] = await Promise.all([textOf(id), moreOf(doc, id, seesHooks)]);
   return { doc, body, ...more };
 }

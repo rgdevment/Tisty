@@ -327,5 +327,8 @@
   "agentOriginalScript": "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
   "agentCopyFirst": "l'original, avant Tisty",
   "whySecret": "Tisty ne l'affiche pas ici : il contient peut-être un secret.",
-  "agentDiffCut": "Seules les 2 000 premières lignes sont comparées."
+  "agentDiffCut": "Seules les 2 000 premières lignes sont comparées.",
+  "retry": "Réessayer",
+  "agentHookUnread": "Impossible de lire l'état de ce hook.",
+  "skillPlanUnread": "Impossible de lire quels fichiers changeraient ; l'enregistrement n'est donc pas encore possible."
 }

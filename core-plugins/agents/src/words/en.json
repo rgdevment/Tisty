@@ -327,5 +327,8 @@
   "agentOriginalScript": "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   "agentCopyFirst": "the original, before Tisty",
   "whySecret": "Tisty does not show it here: it may hold a secret.",
-  "agentDiffCut": "Only the first 2,000 lines are compared."
+  "agentDiffCut": "Only the first 2,000 lines are compared.",
+  "retry": "Try again",
+  "agentHookUnread": "How this hook stands could not be read.",
+  "skillPlanUnread": "Which files would change could not be read, so it cannot be saved yet."
 }

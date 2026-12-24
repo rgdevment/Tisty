@@ -4,8 +4,9 @@ import { showTree } from "./show-tree.ts";
 
 async function opened(creating: Promise<{ readonly id: string | null }>): Promise<void> {
   const { id } = await creating;
-  if (id) await openDoc(id);
   showTree();
+  // It is made by now, and a command that fails has Tisty say that nothing was done.
+  if (id) await openDoc(id).catch(() => undefined);
 }
 
 /** What each + of the sidebar makes. Tisty asks the person, and what they accept opens. */

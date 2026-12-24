@@ -8,7 +8,7 @@ import { copying } from "./copying.ts";
 import { facts } from "./facts.ts";
 import { folding } from "./folding.ts";
 import { outside } from "./outside.ts";
-import { button, line, readOnly } from "./parts.ts";
+import { button, line, readOnly, unread } from "./parts.ts";
 import { faultSaid } from "./saying/skills.ts";
 
 /** A place that waits for another document that is written there. */
@@ -37,6 +37,7 @@ function unled({ act }: With) {
 function body(tools: With) {
   const rows = facts(tools);
   const trouble = made("p", { className: "trouble", role: "alert" });
+  const hookUnread = unread("trouble", tools.act.retry);
   const fronted = made("p", { className: "fronted" });
   const held = made("div");
   const leads = each(
@@ -72,6 +73,9 @@ function body(tools: With) {
     place(one, [
       rows(now, goesOn),
       why ? trouble : null,
+      now.hookUnread
+        ? hookUnread({ what: words.t("agentHookUnread"), why: now.hookUnread }, words.t("retry"))
+        : null,
       inState("fronted").length > 0 ? fronted : null,
       waiting.length > 0 ? held : null,
       ...leads(inState("unled"), now),
@@ -95,12 +99,14 @@ export interface Shown extends Omit<Now, "read"> {
 export function openCard(
   into: Element,
   actionsOf: (id: string) => Actions,
+  retry: () => void,
   drawn: () => void,
 ): (shown: Shown) => void {
   let last: Shown | null = null;
   const redraw = () => last && draw(last);
   const fold = folding(redraw);
-  const why = made("p");
+  const failed = [unread("unread", retry), unread("unread goes-on", retry)] as const;
+  let held: Element | null = null;
   const bodies = each(
     ({ told }: Shown & Pick<Now, "read">) => told.doc,
     ({ told }) => {
@@ -109,11 +115,17 @@ export function openCard(
     },
   );
   const draw = (shown: Shown) => {
+    const { told, read, trouble, busy, words } = shown;
+    // A button that waits for an answer lets go of the focus, and gets it back unless the person has moved on.
+    if (busy && !last?.busy) held = document.activeElement;
     last = shown;
-    const { told, read, trouble } = shown;
-    say(why, trouble ?? "");
-    why.className = told.rowsAbove ? "unread goes-on" : "unread";
-    place(into, read ? bodies([{ ...shown, read }]) : [trouble ? why : null]);
+    const why = trouble && failed[told.rowsAbove ? 1 : 0]({ why: trouble }, words.t("retry"));
+    place(into, read ? bodies([{ ...shown, read }]) : [why || null]);
+    if (!busy) {
+      const isLost = document.activeElement === document.body && held !== document.body;
+      if (isLost && held instanceof HTMLElement) held.focus({ preventScroll: true });
+      held = null;
+    }
     drawn();
   };
   return draw;

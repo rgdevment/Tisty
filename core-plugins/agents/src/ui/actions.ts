@@ -9,6 +9,8 @@ import type { Folding } from "./folding.ts";
  * has told them why it could not.
  */
 export interface Actions {
+  /** Reads the card again, after it could not be. */
+  retry(): void;
   addLead(): Promise<boolean>;
   bringIn(path: string): Promise<boolean>;
   overwrite(path: string): Promise<boolean>;
@@ -40,6 +42,8 @@ export interface With {
 export interface Now {
   readonly read: CardRead;
   readonly rights: Rights;
+  /** Why it is not known how the hook stands, or null. */
+  readonly hookUnread: string | null;
   /** Whether something asked is still on its way. */
   readonly busy: boolean;
   /** How each file that moved outside differs, by its path, once it has been compared. */

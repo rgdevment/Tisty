@@ -95,7 +95,8 @@ describe("what Tisty refuses on the card", () => {
 
   it("says nothing of how a hook runs without agents.hooks", async (t) => {
     const { mine, frame } = await card(t, ran(), { without: ["agents.hooks"] });
-    await refused(mine, "agents.getHook");
+    assert.deepEqual(called(mine, "agents.getHook"), []);
+    assert.equal(await count(frame, "[role=alert]"), 0);
     assert.equal(await factOf(frame, "This computer"), "Not registered here");
     assert.equal(await offered(frame, "Verify"), false);
   });
@@ -227,7 +228,6 @@ describe("what Tisty refuses behind the sidebar", () => {
     ["rule-new", "agents.createRule", "agents.write"],
     ["skill-new", "agents.createSkill", "agents.write"],
     ["hook-new", "agents.createHook", "agents.hooks"],
-    ["rule-new", "ui.open", "ui.open"],
   ] as const)
     it(`tells Tisty ${command} was not done without ${permission}`, async (t) => {
       const { mine, run } = await sidebar(t, { without: [permission] });
@@ -236,4 +236,12 @@ describe("what Tisty refuses behind the sidebar", () => {
       await refused(mine, method);
       await becomes(() => called(mine, "ui.open").filter((one) => one.refused === null), []);
     });
+
+  it("says rule-new was done though what it made cannot be opened without ui.open", async (t) => {
+    const { mine, run } = await sidebar(t, { without: ["ui.open"] });
+    const said = await run("rule-new");
+    assert.equal(said.ok, true);
+    await refused(mine, "ui.open");
+    await becomes(() => shown(mine), 2);
+  });
 });

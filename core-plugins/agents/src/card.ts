@@ -3,7 +3,7 @@ import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
 import { asking } from "./core/asking.ts";
-import { type CardRead, type Compared, rightsOf } from "./core/card.ts";
+import { type CardRead, type Compared, type Plan, rightsOf } from "./core/card.ts";
 import { latest } from "./core/latest.ts";
 import { touched, whomOf } from "./core/places.ts";
 import { folderOf } from "./core/skill-head.ts";
@@ -29,6 +29,8 @@ interface Page {
   busy: boolean;
   /** Whom they are thinking of giving the skill to. */
   to: AgentWhom | null;
+  /** How many times what that would change has been asked again after it could not be known. */
+  tries: number;
 }
 
 const words = () => wordsIn(document.documentElement.lang);
@@ -51,8 +53,13 @@ async function compare(id: string, path: string): Promise<Compared> {
   }
 }
 
-const planOf = (name: string, to: AgentWhom, from: AgentWhom) =>
-  agents.planOf(name, to, from).catch(() => null);
+async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Plan> {
+  try {
+    return { folders: await agents.planOf(name, to, from), unseen: null };
+  } catch (why) {
+    return { folders: [], unseen: said(why) };
+  }
+}
 
 /** Tells Tisty how tall the card is, once and each time that changes. */
 function measuring(into: Element) {
@@ -85,6 +92,7 @@ export async function start(into: HTMLElement): Promise<void> {
     unread: null,
     busy: false,
     to: null,
+    tries: 0,
   };
   const size = measuring(into);
   const now = () => (page.read?.id === page.told?.doc ? page.read : null);
@@ -92,8 +100,8 @@ export async function start(into: HTMLElement): Promise<void> {
   const drawn = () => {
     if (now() || trouble()) size.measure();
   };
-  const act = (id: string) => actionsOf(id, page, { draw, reread, look: lookFurther });
-  const show = openCard(into, act, drawn);
+  const act = (id: string) => actionsOf(id, page, { draw, reread, choose });
+  const show = openCard(into, act, () => void reread(), drawn);
   const draw = () => {
     const { told, granted, busy } = page;
     if (!told) return;
@@ -101,7 +109,9 @@ export async function start(into: HTMLElement): Promise<void> {
     const rights = rightsOf(told, granted);
     const plan = plans.of(PLAN);
     const compared = compares.of;
-    show({ told, read, trouble: trouble(), rights, busy, compared, plan, words: words() });
+    const hookUnread = read?.hookFailed === undefined ? null : said(read.hookFailed);
+    const why = { trouble: trouble(), hookUnread };
+    show({ told, read, ...why, rights, busy, compared, plan, words: words() });
   };
   const compares = asking(compare, draw);
   const plans = asking(planOf, draw);
@@ -119,10 +129,18 @@ export async function start(into: HTMLElement): Promise<void> {
     }
     if (!page.to) return plans.keep([]);
     const about = [folderOf(doc), page.to, whomOf(doc.level)] as const;
-    plans.want(PLAN, String(about), ...about);
+    plans.want(PLAN, String([...about, page.tries]), ...about);
+  };
+  const choose = (to: AgentWhom | null) => {
+    page.to = to;
+    if (plans.of(PLAN)?.unseen) page.tries += 1;
+    lookFurther();
   };
   const reads = latest(
-    async (id: string) => ({ id, card: await readCard(id) }),
+    async (id: string) => {
+      const { permissions } = await hello;
+      return { id, card: await readCard(id, permissions.includes("agents.hooks")) };
+    },
     (read) => {
       page.read = read;
       page.unread = null;
@@ -167,11 +185,11 @@ export async function start(into: HTMLElement): Promise<void> {
 interface Drawing {
   draw(): void;
   reread(): Promise<void>;
-  look(): void;
+  choose(to: AgentWhom | null): void;
 }
 
 /** What a person can do on the card of this document. */
-function actionsOf(id: string, page: Page, { draw, reread, look }: Drawing): Actions {
+function actionsOf(id: string, page: Page, { draw, reread, choose }: Drawing): Actions {
   const refuse = (why: string) => {
     page.refused = why;
     draw();
@@ -208,6 +226,8 @@ function actionsOf(id: string, page: Page, { draw, reread, look }: Drawing): Act
   };
 
   return {
+    choose,
+    retry: () => void reread(),
     addLead: () => done(agents.addLead()),
     bringIn: (path) => done(agents.keep(id, path, "file")),
     overwrite: (path) => done(agents.keep(id, path, "tisty")),
@@ -226,10 +246,6 @@ function actionsOf(id: string, page: Page, { draw, reread, look }: Drawing): Act
         refuse(said(why));
         return null;
       }
-    },
-    choose(to) {
-      page.to = to;
-      look();
     },
     async copyText(text) {
       try {

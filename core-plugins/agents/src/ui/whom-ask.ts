@@ -1,10 +1,11 @@
 import type { AgentWhom, SkillFolder } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
+import type { Plan } from "../core/card.ts";
 import { whomOf } from "../core/places.ts";
 import type { Word, Words } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import type { Fold } from "./folding.ts";
-import { chips, readOnly } from "./parts.ts";
+import { chips, readOnly, unread } from "./parts.ts";
 
 const CHOICES: readonly { to: AgentWhom; label: Word; said: Word }[] = [
   { to: "global", label: "agentForAll", said: "skillWhomAllSaid" },
@@ -53,6 +54,7 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
   const written = made("p", { className: "about" });
   const none = made("p", { className: "none" });
   const list = made("ul", { className: "plan" });
+  const unseen = unread("trouble", () => fold.open && fold.show(fold.open));
   const note = made("p", { className: "note" });
   const cancel = made("button", { type: "button", onclick: () => fold.close() });
   const save = made("button", {
@@ -65,6 +67,11 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
   const foot = made("div", { className: "actions" }, cancel, save);
   const one = made("div", { className: "whom" });
 
+  const shown = ({ folders, unseen: why }: Plan, { t }: Words): HTMLElement => {
+    if (why) return unseen({ what: t("skillPlanUnread"), why }, t("retry"));
+    return folders.length > 0 ? list : none;
+  };
+
   return (picked: AgentWhom, { read, busy, plan, words }: Now): HTMLElement => {
     say(legend, words.t("agentForWhom"));
     place(all, [legend, ...choices.map((draw) => draw(picked, words))]);
@@ -72,13 +79,13 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
     say(none, words.t("skillWrittenNone"));
     readOnly(
       list,
-      (plan ?? []).map((row) => planned(row, words)),
+      (plan?.folders ?? []).map((row) => planned(row, words)),
     );
     say(note, words.t("skillWhomNote"));
     say(cancel, words.t("cancel"));
     say(save, words.t("skillSave"));
-    save.disabled = picked === whomOf(read.doc.level) || busy;
-    place(one, [all, written, plan && (plan.length > 0 ? list : none), note, foot]);
+    save.disabled = picked === whomOf(read.doc.level) || busy || !plan || plan.unseen !== null;
+    place(one, [all, written, plan && shown(plan, words), note, foot]);
     return one;
   };
 }

@@ -21,6 +21,8 @@ export interface CardRead {
   readonly body: string;
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
+  /** What came instead of how the hook stands, when it could not be read. */
+  readonly hookFailed?: unknown;
 }
 
 /** How a file differs from what Tisty has of it. */
@@ -33,7 +35,11 @@ export interface Compared {
 }
 
 /** What would change in each folder if a skill were for someone else. */
-export type Plan = readonly SkillFolder[];
+export interface Plan {
+  readonly folders: readonly SkillFolder[];
+  /** Why it could not be known, or null. */
+  readonly unseen: string | null;
+}
 
 /** What the person let the plugin do, on a document that may be locked. */
 export interface Rights {

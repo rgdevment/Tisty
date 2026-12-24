@@ -165,6 +165,28 @@ describe("making something new from the sidebar", () => {
       await becomes(() => shown(mine), 2);
     });
 
+  for (const [command, method] of [
+    ["rule-new", "agents.createRule"],
+    ["skill-new", "agents.createSkill"],
+    ["skill-new-here", "agents.createSkill"],
+    ["hook-new", "agents.createHook"],
+  ] as const) {
+    it(`ends ${command} well and tells the rows when what it made cannot be opened`, async (t) => {
+      const { mine, run } = await sidebar(t, { answers: { "ui.open": refuses("failed") } });
+      const said = await run(command);
+      assert.equal(said.ok, true);
+      assert.equal(called(mine, "ui.open")[0]?.refused, "failed");
+      await becomes(() => shown(mine), 2);
+    });
+
+    it(`fails ${command} when nothing could be made`, async (t) => {
+      const { mine, run } = await sidebar(t, { answers: { [method]: refuses("failed") } });
+      const said = await run(command);
+      assert.equal(said.ok, false);
+      assert.deepEqual(called(mine, "ui.open"), []);
+    });
+  }
+
   it("opens nothing when it was declined or the command is not its own", async (t) => {
     const { mine, held, run } = await sidebar(t);
     held.made = null;

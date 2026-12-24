@@ -247,6 +247,15 @@ describe("while something asked is on its way", () => {
     assert.equal(held, "Take it out of this computer");
   });
 
+  it("does not take the focus back from where the person moved it meanwhile", async (t) => {
+    const { mine, frame, answer } = await waiting(t);
+    await button(frame, "Cancel").focus();
+    answer();
+    await becomes(() => disabled(frame), [false, false, false, false]);
+    await eventually(() => sent(mine, "tree.show").length > 0, "the sidebar is told");
+    assert.equal(await focused(frame), "Cancel");
+  });
+
   it("shuts with Escape only the last thing opened", async (t) => {
     const { frame, shut, answer } = await waiting(t);
     await inside(frame);
