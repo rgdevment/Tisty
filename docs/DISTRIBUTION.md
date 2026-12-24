@@ -145,9 +145,12 @@ Only two places:
   it to the commit, workflow and runner that produced it. Verify it with:
 
   ```sh
-  gh attestation verify <file> --owner rgdevment \
-    --signer-workflow rgdevment/Tisty/.github/workflows/release.yml
+  gh attestation verify <file> --repo rgment-dev/Tisty \
+    --signer-workflow rgment-dev/Tisty/.github/workflows/release.yml
   ```
+
+  Up to 1.60.0 the builds were signed under the account's former name: for those,
+  write `rgdevment/Tisty` in both places.
 
 - The **stores and package managers** listed in the README.
 
