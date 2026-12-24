@@ -1,8 +1,8 @@
 use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret};
-use crate::record_link::{is_web, secret_params, without_params, without_user};
+use crate::record_link::{decoded, is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
-const TRACKING: [&str; 10] = [
+const TRACKING: [&str; 12] = [
     "notification_referrer_id",
     "ref_src",
     "fbclid",
@@ -13,6 +13,8 @@ const TRACKING: [&str; 10] = [
     "mc_cid",
     "mc_eid",
     "igshid",
+    "echobox",
+    "xtor",
 ];
 
 /// The source as it is kept: GitHub's other spellings as its page, without tracking or secrets.
@@ -46,8 +48,31 @@ pub fn page(source: &str) -> Option<String> {
     let said = Some(source.trim()).filter(|one| secure(one))?;
     let (page, dropped) = kept(said);
     let whole = is_web(&page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
-    let secret = secret_params(said).into_iter().any(holds_a_secret);
-    (dropped.is_empty() && !secret && secure(&page) && whole).then_some(page)
+    (dropped.is_empty() && !carries_a_key(said) && secure(&page) && whole).then_some(page)
+}
+
+// Each piece on its own, also of an address written inside this one: here nothing is taken out, so it may look too close.
+fn carries_a_key(link: &str) -> bool {
+    const INSIDE: usize = 3;
+    let Some(at) = link.find(['?', '#']) else {
+        return false;
+    };
+    let mut said = link[at..].to_string();
+    for _ in 0..=INSIDE {
+        let pieces = said.split(['?', '&', '#', ';']);
+        if pieces
+            .into_iter()
+            .any(|one| a_secret_of_a_source(one) || holds_a_secret(one))
+        {
+            return true;
+        }
+        let plain = decoded(&said);
+        if plain == said {
+            return false;
+        }
+        said = plain;
+    }
+    true
 }
 
 fn tracking(param: &str) -> bool {
@@ -171,9 +196,9 @@ fn with_its_host_low(link: &str) -> String {
     }
 }
 
-// `#gid=2` opens another sheet, and `#:~:text=` only marks words of the same page.
+// `#gid=2` opens another sheet and `#/a` another view, where `#install` is only a place in the page.
 fn told_apart(place: &str) -> bool {
-    place.contains('=') && !place.contains(":~:")
+    place.contains(['/', '=']) || place.starts_with('!')
 }
 
 /// A link names one page whatever its anchor or closing slash; its query, or a route or a `name=value` after `#`, can
@@ -183,12 +208,10 @@ fn web_page(link: &str) -> Option<String> {
         .strip_prefix("https://")
         .or_else(|| link.strip_prefix("http://"))?;
     let scheme = &link[..link.len() - rest.len()];
-    if let Some((_, route)) = rest.split_once('#')
-        && (route.contains('/') || route.starts_with('!'))
-    {
-        return Some(link.to_string());
-    }
     let (rest, place) = rest.split_once('#').unwrap_or((rest, ""));
+    // What follows `:~:` only marks words of the page, and a `?` with nothing after it says nothing.
+    let place = place.split(":~:").next().unwrap_or_default();
+    let place = place.trim_end_matches('?');
     let (path, query) = match rest.split_once('?') {
         Some((path, query)) => (path, Some(query)),
         None => (rest, None),
