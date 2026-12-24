@@ -7,8 +7,8 @@ export interface Block {
   /** Asks the person for the change, whose answer comes to `onDecided`. */
   propose(source: string): Promise<void>;
   read(): Promise<string>;
-  /** Tells what is not written yet, or null. */
-  hold(source: string | null): void;
+  /** Tells what is not written yet, or null, so nothing closes over it without asking. */
+  hold(source: string | null): Promise<void>;
   onDecided(hear: (said: BlockDecidedArgs) => void): void;
 }
 
@@ -19,6 +19,7 @@ export function useSaving(source: string, asks: boolean, block: Block) {
   const [saving, setSaving] = useState(false);
   // Tisty says in its header what went well, so only what did not is said here.
   const [notSaved, setNotSaved] = useState(false);
+  const [notHeld, setNotHeld] = useState(false);
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
   const unsaved = asRead(text) !== kept;
@@ -58,8 +59,19 @@ export function useSaving(source: string, asks: boolean, block: Block) {
     });
   }, [block, kept]);
 
-  // Tisty asks before the window closes over what is not written yet.
-  useEffect(() => block.hold(held), [block, held]);
+  useEffect(() => {
+    let current = true;
+    const refused = () => {
+      if (!current) return;
+      setNotHeld(held !== null);
+      // Tisty asks before it closes over any words, so none are enough when it does not take these.
+      if (held) block.hold("").catch(() => {});
+    };
+    block.hold(held).then(() => current && setNotHeld(false), refused);
+    return () => {
+      current = false;
+    };
+  }, [block, held]);
 
   const takeTheirs = () => {
     if (theirs === null) return;
@@ -69,5 +81,5 @@ export function useSaving(source: string, asks: boolean, block: Block) {
     setNotSaved(false);
   };
 
-  return { text, setText, saving, notSaved, theirs, still, save, saveAnyway, takeTheirs };
+  return { text, setText, saving, notSaved, notHeld, theirs, still, save, saveAnyway, takeTheirs };
 }

@@ -1,10 +1,10 @@
-import assert from "node:assert/strict";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import { refuses, tisty } from "../sdk/simulated.mjs";
+import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
 import words from "../src/words/studio/en.json" with { type: "json" };
 
+export { eventually };
 export const SEQUENCE = "sequenceDiagram\n  A->>B: hola\n";
 export const FLOW = "flowchart TD\n  A --> B\n";
 export const THREE = "flowchart TD\n  A --> B\n  B --> C\n";
@@ -14,21 +14,11 @@ export const TEXT = words.diagramDiagramText;
 type How = NonNullable<Parameters<typeof tisty>[1]>;
 type Mine = Awaited<ReturnType<typeof tisty>>;
 
-export const asked = (mine: Mine, method: string) =>
-  mine.calls.filter((one) => one.method === method);
-export const argsOf = <T = Record<string, unknown>>(mine: Mine, method: string) =>
-  asked(mine, method).map((one) => one.args as T);
-
-/** What a page asks of Tisty comes a moment after what set it off: it is looked at again until it is so. */
-export async function eventually(isSo: () => boolean | Promise<boolean>, what: string) {
-  const until = Date.now() + 5_000;
-  let so = await isSo();
-  while (!so && Date.now() < until) {
-    await new Promise((done) => setTimeout(done, 20));
-    so = await isSo();
-  }
-  assert.ok(so, what);
-}
+export const asked = (mine: Mine, method: Parameters<Mine["asked"]>[0]) => mine.asked(method);
+export const argsOf = <T = Record<string, unknown>>(
+  mine: Mine,
+  method: Parameters<Mine["asked"]>[0],
+) => asked(mine, method).map((one) => one.args as T);
 
 /** Gives a page time to do what it must not: nothing tells when something will never come. */
 export const quiet = (ms = 300) => new Promise((done) => setTimeout(done, ms));

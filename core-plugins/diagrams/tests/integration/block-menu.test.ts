@@ -184,14 +184,18 @@ test("a refused file is said not to have worked, for a little while only", async
   await eventually(async () => (await page.said.textContent()) === "", "it stayed");
 });
 
-test("words only Mermaid draws that draw nothing are said not to have worked, and nothing is saved", async (t) => {
-  const page = await open(t, { source: "sequenceDiagram\n  unreadable\n" });
+for (const [what, row] of [
+  ["saved", 5],
+  ["copied", 6],
+] as const)
+  test(`words that draw nothing are said to draw nothing when ${what}, and nothing is ${what}`, async (t) => {
+    const page = await open(t, { source: "sequenceDiagram\n  unreadable\n" });
 
-  await page.rows.nth(5).click();
-  await eventually(async () => (await page.said.textContent()) === en.notExported, "not said");
+    await page.rows.nth(row).click();
+    await eventually(async () => (await page.said.textContent()) === en.notDrawn, "not said");
 
-  assert.equal(saved(page.mine).length, 0);
-});
+    assert.equal(saved(page.mine).length + asked(page.mine, "ui.copy").length, 0);
+  });
 
 test("a copy keeps the ground of the theme it was made in, and is said", async (t) => {
   const page = await drawnBlock(t, { source: SEQUENCE });

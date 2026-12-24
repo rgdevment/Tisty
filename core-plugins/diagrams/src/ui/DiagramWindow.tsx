@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { CommandDone, CommandRunArgs, ItemChange } from "tisty-api";
+import type { CommandDone } from "tisty-api";
 import type { Words } from "../words/index.ts";
 import type { Draw } from "./drawing.ts";
 import { exportMenu, type Images } from "./export-menu.ts";
 import { letterOf, modKey } from "./studio/macKeys";
-import { kindOf } from "./studio/read";
+import { type DiagramKind, kindOf } from "./studio/read";
 import { DiagramStudio } from "./studio/studio";
 import { type Block, useSaving } from "./useSaving.ts";
 
@@ -14,17 +14,16 @@ const button =
 // One object for the life of the window, so the studio's hands stay the same between renders.
 const LOOKS = { button };
 
-const KINDS = ["mindmap", "erDiagram", "flowchart", "classDiagram", "other"] as const;
-
 /** What the window does out of itself. One object for its life. */
 export interface Hands {
   readonly block: Block;
   readonly images: Images;
   readonly draw: Draw;
   copyText(text: string): Promise<void>;
-  /** Tells how the buttons of the header stand, until what it gives back is called. */
-  tellHeader(items: readonly ItemChange[]): () => void;
-  onCommand(hear: (asked: CommandRunArgs) => Promise<CommandDone | null>): void;
+  /** Tells what the header shows, until what it gives back is called. */
+  tellHeader(header: { kind: DiagramKind; canSave: boolean }): () => void;
+  /** Hears the buttons of the header, whose menu opens at `left`. */
+  onButtons(buttons: { save(): void; export(left: number): Promise<CommandDone> }): void;
 }
 
 interface Props {
@@ -65,26 +64,16 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
   const saving = useSaving(source, asks, hands.block);
   const { text, still, theirs } = saving;
   // What an export said holds only while the text is the one it was made from.
-  const [notExported, setNotExported] = useState<string | null>(null);
-  const trouble = saving.notSaved
-    ? words.notSaved
-    : notExported === text
-      ? words.notExported
-      : null;
+  const [notExported, setNotExported] = useState<{ text: string; said: string } | null>(null);
+  const troubles = [
+    saving.notSaved && words.notSaved,
+    saving.notHeld && words.notHeld,
+    notExported?.text === text && notExported.said,
+  ];
+  const trouble = troubles.find((one) => one);
 
   const kind = kindOf(text);
-  useEffect(
-    () =>
-      hands.tellHeader([
-        ...KINDS.map((one) => ({
-          kind: "bar" as const,
-          id: `kind-${one.toLowerCase()}`,
-          active: one === kind,
-        })),
-        { kind: "bar", id: "save", disabled: still },
-      ]),
-    [hands, kind, still],
-  );
+  useEffect(() => hands.tellHeader({ kind, canSave: !still }), [hands, kind, still]);
 
   const exportFrom = (left: number): Promise<CommandDone> => {
     setNotExported(null);
@@ -93,7 +82,7 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
       exportMenu(left, exported, words, {
         // Tisty says it in its header.
         done: () => {},
-        failed: () => setNotExported(text),
+        failed: (said) => setNotExported({ text, said }),
         closed: (back) => done({ back }),
       }),
     );
@@ -102,10 +91,9 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
   const latest = useRef({ save: saving.save, exportFrom });
   latest.current = { save: saving.save, exportFrom };
   useEffect(() => {
-    hands.onCommand(async ({ command, left }) => {
-      if (command === "export") return latest.current.exportFrom(left ?? 0);
-      latest.current.save();
-      return null;
+    hands.onButtons({
+      save: () => latest.current.save(),
+      export: (left) => latest.current.exportFrom(left),
     });
   }, [hands]);
   useEffect(() => {

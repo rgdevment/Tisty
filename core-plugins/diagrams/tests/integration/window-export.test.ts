@@ -204,3 +204,28 @@ test("what the studio asks to copy is copied as the words it is, and nothing els
   assert.deepEqual(Object.keys(copy), ["text"]);
   assert.match(copy.text, /CREATE TABLE/i);
 });
+
+for (const [what, row] of [
+  ["saved", en.svg],
+  ["copied", en.copyImage],
+] as const)
+  test(`a text that draws nothing is said to draw nothing when ${what}`, async (t) => {
+    const page = await diagramWindow(t, { source: "sequenceDiagram\n  unreadable\n" });
+    await page.exporting();
+
+    await page.row(row).click();
+
+    await page.alert.waitFor();
+    assert.equal(await page.alert.textContent(), en.notDrawn);
+    assert.equal(asked(page.mine, "ui.save").length + asked(page.mine, "ui.copy").length, 0);
+  });
+
+test("a refused copy is said not to have worked", async (t) => {
+  const page = await diagramWindow(t, { without: ["ui.copy"] });
+  await page.exporting();
+
+  await page.row(en.copyImage).click();
+
+  await page.alert.waitFor();
+  assert.equal(await page.alert.textContent(), en.notExported);
+});

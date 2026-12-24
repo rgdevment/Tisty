@@ -20,7 +20,8 @@ interface Exported {
 interface Hears {
   /** What went well, for the page to say. */
   done(said: string): void;
-  failed(): void;
+  /** What did not, for the page to say. */
+  failed(said: string): void;
   /** The menu is gone, and whether the keys go back to what opened it. */
   closed(back: boolean): void;
 }
@@ -48,22 +49,28 @@ export function exportMenu(
 ): HTMLElement {
   const { dark, images } = exported;
   const drawn = drawnAhead(exported);
-  const save = async (way: WayName) => {
+  // Trying again is of no use where there is nothing to draw, so it is told apart.
+  const taking = async (drawing: Promise<string>, take: (svg: string) => Promise<void>) => {
+    const svg = await drawing.catch(() => null);
+    if (svg === null) return failed(words.notDrawn);
+    await take(svg).catch(() => failed(words.notExported));
+  };
+  const save = (way: WayName) => {
     const { kind, dark: inDark, ground } = WAYS[way];
-    if (await images.save(kind, await drawn(inDark, ground))) done(words.exported);
+    void taking(drawn(inDark, ground), async (svg) => {
+      if (await images.save(kind, svg)) done(words.exported);
+    });
   };
   // A copy is pasted wherever, so it keeps the ground of the theme it was copied in.
-  const copy = async () => {
-    await images.copy(await drawn(dark, true));
-    done(words.copiedImage);
-  };
+  const copy = () =>
+    void taking(drawn(dark, true), async (svg) => {
+      await images.copy(svg);
+      done(words.copiedImage);
+    });
   const ways = (Object.keys(WAYS) as WayName[]).map((way) => ({
     label: words[way],
-    pick: () => void save(way).catch(failed),
+    pick: () => save(way),
   }));
-  const choices = [
-    ...ways,
-    { label: words.copyImage, apart: true, pick: () => void copy().catch(failed) },
-  ];
+  const choices = [...ways, { label: words.copyImage, apart: true, pick: copy }];
   return menu(under, words.export, choices, closed);
 }

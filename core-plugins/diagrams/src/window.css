@@ -51,16 +51,9 @@ body {
   color: var(--tisty-ink);
   font-family: var(--font-sans);
   overflow-wrap: normal;
-  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
 .scroller {
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.scroller:hover {
-  scrollbar-color: var(--tisty-line) transparent;
 }

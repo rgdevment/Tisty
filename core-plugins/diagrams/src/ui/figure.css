@@ -3,20 +3,12 @@
 /* A diagram as it sits in the page, alone in its frame: the same drawing, the same bar and the same words. */
 :root {
   color-scheme: light dark;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-:root:hover {
-  scrollbar-color: var(--tisty-line) transparent;
 }
 body {
   padding: 0;
   overflow-wrap: normal;
   line-height: normal;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: var(--tisty-size, 15px);
-  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 figure.diagram {

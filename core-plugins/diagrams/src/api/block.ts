@@ -1,7 +1,5 @@
 import type { BlockSaid } from "tisty-api";
-import { call, Refused } from "../../sdk/bridge.ts";
-
-const unminded = (asked: Promise<unknown>): void => void asked.catch(() => undefined);
+import { call, Refused, unminded } from "../../sdk/bridge.ts";
 
 /** What the document says in the block, and what Tisty lets this page do with it. */
 export const readBlock = (): Promise<BlockSaid> => call("block.get", {});
@@ -23,7 +21,9 @@ export async function proposeBlock(source: string): Promise<void> {
 }
 
 /** Tells what is not written yet, or null, so Tisty asks before the window closes over it. */
-export const holdBlock = (source: string | null): void => unminded(call("block.hold", { source }));
+export async function holdBlock(source: string | null): Promise<void> {
+  await call("block.hold", { source });
+}
 
 export async function fitHeight(height: number): Promise<void> {
   await call("block.resize", { height });

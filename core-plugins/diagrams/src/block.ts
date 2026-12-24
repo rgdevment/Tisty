@@ -25,7 +25,7 @@ function exportFrom(button: HTMLButtonElement) {
   };
   const card = exportMenu(button, exported, words(), {
     done: bar.tell,
-    failed: () => bar.tell(words().notExported),
+    failed: bar.tell,
     closed: () => room.atLeast(0),
   });
   // A menu cannot leave its frame, so the frame makes room for it while it is open.

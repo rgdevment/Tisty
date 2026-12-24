@@ -312,5 +312,53 @@ test("a window Tisty will not let hold its words still writes them", async (t) =
   await page.save();
 
   await eventually(() => page.writes().length === 1, "not written");
+  await page.alert.waitFor({ state: "detached" });
+});
+
+const lets = (refused: (source: string | null) => boolean) => ({
+  "block.hold": ({ source }: { source: string | null }) =>
+    refused(source) ? refuses("denied")() : null,
+});
+
+test("words Tisty will not hold are said, and it is left to ask before closing, until it takes them", async (t) => {
+  const page = await diagramWindow(t, { answers: lets((source) => source === MINE) });
+
+  await page.text.fill(MINE);
+
+  await page.alert.waitFor();
+  assert.equal(await page.alert.textContent(), en.notHeld);
+  await page.says("");
+
+  const next = `${MINE}  A->>B: bien\n`;
+  await page.text.fill(next);
+  await page.alert.waitFor({ state: "detached" });
+  await page.says(next);
+});
+
+test("a refusal that comes late, once newer words are held, says nothing", async (t) => {
+  const first = held<null>();
+  const page = await diagramWindow(t, {
+    answers: {
+      "block.hold": ({ source }) => (source === MINE ? first.answering() : null),
+    },
+  });
+  const next = `${MINE}  A->>B: bien\n`;
+  await page.text.fill(MINE);
+  await eventually(() => first.all.length === 1, "the words are being held");
+  await page.text.fill(next);
+  await page.says(next);
+
+  first.all[0].refuse("denied");
+  await quiet();
+
   assert.equal(await page.alert.count(), 0);
+  assert.equal(page.holds(), next);
+});
+
+test("a refusal to hear there is nothing to hold says nothing", async (t) => {
+  const page = await diagramWindow(t, { answers: lets((source) => source === null) });
+  await quiet();
+
+  assert.equal(await page.alert.count(), 0);
+  assert.deepEqual(argsOf(page.mine, "block.hold"), [{ source: null }]);
 });

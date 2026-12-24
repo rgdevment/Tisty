@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { hello, onAsked } from "../sdk/bridge.ts";
+import { hello, onAsked, onCommands } from "../sdk/bridge.ts";
 import { holdBlock, proposeBlock, readBlock, writeBlock } from "./api/block.ts";
 import { tellHeader } from "./api/header.ts";
 import { copyImage, copyText, saveImage } from "./api/images.ts";
@@ -21,7 +21,11 @@ const hands: Hands = {
   draw: drawer(drawWithMermaid),
   copyText,
   tellHeader,
-  onCommand: (hear) => onAsked("command.run", hear),
+  onButtons: (buttons) =>
+    onCommands({
+      save: async () => buttons.save(),
+      export: ({ left }) => buttons.export(left ?? 0),
+    }),
 };
 
 await hello;
