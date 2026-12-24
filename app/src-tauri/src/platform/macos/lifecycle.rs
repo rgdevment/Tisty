@@ -2,11 +2,11 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
 use objc2::sel;
-use objc2_app_kit::NSResponder;
 use tauri::menu::{AboutMetadata, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, Wry};
 use tisty_core::witness::{self, Fact, channel};
 
+use super::pasting::asked_of_the_focus;
 use crate::platform::{Current, Lifecycle};
 use crate::to_window::ToWindow;
 use crate::viewing::{Views, docs_named, show, to_docs, told_of_edits, told_of_tasks, wanted};
@@ -74,10 +74,10 @@ fn chosen_all(app: &AppHandle) {
         .into_values()
         .find(|one| one.is_focused().unwrap_or(false));
     if let Some(window) = focused {
-        let asked = window.clone();
+        let app = app.clone();
         let _ = window.eval_with_callback(CHOOSE_ALL, move |said| {
             if left_to_webkit(&said) {
-                chosen_by_webkit(&asked);
+                chosen_by_webkit(&app);
             }
         });
     }
@@ -87,16 +87,8 @@ fn left_to_webkit(said: &str) -> bool {
     said == "true"
 }
 
-#[allow(unsafe_code)]
-fn chosen_by_webkit(window: &WebviewWindow) {
-    let sent = window.with_webview(|webview| {
-        // SAFETY: Tauri hands the live WKWebView on the main thread, and selectAll: is AppKit's own action, taking any sender.
-        unsafe {
-            if let Some(view) = webview.inner().cast::<NSResponder>().as_ref() {
-                view.tryToPerform_with(sel!(selectAll:), None);
-            }
-        }
-    });
+fn chosen_by_webkit(app: &AppHandle) {
+    let sent = app.run_on_main_thread(|| asked_of_the_focus(sel!(selectAll:)));
     if let Err(e) = sent {
         witness::warn(
             channel::WINDOW,
