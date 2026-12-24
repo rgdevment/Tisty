@@ -133,11 +133,15 @@ pub fn settle_over(
     if !kept || was.print == package.print() || opens() {
         return settled;
     }
-    let shut = Installed {
+    settle(package, prints, Before::Installed(&giving_way(was)))
+}
+
+/// One this Tisty can no longer open, as weighed against the installer's copy: older than any, with all the person allowed it.
+pub fn giving_way(was: &Installed) -> Installed {
+    Installed {
         version: "0.0.0".to_owned(),
         ..was.clone()
-    };
-    settle(package, prints, Before::Installed(&shut))
+    }
 }
 
 fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {

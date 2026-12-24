@@ -399,3 +399,41 @@ fn what_an_official_newly_asks_is_shown_and_answered_whatever_its_class_and_with
     let record = answer(&[key]).unwrap();
     assert_eq!(granted_ids(&record), ["store.own", "tasks.write"]);
 }
+
+#[test]
+fn the_installers_copy_that_goes_back_waiting_can_be_answered_unless_the_newer_one_still_opens() {
+    let (state, _, _) = world();
+    let cache = tempfile::tempdir().unwrap();
+    let cache = cache.path();
+    let (_, newer) = official_at(cache, "2.0.0", &[perm("store.own", true)]);
+    let record = chosen(&newer, "all", true, false, cache).unwrap();
+    assert!(record.sealed_by.is_some());
+    written(cache, &record, &newer).unwrap();
+    let asked = [perm("store.own", true), perm("tasks.write", true)];
+    let manifest = manifest_text("ideas", &asked.join(","));
+    let contents = BTreeMap::from([("manifest.json".to_owned(), manifest.into_bytes())]);
+    let print = Package::from_contents(contents.clone()).unwrap().print();
+    let look = || {
+        let mut judged = None;
+        let looked = judged_own(contents.clone(), &[("ideas", &print)], cache, &mut judged);
+        (looked, judged)
+    };
+
+    let (looked, judged) = look();
+    let card = said(&looked);
+    let key = card["required"][0]["key"].as_str().unwrap();
+    assert_eq!(card["required"][0]["id"], "tasks.write");
+    let judged = judged.unwrap();
+    let marked = answers(&[key], false);
+    let record = super::updates::answered(&judged, &marked, false, cache, &state).unwrap();
+    assert_eq!(record.version, "1.0.0");
+    assert_eq!(granted_ids(&record), ["store.own", "tasks.write"]);
+
+    let seal = cache
+        .join(tisty_plugin::backing::BACKINGS)
+        .join("ideas.json");
+    std::fs::create_dir_all(seal).unwrap();
+    let (looked, judged) = look();
+    assert_eq!(said(&looked)["code"], "notAnUpdate");
+    assert!(judged.is_none());
+}

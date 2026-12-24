@@ -127,11 +127,15 @@ fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result
     weighed_by(carried, cache, id, prints, &backing::judging(cache, prints))
 }
 
-fn opens(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
-    !matches!(record.standing(SERVED), Standing::Disabled(_))
-        && approved::package(cache, record).is_some_and(|(_, package)| {
+/// Whether this Tisty can still open the one installed. What could not be read now, its files or its seal, counts as if it did.
+pub fn opens(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
+    let said = |found: Option<(Manifest, Package)>| {
+        found.is_some_and(|(_, package)| {
             backing::unread(cache, &record.id) || backs(record, &package)
         })
+    };
+    !matches!(record.standing(SERVED), Standing::Disabled(_))
+        && approved::package_now(cache, record).map_or(true, said)
 }
 
 fn weighed_by(

@@ -890,6 +890,30 @@ fn each_reason_alone_puts_the_copy_of_the_installer_back_and_nothing_else_does()
     );
 }
 
+// Only Windows keeps others from reading a locked file; elsewhere it is read and opens the same.
+#[test]
+fn one_whose_files_another_program_holds_for_a_moment_stays() {
+    let cache = tempfile::tempdir().unwrap();
+    let was = from_the_index(cache.path(), |_| ());
+    let now = crate::plugin_samples::samples().list("naming-officials");
+    let file = cache.path().join(PACKAGES).join("brainsty/app.js");
+    let held = std::fs::File::open(&file).unwrap();
+    held.lock().unwrap();
+
+    assert_eq!(
+        started(&carried(), cache.path(), PRINTS, &now),
+        Settled::Current
+    );
+    drop(held);
+    assert_eq!(record_in(cache.path(), "brainsty"), Some(was));
+
+    std::fs::write(&file, b"changed").unwrap();
+    assert!(matches!(
+        started(&carried(), cache.path(), PRINTS, &now),
+        Settled::Updated(_)
+    ));
+}
+
 pub(crate) fn waits(cache: &Path) -> bool {
     crate::plugin_health::marks(cache).is_paused("brainsty")
 }
