@@ -18,7 +18,7 @@ pub use tisty_sync::{
 macro_rules! from_folio {
     ($path:literal) => {
         concat!(
-            "https://raw.githubusercontent.com/rgment-dev/Folio-by-Tisty/",
+            "https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/",
             $path
         )
     };
