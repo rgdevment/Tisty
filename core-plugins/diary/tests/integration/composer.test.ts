@@ -96,21 +96,50 @@ test("Enter alone sticks a note, on one line, and the box goes back to writing t
   assert.equal(await text.getAttribute("placeholder"), words.writing);
 });
 
-test("a note that is too long is not cut: the box says so and leaves every word", async (t) => {
+test("a note stops at what Tisty takes, and words of the day do not", async (t) => {
+  const { mine, frame, text, stick } = await sheet(t);
+  await stick.click();
+  await text.pressSequentially("x".repeat(NOTE_AT_MOST - 1));
+  await text.pressSequentially("yz");
+  const most = `${"x".repeat(NOTE_AT_MOST - 1)}y`;
+  assert.equal(await text.inputValue(), most);
+  await text.press("Enter");
+  await frame.locator("textarea:placeholder-shown").waitFor();
+  assert.deepEqual(entries(mine), [{ kind: "diary", text: most, note: true }]);
+
+  assert.equal(await text.getAttribute("maxlength"), null);
+  await text.pressSequentially("x".repeat(NOTE_AT_MOST + 1));
+  assert.equal((await text.inputValue()).length, NOTE_AT_MOST + 1);
+});
+
+test("words of the day turned into a note that is too long are not cut: the box says so", async (t) => {
   const { mine, text, stick, trouble } = await sheet(t, {
     answers: { "docs.addEntry": refuses("too-big") },
   });
   const long = "x".repeat(NOTE_AT_MOST + 60);
-  await stick.click();
-  assert.equal(await text.getAttribute("maxlength"), null);
   await text.fill(long);
+  await stick.click();
+  assert.equal(await text.inputValue(), long);
   await text.press("Enter");
 
   await trouble.waitFor();
-  assert.equal(await trouble.textContent(), words.tooLong);
+  assert.equal(await trouble.textContent(), words.reasons["too-big"]);
   assert.deepEqual(entries(mine), [{ kind: "diary", text: long, note: true }]);
   assert.equal(await text.inputValue(), long);
   assert.equal(await stick.getAttribute("aria-pressed"), "true");
+});
+
+test("why an entry was not kept goes once its words change", async (t) => {
+  const { text, send, trouble } = await sheet(t, {
+    answers: { "docs.addEntry": refuses("failed") },
+  });
+  await text.fill("It rained");
+  await send.click();
+  await trouble.waitFor();
+  assert.equal(await trouble.textContent(), words.lost);
+
+  await text.fill("");
+  await trouble.waitFor({ state: "hidden" });
 });
 
 test("Escape leaves the note and keeps the words", async (t) => {
@@ -248,30 +277,16 @@ test("Enter and Escape that end a composed word, as Safari tells them, keep noth
   assert.deepEqual(entries(mine), []);
 });
 
-for (const [what, said, told] of [
-  ["a note of 141 characters", "x".repeat(141), words.tooLong],
-  ["a note of 140 emojis", "😀".repeat(140), words.lost],
-] as const)
-  test(`${what} that Tisty calls invalid is told as ${told === words.lost ? "not kept" : "too long"}`, async (t) => {
-    const { text, stick, trouble } = await sheet(t, {
+for (const isNote of [true, false])
+  test(`${isNote ? "a note" : "an entry"} that Tisty calls invalid is told as not kept`, async (t) => {
+    const { text, send, stick, trouble } = await sheet(t, {
       answers: { "docs.addEntry": refuses("invalid") },
     });
-    await stick.click();
-    await text.fill(said);
-    await text.press("Enter");
+    if (isNote) await stick.click();
+    await text.fill("It rained");
+    await send.click();
 
     await trouble.waitFor();
-    assert.equal(await trouble.textContent(), told);
-    assert.equal(await text.inputValue(), said);
+    assert.equal(await trouble.textContent(), words.lost);
+    assert.equal(await text.inputValue(), "It rained");
   });
-
-test("an entry of the day that Tisty calls invalid is not said to be too long", async (t) => {
-  const { text, send, trouble } = await sheet(t, {
-    answers: { "docs.addEntry": refuses("invalid") },
-  });
-  await text.fill("x".repeat(141));
-  await send.click();
-
-  await trouble.waitFor();
-  assert.equal(await trouble.textContent(), words.lost);
-});

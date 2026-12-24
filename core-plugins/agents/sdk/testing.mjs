@@ -13,6 +13,14 @@ const TEST = /\.test\.[cm]?[jt]s$/;
 export const leftOut = (folder) =>
   KINDS.flatMap((kind) => (existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)) : []).filter((one) => /\.test\.[jt]sx$/.test(one)).map((one) => `tests/${kind}/${one}`));
 
+/// The tests in none of the three folders, which the check does not run. Another program may.
+export function besideKinds(folder) {
+  const beside = filesIn(join(folder, "tests")).filter((one) => /\.test\.[cm]?[jt]sx?$/.test(one) && !KINDS.includes(one.split("/")[0]));
+  if (beside.length === 0) return [];
+  const more = beside.length > 3 ? ` and ${beside.length - 3} more` : "";
+  return [`this check does not run the tests outside ${KINDS.map((kind) => `tests/${kind}/`).join(", ")}: ${beside.slice(0, 3).join(", ")}${more}`];
+}
+
 export const testsIn = (folder, kind) =>
   existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)).filter((one) => TEST.test(one)).map((one) => `tests/${kind}/${one}`) : [];
 

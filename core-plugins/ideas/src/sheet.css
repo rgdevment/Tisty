@@ -135,6 +135,7 @@ input:focus-visible {
 }
 
 .intro,
+.too-long,
 .none,
 .trouble {
   margin: 12px 0 0;

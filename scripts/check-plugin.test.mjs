@@ -12,11 +12,12 @@ import { atOdds, ended, judgedBy, leaving, misplaced, mistyped, named, OFFICIAL,
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
+import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
-import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
+import { besideKinds, idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
 
@@ -52,6 +53,14 @@ const repository = (name, without = []) => {
 
 test("a repository with the whole structure has nothing misplaced", () => {
   assert.deepEqual(misplaced(repository("whole")), []);
+});
+
+test("the tests in none of the three folders are named, as the check does not run them", () => {
+  const folder = repository("tests beside");
+  assert.deepEqual(besideKinds(folder), []);
+  const beside = ["a.test.ts", "b.test.tsx", "more/c.test.mjs", "z.test.ts"];
+  write(folder, { "tests/tasks.ts": "", ...Object.fromEntries(beside.map((one) => [`tests/${one}`, ""])) });
+  assert.deepEqual(besideKinds(folder), ["this check does not run the tests outside tests/unit/, tests/integration/, tests/e2e/: a.test.ts, b.test.tsx, more/c.test.mjs and 1 more"]);
 });
 
 test("each file and folder that is missing is named", () => {
@@ -968,6 +977,20 @@ test("a page tells the focus that place took from the one the person took", asyn
   }
 });
 
+test("a field to look for something asks to be left as it is written, and takes what any field does", async () => {
+  const draw = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/draw.ts", import.meta.url), "utf8"));
+  const asks = 'import { searchField } from "./draw.js";\ndocument.body.append(searchField({ placeholder: "Find", value: "pan" }));';
+  const { built, told } = packed("looks for", { ...view(), "view.html": page(`<script type="module" src="./asks.js"></script>`), "draw.js": draw, "asks.js": asks });
+  const mine = await simulated({ built, told });
+  try {
+    const field = (await mine.open("view.html")).frame.getByRole("searchbox");
+    const said = await field.evaluate((one) => [one.value, one.placeholder, ...["autocorrect", "autocapitalize", "spellcheck"].map((name) => one.getAttribute(name))]);
+    assert.deepEqual(said, ["pan", "Find", "off", "off", "false"]);
+  } finally {
+    await mine.close();
+  }
+});
+
 test("an address that is no address is one the plugin does not have, and the tests go on", async () => {
   const { built, told } = packed("strays", view());
   const mine = await simulated({ built, told });
@@ -1264,6 +1287,61 @@ test("only api/ asks Tisty by the name of a call", () => {
   const wrong = disordered(folder, OPENS_VIEW);
   assert.equal(wrong.length, 2);
   for (const one of wrong) assert.match(one, /takes call from sdk\/, which only src\/api\/ may/);
+});
+
+test("call is taken by no other way, and api/ hands it on to nobody", () => {
+  const folder = write(join(scratch, "calls beside"), {
+    ...ORDERED,
+    "src/view.ts": 'import { call } from "../sdk/bridge.js";\n',
+    "src/handlers/say.ts": 'import * as tisty from "../../sdk/bridge.ts";\n',
+    "src/index.ts": 'const { call } = await import("../sdk/bridge.ts");\n',
+    "src/handlers/add.ts": 'export { call } from "../../sdk/bridge.ts";\n',
+    "src/api/tasks.ts": 'import * as tisty from "../../sdk/bridge.ts";\nexport * from "../../sdk/bridge.ts";\n',
+    "src/api/docs.ts": 'export const a = 1\nimport { call } from "../../sdk/bridge.ts";\nexport { Refused, saidOf } from "../../sdk/bridge.ts";\n',
+  });
+  assert.deepEqual(
+    disordered(folder, OPENS_VIEW).map((one) => one.split(" from sdk/")[0]),
+    ["src/api/tasks.ts hands on call", "src/handlers/add.ts hands on call", "src/handlers/say.ts takes call", "src/index.ts takes call", "src/view.ts takes call"],
+  );
+});
+
+test("core/ knows nothing of the screen, and may read a document, take a library or say either word", () => {
+  const folder = write(join(scratch, "on screen"), {
+    ...ORDERED,
+    "src/core/drawn.ts": 'export const wide = () => window.innerWidth;\nwatch(document);\nexport const lang = () => document.documentElement.lang;\n',
+    "src/core/part.ts": 'import { useMemo } from "react";\n',
+    "src/core/title.ts": '// As document.title does.\nexport const titleOf = (document: Doc) => document.title;\nexport const said = "This document. Try window. again";\nexport const page = (doc: Doc) => doc.document.title;\n',
+    "src/core/spans.ts": "const window = { start: 1 };\nexport const from = window.start;\nexport const all = (docs: Doc[]) => docs.map((document) => document.id);\n",
+    "src/core/pairs.ts": "let document;\nexport const starts = (all: Pair[]) => all.map(([name, window]) => window.start);\nexport const first = (docs: Doc[]) => { [document] = docs; return document.title; };\n",
+  });
+  assert.deepEqual(
+    disordered(folder, OPENS_VIEW).map((one) => one.split(", and ")[0]),
+    ["src/core/drawn.ts takes document", "src/core/drawn.ts takes window", "src/core/part.ts takes react"],
+  );
+});
+
+test("the notices carry each library and what was copied by hand, the same on any system", () => {
+  const one = (name, files) => Object.fromEntries(Object.entries(files).map(([file, text]) => [`node_modules/${name}/${file}`, text]));
+  const packages = { "": {}, "node_modules/zod": { version: "4.0.0" }, "node_modules/@a/b": { version: "1.0.0" }, "node_modules/vite": { version: "8.0.0", dev: true } };
+  const files = {
+    "package-lock.json": JSON.stringify({ packages }),
+    ...one("zod", { LICENSE: "MIT of zod\r\n" }),
+    ...one("@a/b", { "package.json": "{}" }),
+  };
+  const lacking = write(join(scratch, "no licence"), files);
+  assert.throws(() => noticesOf(lacking), /@a\/b ships no licence file to carry: write its licence in @a-b-notice\.txt/);
+  const folder = write(join(scratch, "notices"), { ...files, "@a-b-notice.txt": "MIT of b\r\n", "icons-notice.txt": "ISC of the icons\n" });
+  assert.equal(noticesOf(folder), "zod 4.0.0\n\nMIT of zod\n\n---\n\nMIT of b\n\n---\n\nISC of the icons\n");
+  assert.equal(noticesOf(write(join(scratch, "no notices"), { "package-lock.json": JSON.stringify({ packages: { "": {} } }) })), "");
+});
+
+test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {
+  const code = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/keys.ts", import.meta.url), "utf8"));
+  const { isComposed, letterOf } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const pressed = (key, code, altKey = false) => letterOf({ key, code, altKey });
+  assert.deepEqual([pressed("S", "KeyS"), pressed("q", "KeyA"), pressed("ы", "KeyS")], ["s", "q", "s"]);
+  assert.deepEqual([pressed("ß", "KeyS", true), pressed("ñ", "Semicolon"), pressed("Enter", "Enter"), pressed("1", "Digit1")], ["", "", "", ""]);
+  assert.deepEqual([[true, 13], [false, 229], [false, 13]].map(([isComposing, keyCode]) => isComposed({ isComposing, keyCode })), [true, true, false]);
 });
 
 test("a folder of another name, code that is no page and a page nobody opens are told", () => {

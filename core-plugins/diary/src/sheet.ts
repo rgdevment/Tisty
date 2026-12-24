@@ -1,10 +1,9 @@
-import { hello, onAsked } from "../sdk/bridge.ts";
+import type { Refusal } from "tisty-api";
+import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import { addToToday } from "./api/diary.ts";
-import { drafts } from "./api/drafts.ts";
 import { fitHeight, openPage } from "./api/sheet.ts";
+import { drafts } from "./api/unsaved.ts";
 import type { Entry } from "./core/entry.ts";
-import { whyNot } from "./handlers/why-not.ts";
-import { whyNotKept } from "./handlers/why-not-kept.ts";
 import { composer } from "./ui/composer.ts";
 import { wordsIn } from "./words/index.ts";
 
@@ -18,8 +17,14 @@ async function keep(entry: Entry): Promise<string | null> {
     if (id !== shown) openPage(id);
     return null;
   } catch (problem) {
-    return whyNot(problem, entry, words());
+    return saidOf(problem, words().reasons) ?? words().lost;
   }
+}
+
+function draftLost(problem: unknown): string {
+  const reasons: Partial<Record<Refusal, string>> = words().draftReasons;
+  // Never in Tisty's words, which would not say that it is to be sent.
+  return (problem instanceof Refused ? reasons[problem.why] : undefined) ?? words().draftLost;
 }
 
 onAsked("sheet.changed", ({ doc }) => {
@@ -37,7 +42,7 @@ const draft = drafts({
   now: writing.draft,
   show: writing.show,
   isSending: writing.isSending,
-  tell: (why) => writing.setNotKept(whyNotKept(why, words())),
+  tell: (why) => writing.setNotKept(why === null ? "" : draftLost(why)),
 });
 onAsked("look.changed", () => writing.setWords(words()));
 // Tisty asks it before it lets the page go, and waits for what the page asked by then.
