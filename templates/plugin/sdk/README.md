@@ -36,7 +36,8 @@ published, and stops at a file you changed.
    little and say what for. What it can do without is `"required": false`.
 
 A plugin that explains itself to assistants adds a `guide.md` and asks for
-`mcp.guide`. One without the other is refused.
+`mcp.guide`. One without the other is refused. It holds up to 24,000 characters,
+and `guide.es.md`, `guide.en.md` and `guide.fr.md` say it in each language.
 
 From a folder or a `.zip` Tisty takes only minimal and medium permissions. A
 plugin that asks for a risky or a critical one as required installs once Tisty
@@ -110,6 +111,9 @@ takes, what it gives and the permission it needs. All of the above comes from
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.
+- Two that write do give up. What `network.fetch` sends may have arrived though it
+  is refused as `failed`, after eight seconds. A `block.update` refused as
+  `timeout` may still be written.
 - What you write to one place is written in the order you sent it. A page sends
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
   refused as `busy`.
@@ -123,8 +127,11 @@ takes, what it gives and the permission it needs. All of the above comes from
 ### When it asks
 
 - Listen before you wait for anything: Tisty tells each change once.
-- Answer within ten seconds. Do the long work after, as `oneAtATime` in
-  `line.ts` does: asked many times while it runs, it runs once more at the end.
+- Answer within ten seconds, eight for `block.draw` and sixty for the calls of
+  `share`. Past that, a command is told to the person as failed. Its time stops
+  while they answer a question of Tisty's, and then starts again whole.
+- Do the long work after, as `oneAtATime` in `line.ts` does: asked many times
+  while it runs, it runs once more at the end.
 - To say no to what Tisty asks, call `decline` with `busy`, `full`, `too-big`,
   `unfit` or `absent`. Whatever else is thrown is told as `failed`, and never
   why.
