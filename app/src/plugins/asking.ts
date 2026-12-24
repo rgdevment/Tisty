@@ -3,6 +3,7 @@ import type {
   AgentsCreateHookArgs,
   AgentsCreateSkillArgs,
   HookEvent,
+  HookPlace,
   HookTools,
   Lacks,
 } from "tisty-api";
@@ -99,7 +100,7 @@ export interface AgentsAsked {
 }
 
 // Why an agent the hook names does not take it.
-export type HookIdle = "no-moment" | "not-installed" | "unread" | "apart" | "puzzling" | "linked";
+export type HookIdle = Exclude<HookPlace["state"], "there" | "missing" | "astray">;
 
 // A script the agents of this computer would run: shown whole, with every file that would name it or stop naming it.
 export interface HookAsked {

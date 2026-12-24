@@ -187,7 +187,7 @@ pub fn from_an_entry(
     let spoken = tisty_core::model::spoken(now.locale.as_deref());
     let unmade = |why: Refusal| -> Fault {
         match why.code {
-            "untitled" | "pastDeadline" => Refused::Unfit.into(),
+            "untitled" | "pastDeadline" | "pastEnd" => Refused::Unfit.into(),
             "storeBusy" => Refused::Busy.into(),
             _ => Refused::Failed.into(),
         }
@@ -196,7 +196,7 @@ pub fn from_an_entry(
         return crate::answers::tasks::from_an_idea(now, text, &spoken, there).map_err(unmade);
     }
     let agent = now.seated_agent().cloned().ok_or(Refused::AgentsOff)?;
-    let plan = crate::answers::tasks::planned_from_an_idea(&now.state, text, &spoken, there)
+    let plan = crate::answers::tasks::planned_from_an_idea(&now.state, text, &spoken, there, false)
         .map_err(unmade)?;
     let (planned, title) = signed_by_a_plugin(plan)?;
     let planned = let_in(&now.state, &agent, planned)?;

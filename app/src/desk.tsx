@@ -315,22 +315,26 @@ export function deskOf(state: State, data: Snapshot) {
     setSelected(one.id);
   };
 
-  const letGoFor = (next: Chosen) => {
+  const goTo = (next: Chosen) => {
     setChosen(next);
     setQuery("");
-    setCameFrom(null);
     setSelected(undefined);
     setFound(null);
     setError(null);
   };
 
+  const letGoFor = (next: Chosen) => {
+    goTo(next);
+    setCameFrom(null);
+  };
+
   const besideThis = (view: Chosen) => {
-    letGoFor({
+    goTo({
       ...view,
       near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
       besideTask: selected,
+      before: chosen,
     });
-    setCameFrom(chosen);
   };
 
   const toBrain = () => {

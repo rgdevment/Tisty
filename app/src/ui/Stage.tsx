@@ -43,7 +43,6 @@ export default function Stage() {
     act,
     beside,
     bringBack,
-    cameFrom,
     carried,
     carries,
     chosen,
@@ -140,7 +139,7 @@ export default function Stage() {
   }, [brainPlugged]);
   const brainGone = chosen.named === "brainsty" && brainDrawer === "gone";
   const leaveView = () => {
-    setChosen(cameFrom ?? { named: "tasks" });
+    setChosen(chosen.before ?? { named: "tasks" });
     if (chosen.besideTask) setSelected(chosen.besideTask);
   };
   return chosen.named === "help" ? (

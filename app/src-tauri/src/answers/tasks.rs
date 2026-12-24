@@ -407,12 +407,24 @@ pub(crate) fn planned_from_an_idea(
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
+    makes_lists: bool,
 ) -> Answer<tisty_core::api::tasks::capture::Plan> {
+    use tisty_core::api::tasks::capture::{Draft, Filing};
+
     let now = jiff::ZonedDateTime::now();
-    let mut draft: tisty_core::api::tasks::capture::Draft =
-        tisty_nl::parse(text, &now, spoken).into();
+    let mut draft: Draft = tisty_nl::parse(text, &now, spoken).into();
     if let Some(list) = list {
-        draft.filing = Some(tisty_core::api::tasks::capture::Filing::Kept(list));
+        draft.filing = Some(Filing::Kept(list));
+    } else if let Some(Filing::Marked(name) | Filing::Named(name)) = &draft.filing {
+        match state.find_list(name).as_slice() {
+            [one] if !one.archived => draft.filing = Some(Filing::Kept(one.id)),
+            [] if makes_lists && matches!(draft.filing, Some(Filing::Marked(_))) => {}
+            // It names no list after all: said as a title, the idea loses none of its words.
+            _ => {
+                draft.title = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                draft.filing = None;
+            }
+        }
     }
     if let Some(spec) = &draft.deadline {
         ahead(spec, &now, "pastDeadline")?;
@@ -427,7 +439,7 @@ pub(crate) fn from_an_idea(
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
 ) -> Answer<crate::plugin_docs::Made> {
-    let plan = planned_from_an_idea(&session.state, text, spoken, list)?;
+    let plan = planned_from_an_idea(&session.state, text, spoken, list, true)?;
     session.commit_all(plan.ops)?;
     let made = session.state.tasks.get(&plan.task);
     Ok(crate::plugin_docs::Made {

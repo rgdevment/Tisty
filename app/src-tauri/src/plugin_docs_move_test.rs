@@ -438,6 +438,30 @@ fn a_community_plugin_makes_the_same_task_as_an_official_and_signs_it() {
 }
 
 #[test]
+fn words_that_name_no_one_list_stay_in_the_title_and_a_plugin_makes_no_list() {
+    for (lists, words) in [
+        (&[][..], "Call @plumber"),
+        (&["Semana", "Mañana"][..], "Ask @ana about the map"),
+    ] {
+        let room = seated();
+        for name in lists {
+            room.list(name);
+        }
+        let sheet = room.sheet(&worded(words));
+
+        let said = room
+            .shift(&guest(), &sheet, SECOND, "task", None)
+            .unwrap()
+            .said;
+
+        let task = room.task(&said);
+        assert_eq!((task.title.as_str(), task.list), (words, None));
+        let now = crate::held(&room.session);
+        assert_eq!(now.state.lists.len(), lists.len(), "{words}");
+    }
+}
+
+#[test]
 fn a_plugin_kept_to_one_list_never_writes_in_another_the_words_name() {
     let room = seated();
     let (home, _) = (room.list("Home"), room.list("Work"));
