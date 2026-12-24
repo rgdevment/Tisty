@@ -80,17 +80,27 @@ test("a new look draws again, and the last one asked stays though an earlier dra
     Reflect.get(globalThis, "lent").holding = true;
   });
   await page.mine.ask(page.frame, "look.changed", dark);
+  await eventually(async () => (await waiting(page.frame)) === 1, "nothing is being drawn");
   await page.mine.ask(page.frame, "look.changed", lookIn("en"));
   assert.equal(await theme(page.frame), "light");
-  await eventually(async () => (await waiting(page.frame)) === 1, "nothing is being drawn");
-  await release(page.frame, 0);
-  await eventually(async () => (await waiting(page.frame)) === 2, "the second never began");
-  await release(page.frame, 1);
   await eventually(() => pictures(page.mine).length === 2, "the last drawing was not told");
+  await release(page.frame, 0);
   await quiet();
 
   assert.equal(await page.sheet.locator("text").textContent(), "lent default");
   assert.equal(pictures(page.mine).length, 2);
+});
+
+test("going back to a look already drawn draws nothing again", async (t) => {
+  const page = await drawnBlock(t, { source: SEQUENCE });
+  await page.mine.ask(page.frame, "look.changed", dark);
+  await eventually(() => pictures(page.mine).length === 2, "not drawn dark");
+
+  await page.mine.ask(page.frame, "look.changed", lookIn("en"));
+  await eventually(() => pictures(page.mine).length === 3, "not drawn light");
+
+  assert.equal(await page.sheet.locator("text").textContent(), "lent default");
+  assert.equal((await lent(page.frame)).length, 2);
 });
 
 test("a drawing turns into its code when a new look cannot draw it", async (t) => {
@@ -218,5 +228,23 @@ test("a block the plugin may not read draws nothing and asks nothing more", asyn
   assert.deepEqual(
     page.mine.calls.map(({ method, refused }) => [method, refused]),
     [["block.get", "denied"]],
+  );
+});
+
+test("the two light ways out share one drawing when the menu opens", async (t) => {
+  const said = gate<{ source: string; opens: boolean; language: string }>();
+  const page = await block(t, { answers: { "block.get": () => said.promise } });
+  await page.mine.ask(page.frame, "look.changed", dark);
+  said.resolve({ source: SEQUENCE, opens: true, language: "mermaid" });
+  await page.drawn();
+
+  await page.figure.hover();
+  await page.exporting.click();
+  await page.rows.nth(0).click();
+  await eventually(() => asked(page.mine, "ui.save").length === 1, "nothing was saved");
+
+  assert.deepEqual(
+    (await lent(page.frame)).map(({ settings }) => settings.theme),
+    ["dark", "default"],
   );
 });

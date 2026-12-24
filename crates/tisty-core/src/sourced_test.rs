@@ -154,6 +154,9 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
     for said in [
         "https://docs.google.com/spreadsheet/ccc?key=0AbcDEF",
         "https://example.com/errors?code=200",
+        "https://news.ycombinator.com/item?id=41234567",
+        "https://www.youtube.com/watch?v=-kLm_3QzX7c&list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf",
+        "https://app.example.com/#/boards/7?card=12",
     ] {
         assert_eq!(page(said).as_deref(), Some(said));
     }

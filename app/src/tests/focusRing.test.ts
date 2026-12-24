@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pointed } from "../pointed";
+import { above } from "./above";
 
 const sheet = readFileSync("src/index.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -37,7 +38,7 @@ describe("the one focus ring", () => {
 
   it("is never redrawn by a component", () => {
     const own = /(focus|focus-visible|focus-within):ring|focus-visible:outline-/;
-    const drawn = [...tsx("src"), ...tsx("../packages/tisty-diagrams/src")].filter((one) =>
+    const drawn = [...tsx("src"), ...tsx(above("packages/tisty-diagrams/src"))].filter((one) =>
       own.test(readFileSync(one, "utf8")),
     );
 

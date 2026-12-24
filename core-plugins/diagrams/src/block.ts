@@ -1,4 +1,4 @@
-import { hello, onAsked } from "../sdk/bridge.ts";
+import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { fitHeight, openWindow, readBlock, tellDrawing, tellPress } from "./api/block.ts";
 import { copyImage, saveImage } from "./api/images.ts";
 import { drawWithMermaid } from "./api/mermaid.ts";
@@ -22,6 +22,7 @@ function exportFrom(button: HTMLButtonElement) {
     dark: isDark(),
     draw,
     images: { save: saveImage, copy: copyImage },
+    why: saidOf,
   };
   const card = exportMenu(button, exported, words(), {
     done: bar.tell,
@@ -38,7 +39,7 @@ async function redraw({ writing = false } = {}) {
   bar.setWords(words());
   await room.given();
   if (mine !== asked) return;
-  const svg = await draw(source, isDark());
+  const svg = await draw(source, isDark(), () => mine === asked);
   // Words half written that draw nothing leave the last drawing.
   if (mine !== asked || (writing && svg === null)) return;
   figure.show(svg, source);

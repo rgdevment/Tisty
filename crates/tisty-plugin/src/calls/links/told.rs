@@ -148,7 +148,7 @@ impl Described for LinksGetFile {
 impl Described for LinksGetPreview {
     const TEXT: Text = Text {
         summary: "Reads a small picture of a file beside something the plugin reaches.",
-        description: "It is null for what is no picture, or is not on this computer.",
+        description: "Tisty draws it anew from the picture, and never hands over the file. It is null for what is no picture, for one Tisty cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer.",
         who: Who::Tisty,
         since: "1.0",
         result: "preview",

@@ -13,7 +13,7 @@ use tisty_plugin::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use tisty_plugin::calls::tasks::{
     LONGEST_STEP, NoteWritten, TaskWritten, TasksAddNote, TasksCreate,
 };
-use tisty_plugin::calls::{Day, Fault, Id, Text};
+use tisty_plugin::calls::{Day, Fault, Id, Line};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
@@ -240,6 +240,8 @@ fn signed_by_a_plugin(plan: Plan) -> Result<(Planned, String), Fault> {
     });
     let added = added.ok_or(Refused::Failed)?;
     added.for_person = true;
+    // An idea may be several lines long, and a task says it in one.
+    added.title = tisty_core::text::one_line(&added.title);
     let title = added.title.clone();
     tisty_plugin::calls::read::<TasksCreate>(&json!({ "title": title }))?;
     Ok((Planned::on(task, ops), title))
@@ -263,7 +265,7 @@ fn spec(day: Day) -> DateSpec {
     }
 }
 
-fn steps_of(task: TaskId, texts: impl IntoIterator<Item = Text<LONGEST_STEP>>) -> Vec<Op> {
+fn steps_of(task: TaskId, texts: impl IntoIterator<Item = Line<LONGEST_STEP>>) -> Vec<Op> {
     let mut order = tisty_core::order::first();
     texts
         .into_iter()

@@ -2,6 +2,8 @@ import { made } from "../../sdk/draw.ts";
 import type { Words } from "../words/index.ts";
 
 const TOLD_MS = 2_500;
+// A longer sentence stays for as long as it takes to read.
+const LETTER_MS = 70;
 
 interface Actions {
   exportFrom(button: HTMLButtonElement): void;
@@ -32,7 +34,10 @@ export function barWith({ exportFrom, open }: Actions): Bar {
     tell(what) {
       said.textContent = what;
       clearTimeout(telling);
-      telling = setTimeout(() => said.replaceChildren(), TOLD_MS);
+      telling = setTimeout(
+        () => said.replaceChildren(),
+        Math.max(TOLD_MS, what.length * LETTER_MS),
+      );
     },
   };
 }

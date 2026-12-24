@@ -25,6 +25,8 @@ export function treeFits(rows) {
 }
 
 const TASK = { id: "01K00000000000000000000000" };
+// What Tisty gives of a setting whose manifest says no default.
+const UNSET = { toggle: () => false, choice: (one) => one.options[0].id, text: () => "", number: (one) => one.min, folder: () => null };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
@@ -42,7 +44,7 @@ export const ANSWERS = {
   "store.set": null,
   "store.delete": { deleted: false },
   "store.list": { items: [], next: null },
-  "settings.get": {},
+  "settings.get": (_, { settings = [] }) => Object.fromEntries(settings.map((one) => [one.id, one.default ?? UNSET[one.kind](one)])),
   "platform.listWsl": { items: [], next: null },
   "sync.check": { mode: "off", lastAt: null },
   "sync.run": { carried: "off" },
@@ -396,7 +398,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
   try {
-    const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
+    const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "", settings: added(told.contributes, "settings") }) : answer;
     return { ok: true, value: value ?? null };
   } catch (error) {
     if (!(error instanceof Refused)) broken.push(error);
