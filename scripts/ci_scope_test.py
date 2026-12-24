@@ -470,6 +470,16 @@ class ClassifyTest(unittest.TestCase):
             self.assertEqual(unclassified, [], path)
             self.assertTrue(scope["template"], path)
 
+    def test_the_diary_runs_the_template_that_starts_plugins_from_it_and_its_built_package_does_not(self) -> None:
+        for path, runs in (
+            ("core-plugins/diary/manifest.json", True),
+            ("core-plugins/diary/src/sheet.ts", True),
+            ("core-plugins/diary/package/sheet.js", False),
+            ("core-plugins/ideas/src/index.ts", False),
+        ):
+            scope, _ = ci_scope.classify([path], "pull_request")
+            self.assertEqual(scope["template"], runs, path)
+
     def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
         scope, unclassified = ci_scope.classify(["templates/plugin/src/index.ts"], "pull_request")
         self.assertEqual(unclassified, [])

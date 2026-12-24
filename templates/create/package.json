@@ -2,7 +2,7 @@
   "name": "create-tisty-plugin",
   "version": "1.0.0",
   "description": "Starts a plugin for Tisty that builds, passes its check and is yours to change.",
-  "license": "MIT",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",
   "homepage": "https://github.com/rgdevment/Tisty/tree/main/templates/plugin",
   "repository": {
@@ -16,5 +16,5 @@
   "bin": {
     "create-tisty-plugin": "create.mjs"
   },
-  "files": ["create.mjs", "plugin"]
+  "files": ["create.mjs", "plugin", "diary"]
 }
