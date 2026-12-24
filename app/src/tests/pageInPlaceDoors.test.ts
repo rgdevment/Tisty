@@ -109,6 +109,7 @@ const windowOf = (first: string, second: string) => {
   let drawn = "";
   let writing: PageWriting | null = null;
   let many = 0;
+  let doubled = false;
   let stops = () => {};
 
   const field = () => document.querySelector<HTMLTextAreaElement>(".in-place textarea");
@@ -264,6 +265,7 @@ const windowOf = (first: string, second: string) => {
       if (!upToDate() || docs[here].locked) return;
       const top = figures()[nth % Math.max(1, figures().length)];
       if (!top) return;
+      if (act === "double") doubled = true;
       if (act === "drop") freed(blocksIn(text)[figures().indexOf(top)].body);
       writing?.unitActed(top, act);
     },
@@ -292,7 +294,7 @@ const windowOf = (first: string, second: string) => {
     }
   };
 
-  /** Every word that nobody let go is in its own block, in the open field or among those kept aside, and nowhere else. */
+  /** Every word that nobody let go is once in its own block, in the open field or among those kept aside, and nowhere else. */
   const trouble = (): string | null => {
     for (const [name, doc] of Object.entries(docs))
       for (const words of [doc.text, ...doc.aside])
@@ -306,6 +308,10 @@ const windowOf = (first: string, second: string) => {
       if (!free.has(token) && !places.some((one) => one.includes(token)))
         troubles.push(`${token} is lost`);
     }
+    if (!doubled)
+      for (const { text: words } of Object.values(docs))
+        for (const token of owners.keys())
+          if (words.split(token).length > 2) troubles.push(`${token} is there twice`);
     return troubles[0] ?? null;
   };
 

@@ -115,6 +115,7 @@ export const inPlaceOn = (
   let looking: ReturnType<typeof setTimeout> | undefined;
   let drawing: ReturnType<typeof setTimeout> | undefined;
   let closing: Promise<void> = Promise.resolve();
+  let shutting = false;
   // The block a press fell on while another was open, found again by its place if that one's writing draws it anew.
   let pressedOn: { block: Element; held: InPlace; place: InPlaceAt } | null = null;
   let walking: (() => void) | null = null;
@@ -185,11 +186,11 @@ export const inPlaceOn = (
         ready ?? (await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null));
       if (next === null) return false;
       if (textNow() !== text) continue;
-      if (!live) {
-        hands.late?.(text, next);
-        return hands.late !== undefined;
-      }
-      rewrite(next);
+      if (live) rewrite(next);
+      else if (hands.late) hands.late(text, next);
+      else return false;
+      // What a page already gone has handed over is what the next words of its block go over.
+      if (!live) last = next;
       settledAs(one, asRead(now));
       return true;
     }
@@ -249,6 +250,7 @@ export const inPlaceOn = (
     const one = open;
     if (!one) return;
     open = null;
+    shutting = true;
     passing.add(one);
     clearTimeout(drawing);
     one.box.remove();
@@ -258,6 +260,7 @@ export const inPlaceOn = (
     }
     const goes = (await putBack(one)) || !(await givenBack(one));
     passing.delete(one);
+    shutting = false;
     if (goes) return;
     open = one;
     one.area.setAttribute("aria-invalid", "true");
@@ -691,7 +694,7 @@ export const inPlaceOn = (
     heard,
     stop,
     handedOver,
-    writing: () => open !== null,
+    writing: () => open !== null || shutting,
     typedInto,
     typedIn,
     steppedIn,

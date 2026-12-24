@@ -11,8 +11,10 @@ export type Home = {
 
 export const keptHome = (home: Home, now: string, was: string, next: string): boolean => {
   const laid = home.keep ? laidOver(was, next, home.last ?? now) : null;
-  if (laid !== null) home.keep?.(laid);
-  return laid !== null;
+  if (laid === null) return false;
+  home.keep?.(laid);
+  home.last = laid;
+  return true;
 };
 
 /** Keeps words aside. Their own page offers them back, so only whoever has left it is told. */

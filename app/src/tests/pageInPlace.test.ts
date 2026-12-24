@@ -328,6 +328,27 @@ describe("writing a formula in its place on the page", () => {
     expect(said).toEqual([]);
   });
 
+  it("hands over each write once, when one was waiting its turn as the page stops", async () => {
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    let answers = () => {};
+    core.held = new Promise<void>((done) => (answers = done));
+    key(area(), "s", { ctrlKey: true });
+    typeInto("+2");
+    key(area(), "s", { ctrlKey: true });
+    own.stop();
+    answers();
+    core.held = null;
+    await flush();
+
+    const [first, both] = ["x^2+1", "x^2+1+2"].map((now) => FORMULA.replace("x^2", now));
+    expect(late).toEqual([
+      [FORMULA, first],
+      [first, both],
+    ]);
+  });
+
   it("hands over a ready draft when the page stops, as any other", async () => {
     const own = open(FORMULA);
     await opened();

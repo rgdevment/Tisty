@@ -1,4 +1,4 @@
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import Docs from "../ui/Docs";
@@ -115,6 +115,24 @@ describe("a formula left open on a document that nobody can write any more", () 
     else view.unmount();
 
     await waitFor(() => expect(saved()).toEqual(["uno"]), SOON);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("tisty.aside");
+  });
+
+  it.each([
+    ["at once", false],
+    ["once its words rested", true],
+  ])("is written in the document as its Markdown is asked for %s", async (_, rests) => {
+    const view = render(docs(filed()));
+    await formulaOpen(view.container);
+    if (rests) await rested();
+
+    fireEvent.keyDown(window, { key: "e", ctrlKey: true });
+
+    await waitFor(() => expect(saved()).toContain("uno"), SOON);
+    const editor = view.container.querySelector("iframe")?.contentDocument;
+    await waitFor(() =>
+      expect(editor?.querySelector(".cm-content")?.textContent).toContain("x^2+1"),
+    );
     expect(JSON.stringify({ ...localStorage })).not.toContain("tisty.aside");
   });
 
