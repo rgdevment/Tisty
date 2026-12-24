@@ -200,6 +200,7 @@ struct Carrying {
     kept_by: Option<String>,
     asked: bool,
     greets: bool,
+    meets_plugins: bool,
     last: Option<String>,
     heard: Option<String>,
     open: usize,

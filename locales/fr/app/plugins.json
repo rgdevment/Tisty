@@ -448,5 +448,19 @@
   "pluginSaidMalformed": "L'extension a envoyé à Tisty un message qui ne demande rien.",
   "pluginSaidUnreadable": "L'extension a envoyé à Tisty un message illisible.",
   "pluginSaidSilenced": "Tu as désactivé les notifications de Tisty. Elles s'activent dans Réglages.",
-  "pluginSaidNoticesOff": "Le système ne laisse pas Tisty afficher de notifications."
+  "pluginSaidNoticesOff": "Le système ne laisse pas Tisty afficher de notifications.",
+  "welcomePlugins": "Tisty est livré avec cinq extensions",
+  "welcomePluginsWhy": "Elles sont déjà activées. Tu peux désactiver celles que tu n'utilises pas dans Réglages › Extensions.",
+  "welcomePluginsSame": "Tes tâches et tes documents sont toujours au même endroit.",
+  "welcomePluginsMore": "Plus tard, tu pourras aussi installer celles de la communauté.",
+  "welcomePluginDiary": "Journal",
+  "welcomePluginDiaryWhy": "Écris ce qui s'est passé chaque jour et colle de courtes notes.",
+  "welcomePluginIdeas": "Idées",
+  "welcomePluginIdeasWhy": "Note des idées en vrac sur une feuille et transforme celles que tu veux en tâches.",
+  "welcomePluginBrain": "Brainsty",
+  "welcomePluginBrainWhy": "Vois sur une carte quelles tâches et quels documents sont liés.",
+  "welcomePluginDiagrams": "Diagrammes",
+  "welcomePluginDiagramsWhy": "Dessine des diagrammes Mermaid dans tes documents et modifie-les dans leur propre fenêtre.",
+  "welcomePluginAgents": "Agents",
+  "welcomePluginAgentsWhy": "Garde les règles, skills et hooks de tes assistants IA. Tisty les écrit dans les fichiers de chacun seulement si tu les approuves."
 }

@@ -448,5 +448,19 @@
   "pluginSaidMalformed": "The plugin sent Tisty a message that asks for nothing.",
   "pluginSaidUnreadable": "The plugin sent Tisty a message it cannot read.",
   "pluginSaidSilenced": "You turned off Tisty's notifications. Turn them on in Settings.",
-  "pluginSaidNoticesOff": "The system does not let Tisty show notifications."
+  "pluginSaidNoticesOff": "The system does not let Tisty show notifications.",
+  "welcomePlugins": "Tisty comes with five plugins",
+  "welcomePluginsWhy": "They are already on. You can turn off the ones you do not use in Settings › Plugins.",
+  "welcomePluginsSame": "Your tasks and documents are where they were.",
+  "welcomePluginsMore": "Later on you will also be able to install the ones the community makes.",
+  "welcomePluginDiary": "Diary",
+  "welcomePluginDiaryWhy": "Write what happened each day and stick short notes to it.",
+  "welcomePluginIdeas": "Ideas",
+  "welcomePluginIdeasWhy": "Jot loose ideas on one sheet and turn the ones you want into tasks.",
+  "welcomePluginBrain": "Brainsty",
+  "welcomePluginBrainWhy": "See on a map which tasks and documents link to each other.",
+  "welcomePluginDiagrams": "Diagrams",
+  "welcomePluginDiagramsWhy": "Draw Mermaid diagrams in your documents and edit them in their own window.",
+  "welcomePluginAgents": "Agents",
+  "welcomePluginAgentsWhy": "Keep the rules, skills and hooks of your AI assistants. Tisty writes them to each one's files only if you approve them."
 }

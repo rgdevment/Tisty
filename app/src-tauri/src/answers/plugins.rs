@@ -1415,6 +1415,11 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
     Ok(Places { lists, folders })
 }
 
+#[tauri::command(async)]
+pub fn plugins_met(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+    held(&session).keep(|config| config.plugins_met = Some(true))
+}
+
 #[tauri::command]
 pub fn plugins_community(
     on: bool,
