@@ -220,7 +220,7 @@ fn a_long_guide_answers_with_its_sections_and_each_is_read_alone() {
     let outline = said(&paths, json!({ "topic": "agents" }));
     assert!(outline.contains("`\"agents/first-part\"`"), "{outline}");
     assert!(outline.contains("`\"agents/second-part\"`"), "{outline}");
-    assert!(!outline.contains("<<<plugin-guide"), "{outline}");
+    assert_framed_titles(&outline);
 
     let one = said(&paths, json!({ "topic": "agents/second-part" }));
     assert!(one.contains("<<<plugin-guide\n## Second part"), "{one}");
@@ -239,7 +239,16 @@ fn a_long_guide_answers_with_its_sections_and_each_is_read_alone() {
         unknown.contains("has no section called \"nowhere\""),
         "{unknown}"
     );
-    assert!(unknown.contains("`\"agents/first-part\"`"), "{unknown}");
+    assert_framed_titles(&unknown);
+}
+
+fn assert_framed_titles(said: &str) {
+    let (before, framed) = said.split_once("<<<plugin-guide\n").expect(said);
+    assert!(framed.ends_with("\nplugin-guide>>>"), "{said}");
+    for title in ["First part", "Second part"] {
+        assert!(!before.contains(title), "{said}");
+        assert!(framed.contains(title), "{said}");
+    }
 }
 
 #[test]

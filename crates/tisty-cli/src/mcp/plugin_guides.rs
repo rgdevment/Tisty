@@ -235,11 +235,16 @@ fn outline(record: &Installed, parts: &[(String, String, String)]) -> String {
         .collect();
     format!(
         "The guide of «{}» (`{}`), written by its author, by section. Ask `workspace_help` \
-         (`kind: \"plugins\"`) for the one you need now, or `\"{}/whole\"`:\n{}",
+         (`kind: \"plugins\"`) for the one you need now, or `\"{}/whole\"`.\n\n{}",
         record.name,
         record.id,
         record.id,
-        lines.join("\n")
+        guide::framed(
+            &record.name,
+            &record.id,
+            record.provenance,
+            &lines.join("\n")
+        )
     )
 }
 
