@@ -25,7 +25,8 @@ const told = (args: unknown): string | null => {
   const text = (args as { text?: unknown } | null)?.text;
   if (Object.keys(args ?? {}).some((one) => one !== "text")) throw new BridgeRefusal("invalid");
   if (text === null) return null;
-  if (typeof text !== "string" || text.length > TEXT_AT_MOST) throw new BridgeRefusal("invalid");
+  if (typeof text !== "string") throw new BridgeRefusal("invalid");
+  if (text.length > TEXT_AT_MOST) throw new BridgeRefusal("too-big");
   return text;
 };
 

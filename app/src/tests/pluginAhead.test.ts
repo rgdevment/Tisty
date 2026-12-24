@@ -210,6 +210,24 @@ describe("several things a card is known to ask for", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it("are read again once the page wrote, except one already taken", async () => {
+    methods = {
+      ...methods,
+      "store.set": { permission: "store.own", lasting: true, run: async () => null },
+    };
+    const ahead = allAhead(methods, both, 1_000);
+    const taken = ahead.methods[NETWORK].run(near);
+    await ahead.methods["store.set"].run({ key: "a", value: 1 });
+    expect(asked.map((one) => one.signal?.aborted)).toEqual([false, true]);
+
+    asked[0].done("the network");
+    await expect(taken).resolves.toBe("the network");
+    const card = ahead.methods[CARD].run({ id: "doc-1" });
+    asked[2].done("the card as it is now");
+    await expect(card).resolves.toBe("the card as it is now");
+    expect(asked).toHaveLength(3);
+  });
+
   it("are all let go by stop", () => {
     const ahead = allAhead(methods, both, 1_000);
 

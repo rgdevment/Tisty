@@ -543,7 +543,7 @@ fn a_key_past_its_time_signs_no_index_and_a_clock_put_back_does_not_help_it() {
 
 #[test]
 fn an_index_never_offers_one_of_tistys_own() {
-    let opened = opened_with(vec![entry("brain"), entry("kanban-board")]).unwrap();
+    let opened = opened_with(vec![entry("brainsty"), entry("kanban-board")]).unwrap();
 
     assert_eq!(opened.entries, vec![entry("kanban-board")]);
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AgentLine as Line, AgentWhom as Whom } from "tisty-api";
+import type { AgentLine as Line } from "tisty-api";
 import type { TistySkills } from "../agentsSync";
 import type { Shadow } from "../wiredHooks";
 import type {
@@ -19,7 +19,6 @@ export type {
   AgentKind,
   AgentLine as Line,
   AgentTheirs as Theirs,
-  AgentWhom as Whom,
 } from "tisty-api";
 export type {
   AgentDoc,
@@ -39,6 +38,8 @@ export type {
   Whose,
   Wrote,
 } from "./agentShapes";
+
+export type Whom = "global" | "claude" | "codex";
 
 export interface DraftFile {
   readonly path: string;

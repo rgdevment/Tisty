@@ -78,14 +78,14 @@ describe("failed", () => {
 
   it("opens a restored official again from what Rust lists", async () => {
     told.mockResolvedValue("restored");
-    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("brain")]);
+    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("brainsty")]);
     const stop = vi.fn();
-    held("brain", stop);
+    held("brainsty", stop);
 
-    await failed("brain", "silent");
+    await failed("brainsty", "silent");
 
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(openPlugins().map((one) => one.id)).toEqual(["brain"]);
+    expect(openPlugins().map((one) => one.id)).toEqual(["brainsty"]);
   });
 
   it("does not stop a frame that was let go", async () => {
@@ -128,7 +128,7 @@ describe("reopened", () => {
 
   it("hears with the list which officials the person turned off, and that they are back, with no restart", async () => {
     const { result } = renderHook(() => useNativeBrain());
-    vi.mocked(officialsWent).mockResolvedValueOnce(["brain"]);
+    vi.mocked(officialsWent).mockResolvedValueOnce(["brainsty"]);
     await act(reopened);
     expect(result.current).toBe(false);
 
@@ -137,7 +137,7 @@ describe("reopened", () => {
   });
 
   it("keeps what it knew of them when Rust does not answer", async () => {
-    tellWent(["brain"]);
+    tellWent(["brainsty"]);
     vi.mocked(officialsWent).mockRejectedValueOnce(new Error("no"));
     await reopened();
     expect(renderHook(() => useNativeBrain()).result.current).toBe(false);

@@ -42,10 +42,9 @@
   --needle: #c3c8ce;
 }
 
-html,
 body {
-  margin: 0;
-  background: transparent;
+  padding: 0;
+  overflow-wrap: normal;
 }
 
 html {
@@ -71,6 +70,10 @@ body {
 
 main {
   padding: 24px 32px 64px;
+}
+
+main > p {
+  max-width: none;
 }
 
 header {
@@ -103,6 +106,10 @@ button {
 
 button:hover {
   background: var(--tisty-hover);
+}
+
+button:active:not(:hover) {
+  background: transparent;
 }
 
 button:focus-visible,
@@ -170,8 +177,26 @@ input:focus-visible {
   color: var(--tisty-faint);
 }
 
+/* Most sheets are read before it would show, and then it only blinks. */
+.loading {
+  animation: shown 0s 0.3s both;
+}
+
+@keyframes shown {
+  from {
+    visibility: hidden;
+  }
+}
+
 .trouble {
   color: var(--tisty-urgent);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
 }
 
 .bar {
@@ -188,7 +213,7 @@ input:focus-visible {
 }
 
 .bar > .who {
-  color: var(--tisty-teal);
+  color: var(--tisty-hue-teal);
   font-weight: 500;
 }
 
@@ -312,7 +337,7 @@ input:focus-visible {
 }
 
 .sticky[data-marked] {
-  outline: 1.5px dashed var(--tisty-teal);
+  outline: 1.5px dashed var(--tisty-hue-teal);
   outline-offset: 3px;
 }
 
@@ -390,6 +415,7 @@ input:focus-visible {
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   color: inherit;
@@ -468,7 +494,7 @@ input:focus-visible {
   padding: 0 4px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--tisty-bg) 72%, transparent);
-  color: var(--tisty-teal);
+  color: var(--tisty-hue-teal);
   font-size: 11px;
 }
 
@@ -489,7 +515,7 @@ input:focus-visible {
 }
 
 .mark .why {
-  color: var(--tisty-teal);
+  color: var(--tisty-hue-teal);
   font-weight: 600;
 }
 
@@ -515,7 +541,7 @@ input:focus-visible {
 
 dialog {
   box-sizing: border-box;
-  width: min(28rem, calc(100% - 48px));
+  width: min(448px, calc(100% - 48px));
   max-height: calc(100% - 48px);
   padding: 24px;
   border: 1px solid var(--tisty-hair);
@@ -564,7 +590,7 @@ input {
 
 .found,
 .listed {
-  max-height: 18rem;
+  max-height: 288px;
   margin: 8px 0 0;
   padding: 0;
   overflow-y: auto;

@@ -188,10 +188,10 @@ fn an_official_crash_is_seen_even_in_safe_mode() {
     crash(&mut launches, "kanban");
     crash(&mut launches, "kanban");
     launches.begin(true);
-    launches.loading("brain");
+    launches.loading("brainsty");
 
     assert!(matches!(launches.begin(true), Start::Safe(_)));
-    assert_eq!(launches.take_restore().as_deref(), Some("brain"));
+    assert_eq!(launches.take_restore().as_deref(), Some("brainsty"));
 }
 
 #[test]

@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as mine from "../../../core-plugins/diagrams/src/studio/starting";
-import { dictionaryOf, sayIn, type Word } from "../../../core-plugins/diagrams/src/studio/words";
+import * as mine from "../../../core-plugins/diagrams/src/ui/studio/starting";
+import { dictionaryOf, sayIn, type Word } from "../../../core-plugins/diagrams/src/ui/studio/words";
 import * as own from "../../../packages/tisty-diagrams/src/starting";
 import {
   sayIn as theirSay,
@@ -15,7 +15,7 @@ const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
 afterEach(() => vi.restoreAllMocks());
 
 const ROOT = join(import.meta.dirname, "../../..");
-const COPY = join(ROOT, "core-plugins/diagrams/src/studio");
+const COPY = join(ROOT, "core-plugins/diagrams/src/ui/studio");
 const OWN = join(ROOT, "packages/tisty-diagrams/src");
 // The plugin has no part of Tisty to ask for the system, the language or another fence; each is held below.
 const APART = ["macKeys.ts", "starting.ts", "words.ts"];
@@ -146,7 +146,7 @@ const on = async (agent: string) => {
   vi.resetModules();
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
   return {
-    mine: await import("../../../core-plugins/diagrams/src/studio/macKeys"),
+    mine: await import("../../../core-plugins/diagrams/src/ui/studio/macKeys"),
     system: await import("tisty-platform"),
   };
 };

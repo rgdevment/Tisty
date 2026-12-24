@@ -190,7 +190,7 @@ fn the_offered_permissions_keep_the_manifest_order() {
 fn an_official_id_is_admitted_only_as_tistys_own() {
     for id in [
         "agents",
-        "brain",
+        "brainsty",
         "tisty",
         "diary",
         "ideas",

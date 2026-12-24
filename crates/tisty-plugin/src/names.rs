@@ -12,6 +12,7 @@ const TISTY: &str = "tisty";
 const OFFICIALS: &[&str] = &[
     "Agents",
     "Agentes",
+    "Brain",
     "Brain viewer",
     "Visor del cerebro",
     "Visionneuse du cerveau",

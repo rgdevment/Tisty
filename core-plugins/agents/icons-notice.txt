@@ -1,4 +1,4 @@
-Lucide Icons, copied path by path into src/icons.ts
+Lucide Icons, copied path by path into src/ui/icons.ts
 
 ISC License
 

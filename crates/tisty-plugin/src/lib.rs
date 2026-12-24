@@ -1,3 +1,4 @@
+pub mod ahead;
 pub mod api;
 pub mod approved;
 pub mod archive;
@@ -47,6 +48,7 @@ pub mod trees;
 pub mod trust;
 pub mod untouchable;
 pub mod update;
+pub mod views;
 
 use std::collections::BTreeMap;
 
@@ -59,7 +61,7 @@ use crate::runs::{Here, Stated};
 use crate::trust::{Provenance, SealFault, Vouched};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
-pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brain", "diary", "ideas", "diagrams"];
+pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brainsty", "diary", "ideas", "diagrams"];
 /// How the id of any other plugin of Tisty's own starts, so that one that comes later takes nobody's.
 pub const RESERVED_PREFIX: &str = "tisty-";
 
@@ -122,7 +124,7 @@ pub enum Refusal {
     #[error("the plugin runs on Tisty {0} or newer, and this one is older")]
     OtherTisty(String),
     #[error(
-        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.60.0\", and {0:?} is not that: every later one with the same major number runs it too"
+        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.61.0\", and {0:?} is not that: every later one with the same major number runs it too"
     )]
     TistyEnds(String),
     #[error("the plugin runs on {0}, not on this system")]

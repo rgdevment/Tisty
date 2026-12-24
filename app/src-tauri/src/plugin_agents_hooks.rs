@@ -10,8 +10,8 @@ use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::calls::agents::hooks::{
-    HookCame, HookDistro, HookEntry, HookEvent, HookListed, HookLook, HookPlace, HookTools,
-    HookWarning,
+    HookCame, HookDistro, HookEntry, HookEntryState, HookEvent, HookListed, HookLook, HookPlace,
+    HookTools, HookWarning,
 };
 use tisty_plugin::calls::agents::{
     AgentsCreateHook, AgentsGetHook, AgentsListHooks, AgentsSetHook, HookKind, HookSource,
@@ -35,6 +35,7 @@ use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
 use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::process::{ends_a_line_unseen, read_as_other_words};
 use crate::plugin_bridge::proposed::plain_to_see;
+use crate::plugin_bridge::why::because;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::plugin_journal::hand_named;
 use crate::wiring::hooks::Kind as Agent;
@@ -393,7 +394,7 @@ fn loose(session: &Session, place: &Place) -> Result<Listed<HookListed>, Refused
                 matcher: one.matcher.as_deref().and_then(|said| told(place, said)),
                 unfit: one.unfit.map(worded_as).transpose()?,
                 key: one.key,
-                name: one.name,
+                name: Some(one.name).filter(|name| !name.is_empty()),
                 agents: one.agents,
                 event: one.event.as_deref().map(worded_as).transpose()?,
                 tools: one.tools.as_deref().map(worded_as).transpose()?,
@@ -416,14 +417,14 @@ fn warned(one: &FoundHook) -> Vec<&'static str> {
     .collect()
 }
 
-// What an agent's own file says: nothing of it with a secret, and the person's folder as `~`.
+// What an agent's own file says: nothing of it with a secret, and the person's folder as `{home}`.
 fn told(place: &Place, words: &str) -> Option<String> {
     if tisty_core::api::mcp::agent::secret_in(words.as_bytes()).is_some() {
         return None;
     }
     let home = place.home.display().to_string();
     let slashed = home.replace('\\', "/");
-    Some(words.replace(&home, "~").replace(&slashed, "~"))
+    Some(words.replace(&home, "{home}").replace(&slashed, "{home}"))
 }
 
 fn whole(
@@ -455,7 +456,8 @@ fn whole(
             Ok(HookPlace {
                 agent: row.agent.clone(),
                 name: row.name.clone(),
-                path: hook_named(there.as_ref().unwrap_or(place), Path::new(&row.at)),
+                path: (!row.at.is_empty())
+                    .then(|| hook_named(there.as_ref().unwrap_or(place), Path::new(&row.at))),
                 state: worded_as(stands(row))?,
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
@@ -468,7 +470,11 @@ fn whole(
             Ok(HookEntry {
                 path: hook_named(place, Path::new(&one.at)),
                 agent: one.agent,
-                state: worded_as(one.state)?,
+                // The window calls it by what the person may do next; a plugin, by how it stands.
+                state: match one.state {
+                    "putBack" => HookEntryState::LeftOut,
+                    said => worded_as(said)?,
+                },
             })
         })
         .collect();
@@ -557,21 +563,25 @@ pub(super) fn refused(why: Refusal) -> Refused {
     }
 }
 
+fn reasoned(why: Refusal) -> Fault {
+    because(refused(why.clone()), why)
+}
+
 fn worked_out(
     session: &Session,
     record: &Installed,
     place: &Place,
     wish: Wish,
-) -> Result<Option<Change>, Refused> {
+) -> Result<Option<Change>, Fault> {
     match wish.clone() {
-        Wish::New(asked) => made(session, record, wish, &asked).map(Some),
+        Wish::New(asked) => Ok(Some(made(session, record, wish, &asked)?)),
         Wish::Bring(key) => brought(session, record, place, wish, &key).map(Some),
         Wish::On { file, distro } | Wish::Off { file, distro } => {
             if !enters(record, distro.as_deref()) {
-                return Err(lacks::of(record, WSL));
+                return Err(lacks::of(record, WSL).into());
             }
             if !reached(session, record, &file) {
-                return Err(Refused::Missing);
+                return Err(Refused::Missing.into());
             }
             let there = distro.is_none().then_some(place);
             let on = matches!(wish, Wish::On { .. });
@@ -579,9 +589,9 @@ fn worked_out(
                 true => foreseeing::registering(session, &file, distro.as_deref(), there),
                 false => foreseeing::unregistering(session, &file, distro.as_deref(), there),
             }
-            .map_err(refused)?;
+            .map_err(reasoned)?;
             if on && misread(&coming.look.name, &coming.look.script) {
-                return Err(Refused::Unfit);
+                return Err(Refused::Unfit.into());
             }
             Ok((!coming.settled).then(|| turned(wish, on, distro, coming)))
         }
@@ -639,13 +649,13 @@ fn brought(
     place: &Place,
     wish: Wish,
     key: &str,
-) -> Result<Change, Refused> {
+) -> Result<Change, Fault> {
     mine(session, record)?;
     let Bringing {
         one,
         script,
         trigger,
-    } = hooks_found::bringing(session, place, key).map_err(refused)?;
+    } = hooks_found::bringing(session, place, key).map_err(reasoned)?;
     Ok(Change {
         wish,
         print: files::printed(script.text.as_bytes()),
@@ -799,7 +809,7 @@ fn done(
     shown: &Change,
 ) -> Result<Written, Refused> {
     let failed = |_: Refusal| Refused::Failed;
-    let now = worked_out(session, record, place, shown.wish.clone())?;
+    let now = worked_out(session, record, place, shown.wish.clone()).map_err(|fault| fault.why)?;
     if now.as_ref() != Some(shown) {
         return Err(Refused::Changed);
     }

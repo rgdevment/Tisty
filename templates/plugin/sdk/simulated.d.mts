@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
+import type { Hello, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
 
 type Refuses = () => never;
 type Answer<M extends keyof TistyMethods> =
@@ -28,16 +28,25 @@ export interface Told {
 export interface Mine {
   /** What the plugin asked Tisty, in order. */
   readonly calls: readonly Asked[];
-  /** Opens a page of the package. */
-  open(entry: string): Promise<Frame>;
+  /** What it asked of one call, in order. */
+  asked(method: keyof TistyMethods): readonly Asked[];
+  /**
+   * Opens a page of the package. `index.html` is the one that runs the commands. A file that is two
+   * pages, as a block and its window, says which: `{ page: "block-window" }`. A sheet may show
+   * another document, or none yet: `{ sheet: { doc: null } }`.
+   */
+  open(
+    entry: string,
+    how?: { page?: Hello["page"]; sheet?: Partial<NonNullable<Hello["sheet"]>> },
+  ): Promise<Frame>;
   /** Asks a page what Tisty would. */
   ask<M extends keyof PluginMethods>(
     page: Frame,
     method: M,
     args: PluginMethods[M]["args"],
   ): Promise<Told>;
-  /** Runs a command of the manifest, and tells whether it was done. */
-  command(id: string): Promise<boolean>;
+  /** Runs a command of the manifest, on what the person ran it, and tells whether it was done. */
+  command(id: string, on?: Omit<PluginMethods["command.run"]["args"], "command">): Promise<boolean>;
 }
 
 /** Opens the package your build left in a Tisty that is not the app, without the permissions you name. */
@@ -51,6 +60,9 @@ export function tisty(
     uses?: Readonly<Record<string, string>>;
   },
 ): Promise<Mine>;
+
+/** Waits until it is so, for five seconds at most: what a page asks or draws comes a moment after what set it off. */
+export function eventually(isSo: () => boolean | Promise<boolean>, what: string): Promise<void>;
 
 /** An answer that refuses the call. */
 export function refuses(why: Refusal, data?: object): Refuses;

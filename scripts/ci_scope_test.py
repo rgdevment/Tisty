@@ -255,10 +255,10 @@ class ClassifyTest(unittest.TestCase):
 
     def test_what_a_plugin_ships_runs_rust_too(self) -> None:
         for path in (
-            "core-plugins/brain/manifest.json",
-            "core-plugins/brain/guide.md",
-            "core-plugins/brain/package/view.js",
-            "core-plugins/brain/seal.json",
+            "core-plugins/brainsty/manifest.json",
+            "core-plugins/brainsty/guide.md",
+            "core-plugins/brainsty/package/view.js",
+            "core-plugins/brainsty/seal.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
@@ -276,11 +276,11 @@ class ClassifyTest(unittest.TestCase):
     def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
             [
-                "core-plugins/brain/src/index.ts",
-                "core-plugins/brain/build.mjs",
-                "core-plugins/brain/package.json",
-                "core-plugins/brain/package-lock.json",
-                "core-plugins/brain/tsconfig.json",
+                "core-plugins/brainsty/src/index.ts",
+                "core-plugins/brainsty/build.mjs",
+                "core-plugins/brainsty/package.json",
+                "core-plugins/brainsty/package-lock.json",
+                "core-plugins/brainsty/tsconfig.json",
                 "app/scripts/plugin-deps.mjs",
                 "app/scripts/plugin-deps.test.mjs",
             ],

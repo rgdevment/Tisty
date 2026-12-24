@@ -248,28 +248,26 @@ pub enum LinkedAnswer {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The file or its document moved while the person looked. It is told only of one asked for among others."
+            description = "The person said yes, but the file or its document had moved while they looked."
         )
     )]
     Changed,
     #[cfg_attr(
         feature = "contract",
-        schemars(
-            description = "It could not be written. It is told only of one asked for among others."
-        )
+        schemars(description = "It could not be written, or not even be asked for.")
     )]
     Failed,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone."
+            description = "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past the limit eachFileTogetherBytes, 256 KB, which may still be asked for alone."
         )
     )]
     Unfit,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "It was not asked for: its document or copy is too large, or does not fit in togetherBytes with those before it. The ones that fit are still asked for, and one left out for that may be asked for alone."
+            description = "It was not asked for: its document or copy is too large, or does not fit in the limit togetherBytes, 4 MB, with those before it. The ones that fit are still asked for, and one left out for that may be asked for alone."
         )
     )]
     TooBig,
@@ -310,6 +308,33 @@ pub struct LinkedEnded {
     pub answer: LinkedAnswer,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "How the files of a question ended, taken together.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum LinkedOutcome {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "At least one of them was done.")
+    )]
+    Done,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "None was done, and the person said no to at least one.")
+    )]
+    Declined,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "None was done, and the person said no to none: each item tells why."
+        )
+    )]
+    Failed,
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[cfg_attr(
     feature = "contract",
@@ -319,9 +344,9 @@ pub struct LinkedEnded {
 pub struct LinkedChanged {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Done when at least one of them was.")
+        schemars(description = "How they ended, taken together.")
     )]
-    pub answer: Answer,
+    pub answer: LinkedOutcome,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Each file, in the order the call gave them.")

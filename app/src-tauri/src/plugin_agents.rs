@@ -201,7 +201,7 @@ const fn level(whom: AgentWhom) -> &'static str {
     match whom {
         AgentWhom::Global => agents::GLOBAL,
         AgentWhom::Claude => "claude",
-        AgentWhom::Codex => "codex",
+        AgentWhom::Shared => "codex",
     }
 }
 

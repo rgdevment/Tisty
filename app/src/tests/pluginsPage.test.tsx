@@ -236,7 +236,7 @@ describe("Settings > Plugins", () => {
 
   it("keeps a hidden one out of the list and shows it again, still off", async () => {
     const hidden = row({
-      id: "brain",
+      id: "brainsty",
       name: "Brainsty",
       official: true,
       turnedOff: true,
@@ -245,11 +245,11 @@ describe("Settings > Plugins", () => {
     await mount(listing([hidden]));
 
     const show = await screen.findByRole("button", { name: fill("pluginShowNamed", "Brainsty") });
-    expect(document.querySelector('[data-plugin="brain"]')).toBeNull();
+    expect(document.querySelector('[data-plugin="brainsty"]')).toBeNull();
     await userEvent.click(show);
 
     await waitFor(() => expect(called("plugin_hide")).toHaveLength(1));
-    expect(called("plugin_hide")[0].args).toEqual({ id: "brain", on: false });
+    expect(called("plugin_hide")[0].args).toEqual({ id: "brainsty", on: false });
     expect(called("plugin_turn_on")).toEqual([]);
     expect(called("plugin_restore")).toEqual([]);
   });
@@ -665,7 +665,7 @@ describe("Settings > Plugins", () => {
   });
 
   it("shows an official that was removed before among the hidden ones", async () => {
-    ipc.away = [{ id: "brain", name: "Cerebro" }];
+    ipc.away = [{ id: "brainsty", name: "Cerebro" }];
 
     await mount(listing([]));
 
@@ -680,7 +680,7 @@ describe("Settings > Plugins", () => {
   });
 
   it("brings a removed official back turned off and says so", async () => {
-    ipc.away = [{ id: "brain", name: "Cerebro" }];
+    ipc.away = [{ id: "brainsty", name: "Cerebro" }];
     const { tell } = await mount(listing([]));
 
     await userEvent.click(
@@ -688,7 +688,7 @@ describe("Settings > Plugins", () => {
     );
 
     await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
-    expect(called("plugin_restore")[0].args).toEqual({ id: "brain" });
+    expect(called("plugin_restore")[0].args).toEqual({ id: "brainsty" });
     // Back in the window without a restart; with the flag off no list is ever asked for.
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>

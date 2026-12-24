@@ -340,7 +340,7 @@ describe("a plugin proposes several files in one question", () => {
     for (let n = 0; n < NOES_IN_A_ROW + 1; n++) {
       call.mockResolvedValue(together(refused(1, "unfit"), refused(2, "too-big")));
       await expect(propose(wishes(1, 2))).resolves.toStrictEqual({
-        answer: "declined",
+        answer: "failed",
         items: [ended(1, "unfit"), ended(2, "too-big")],
       });
     }
@@ -398,10 +398,10 @@ describe("a plugin proposes several files in one question", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    await expect(answered).resolves.toMatchObject({ answer: "declined" });
+    await expect(answered).resolves.toMatchObject({ answer: "failed" });
   });
 
-  it("answers declined when every marked file failed, and does not count it as a no", async () => {
+  it("answers failed when every marked file failed, and does not count it as a no", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(together(among(1), among(2)));
     yes.mockRejectedValue({ code: "changed" });
@@ -411,7 +411,7 @@ describe("a plugin proposes several files in one question", () => {
     await userEvent.click(button("pluginTogetherClose"));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "declined",
+      answer: "failed",
       items: [ended(1, "changed"), ended(2, "changed")],
     });
 

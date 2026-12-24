@@ -10,8 +10,8 @@ use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, fences, guide, install};
 
-const IDS: [&str; 4] = ["agents", "brain", "diary", "ideas"];
-const GUIDED: [&str; 2] = ["agents", "brain"];
+const IDS: [&str; 4] = ["agents", "brainsty", "diary", "ideas"];
+const GUIDED: [&str; 2] = ["agents", "brainsty"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -193,15 +193,14 @@ fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chos
         held_back: false,
         kind: Kind::DOC,
     };
-    for permission in ["docs.read", "docs.write"] {
-        let grant = record.granted.iter().find(|one| one.id == permission);
-        assert_eq!(grant.and_then(|one| one.within.clone()), None);
-        assert!(
-            reaches(&record, permission, doc(Some(manifest::Root::Agents))),
-            "{permission}"
-        );
-        assert!(!reaches(&record, permission, doc(None)), "{permission}");
-    }
+    let grant = record.granted.iter().find(|one| one.id == "docs.read");
+    assert_eq!(grant.and_then(|one| one.within.clone()), None);
+    assert!(reaches(
+        &record,
+        "docs.read",
+        doc(Some(manifest::Root::Agents))
+    ));
+    assert!(!reaches(&record, "docs.read", doc(None)));
 }
 
 #[test]
@@ -218,12 +217,6 @@ fn an_official_installs_with_all_it_requires_as_tisty_serves_each_of_them() {
             assert!(holds(&record, named), "{id} was not given {named}");
         }
     }
-    let agents = manifest_of("agents");
-    let writes = agents
-        .permissions
-        .iter()
-        .find(|one| one.rule.id == "docs.write");
-    assert!(writes.is_some_and(|one| one.required));
 }
 
 #[test]
@@ -241,7 +234,7 @@ fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
 
 #[test]
 fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
-    for one in &manifest_of("brain").permissions {
+    for one in &manifest_of("brainsty").permissions {
         assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
         assert!(!one.rule.changes_tisty, "{}", one.rule.id);
     }
@@ -297,16 +290,12 @@ fn no_official_asks_to_change_tisty() {
 }
 
 #[test]
-fn agents_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+fn agents_reads_docs_over_the_agents_root_writes_none_itself_and_names_no_linux() {
     let wanted = manifest_of("agents");
-    for id in ["docs.read", "docs.write"] {
-        let one = wanted
-            .permissions
-            .iter()
-            .find(|one| one.rule.id == id)
-            .unwrap();
-        assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
-    }
+    let asked = |id| wanted.permissions.iter().find(|one| one.rule.id == id);
+    let reads = asked("docs.read").unwrap();
+    assert_eq!(reads.reach, manifest::Reach::Root(manifest::Root::Agents));
+    assert!(asked("docs.write").is_none());
     assert!(!wanted.platforms.contains(&Platform::Linux));
 }
 
@@ -436,7 +425,7 @@ fn each_official_package_passes_the_weight_limit() {
 
 #[test]
 fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
-    let manifest = manifest_of("brain");
+    let manifest = manifest_of("brainsty");
 
     assert!(!manifest.bundles.is_empty());
     assert!(
@@ -651,7 +640,7 @@ fn ideas_only_writes_in_the_diary_and_never_reads_it() {
 fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
     for (id, named) in [
         ("agents", &["docs.locked", "platform.wsl"][..]),
-        ("brain", &["docs.locked"]),
+        ("brainsty", &["docs.locked"]),
         ("ideas", &["tasks.read"]),
     ] {
         let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();

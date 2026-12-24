@@ -92,7 +92,9 @@ pub struct TasksListLists {}
 pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What the task says, with no control characters.")
+        schemars(
+            description = "What the task says, up to 500 characters and with no control ones."
+        )
     )]
     pub title: Text<LONGEST_TITLE>,
     #[serde(default)]
@@ -106,7 +108,7 @@ pub struct TasksCreate {
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its first steps, in order.")
+        schemars(description = "Its first steps, in order: up to 50, each up to 500 characters.")
     )]
     pub steps: Few<Text<LONGEST_STEP>, MOST_STEPS>,
     #[serde(default)]

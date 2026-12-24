@@ -70,11 +70,11 @@ impl Described for LinkedGet {
             (Refused::Changed, "The file changed while it was read."),
             (
                 Refused::Unfit,
-                "A link lies on the way, or it holds a password or a key Tisty knows.",
+                "A link lies on the way, it is not UTF-8 text, or it holds a password or a key Tisty knows.",
             ),
             (
                 Refused::Invalid,
-                "The path is missing or names no base Tisty knows, or the file is not UTF-8 text.",
+                "The path is missing or names no base Tisty knows.",
             ),
             NOT_APPROVED,
             (Refused::Missing, "There is no such file."),
@@ -185,10 +185,11 @@ const CHANGES: &[(&str, u64)] = &[
 ];
 
 impl Described for LinkedPropose {
+    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to write documents into files outside Tisty, or to take away files the plugin wrote.",
-        description: "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call, and ends as done or declined. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
+        description: "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call; one that was ends as done, declined or failed, and its item tells why. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
         who: Who::Window,
         since: "1.0",
         result: "changed",
@@ -224,7 +225,7 @@ impl Described for LinkedPropose {
                 { "path": OTHER, "do": "delete" },
             ] }),
             value: LinkedChanged {
-                answer: Answer::Done,
+                answer: LinkedOutcome::Done,
                 items: vec![
                     LinkedEnded {
                         path: FILE.to_owned(),
@@ -241,7 +242,7 @@ impl Described for LinkedPropose {
 }
 
 impl Described for LinkedResolve {
-    const MAY: &'static [&'static str] = &["docs.write"];
+    const MAY: &'static [&'static str] = &["docs.read", "docs.write"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to settle files the plugin wrote that moved outside Tisty.",
@@ -281,7 +282,7 @@ impl Described for LinkedResolve {
             name: "What the file says now, into its document",
             args: json!({ "changes": [{ "path": FILE, "keep": "file" }] }),
             value: LinkedChanged {
-                answer: Answer::Done,
+                answer: LinkedOutcome::Done,
                 items: vec![LinkedEnded {
                     path: FILE.to_owned(),
                     answer: LinkedAnswer::Done,

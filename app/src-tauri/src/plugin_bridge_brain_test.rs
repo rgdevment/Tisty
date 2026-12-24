@@ -98,7 +98,7 @@ fn as_installed() -> Installed {
         .map(|(id, print)| (id.as_str(), print.as_str()))
         .collect();
     let mut files = BTreeMap::new();
-    contents(&plugins.join("brain/package"), "", &mut files);
+    contents(&plugins.join("brainsty/package"), "", &mut files);
     let package = Package::from_contents(files).unwrap();
     match bundled::settle(&package, &prints, Before::Never) {
         Settled::Installed(record) => record,

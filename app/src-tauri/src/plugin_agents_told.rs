@@ -11,6 +11,7 @@ use super::hooks::kebab;
 use crate::answers::{agent_docs, agent_rows, agent_skills, agents_readers, user_hooks};
 use crate::plugin_bridge::{Refused, json as said};
 use crate::plugin_journal::hand_named;
+use crate::wiring::shared_skills;
 
 // The window's own answers keep their names: here each takes the ones the API gives the same thing everywhere.
 fn renamed(one: &mut Value, names: &[(&str, &str)]) {
@@ -49,7 +50,20 @@ fn each<T: DeserializeOwned>(
 }
 
 pub fn rows(all: &[agent_rows::Row]) -> Result<Vec<AgentRow>, Refused> {
-    each(all, |one| renamed(one, &[("file", "id")]))
+    each(all, |one| {
+        renamed(one, &[("file", "id")]);
+        shared(one);
+    })
+}
+
+// Every level kept in the folder several assistants read is one to a plugin, whichever the document names.
+fn shared(one: &mut Value) -> bool {
+    let named = one["level"].as_str().unwrap_or_default();
+    let shared = one["kind"] == "skill" && shared_skills::LEVELS.contains(&named);
+    if shared {
+        one["level"] = "shared".into();
+    }
+    shared
 }
 
 fn placed(at: &mut Value, place: &impl Fn(&str) -> String) {
@@ -142,6 +156,9 @@ pub fn card(
     let mut card = said(card)?;
     dashed(&mut card["here"]);
     renamed(&mut card, &[("named", "levelName")]);
+    if shared(&mut card) {
+        card["levelName"] = Value::Null;
+    }
     owned(&mut card["called"]);
     for field in inside(&mut card["own"], "fields") {
         paired(field, ["name", "value"]);

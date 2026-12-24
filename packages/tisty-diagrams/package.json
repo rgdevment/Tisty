@@ -15,14 +15,10 @@
   },
   "peerDependencies": {
     "@xyflow/react": "^13.0.3",
-    "@xyflow/system": "*",
     "react": "*"
   },
   "peerDependenciesMeta": {
     "@xyflow/react": {
-      "optional": true
-    },
-    "@xyflow/system": {
       "optional": true
     },
     "react": {
