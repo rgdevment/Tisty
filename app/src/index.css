@@ -566,6 +566,7 @@ label:has(> input.sr-only:focus-visible) {
 }
 /* On sheets the page is as wide as its paper, and what frames it above and below is too. */
 .ribbon,
+.proposal-left,
 .leaves,
 .onward {
   width: 100%;
@@ -595,7 +596,7 @@ label:has(> input.sr-only:focus-visible) {
   padding-block: 12px;
 }
 /* A whole pixel wide, or the frame inside rounds down and leaves a sliver of the holder at its edge. */
-.lively-room > :is(.tisty-sheet, .ribbon, .leaves, .onward, .lively-below) {
+.lively-room > :is(.tisty-sheet, .ribbon, .proposal-left, .leaves, .onward, .lively-below) {
   width: round(down, 100%, 1px);
   max-width: var(--measure-across, 672px);
 }
@@ -613,6 +614,13 @@ label:has(> input.sr-only:focus-visible) {
       0 8px 12px -10px var(--tisty-cast);
     clip-path: inset(0 -32px -16px);
   }
+}
+/* The page scrolls inside its frame, so what stands over it scrolls apart and never pushes its buttons out of the window. */
+.proposal-left {
+  flex: none;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-bottom: 12px;
 }
 /* An agent's ribbon is the top of its card: as wide, framed the same, and its folders always shown. */
 .ribbon.agent-ribbon {

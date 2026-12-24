@@ -176,10 +176,9 @@ fn joined_by_key(paths: &Paths, written: &Value, body: &str) -> Result<(), Refus
     };
     // A language never joins one in AGENTS through the tools.
     let into_agents = |anchor| {
-        state
-            .docs
-            .get(&anchor)
-            .is_some_and(|up| super::super::agents_kept::nothing_brought(&state, up).is_err())
+        state.docs.get(&anchor).is_some_and(|up| {
+            super::super::agents_kept::nothing_brought(paths, &state, up).is_err()
+        })
     };
     if let Some(anchor) = state
         .keyed_to(body, id)

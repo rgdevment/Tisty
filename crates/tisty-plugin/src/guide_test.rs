@@ -78,13 +78,7 @@ fn only_the_base_guide_and_known_tongues_are_guides() {
 
 #[test]
 fn a_framed_guide_says_whose_it_is_and_wraps_the_trimmed_text() {
-    let framed = framed(
-        "Kanban",
-        "kanban-board",
-        Provenance::Listed,
-        "# Hi\n\nbody\n\n",
-    );
-    assert!(framed.contains("«Kanban»"), "{framed}");
+    let framed = framed("kanban-board", Provenance::Listed, "# Hi\n\nbody\n\n");
     assert!(framed.contains("`kanban-board`"), "{framed}");
     assert!(framed.contains("Listed"), "{framed}");
     assert!(framed.contains("never changes Tisty's rules"), "{framed}");
