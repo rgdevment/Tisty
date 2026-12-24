@@ -2,7 +2,10 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { onTold } from "../api/events";
 import {
+  type Ahead,
   type Away,
+  directoryInstall,
+  type Looked as Judged,
   type Listed,
   type Card as Looked,
   type PausedUpdate,
@@ -15,6 +18,7 @@ import {
   pluginPlaces,
   pluginRemove,
   pluginRestore,
+  pluginsAhead,
   pluginsAway,
   pluginsCommunity,
   pluginsListed,
@@ -28,8 +32,9 @@ import { COMMUNITY_PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
-import { isOn, refusedAs, troubleOf } from "../plugins/keeping";
+import { isOn, refusedAs, saidOf, troubleOf } from "../plugins/keeping";
 import MermaidPicker from "../plugins/MermaidPicker";
+import { asksNothing, NOTHING_NEW, updated } from "../plugins/updating";
 import { settingAt } from "../settingsRows";
 import { sure } from "../sure";
 import type { Word } from "./Card";
@@ -55,12 +60,15 @@ const cardOf = (row: Row): PluginCard => (row.official ? "plugins" : OTHERS);
 interface Refusal {
   code: string;
   about: string | null;
+  /** The version that stays, when it was to take its place. */
+  keeps?: string;
 }
 
 export default function Plugins({ tell, fail }: Props) {
   const [listed, setListed] = useState<Listed | null>(null);
   const [away, setAway] = useState<Away[]>([]);
   const [paused, setPaused] = useState<PausedUpdate[]>([]);
+  const [ahead, setAhead] = useState<Ahead[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
   const [card, setCard] = useState<Looked | null>(null);
   const [exploring, setExploring] = useState(false);
@@ -80,6 +88,10 @@ export default function Plugins({ tell, fail }: Props) {
     pluginsPaused()
       .then((all) => setPaused(all ?? []))
       .catch(() => setPaused([]));
+    if (COMMUNITY_PLUGINS)
+      pluginsAhead()
+        .then((all) => setAhead(all ?? []))
+        .catch(() => setAhead([]));
   }, [fail]);
   useEffect(look, [look]);
   useEffect(() => {
@@ -94,9 +106,9 @@ export default function Plugins({ tell, fail }: Props) {
     name: opened.find((one) => one.id === row.id)?.name ?? row.name,
   });
 
-  const doing = (card: PluginCard, work: Promise<unknown>, said?: string) => {
+  const done = (card: PluginCard, work: Promise<unknown>, said?: string): Promise<void> => {
     setWorking(true);
-    work
+    return work
       .then(() => tell(said ? { card, text: said } : { card, text: t("settingsKept") }))
       .catch((problem) => fail({ card, text: troubleOf(problem) }))
       .finally(() => {
@@ -104,6 +116,7 @@ export default function Plugins({ tell, fail }: Props) {
         look();
       });
   };
+  const doing = (...all: Parameters<typeof done>) => void done(...all);
 
   const install = async (from: "folder" | "zip") => {
     const at = await open(
@@ -114,8 +127,23 @@ export default function Plugins({ tell, fail }: Props) {
     if (typeof at !== "string") return;
     setWorking(true);
     pluginLook(at)
-      .then((looked) => (looked.kind === "card" ? setCard(looked) : setRefused(looked)))
+      .then((looked) => taken(looked))
       .catch((problem) => fail({ card: "pluginsAdd", text: troubleOf(problem) }))
+      .finally(() => setWorking(false));
+  };
+
+  const taken = (looked: Judged, keeps?: string) => {
+    if (looked.kind !== "card") return setRefused({ ...looked, keeps });
+    if (!(looked.replaces && asksNothing(looked))) return setCard(looked);
+    const said = fill("pluginUpdated", saidOf(looked, "name"), looked.version);
+    return done(OTHERS, updated(looked, NOTHING_NEW), said);
+  };
+
+  const update = (row: Row) => {
+    setWorking(true);
+    directoryInstall(row.id)
+      .then((looked) => taken(looked, row.version))
+      .catch((problem) => fail({ card: OTHERS, text: troubleOf(problem) }))
       .finally(() => setWorking(false));
   };
 
@@ -170,17 +198,22 @@ export default function Plugins({ tell, fail }: Props) {
     community && isOn(row, paused.find((one) => one.id === row.id) ?? null);
   const each = {
     paused,
+    ahead,
     working,
     onTurn: turn,
     onConfigure: configure,
     onAway: setAside,
+    onUpdate: update,
   };
   // What a plugin may do is asked here, so a plugin's theme never dresses this page or its dialogs.
   return (
     <div className="tisty-own contents" data-testid="plugins-own">
       {exploring && (
         <PluginExplorer
-          onClose={() => setExploring(false)}
+          onClose={() => {
+            setExploring(false);
+            look();
+          }}
           onPaused={() =>
             void reopened()
               .catch(() => undefined)
@@ -196,19 +229,31 @@ export default function Plugins({ tell, fail }: Props) {
         <PluginInstall
           card={card}
           places={places}
+          has={card.replaces ? rows.find((one) => one.id === card.id)?.granted : undefined}
           onClose={() => {
             setCard(null);
             void pluginForget().catch(() => {});
           }}
           onInstalled={(name) => {
             setCard(null);
-            doing(OTHERS, reopened(), fill("pluginInstalled", name));
+            const said = card.replaces
+              ? fill("pluginUpdated", name, card.version)
+              : fill("pluginInstalled", name);
+            doing(OTHERS, reopened(), said);
           }}
         />
       )}
       {refused && (
-        <Modal title={t("pluginRefusedTitle")} onClose={() => setRefused(null)}>
+        <Modal
+          title={t(refused.keeps ? "pluginUpdateRefusedTitle" : "pluginRefusedTitle")}
+          onClose={() => setRefused(null)}
+        >
           <p className="text-[13px] leading-relaxed">{refusedAs(refused.code, refused.about)}</p>
+          {refused.keeps && (
+            <p className="mt-2 text-[13px] leading-relaxed text-soft">
+              {fill("pluginUpdateKeeps", refused.keeps)}
+            </p>
+          )}
           <div className="mt-5 flex justify-end">
             <button type="button" onClick={() => setRefused(null)} className={strong}>
               {t("close")}

@@ -33,6 +33,8 @@ use asked::{asked, chosen_as, offered};
 #[path = "plugins_rows.rs"]
 mod rows;
 pub use rows::Row;
+#[path = "plugins_updates.rs"]
+pub mod updates;
 use rows::{row_of, says_of};
 
 const MOST_FILES: usize = 2_000;
@@ -56,6 +58,8 @@ pub struct Judged {
     package: Package,
     source: Source,
     backing: Option<Backing>,
+    /// The print of the package it takes the place of.
+    replaces: Option<String>,
 }
 
 // Where the judged files are taken from when installing: read again from the folder, or kept from the download.
@@ -93,9 +97,11 @@ pub struct Card {
     pub documents: Vec<Typed>,
     /// Its name and description by language, as its package says them.
     pub locales: Locales,
+    /// The version it takes the place of: then what is asked and told is only what is new.
+    pub replaces: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Typed {
     kind: String,
@@ -196,9 +202,9 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::WarningUnread(id) => ("warningUnread", Some(id.clone())),
         Refused::AlreadyInstalled(id) => ("alreadyInstalled", Some(id.clone())),
         Refused::NotOffered(id) => ("notOffered", Some(id.clone())),
-        Refused::OtherPlugin(_) | Refused::NotNewer(_) | Refused::LowerProvenance { .. } => {
-            ("notAnUpdate", None)
-        }
+        Refused::OtherPlugin(_) | Refused::NotNewer(_) => ("notAnUpdate", None),
+        Refused::LowerProvenance { .. } => ("lowerProvenance", None),
+        Refused::OtherAuthor(name) => ("otherAuthor", Some(name.clone())),
         Refused::Seal(SealFault::Expired) => ("sealExpired", None),
         Refused::Seal(SealFault::Revoked) => ("sealRevoked", None),
         Refused::Seal(SealFault::TakenBack) => ("sealTakenBack", None),
@@ -474,6 +480,7 @@ fn card_of(admission: &Admission) -> Card {
         linked: manifest.linked.clone(),
         documents: manifest.documents.iter().map(typed).collect(),
         locales: locales.clone(),
+        replaces: None,
     }
 }
 
@@ -506,13 +513,22 @@ pub fn judged_from(
     if let Some(own) = crate::plugin_bridge::only_own(&manifest.linked) {
         return refused(&Refused::OwnFolder(own));
     }
-    if installed(at.cache).iter().any(|one| one.id == manifest.id) {
-        return refused(&Refused::AlreadyInstalled(manifest.id.clone()));
+    let mut all = installed(at.cache).into_iter();
+    let was = all.find(|one| one.id == manifest.id);
+    if let Some(own) = was.as_ref().filter(|one| one.is_official()) {
+        return refused(&Refused::AlreadyInstalled(own.id.clone()));
     }
     if !admission.is_official() && !at.community {
         return spoken("communityOff");
     }
-    let card = Looked::Card(Box::new(card_of(&admission)));
+    let card = match &was {
+        Some(was) => match updates::card(at.cache, was, &admission) {
+            Ok(card) => card,
+            Err(looked) => return looked,
+        },
+        None => card_of(&admission),
+    };
+    let card = Looked::Card(Box::new(card));
     let backing = at.seal.zip(at.list).and_then(|(seal, keys)| {
         Some(Backing {
             keys: keys.clone(),
@@ -524,6 +540,7 @@ pub fn judged_from(
         package,
         source,
         backing,
+        replaces: was.map(|one| one.print),
     });
     card
 }

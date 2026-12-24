@@ -854,3 +854,134 @@ fn what_carries_the_signature_takes_no_other_field() {
         Fault::Unreadable
     );
 }
+
+fn from_the_index(
+    version: &str,
+    declared: &[(&str, bool, crate::manifest::Reach)],
+) -> crate::record::Installed {
+    let declared: Vec<_> = declared
+        .iter()
+        .map(|(id, required, reach)| crate::record::Grant {
+            id: (*id).to_owned(),
+            required: *required,
+            reach: reach.clone(),
+            within: None,
+        })
+        .collect();
+    crate::record::Installed {
+        id: "kanban-board".to_owned(),
+        name: "Kanban".to_owned(),
+        version: version.to_owned(),
+        api: "1.0.0".to_owned(),
+        print: String::new(),
+        provenance: crate::trust::Provenance::Listed,
+        sealed_by: None,
+        granted: declared
+            .iter()
+            .filter(|one| one.required)
+            .cloned()
+            .collect(),
+        declared,
+        guides: std::collections::BTreeMap::default(),
+        linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
+    }
+}
+
+fn with_asks(version: &str, asked: &[(&str, bool)]) -> Release {
+    needing(version, |one| {
+        one.permissions = asked
+            .iter()
+            .map(|(id, required)| Shown {
+                id: (*id).to_owned(),
+                required: *required,
+            })
+            .collect();
+    })
+}
+
+#[test]
+fn a_newer_version_is_ahead_only_of_one_that_came_from_the_index_and_is_older() {
+    let directory = opened_with(vec![with_versions([release("1.2.0"), release("1.1.0")])]).unwrap();
+    let ahead = |one: &crate::record::Installed| {
+        crate::update::ahead(one, &directory, &windows()).map(|one| one.version)
+    };
+
+    assert_eq!(
+        ahead(&from_the_index("1.0.0", &[])).as_deref(),
+        Some("1.2.0")
+    );
+    for version in ["1.2.0", "1.2.0+other", "1.3.0-beta.1", "2.0.0"] {
+        assert_eq!(ahead(&from_the_index(version, &[])), None, "{version}");
+    }
+    let mine = crate::record::Installed {
+        provenance: crate::trust::Provenance::Loose,
+        ..from_the_index("1.0.0", &[])
+    };
+    assert_eq!(ahead(&mine), None);
+}
+
+#[test]
+fn a_withdrawn_or_unfit_version_is_never_ahead() {
+    let elsewhere = |one: &mut Release| one.platforms = vec!["macos".to_owned()];
+    let all = vec![with_versions([
+        needing("1.3.0", elsewhere),
+        release("1.2.0"),
+        release("1.1.0"),
+    ])];
+    let directory = opened_without(all, vec![gone("kanban-board", &["1.2.0"])]).unwrap();
+
+    let ahead = crate::update::ahead(&from_the_index("1.0.0", &[]), &directory, &windows());
+    assert_eq!(ahead.map(|one| one.version).as_deref(), Some("1.1.0"));
+    assert_eq!(
+        crate::update::ahead(&from_the_index("1.1.0", &[]), &directory, &windows()),
+        None
+    );
+}
+
+#[test]
+fn it_says_whether_the_newer_one_asks_for_more_and_when_only_its_package_can_tell() {
+    use crate::manifest::Reach::{Everything, Hosts};
+    let hosts = || Hosts(vec!["a.com".to_owned()]);
+    let asks = |was: &[(&str, bool, crate::manifest::Reach)], now: &[(&str, bool)]| {
+        let directory = opened_with(vec![with_versions([with_asks("1.1.0", now)])]).unwrap();
+        crate::update::ahead(&from_the_index("1.0.0", was), &directory, &windows())
+            .unwrap()
+            .asks
+    };
+
+    let own = ("store.own", true, Everything);
+    assert_eq!(
+        asks(std::slice::from_ref(&own), &[("store.own", true)]),
+        Some(false)
+    );
+    assert_eq!(asks(std::slice::from_ref(&own), &[]), Some(false));
+    assert_eq!(
+        asks(
+            std::slice::from_ref(&own),
+            &[("store.own", true), ("tasks.read", false)]
+        ),
+        Some(true)
+    );
+    assert_eq!(
+        asks(
+            &[("tasks.read", false, Everything)],
+            &[("tasks.read", true)]
+        ),
+        Some(true)
+    );
+    assert_eq!(
+        asks(
+            &[("network.fetch", true, hosts())],
+            &[("network.fetch", true)]
+        ),
+        None
+    );
+    assert_eq!(
+        asks(
+            &[("network.fetch", true, hosts())],
+            &[("network.fetch", true), ("tasks.read", false)]
+        ),
+        Some(true)
+    );
+}

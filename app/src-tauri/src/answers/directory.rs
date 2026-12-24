@@ -15,6 +15,7 @@ use tisty_plugin::permission::rule_of;
 use tisty_plugin::record::Installed;
 use tisty_plugin::runs::Here;
 use tisty_plugin::trust::SEAL_AT_MOST;
+use tisty_plugin::update;
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
 use crate::plugin_bridge::Approved;
@@ -295,6 +296,60 @@ pub async fn directory_refresh(
     };
     kept(&browsing, Some(directory));
     Ok(shown)
+}
+
+/// One installed from the directory that has a newer version there, one this Tisty can open.
+#[derive(Serialize)]
+pub struct Newest {
+    id: String,
+    version: String,
+    asks: Option<bool>,
+}
+
+fn newest(cache: &Path, directory: &Directory, here: &Here) -> Vec<Newest> {
+    let one = |record: &Installed| {
+        let ahead = update::ahead(record, directory, here)?;
+        Some(Newest {
+            id: record.id.clone(),
+            version: ahead.version,
+            asks: ahead.asks,
+        })
+    };
+    let all = super::plugins::installed(cache);
+    all.iter().filter_map(one).collect()
+}
+
+/// Read from the directory already on this computer: nothing is asked of the network.
+#[tauri::command]
+pub async fn plugins_ahead(
+    session: tauri::State<'_, Mutex<Session>>,
+    browsing: tauri::State<'_, Browsing>,
+) -> Answer<Vec<Newest>> {
+    let (community, cache) = {
+        let now = held(&session);
+        (super::plugins::community_on(&now), now.paths.plugins())
+    };
+    if !community {
+        return Ok(Vec::new());
+    }
+    let (found, directory) = elsewhere(move || {
+        // Its signature is checked on every read, so it is read only when something installed came from it.
+        let all = super::plugins::installed(&cache);
+        let directory = all
+            .iter()
+            .any(update::from_the_index)
+            .then(|| cached(&cache))
+            .flatten();
+        let found = directory
+            .as_ref()
+            .map(|one| newest(&cache, one, &Here::now()));
+        (found.unwrap_or_default(), directory)
+    })
+    .await?;
+    if directory.is_some() {
+        kept(&browsing, directory);
+    }
+    Ok(found)
 }
 
 fn spoken(code: &'static str) -> Looked {

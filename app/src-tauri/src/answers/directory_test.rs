@@ -614,3 +614,74 @@ fn updating_the_directory_pauses_an_installed_one_withdrawn_for_security_once_an
     assert!(names().is_empty());
     assert!(!crate::plugin_health::marks(cache.path()).keeps_out(&installed()));
 }
+
+fn laid_here(cache: &Path, version: &str, author: &str) {
+    let manifest =
+        manifest_text("kanban-board", version).replace("\"Ana\"", &format!("\"{author}\""));
+    let at = cache
+        .join(tisty_plugin::record::PACKAGES)
+        .join("kanban-board");
+    std::fs::create_dir_all(&at).unwrap();
+    std::fs::write(at.join("manifest.json"), manifest).unwrap();
+    std::fs::write(at.join("app.js"), b"x").unwrap();
+    let print = tisty_plugin::approved::laid(&at).unwrap().print();
+    let records = cache.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    let record = serde_json::json!({
+        "id": "kanban-board", "name": "Kanban", "version": version, "api": "1.0.0", "print": print,
+        "provenance": "listed", "declared": [], "granted": []
+    });
+    std::fs::write(records.join("kanban-board.json"), record.to_string()).unwrap();
+}
+
+fn delivered_over(cache: &Path, seal: &str) -> Looked {
+    let samples = samples();
+    let manifest = manifest_text("kanban-board", "1.0.0");
+    let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
+    let release = release_for(&bytes);
+    let (seal, keyring) = (samples.seal(seal), samples.keyring(cache));
+    installing(
+        "kanban-board",
+        &release,
+        &bytes,
+        &seal,
+        &keyring,
+        true,
+        cache,
+    )
+    .0
+}
+
+#[test]
+fn a_newer_one_from_the_directory_is_told_and_takes_the_place_of_the_one_installed() {
+    let cache = tempfile::tempdir().unwrap();
+    laid_here(cache.path(), "0.9.0", "Ana");
+    let bytes = package("kanban-board", "1.0.0");
+    let directory = directory_of(vec![entry_of("kanban-board", vec![release_for(&bytes)])]);
+
+    let told = serde_json::to_value(newest(cache.path(), &directory, &Here::now())).unwrap();
+    assert_eq!(told[0]["id"], "kanban-board");
+    assert_eq!(told[0]["version"], "1.0.0");
+
+    let card = said(&delivered_over(cache.path(), "listed"));
+    assert_eq!(card["kind"], "card");
+    assert_eq!(card["replaces"], "0.9.0");
+
+    laid_here(cache.path(), "1.0.0", "Ana");
+    assert!(newest(cache.path(), &directory, &Here::now()).is_empty());
+}
+
+#[test]
+fn one_sealed_with_another_key_or_by_another_author_takes_nobodys_place() {
+    let cache = tempfile::tempdir().unwrap();
+    laid_here(cache.path(), "0.9.0", "Ana");
+    assert_eq!(
+        said(&delivered_over(cache.path(), "not-its-own"))["code"],
+        "seal"
+    );
+
+    laid_here(cache.path(), "0.9.0", "Leo");
+    let other = said(&delivered_over(cache.path(), "listed"));
+    assert_eq!(other["code"], "otherAuthor");
+    assert_eq!(other["about"], "Ana");
+}

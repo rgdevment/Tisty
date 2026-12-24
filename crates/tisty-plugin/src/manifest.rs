@@ -310,6 +310,22 @@ pub fn repository(bytes: &[u8]) -> Option<String> {
     address(repository, "repository").ok()
 }
 
+#[derive(Deserialize)]
+struct Signed {
+    author: Named,
+}
+
+#[derive(Deserialize)]
+struct Named {
+    name: String,
+}
+
+/// Who made it, read alone for the same reason.
+pub fn author_name(bytes: &[u8]) -> Option<String> {
+    let Signed { author } = serde_json::from_slice(bytes).ok()?;
+    text_well_formed(&author.name, LONGEST_NAME).then_some(author.name)
+}
+
 // Said by name, so whoever wrote the manifest knows what to add.
 pub(crate) fn required<T>(said: Option<T>, field: &str) -> Result<T, Refusal> {
     said.ok_or_else(|| Refusal::MissingField(field.to_owned()))
