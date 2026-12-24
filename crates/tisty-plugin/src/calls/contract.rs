@@ -49,7 +49,7 @@ use super::{
     Call, LONGEST_MESSAGE, LONGEST_WAIT_MS, LacksData, MOST_AT_ONCE, MOST_PER_SECOND,
     MOST_RUNNING_EACH, Refused, read,
 };
-use crate::api::SERVED;
+use crate::api;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
 use crate::going::{CALLS, Going};
 use crate::permission::{Rule, rule_of};
@@ -566,13 +566,12 @@ impl Made {
         schemas.insert(REFUSAL.to_owned(), refusal());
         schemas.insert("PageKind".to_owned(), page_kind());
         schemas.insert("Hello".to_owned(), hello());
-        let (major, minor) = SERVED[SERVED.len() - 1];
         Ok(json!({
             "openrpc": OPENRPC,
             "info": {
                 "title": "Tisty plugin API",
                 "description": WHERE_IT_LIVES,
-                "version": format!("{major}.{minor}.0"),
+                "version": api::newest().to_string(),
                 "license": { "name": "MIT" },
             },
             "methods": self.methods,

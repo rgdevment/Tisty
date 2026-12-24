@@ -398,7 +398,7 @@ fn the_rules_tell_what_is_known_of_any_package() {
     assert_eq!(said.limits.creates, create::MOST);
     assert_eq!(said.limits.starts, create::MOST_STARTS);
     assert_eq!(said.limits.start_bytes, create::LONGEST_START);
-    assert_eq!(said.api, "1.0.0");
+    assert_eq!(said.api, tisty_plugin::api::newest().to_string());
 }
 
 #[test]
