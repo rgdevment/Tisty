@@ -1117,3 +1117,32 @@ fn a_plugin_made_for_another_major_version_of_the_api_does_not_open() {
     assert!(listed(tmp.path()).is_empty());
     assert!(record_now(tmp.path(), "kanban-board").is_none());
 }
+
+#[test]
+fn a_plugin_the_directory_withdrew_stays_out_until_turned_on_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kanban = install(tmp.path(), "kanban-board");
+    install(tmp.path(), "calendar-view");
+    let directory = tisty_plugin::directory::Directory {
+        issued: 5,
+        entries: Vec::new(),
+        withdrawn: vec![tisty_plugin::directory::Withdrawn {
+            id: "kanban-board".to_owned(),
+            versions: vec!["*".to_owned()],
+            reason: tisty_plugin::directory::Reason::Security,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: "2026-12-21".to_owned(),
+        }],
+    };
+    let installed = vec![kanban];
+
+    let paused =
+        crate::plugin_health::withdrawn(tmp.path(), installed.clone(), &directory).unwrap();
+
+    assert_eq!(paused, installed);
+    assert_eq!(ids(tmp.path()), ["calendar-view"]);
+    assert!(record_now(tmp.path(), "kanban-board").is_none());
+    assert!(crate::plugin_health::cleared(tmp.path(), "kanban-board").unwrap());
+    assert_eq!(ids(tmp.path()), ["calendar-view", "kanban-board"]);
+    assert!(record_now(tmp.path(), "kanban-board").is_some());
+}

@@ -1499,7 +1499,10 @@ the ones that will come, and for Tisty's own.
   - **Update the directory** reads
     `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
-    of keys that may sign plugins, so nothing more is asked for it.
+    of keys that may sign plugins, so nothing more is asked for it. It says
+    which versions were withdrawn too: Tisty compares them with what you have
+    installed on this computer alone, and pauses one withdrawn for security or
+    for breaking the terms until you choose.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,

@@ -130,6 +130,11 @@ export default function Plugins({ tell, fail }: Props) {
       {exploring && (
         <PluginExplorer
           onClose={() => setExploring(false)}
+          onPaused={() =>
+            void reopened()
+              .catch(() => undefined)
+              .finally(look)
+          }
           onCard={(found) => {
             setExploring(false);
             setCard(found);

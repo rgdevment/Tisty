@@ -153,3 +153,83 @@ fn marks_that_are_there_and_do_not_read_are_told_from_having_none() {
     std::fs::create_dir(home.path().join(HEALTH)).unwrap();
     assert_eq!(Marks::under(home.path()), None);
 }
+
+fn installed(id: &str, version: &str) -> Installed {
+    Installed {
+        id: id.to_owned(),
+        name: "Kanban".to_owned(),
+        version: version.to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: crate::trust::Provenance::Listed,
+        sealed_by: None,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
+    }
+}
+
+fn withdrawing(id: &str, reason: Reason, on: &str) -> Directory {
+    Directory {
+        issued: 5,
+        entries: Vec::new(),
+        withdrawn: vec![crate::directory::Withdrawn {
+            id: id.to_owned(),
+            versions: vec!["1.0.0".to_owned()],
+            reason,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: on.to_owned(),
+        }],
+    }
+}
+
+#[test]
+fn a_withdrawn_version_stays_out_until_the_person_turns_it_on_and_is_not_paused_twice() {
+    let kanban = installed("kanban-board", "1.0.0");
+    let directory = withdrawing("kanban-board", Reason::Security, "2026-12-21");
+    let mut marks = Marks::default();
+
+    assert!(marks.withdraw(&kanban, &directory));
+    assert!(!marks.withdraw(&kanban, &directory));
+    let mut kept = Marks::read(&marks.written());
+    assert!(kept.keeps_out(&kanban));
+    let said = kept.withdrawn(&kanban).unwrap();
+    assert_eq!(said.reason, Reason::Security);
+    assert_eq!(said.why, "It sent the titles of tasks away.");
+
+    assert!(kept.turn_on("kanban-board"));
+    assert!(!kept.turn_on("kanban-board"));
+    let mut kept = Marks::read(&kept.written());
+    assert!(!kept.withdraw(&kanban, &directory));
+    assert!(!kept.keeps_out(&kanban));
+
+    let later = withdrawing("kanban-board", Reason::Security, "2027-01-02");
+    assert!(kept.withdraw(&kanban, &later));
+    assert!(kept.keeps_out(&kanban));
+    assert!(kept.forget("kanban-board"));
+    assert_eq!(kept, Marks::default());
+}
+
+#[test]
+fn another_version_or_another_reason_pauses_nothing_and_tistys_own_may_be_paused() {
+    let mut marks = Marks::default();
+    let security = withdrawing("kanban-board", Reason::Security, "2026-12-21");
+    let author = withdrawing("kanban-board", Reason::Author, "2026-12-21");
+    let own = withdrawing("brain", Reason::Security, "2026-12-21");
+
+    assert!(!marks.withdraw(&installed("kanban-board", "1.1.0"), &security));
+    assert!(!marks.withdraw(&installed("kanban-board", "1.0.0"), &author));
+    assert_eq!(marks, Marks::default());
+    assert!(marks.withdraw(&installed("brain", "1.0.0"), &own));
+}
+
+#[test]
+fn a_newer_version_opens_though_the_one_before_was_withdrawn() {
+    let mut marks = Marks::default();
+    let directory = withdrawing("kanban-board", Reason::Terms, "2026-12-21");
+    assert!(marks.withdraw(&installed("kanban-board", "1.0.0"), &directory));
+
+    assert!(!marks.keeps_out(&installed("kanban-board", "1.1.0")));
+}

@@ -23,8 +23,8 @@ fn community_on(paths: &Paths) -> bool {
         .unwrap_or(false)
 }
 
-// What the window opens offers a guide: a plugin removed, let in by no switch, stopped for failing, or waiting for the
-// person to answer its new version offers none. Marks that do not read could hide any of these, so then none does.
+// What the window opens offers a guide: a plugin removed, let in by no switch, stopped for failing, withdrawn, or waiting for
+// the person to answer its new version offers none. Marks that do not read could hide any of these, so then none does.
 fn offering(paths: &Paths) -> Vec<Installed> {
     let community = community_on(paths);
     let Some(marks) = Marks::under(&paths.plugins()) else {
@@ -42,7 +42,7 @@ fn offering(paths: &Paths) -> Vec<Installed> {
             (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
                 .then_some(record)
         })
-        .filter(|record| marks.stopped(&record.id).is_none() && !marks.is_paused(&record.id))
+        .filter(|record| !marks.keeps_out(record) && !marks.is_paused(&record.id))
         .filter(|record| record.offers_guide(SERVED, community))
         .collect();
     all.sort_by(|one, other| one.id.cmp(&other.id));
