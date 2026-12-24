@@ -7,10 +7,15 @@ commit of its author's repository to build.
 > It is not open yet. Until it is, a plugin installs from its folder or its
 > `.zip`.
 
+## Make one
+
+**[The template](../templates/plugin/)** is a small plugin that works, to copy and
+make yours. Its [guide](../templates/plugin/sdk/README.md) says what a plugin can
+add, how it talks to Tisty and how to test it. You do not need Tisty's code.
+
 ## Propose yours, or a new version
 
-Start from [the template](../templates/plugin/README.md), and see `npm run check`
-pass.
+First, see `npm run check` pass.
 
 1. Publish the plugin in a public repository of yours on GitHub.
 2. Set its `version`, commit, and push a tag named after it: `v1.0.0` for
