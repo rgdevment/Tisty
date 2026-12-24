@@ -266,3 +266,57 @@ describe("a flowchart written on one line", () => {
     expect(readFlow("---\ntitle: Uno\n---\nflowchart LR\n  A --> B")?.nodes).toHaveLength(2);
   });
 });
+
+const WORDS = [
+  "sí",
+  "yes (maybe)",
+  'say "hi"',
+  "a [b] {c}",
+  '"quoted"',
+  "(",
+  "x]",
+  "{y",
+  "`code`",
+  "it's 50% done",
+];
+
+describe("words Mermaid cannot read bare", () => {
+  it("are written on an arrow so that Mermaid reads them, and read back the same", async () => {
+    for (const words of WORDS) {
+      const written = bodyText(edgeChanged(flowOf(), 0, { label: words }).body);
+
+      expect(await valid(written), written).toBe(true);
+      expect(readFlow(written)?.edges[0].label, written).toBe(words);
+    }
+  });
+
+  it("are written on a lane so that Mermaid reads them, and read back the same", async () => {
+    for (const words of [...WORDS, "a|b"]) {
+      const written = bodyText(groupRenamed(flowOf(), "g1", words).body);
+
+      expect(await valid(written), written).toBe(true);
+      expect(readFlow(written)?.groups[0], written).toMatchObject({ id: "g1", title: words });
+    }
+  });
+
+  it("leaves plain words of an arrow and a lane bare", () => {
+    expect(bodyText(edgeChanged(flowOf(), 0, { label: "sí" }).body)).toContain("-->|sí| B");
+    expect(bodyText(groupRenamed(flowOf(), "g1", "Caja chica").body)).toContain(
+      "subgraph g1 [Caja chica]",
+    );
+  });
+
+  it("turns a bar in an arrow's words into a slash, since it closes them", async () => {
+    const written = bodyText(edgeChanged(flowOf(), 0, { label: "a|b" }).body);
+
+    expect(await valid(written)).toBe(true);
+    expect(readFlow(written)?.edges[0].label).toBe("a/b");
+  });
+
+  it("reads the words of an arrow written in quotes between its dashes", async () => {
+    const source = 'flowchart LR\n  A -- "x (y)" --> B';
+
+    expect(await valid(source)).toBe(true);
+    expect(readFlow(source)?.edges[0].label).toBe("x (y)");
+  });
+});

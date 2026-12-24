@@ -66,7 +66,7 @@ test("Tisty is told there is no picture when the words draw nothing", async (t) 
   assert.deepEqual(pictures(page.mine), [{ svg: null }]);
 });
 
-test("only the last of drawings that land late is told after new looks", async (t) => {
+test("a look already drawn is shown at once, and the drawing that lands late is not told", async (t) => {
   const page = await drawnBlock(t, { source: SEQUENCE });
   await page.frame.evaluate(() => {
     Reflect.get(globalThis, "lent").holding = true;
@@ -74,14 +74,53 @@ test("only the last of drawings that land late is told after new looks", async (
   await page.mine.ask(page.frame, "look.changed", dark);
   await eventually(async () => (await waiting(page.frame)) === 1, "nothing is being drawn");
   await page.mine.ask(page.frame, "look.changed", lookIn("en"));
+  await eventually(() => pictures(page.mine).length === 2, "the light one was not told");
   await release(page.frame, 0);
-  await eventually(async () => (await waiting(page.frame)) === 2, "the second never began");
-  await release(page.frame, 1);
-  await eventually(() => pictures(page.mine).length === 2, "the last was not told");
   await quiet();
 
   assert.equal(pictures(page.mine).length, 2);
   assert.match(pictures(page.mine)[1].svg ?? "", /lent default/);
+});
+
+test("only the last of drawings that land late is told after newer words and looks", async (t) => {
+  const page = await drawnBlock(t, { source: SEQUENCE });
+  await page.frame.evaluate(() => {
+    Reflect.get(globalThis, "lent").holding = true;
+  });
+  await page.mine.ask(page.frame, "look.changed", dark);
+  await eventually(async () => (await waiting(page.frame)) === 1, "nothing is being drawn");
+  await page.mine.ask(page.frame, "look.changed", lookIn("en"));
+  await page.mine.ask(page.frame, "block.changed", { source: other });
+  await release(page.frame, 0);
+  await eventually(async () => (await waiting(page.frame)) === 2, "the second never began");
+  await release(page.frame, 1);
+  await eventually(() => pictures(page.mine).length === 3, "the last was not told");
+  await quiet();
+
+  assert.equal(pictures(page.mine).length, 3);
+  assert.match(pictures(page.mine)[2].svg ?? "", /adios/);
+  assert.match(pictures(page.mine)[2].svg ?? "", /lent default/);
+});
+
+test("words overtaken while another drawing is made are never drawn", async (t) => {
+  const page = await drawnBlock(t, { source: SEQUENCE });
+  await page.frame.evaluate(() => {
+    Reflect.get(globalThis, "lent").holding = true;
+  });
+  const typed = ["one", "two", "three", "four"].map((word) => `${SEQUENCE}  B->>A: ${word}\n`);
+
+  for (const source of typed) await page.mine.ask(page.frame, "block.changed", { source });
+  await eventually(async () => (await waiting(page.frame)) === 1, "nothing is being drawn");
+  await release(page.frame, 0);
+  await eventually(async () => (await waiting(page.frame)) === 2, "the last never began");
+  await release(page.frame, 1);
+  await eventually(async () => (await page.words()) === typed[3], "the last is not shown");
+  await quiet();
+
+  assert.deepEqual(
+    (await lent(page.frame)).map(({ source }) => source),
+    [SEQUENCE, typed[0], typed[3]],
+  );
 });
 
 test("the block goes on drawn when Tisty refuses its picture", async (t) => {
