@@ -76,6 +76,9 @@ const ask = (
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
+const whyOf = (one: Element) =>
+  document.getElementById(one.getAttribute("aria-describedby") ?? "")?.textContent;
+
 const settle = () => act(() => new Promise((done) => setTimeout(done, SETTLES_MS + 50)));
 
 async function answer(word: Parameters<typeof t>[0]) {
@@ -121,6 +124,54 @@ const METHODS = [
 ] as const;
 
 describe("a plugin asks to change what Agents writes", () => {
+  it("waits for a change too long to draw at once to be opened", async () => {
+    render(<PluginAsking />);
+    const lines = Array.from({ length: 1_501 }, (_, n) => ({ side: "file", text: `line ${n}` }));
+    call.mockResolvedValue(looked({ files: [file({ lines })] }));
+    const answered = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    const yes = () => button("pluginAgentsAppliesYes") as HTMLButtonElement;
+
+    expect(yes().disabled).toBe(true);
+    expect(whyOf(yes())).toBe(t("pluginTogetherUnseen"));
+    await userEvent.click(yes());
+    expect(write).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: fill("pluginTogetherShow", "1501") }));
+    expect(yes().disabled).toBe(false);
+    await userEvent.click(yes());
+    await answered;
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("waits for nothing more when the folded file says what the rule above it says", async () => {
+    render(<PluginAsking />);
+    const lines = Array.from({ length: 1_501 }, (_, n) => ({ side: "file", text: `line ${n}` }));
+    call.mockResolvedValue(looked({ rule: file({ lines }), files: [file({ lines })] }));
+    const answered = ask();
+    await answer("pluginAgentsAppliesYes");
+    await answered;
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("spells what a path or a title hides", async () => {
+    render(<PluginAsking />);
+    const at = "~/.claude/rules/dm.\u202Eexe";
+    call.mockResolvedValue(
+      looked({ title: "Vo\u200Bice", loses: ["Co\u200Bdex"], files: [file({ at })] }),
+    );
+    const answered = ask();
+    const dialog = await screen.findByRole("dialog", {
+      name: fill("pluginAgentsAppliesTitle", "Acme", "Vo⟨U+200B⟩ice"),
+    });
+    expect(dialog.textContent).toContain("dm.⟨U+202E⟩exe");
+    expect(dialog.textContent).toContain("Co⟨U+200B⟩dex");
+    expect(dialog.textContent).not.toMatch(/[\u200B\u202E]/);
+    await answer("pluginAgentsAppliesYes");
+    await answered;
+  });
+
   it("shows a rule too long to compare whole, once, and waits for the end of every text", async () => {
     const ends: { at: Element; reach: () => void }[] = [];
     vi.stubGlobal(

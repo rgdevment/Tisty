@@ -83,7 +83,12 @@ export const oncePerTask = (all: Dated[]): Dated[] =>
   all.filter(({ task }, at) => all.findIndex((one) => one.task.id === task.id) === at);
 
 export const datedBefore = (carried: Carried, day: string): Dated[] =>
-  oncePerTask(datedIn(carried, [...carried.keys()].filter((key) => key < day).sort()));
+  oncePerTask(
+    datedIn(
+      carried,
+      [...carried.keys()].filter((key) => key < day).sort((a, b) => a.localeCompare(b)),
+    ),
+  );
 
 export interface Stretch {
   days: string[];

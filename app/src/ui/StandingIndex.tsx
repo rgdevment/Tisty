@@ -63,6 +63,19 @@ export default function StandingIndex({
   }, [heads]);
 
   useEffect(() => {
+    const box = held.current;
+    if (!box) return;
+    const picked = (event: MouseEvent) => {
+      const go = (event.target as Element).closest(HEADINGS);
+      if (!go) return;
+      jumped.current = performance.now();
+      setHere([...box.querySelectorAll(HEADINGS)].indexOf(go));
+    };
+    box.addEventListener("click", picked);
+    return () => box.removeEventListener("click", picked);
+  }, []);
+
+  useEffect(() => {
     held.current?.querySelectorAll(HEADINGS).forEach((one, n) => {
       if (n === here) one.setAttribute("aria-current", "location");
       else one.removeAttribute("aria-current");
@@ -75,17 +88,7 @@ export default function StandingIndex({
   }, [here]);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: it only hears which heading its buttons go to
-    // biome-ignore lint/a11y/useKeyWithClickEvents: a key pressed on a button arrives as its click
-    <div
-      ref={held}
-      onClick={(event) => {
-        const go = (event.target as Element).closest(HEADINGS);
-        if (!go) return;
-        jumped.current = performance.now();
-        setHere([...event.currentTarget.querySelectorAll(HEADINGS)].indexOf(go));
-      }}
-    >
+    <div ref={held}>
       <SidePanels panels={panels} />
     </div>
   );

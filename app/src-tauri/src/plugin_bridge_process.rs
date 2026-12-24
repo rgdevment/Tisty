@@ -220,13 +220,29 @@ pub fn run(
     }
     Ok(Ran {
         code: ran.code,
-        error: Body {
-            text: ran.said,
-            cut: ran.said_more,
-        },
+        error: told(ran.said, ran.said_more),
         timed_out: ran.timed_out,
         took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
     })
+}
+
+/// What a script wrote, as a plugin hears it: never with a secret Tisty knows.
+pub(crate) fn told(mut said: String, more: bool) -> Body {
+    // The word a cut splits could be most of a secret, no longer in the shape it is known by.
+    if more {
+        let whole = said.rfind(char::is_whitespace).unwrap_or(0);
+        said.truncate(whole);
+    }
+    match secret_in(said.as_bytes()) {
+        Some(_) => Body {
+            text: String::new(),
+            cut: false,
+        },
+        None => Body {
+            text: said,
+            cut: more,
+        },
+    }
 }
 
 // Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a

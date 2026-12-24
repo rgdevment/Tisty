@@ -450,6 +450,7 @@ describe("what the person chooses and why something stays out", () => {
               },
               { at: "/h/.claude/rules/big.md", why: "too big", reason: "tooBig" },
               { at: "/h/.claude/rules/odd.md", why: "Access is denied.", reason: "other" },
+              { at: "/h/.claude/rules/dm.\u202Egpj.md", why: "no", reason: "name" },
             ],
           }),
         );
@@ -462,6 +463,7 @@ describe("what the person chooses and why something stays out", () => {
     expect(screen.getByText("Es más grande de lo que cabe en un documento.")).toBeTruthy();
     expect(screen.getByText("No se pudo leer: Access is denied.")).toBeTruthy();
     expect(screen.queryByText(/reads like it holds a credential/)).toBeNull();
+    expect(screen.getByRole("dialog").textContent).toContain("dm.⟨U+202E⟩gpj.md");
   });
 });
 

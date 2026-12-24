@@ -243,6 +243,70 @@ fn a_stopped_plugin_the_person_turns_on_loses_its_mark_and_is_not_stopped_by_one
 }
 
 #[test]
+fn a_stopped_plugin_turned_on_again_needs_three_new_failures_to_stop() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    let (approved, live) = opened("kanban-board");
+    for _ in 0..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+    }
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    forgotten(&warding, "kanban-board");
+    let (approved, live) = opened("kanban-board");
+
+    for _ in 1..FAILURES_BEFORE_STOP {
+        let said = told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+        assert_eq!(said, Told::Again);
+    }
+    let said = told(
+        &warding,
+        cache.path(),
+        &approved,
+        Some(&live),
+        "kanban-board",
+        Fault::Silent,
+    );
+
+    assert_eq!(said, Told::Stopped);
+}
+
+#[test]
+fn a_window_that_missed_the_stop_is_told_to_let_go_until_the_person_turns_it_on() {
+    let cache = tempfile::tempdir().unwrap();
+    let records = cache.path().join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(
+        records.join("kanban-board.json"),
+        serde_json::to_vec(&record("kanban-board")).unwrap(),
+    )
+    .unwrap();
+    marked(cache.path(), "kanban-board", Fault::Silent).unwrap();
+
+    assert_eq!(not_open(cache.path(), "kanban-board"), Ok(Told::Stopped));
+    assert_eq!(not_open(cache.path(), "never-installed"), Ok(Told::Stopped));
+
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    assert_eq!(
+        not_open(cache.path(), "kanban-board"),
+        Err("denied".to_owned())
+    );
+}
+
+#[test]
 fn clearing_a_cache_with_no_marks_writes_nothing() {
     let cache = tempfile::tempdir().unwrap();
 

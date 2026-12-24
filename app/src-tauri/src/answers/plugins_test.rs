@@ -955,6 +955,7 @@ fn the_ceiling_the_seal_and_the_update_refusals_have_their_own_words() {
     assert_eq!(code(&seal(SealFault::Broken)), ("seal", None));
     assert_eq!(code(&seal(SealFault::Expired)), ("sealExpired", None));
     assert_eq!(code(&seal(SealFault::Revoked)), ("sealRevoked", None));
+    assert_eq!(code(&seal(SealFault::TakenBack)), ("sealTakenBack", None));
     assert_eq!(
         code(&Refused::NotNewer("1.0.0".to_owned())),
         ("notAnUpdate", None)

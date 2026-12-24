@@ -3664,6 +3664,7 @@
   "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisis-en un autre.",
   "scopeMissing": "Choisis d'abord une liste ou un dossier.",
   "sealRevoked": "La clé qui l'a signée a été retirée, elle ne s'installe donc pas. Mets l'annuaire à jour et réessaie.",
+  "sealTakenBack": "Cette version de l'extension a été retirée, elle ne s'installe donc pas.",
   "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",
   "unreadable": "Tisty n'a pas pu le lire."
 }

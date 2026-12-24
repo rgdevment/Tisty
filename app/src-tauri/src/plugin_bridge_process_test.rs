@@ -459,6 +459,22 @@ fn the_exit_code_and_what_went_to_stderr_come_back() {
 }
 
 #[test]
+fn a_secret_a_script_writes_never_reaches_the_plugin() {
+    for (name, body) in shells(
+        "k=ghp_12345678; echo \"${k}90abcdefghijklmnopqrstuvwx\" >&2",
+        "$k = 'ghp_12345678'; [Console]::Error.WriteLine($k + '90abcdefghijklmnopqrstuvwx')",
+    ) {
+        let who = plugin(&format!("p-run-secret-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.code, Some(0), "{name}");
+        assert_eq!(ran.error.text, "", "{name}");
+    }
+}
+
+#[test]
 fn it_starts_in_an_empty_folder_holding_only_itself_and_leaves_nothing_behind() {
     for (name, body) in shells(
         "ls -A >&2",

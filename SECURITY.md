@@ -285,8 +285,11 @@ earlier release does not receive them. Always use the
   may sign them each carry an SLH-DSA signature, meant to hold against a quantum
   computer too, and Tisty takes no other kind. The list answers to two root keys
   kept off every server and compiled into the program; it says which key signs
-  the community's plugins, until when, and which ones leaked. That key can never
-  seal a plugin under one of Tisty's own names. Tisty's own come only in its
+  the community's plugins, until when, which ones leaked, and which packages
+  were taken back one by one, by their fingerprint, with the key still good. One
+  of those neither installs nor opens again, and unlike one the directory
+  withdrew, you cannot turn it back on. That key can never seal a plugin under
+  one of Tisty's own names. Tisty's own come only in its
   installer, and each version takes the very copies it was built with, by a
   fingerprint compiled in, and no other. A newer list travels in the version
   manifest, so taking a key back asks the network for nothing more. A copy from

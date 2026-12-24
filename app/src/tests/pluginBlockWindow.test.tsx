@@ -5,7 +5,8 @@ import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
-import { BridgeRefusal } from "../plugins/bridge";
+import { type Bridge, BridgeRefusal } from "../plugins/bridge";
+import { held } from "../plugins/health";
 import {
   framing,
   mounts,
@@ -15,6 +16,7 @@ import {
   pluginCopy,
   pluginSave,
   reset,
+  tells,
 } from "./blockWindowStubs";
 
 vi.mock("../api/plugins", async () => (await import("./blockWindowStubs")).apiPlugins);
@@ -1078,6 +1080,102 @@ describe("BlockWindow over an agent's own file", () => {
       await accepted(container);
       expect(screen.queryByRole("alert")).toBeNull();
     });
+  });
+});
+
+describe("BlockWindow when its plugin stops and runs again", () => {
+  const shown = (source = "one"): BlockShowing => ({
+    kind: "block",
+    paper: { id: "", file: "f.md", title: "Doc", place: "" },
+    source,
+    language: "chart",
+    window: "window.html",
+    plugin: plugin(["ui.blocks"], "window.html"),
+    asks: false,
+  });
+  const releases: (() => void)[] = [];
+  const heldAsFrameDoes = () => {
+    const { bridge } = mounts[mounts.length - 1];
+    releases.push(held("charts", () => (bridge as Bridge).stop()));
+    return bridge;
+  };
+  const changed = (id: string, stopped: boolean) =>
+    act(async () => tells("pluginsChanged", { plugin: id, taken: null, stopped }));
+  const alerts = () => screen.queryAllByRole("alert").map((one) => one.textContent);
+
+  beforeEach(() => {
+    framing.overAPort = true;
+  });
+  afterEach(() => {
+    for (const release of releases.splice(0)) release();
+  });
+
+  it("lets go of its frame and says so when its own plugin stops", async () => {
+    render(<BlockWindow shown={shown()} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("charts", true);
+
+    expect(bridge.stopped).toBe(true);
+    expect(alerts()).toEqual([expect.stringMatching(/stopped, so this window no longer answers/)]);
+  });
+
+  it("does nothing when another plugin stops", async () => {
+    render(<BlockWindow shown={shown()} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("other", true);
+
+    expect(bridge.stopped).toBe(false);
+    expect(alerts()).toEqual([]);
+  });
+
+  it("leaves a running frame alone when its plugin only changes", async () => {
+    const onAgain = vi.fn();
+    render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("charts", false);
+
+    expect(bridge.stopped).toBe(false);
+    expect(onAgain).not.toHaveBeenCalled();
+    expect(mounts).toHaveLength(1);
+  });
+
+  it("asks for what it shows anew once its plugin runs again, and mounts it", async () => {
+    const onAgain = vi.fn();
+    const { rerender } = render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    heldAsFrameDoes();
+    await changed("charts", true);
+
+    await changed("other", false);
+    expect(onAgain).not.toHaveBeenCalled();
+    await changed("charts", false);
+    expect(onAgain).toHaveBeenCalledTimes(1);
+
+    rerender(<BlockWindow shown={shown("two")} onAgain={onAgain} />);
+    expect(mounts).toHaveLength(2);
+    expect(mounts[1].bridge.stopped).toBe(false);
+    expect(alerts()).toEqual([]);
+    await expect(mounts[1].wiring.methods["block.get"].run(undefined)).resolves.toMatchObject({
+      source: "two",
+    });
+  });
+
+  it("keeps saying what was lost after its plugin runs again", async () => {
+    const onAgain = vi.fn();
+    const { rerender } = render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    heldAsFrameDoes();
+    await act(async () => {
+      await mounts[0].wiring.methods["block.hold"].run({ source: "words" });
+    });
+    await changed("charts", true);
+    await changed("charts", false);
+
+    rerender(<BlockWindow shown={shown("two")} onAgain={onAgain} />);
+
+    expect(mounts).toHaveLength(2);
+    expect(alerts()).toEqual([expect.stringMatching(/stopped, and what you had not saved/)]);
   });
 });
 

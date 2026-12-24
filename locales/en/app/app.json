@@ -3665,6 +3665,7 @@
   "scopeGone": "The list or folder chosen for it no longer exists. Choose another.",
   "scopeMissing": "Choose a list or folder for it first.",
   "sealRevoked": "The key that signed it was withdrawn, so it does not install. Refresh the directory and try again.",
+  "sealTakenBack": "This version of the plugin was withdrawn, so it does not install.",
   "unwritable": "Tisty could not write it to disk.",
   "unreadable": "Tisty could not read it."
 }

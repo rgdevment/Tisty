@@ -17,7 +17,7 @@ use super::plugins::{Looked, Looking, LookingAt, judged_from};
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
 use crate::plugin_keys::Keyring;
-use crate::viewing::plugin_setup::{self, Changed};
+use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
 use std::collections::BTreeMap;
@@ -214,7 +214,6 @@ fn withdrawn(cache: &Path, directory: &Directory) -> Result<Vec<Installed>, &'st
 #[tauri::command]
 pub async fn directory_refresh(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
     approved: tauri::State<'_, Approved>,
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
@@ -244,7 +243,7 @@ pub async fn directory_refresh(
         if let Some(live) = app.try_state::<Live>() {
             live.close(&record.id);
         }
-        plugin_setup::tell(&app, window.label(), Changed::of(&record.id));
+        plugin_setup::tell_stopped(&app, &record.id);
     }
     let shown = Shelf {
         paused: paused

@@ -172,26 +172,10 @@ fn allowed(session: &Mutex<Session>, record: &Installed, asked: &Asked) -> Resul
     })
 }
 
-// What the script wrote goes to the plugin, but never a secret Tisty knows.
-fn told(mut tried: Tried) -> Ended {
-    // The word a cut splits could be most of a secret, no longer in the shape it is known by.
-    if tried.said_more {
-        let whole = tried.said.rfind(char::is_whitespace).unwrap_or(0);
-        tried.said.truncate(whole);
-    }
-    let hides = tisty_core::api::mcp::agent::secret_in(tried.said.as_bytes()).is_some();
+fn told(tried: Tried) -> Ended {
     Ended {
         code: tried.code,
-        error: match hides {
-            true => Body {
-                text: String::new(),
-                cut: false,
-            },
-            false => Body {
-                text: tried.said,
-                cut: tried.said_more,
-            },
-        },
+        error: crate::plugin_bridge::process::told(tried.said, tried.said_more),
         timed_out: tried.timed_out,
         took_ms: tried.took_ms,
         needs: tried.missing,

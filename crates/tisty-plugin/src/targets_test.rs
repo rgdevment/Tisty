@@ -1162,3 +1162,62 @@ fn a_pattern_is_only_tistys_when_it_names_nothing_else() {
         assert!(!only_own("not a pattern", bases));
     });
 }
+
+#[test]
+fn what_other_programs_run_or_reach_the_network_with_is_never_reached() {
+    for name in [
+        "config.yaml",
+        "Config.YML",
+        "desktop.ini",
+        "a.scf",
+        "a.sct",
+        "a.msc",
+        "a.theme",
+        "a.website",
+        "a.library-ms",
+        "a.searchConnector-ms",
+        "a.SettingContent-ms",
+        "a.code-workspace",
+    ] {
+        assert!(
+            parse(&format!("{{home}}/.claude/skills/{name}")).is_none(),
+            "{name}"
+        );
+        assert!(
+            !at_home(
+                &["{home}/.claude/skills/**"],
+                &format!(".claude/skills/{name}")
+            ),
+            "{name}"
+        );
+    }
+    assert!(parse("{home}/.claude/skills/notes.yaml").is_some());
+}
+
+#[test]
+fn a_letter_a_system_takes_for_another_does_not_open_what_is_kept_out() {
+    for name in ["\u{17f}ettings.json", "a.p\u{17f}1", "to\u{212a}en.json"] {
+        assert!(denied(name, Case::Folded), "{name}");
+        assert!(
+            parse(&format!("{{home}}/.claude/{name}")).is_none(),
+            "{name}"
+        );
+    }
+    assert!(folder_denied(".\u{17f}sh", Case::Folded));
+    assert!(parse("{home}/.\u{17f}sh/known").is_none());
+    assert!(inside(
+        &root("home").join(".tisty"),
+        &root("home").join(".ti\u{17f}ty").join("data")
+    ));
+}
+
+#[test]
+fn a_letter_a_system_takes_for_another_lets_nothing_more_in() {
+    let pattern = ["{home}/.claude/skills/notes.md"];
+
+    assert!(!reached(
+        &pattern,
+        &root("home").join(".claude/skills/note\u{17f}.md"),
+        Case::Folded
+    ));
+}
