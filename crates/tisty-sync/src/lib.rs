@@ -33,6 +33,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tisty_core::config::Holds;
+use tisty_core::repeated;
 use tisty_core::witness::{self, Fact, channel};
 
 pub use tisty_core::store::MARKER;
@@ -287,6 +288,8 @@ pub fn carry_leaning_on(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reached {
     Log,
+    /// Tasks made here that another computer made too, told before anything leaves: whoever hears may let go of them.
+    Repeated(Vec<tisty_core::TaskId>),
     Papers,
     Along {
         stage: Stage,
@@ -407,6 +410,18 @@ pub fn carry_through(
         if moved.brought > 0 {
             saying(Reached::Log);
         }
+        if giving
+            && been_here
+            && guarding::allowed_to_write(&store, device).is_ok()
+            && let Some(state) = &said
+        {
+            let repeated =
+                repeated::never_left(state, aside, |by, task| holds_task(dest, by, task));
+            if !repeated.is_empty() {
+                saying(Reached::Repeated(repeated));
+                said = as_told(&store, aside);
+            }
+        }
     }
     let mut pushed = None;
     let mut behind = std::collections::BTreeSet::new();
@@ -418,6 +433,7 @@ pub fn carry_through(
             return Err(Trouble::Unreadable(store.display().to_string()));
         };
         guarding::allowed_to_write(&store, device)?;
+        let _offering = repeated::Offering::begins(aside);
         shape::raised_to(dest, shape::floor(given))?;
         let marker = dest.join(STORE).join(MARKER);
         if std::fs::read_to_string(&marker).ok().as_deref() != Some(ours.as_str()) {
@@ -584,6 +600,25 @@ pub fn carry_through(
     }
     note_carried(aside, dest, device);
     Ok(moved)
+}
+
+// Whatever cannot be read may hold it.
+fn holds_task(dest: &Path, by: &tisty_core::DeviceId, task: tisty_core::TaskId) -> bool {
+    let at = dest.join(STORE).join(&by.0);
+    if !tisty_core::holes::still_away(&at).is_empty() {
+        return true;
+    }
+    let id = task.to_string();
+    match std::fs::read_dir(&at) {
+        Ok(entries) => entries.into_iter().any(|entry| {
+            entry
+                .and_then(|entry| std::fs::read(entry.path()))
+                .map_or(true, |said| {
+                    said.windows(id.len()).any(|part| part == id.as_bytes())
+                })
+        }),
+        Err(why) => why.kind() != std::io::ErrorKind::NotFound,
+    }
 }
 
 pub fn buried_now(told: &tisty_core::State, data: &Path) -> std::collections::BTreeSet<String> {

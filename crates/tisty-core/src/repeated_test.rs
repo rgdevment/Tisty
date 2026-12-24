@@ -1,0 +1,216 @@
+use super::*;
+use crate::event::{DeviceKind, LogAdd, StepAdd, TaskAdd};
+
+const PAGE: &str = "https://github.com/ana/calendar/pull/7";
+
+struct Room {
+    _tmp: tempfile::TempDir,
+    paths: Paths,
+}
+
+fn id(said: &str) -> DeviceId {
+    DeviceId(said.into())
+}
+
+fn room() -> Room {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let room = Room { _tmp: tmp, paths };
+    for agent in ["dev_mine", "dev_theirs"] {
+        room.write(
+            agent,
+            None,
+            vec![Op::DeviceJoin {
+                d: id(agent),
+                k: Some(DeviceKind::Agent),
+                p: None,
+            }],
+        );
+    }
+    room
+}
+
+impl Room {
+    fn write(&self, who: &str, via: Option<&str>, ops: Vec<Op>) {
+        Store::open(self.paths.store(), id(who))
+            .unwrap()
+            .speaking_through(via.map(crate::agent::through_plugin))
+            .write_batch(ops)
+            .unwrap();
+    }
+
+    fn made(&self, who: &str, plugin: &str, page: &str) -> TaskId {
+        let task = ulid::Ulid::generate();
+        let mut d = TaskAdd::new("Review the change", "a0");
+        d.source = Some(page.to_owned());
+        d.for_person = true;
+        let step = StepAdd {
+            step: ulid::Ulid::generate(),
+            text: "Read it".into(),
+            order: "a0".into(),
+        };
+        self.write(
+            who,
+            Some(plugin),
+            vec![
+                Op::TaskAdd { id: task, d },
+                Op::StepAdd { id: task, d: step },
+            ],
+        );
+        task
+    }
+
+    fn state(&self) -> State {
+        State::replay(&crate::store::read_all(self.paths.store()).unwrap())
+    }
+
+    fn let_go(&self, task: TaskId) -> Vec<TaskId> {
+        let_go(&self.paths, &id("dev_person"), &id("dev_mine"), &[task]).unwrap()
+    }
+}
+
+#[test]
+fn a_repeat_nobody_touched_goes_and_the_other_still_answers_for_its_page() {
+    let room = room();
+    let theirs = room.made("dev_theirs", "board", PAGE);
+    let mine = room.made("dev_mine", "board", PAGE);
+
+    assert_eq!(room.let_go(mine), [mine]);
+
+    let state = room.state();
+    assert!(!state.tasks.contains_key(&mine));
+    assert_eq!(sourced::already(&state, PAGE), Some(theirs));
+
+    room.write("dev_person", None, vec![Op::TaskDelete { id: theirs }]);
+    let state = room.state();
+    let answers = sourced::already(&state, PAGE).unwrap();
+    assert!(!state.tasks.contains_key(&answers));
+}
+
+#[test]
+fn one_that_anybody_touched_or_that_anything_names_stays() {
+    let note = |id| Op::TaskLog {
+        id,
+        d: LogAdd::new(ulid::Ulid::generate(), "Mine"),
+    };
+    type Touch = Box<dyn Fn(&Room, TaskId)>;
+    let touches: [(&str, Touch); 6] = [
+        (
+            "a note of the person",
+            Box::new(move |room, task| room.write("dev_person", None, vec![note(task)])),
+        ),
+        (
+            "a note of the same plugin",
+            Box::new(move |room, task| room.write("dev_mine", Some("board"), vec![note(task)])),
+        ),
+        (
+            "a task that hangs from it",
+            Box::new(|room, task| {
+                let mut d = TaskAdd::new("A part", "a1");
+                d.part_of = Some(task);
+                let id = ulid::Ulid::generate();
+                room.write("dev_person", None, vec![Op::TaskAdd { id, d }]);
+            }),
+        ),
+        (
+            "a link in another task",
+            Box::new(|room, task| {
+                let link = format!("See tisty://task/{}", task.to_string().to_ascii_lowercase());
+                let d = TaskAdd::new(link, "a1");
+                let id = ulid::Ulid::generate();
+                room.write("dev_person", None, vec![Op::TaskAdd { id, d }]);
+            }),
+        ),
+        (
+            "a link in a document",
+            Box::new(|room, task| {
+                std::fs::create_dir_all(room.paths.docs()).unwrap();
+                let at = room.paths.docs().join("dev_a-0001.md");
+                std::fs::write(at, format!("# Notes\n\n[It](tisty://task/{task})\n")).unwrap();
+            }),
+        ),
+        (
+            "it is done",
+            Box::new(|room, id| {
+                room.write("dev_person", None, vec![Op::TaskDone { id, filled: false }]);
+            }),
+        ),
+    ];
+    for (what, touch) in touches {
+        let room = room();
+        room.made("dev_theirs", "board", PAGE);
+        let mine = room.made("dev_mine", "board", PAGE);
+        touch(&room, mine);
+
+        assert_eq!(room.let_go(mine), [], "{what}");
+        assert!(room.state().tasks.contains_key(&mine), "{what}");
+    }
+}
+
+#[test]
+fn it_goes_only_for_the_same_page_of_the_same_plugin_standing_from_another_computer() {
+    for (who, plugin, page) in [
+        ("dev_theirs", "other", PAGE),
+        (
+            "dev_theirs",
+            "board",
+            "https://github.com/ana/calendar/pull/8",
+        ),
+        ("dev_mine", "board", PAGE),
+    ] {
+        let room = room();
+        room.made(who, plugin, page);
+        let mine = room.made("dev_mine", "board", PAGE);
+        assert_eq!(room.let_go(mine), [], "{who} {plugin} {page}");
+    }
+    for ended in [|id| Op::TaskDrop { id }, |id| Op::TaskDelete { id }] {
+        let room = room();
+        let theirs = room.made("dev_theirs", "board", PAGE);
+        let mine = room.made("dev_mine", "board", PAGE);
+        room.write("dev_person", None, vec![ended(theirs)]);
+        assert_eq!(room.let_go(mine), []);
+    }
+}
+
+#[test]
+fn one_made_by_another_computer_or_by_another_plugin_is_not_ours_to_let_go() {
+    let room = room();
+    let theirs = room.made("dev_theirs", "board", PAGE);
+    room.made("dev_mine", "board", PAGE);
+    assert_eq!(room.let_go(theirs), []);
+}
+
+#[test]
+fn it_is_known_not_to_have_left_only_by_what_is_kept_here_and_by_the_place() {
+    let room = room();
+    room.made("dev_theirs", "board", PAGE);
+    let aside = room.paths.docs().join("..").join("aside");
+    let mine = |state: &State, there: bool| {
+        never_left(state, Some(&aside), |by, _| *by != id("dev_mine") || there)
+    };
+
+    let first = room.made("dev_mine", "board", PAGE);
+    assert_eq!(mine(&room.state(), false), [], "nothing is kept yet");
+
+    drop(Offering::begins(Some(&aside)));
+    assert_eq!(mine(&room.state(), false), [], "{first} may have left");
+
+    room.write("dev_person", None, vec![Op::TaskDelete { id: first }]);
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let later = room.made("dev_mine", "board", PAGE);
+    assert_eq!(mine(&room.state(), false), [later]);
+    assert_eq!(mine(&room.state(), true), [], "the place holds it");
+    assert_eq!(never_left(&room.state(), None, |_, _| false), []);
+
+    std::fs::write(aside.join(OFFERED), "not a time").unwrap();
+    assert_eq!(mine(&room.state(), false), []);
+}
+
+#[test]
+fn a_clock_set_back_never_makes_what_left_look_new() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ahead = now() + 60_000;
+    std::fs::write(tmp.path().join(OFFERED), ahead.to_string()).unwrap();
+    drop(Offering::begins(Some(tmp.path())));
+    assert_eq!(offered(tmp.path()), Some(ahead));
+}

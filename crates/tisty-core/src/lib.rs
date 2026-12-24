@@ -85,6 +85,7 @@ pub mod processes;
 pub(crate) mod record_link;
 pub mod refs;
 pub mod relay;
+pub mod repeated;
 mod repeating;
 pub(crate) mod review;
 pub mod round;

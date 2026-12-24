@@ -105,6 +105,7 @@ impl Telling {
             tisty_carrier::Reached::Log => {
                 let _ = ToWindow::Carried("log").everywhere(&self.app);
             }
+            tisty_carrier::Reached::Repeated(tasks) => self.let_go(&tasks),
             tisty_carrier::Reached::Papers => {
                 let _ = ToWindow::Carried("papers").everywhere(&self.app);
             }
@@ -142,6 +143,40 @@ impl Telling {
         };
         if let Some(step) = self.pacing.told(step, std::time::Instant::now()) {
             let _ = ToWindow::Bringing(step).everywhere(&self.app);
+        }
+    }
+
+    // A round never holds the session, so it is taken here only to know who writes.
+    fn let_go(&self, tasks: &[tisty_core::TaskId]) {
+        let session = self.app.state::<Mutex<Session>>();
+        let (paths, device, agent) = {
+            let session = held(&session);
+            let agent = session.seated_agent().cloned();
+            (
+                session.paths.clone(),
+                session.config.device_id.clone(),
+                agent,
+            )
+        };
+        let Some(agent) = agent.filter(|_| !self.joining) else {
+            return;
+        };
+        match tisty_core::api::syncing::repeated::let_go(&paths, &device, &agent, tasks) {
+            Ok(gone) if gone.is_empty() => {}
+            Ok(gone) => {
+                held(&session).fell_behind();
+                witness::note(
+                    channel::SYNC,
+                    "a task a plugin made here was let go before it left: another computer had made it too",
+                    &[("tasks", Fact::Count(gone.len()))],
+                );
+                let _ = ToWindow::Carried("log").everywhere(&self.app);
+            }
+            Err(why) => witness::warn(
+                channel::SYNC,
+                "a task made twice could not be let go, so both stay",
+                &[("why", Fact::Why(why.to_string()))],
+            ),
         }
     }
 

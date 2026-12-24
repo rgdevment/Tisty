@@ -23,7 +23,7 @@ fn steps(machines: usize) -> impl Strategy<Value = Vec<Step>> {
     proptest::collection::vec(step, 1..24)
 }
 
-fn provider(kind: usize, lag: u64, room: &tempfile::TempDir) -> Arc<dyn Counting> {
+pub(super) fn provider(kind: usize, lag: u64, room: &tempfile::TempDir) -> Arc<dyn Counting> {
     match kind {
         0 => Arc::new(Fake::drive().lagging(lag)),
         1 => Arc::new(Fake::onedrive().lagging(lag)),

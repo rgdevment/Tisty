@@ -112,6 +112,7 @@ fn written_as_told(
     folders: &[&str],
     told: &crate::State,
 ) -> Result<Made> {
+    let _offering = crate::repeated::Offering::begins(Some(aside));
     let store_id = store::identity(data.join("store"))?;
 
     let named = into

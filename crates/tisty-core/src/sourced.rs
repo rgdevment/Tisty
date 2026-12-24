@@ -187,8 +187,8 @@ fn web_page(link: &str) -> Option<String> {
 // Spellings of one source filed apart before they were read alike: the live one answers for all, and one the person let
 // go only when there is no other.
 pub fn already(state: &State, source: &str) -> Option<TaskId> {
-    let want = one_number(&alike(source));
-    let same = |one: &str| one_number(&alike(one)) == want;
+    let want = one(source);
+    let same = |other: &str| one(other) == want;
     let here = state
         .tasks
         .values()
@@ -200,6 +200,11 @@ pub fn already(state: &State, source: &str) -> Option<TaskId> {
         gone.map(|(_, id)| *id)
             .max_by_key(|id| (!state.is_erased(*id), *id))
     })
+}
+
+/// What every spelling of one source shares.
+pub(crate) fn one(source: &str) -> String {
+    one_number(&alike(source))
 }
 
 // On GitHub a pull request and an issue share their numbers, and `owner/repo#n` names either.

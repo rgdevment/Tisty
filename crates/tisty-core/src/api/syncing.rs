@@ -2,7 +2,7 @@
 
 pub use crate::{
     agents, answering, backup, counting, crossing, holes, lately, left_behind, linked, moved,
-    moving, parcel, parting, person, signed_parcel, turned, vouched,
+    moving, parcel, parting, person, repeated, signed_parcel, turned, vouched,
 };
 
 pub mod stirring {
