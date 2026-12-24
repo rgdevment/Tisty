@@ -30,12 +30,13 @@ test("a capture that was not kept says why, in the person's language", async (t)
   assert.equal(asked(mine, "docs.addEntry").length, 1);
 });
 
-for (const [what, text, told] of [
-  ["a short capture", "Llovió", wordsIn("en").lost],
-  ["a capture past what a day takes", "x".repeat(200_001), wordsIn("en").tooLong],
+for (const [what, why, text, told] of [
+  ["a short capture", "invalid", "Llovió", wordsIn("en").lost],
+  ["a capture past what a day takes", "invalid", "x".repeat(200_001), wordsIn("en").tooLong],
+  ["a capture past what a day takes", "too-big", "x".repeat(200_001), wordsIn("en").tooLong],
 ] as const)
-  test(`${what} that Tisty calls invalid says why it was not kept`, async (t) => {
-    const mine = await tisty(t, { answers: { "docs.addEntry": refuses("invalid") } });
+  test(`${what} that Tisty calls ${why} says why it was not kept`, async (t) => {
+    const mine = await tisty(t, { answers: { "docs.addEntry": refuses(why) } });
     const page = await mine.open("index.html");
 
     const said = await mine.ask(page, "capture.keep", { capture: "day", text });

@@ -16,6 +16,7 @@ import { knownFor } from "./knownFor";
 
 const ipc = vi.hoisted(() => ({ calls: [] as string[], state: null as unknown }));
 
+vi.mock("../officialPlugins", () => ({ BRAINSTY_PLUGIN: true, AGENTS_PLUGIN: true }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     ipc.calls.push(cmd);

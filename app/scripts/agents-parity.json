@@ -50,6 +50,7 @@
     "agentsSettingsOff.test.tsx",
     "agentsStages.test.tsx",
     "agentsWelcome.test.ts",
+    "agentsWent.test.tsx",
     "agentsdoor.test.tsx",
     "agentword.test.tsx",
     "assistantMark.test.tsx",
