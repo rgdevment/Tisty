@@ -120,6 +120,15 @@ export interface ChangedData {
   readonly print: string;
 }
 
+/** How a command that opened a menu ended. */
+export interface CommandDone {
+  /**
+   * Whether the keys go back to the button that opened the menu. Tisty reads it only in the window
+   * of a block, for a button of its bar that opens one.
+   */
+  readonly back?: boolean | null;
+}
+
 /** Whether a name was let go. */
 export interface Deleted {
   /** False when there was nothing under that name. */

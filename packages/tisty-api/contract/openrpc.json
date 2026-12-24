@@ -2497,6 +2497,19 @@
         ],
         "type": "object"
       },
+      "CommandDone": {
+        "description": "How a command that opened a menu ended.",
+        "properties": {
+          "back": {
+            "description": "Whether the keys go back to the button that opened the menu. Tisty reads it only in the window of a block, for a button of its bar that opens one.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "CommandRunArgs": {
         "additionalProperties": false,
         "properties": {
@@ -16574,7 +16587,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
+      "description": "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
           "$ref": "#/components/errors/failed"
@@ -16594,8 +16607,27 @@
             }
           ],
           "result": {
-            "name": "nothing",
+            "name": "done",
             "value": null
+          }
+        },
+        {
+          "name": "A menu closed with the keys",
+          "params": [
+            {
+              "name": "command",
+              "value": "export"
+            },
+            {
+              "name": "left",
+              "value": 412
+            }
+          ],
+          "result": {
+            "name": "done",
+            "value": {
+              "back": true
+            }
           }
         }
       ],
@@ -16669,9 +16701,16 @@
         }
       ],
       "result": {
-        "name": "nothing",
+        "name": "done",
         "schema": {
-          "type": "null"
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CommandDone"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "summary": "Runs one of the plugin's commands, which the person chose.",

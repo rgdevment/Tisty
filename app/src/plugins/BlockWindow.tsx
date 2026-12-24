@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CommandDone } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
@@ -37,6 +38,12 @@ const ARMED_AFTER_MS = 700;
 // A menu stays open for as long as the person looks at it, and its command with it.
 const MENU_OPEN_MS = 3_600_000;
 const LAST_WORDS_MS = 2_000;
+
+const asksBack = (answer: unknown): boolean => {
+  const said: Partial<Record<keyof CommandDone, unknown>> =
+    typeof answer === "object" && answer !== null ? answer : {};
+  return said.back === true;
+};
 
 const said = (args: unknown): string => {
   const { source } = argued(args, ["source"]);
@@ -234,7 +241,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       if (menu) {
         frame.frame.focus();
         const closed = await frame.bridge.call(COMMAND_METHOD, { command, left }, MENU_OPEN_MS);
-        return (closed as { back?: unknown } | null)?.back === true;
+        return asksBack(closed);
       }
       running += 1;
       try {

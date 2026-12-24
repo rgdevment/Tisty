@@ -3592,11 +3592,11 @@ export interface PluginMethods {
    */
   "card.changed": { args: CardChangedArgs; value: null };
   /**
-   * Runs one of the plugin's commands, which the person chose. Answer when it is done. Until then
-   * the plugin may open and ask what a click of the person lets it. Permission `ui.commands`
-   * (minimal). Since 1.0.
+   * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
+   * unless it opened a menu. Until then the plugin may open and ask what a click of the person lets
+   * it. Permission `ui.commands` (minimal). Since 1.0.
    */
-  "command.run": { args: CommandRunArgs; value: null };
+  "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**
    * Tells the plugin that Tisty changed its colors or its language. The first ones come in the
    * hello a page starts with, in the same shape. No permission. Since 1.0.
@@ -4089,6 +4089,15 @@ export interface CauseData {
 export interface ChangedData {
   /** Names what the document says now. */
   readonly print: string;
+}
+
+/** How a command that opened a menu ended. */
+export interface CommandDone {
+  /**
+   * Whether the keys go back to the button that opened the menu. Tisty reads it only in the window
+   * of a block, for a button of its bar that opens one.
+   */
+  readonly back?: boolean | null;
 }
 
 /** Whether a name was let go. */

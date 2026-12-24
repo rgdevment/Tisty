@@ -147,6 +147,7 @@ import type {
   BlockSaid,
   CauseData,
   ChangedData,
+  CommandDone,
   Deleted,
   Drawing,
   Fetched,
@@ -803,11 +804,11 @@ export interface PluginMethods {
    */
   "card.changed": { args: CardChangedArgs; value: null };
   /**
-   * Runs one of the plugin's commands, which the person chose. Answer when it is done. Until then
-   * the plugin may open and ask what a click of the person lets it. Permission `ui.commands`
-   * (minimal). Since 1.0.
+   * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
+   * unless it opened a menu. Until then the plugin may open and ask what a click of the person lets
+   * it. Permission `ui.commands` (minimal). Since 1.0.
    */
-  "command.run": { args: CommandRunArgs; value: null };
+  "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**
    * Tells the plugin that Tisty changed its colors or its language. The first ones come in the
    * hello a page starts with, in the same shape. No permission. Since 1.0.

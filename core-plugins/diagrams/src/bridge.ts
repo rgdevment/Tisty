@@ -1,6 +1,8 @@
 import type {
   BlockDecidedArgs,
   BlockDrawArgs,
+  CommandDone,
+  CommandRunArgs,
   Drawing,
   Hello,
   Look,
@@ -24,7 +26,7 @@ type Heard = (look: Look) => void;
 type Pictured = (asked: BlockDrawArgs) => Promise<Drawing>;
 type Rewritten = (source: string) => void;
 type Decided = (said: BlockDecidedArgs) => void;
-type Commanded = (asked: { command: string; left?: number }) => Promise<unknown>;
+type Commanded = (asked: CommandRunArgs) => Promise<CommandDone | null>;
 
 /** Why Tisty said no to a call, by its own code. */
 export class Refused extends Error {
@@ -83,7 +85,7 @@ const answer = async (method: unknown, args: unknown): Promise<unknown> => {
     return null;
   }
   if (method === "command.run" && commanding && isRecord(args) && typeof args.command === "string")
-    return commanding(args as { command: string; left?: number });
+    return commanding(args as unknown as CommandRunArgs);
   if (method === "block.draw" && picturing && isPictureAsked(args)) return picturing(args);
   throw new Refused("unknown");
 };

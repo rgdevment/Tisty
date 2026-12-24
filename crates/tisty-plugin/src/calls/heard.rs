@@ -1,5 +1,5 @@
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
@@ -144,6 +144,16 @@ pub struct CommandRun {
     pub choice: Maybe<String>,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
+#[schemars(description = "How a command that opened a menu ended.")]
+pub struct CommandDone {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        description = "Whether the keys go back to the button that opened the menu. Tisty reads it only in the window of a block, for a button of its bar that opens one."
+    )]
+    pub back: Option<bool>,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureKeep {
@@ -170,7 +180,7 @@ impl Call for LookChanged {
 
 impl Call for CommandRun {
     const NAME: &'static str = "command.run";
-    type Value = ();
+    type Value = Option<CommandDone>;
 }
 
 impl Call for CaptureKeep {
@@ -260,20 +270,27 @@ impl Described for LookChanged {
 impl Described for CommandRun {
     const TEXT: Text = Text {
         summary: "Runs one of the plugin's commands, which the person chose.",
-        description: "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
+        description: "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
         who: Who::Plugin,
         since: "1.0",
-        result: "nothing",
+        result: "done",
         refusals: &[(Refused::Failed, "It could not be done.")],
         limits: &[],
     };
 
-    fn examples() -> Vec<Example<()>> {
-        vec![Example {
-            name: "On the task that was open",
-            args: json!({ "command": "send", "task": TASK }),
-            value: (),
-        }]
+    fn examples() -> Vec<Example<Option<CommandDone>>> {
+        vec![
+            Example {
+                name: "On the task that was open",
+                args: json!({ "command": "send", "task": TASK }),
+                value: None,
+            },
+            Example {
+                name: "A menu closed with the keys",
+                args: json!({ "command": "export", "left": 412 }),
+                value: Some(CommandDone { back: Some(true) }),
+            },
+        ]
     }
 }
 

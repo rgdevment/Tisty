@@ -99,6 +99,19 @@ describe("the header of a block's window", () => {
     expect(document.activeElement).toBe(menu);
   });
 
+  it.each([null, {}, { back: false }, { back: "true" }, { back: true, later: 1 }])(
+    "takes the keys back only when the menu says so: %j",
+    async (said) => {
+      render(<BlockWindow shown={shown()} />);
+      const menu = screen.getByRole("button", { name: "More" });
+      const answer = held();
+      await clicked("More");
+      await answer.done(said);
+      expect(menu.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement === menu).toBe(said !== null && said.back === true);
+    },
+  );
+
   it("lets the plugin save while a command runs, with no press in its frame", async () => {
     render(<BlockWindow shown={shown()} />);
     const command = held();
