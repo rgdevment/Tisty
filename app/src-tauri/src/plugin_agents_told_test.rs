@@ -363,5 +363,8 @@ fn a_skill_of_the_folder_several_read_is_shared_and_a_rule_of_codex_is_its_own()
     assert_eq!(level("skill", "dsh"), "shared");
     assert_eq!(level("skill", "claude"), "claude");
     assert_eq!(level("skill", "global"), "global");
+    for own in ["cursor", "gemini", "copilot"] {
+        assert_eq!(level("skill", own), own);
+    }
     assert_eq!(level("rule", "codex"), "codex");
 }
