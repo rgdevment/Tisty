@@ -13,7 +13,7 @@ use crate::permission::rule_of;
 use crate::runs::{Here, Platform, Stated};
 use crate::sealed::{Broken, Key, Sealed, worded};
 use crate::trust::Trust;
-use crate::{RESERVED_IDS, Refusal, api};
+use crate::{RESERVED_IDS, Refusal, api, bridge};
 
 // A field it does not know is passed over, so an older Tisty still reads a newer index: what changes a meaning needs a v2.
 const DIRECTORY: &str = "tisty.plugin.directory.v1";
@@ -45,7 +45,7 @@ pub struct Index {
 pub struct Directory {
     pub issued: u64,
     pub entries: Vec<Entry>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    // Never left out: with unknown fields passed over, a misspelt one would read as nothing withdrawn.
     pub withdrawn: Vec<Withdrawn>,
 }
 
@@ -62,50 +62,57 @@ impl Directory {
         let mut all: Vec<_> = entry
             .versions
             .iter()
-            .filter_map(|one| Some((ordered(&one.version)?, one)))
+            .filter_map(|one| Some((ranked(&one.version)?, one)))
             .collect();
         all.sort_by(|(one, _), (other, _)| other.cmp(one));
         let (newest, last) = all.first()?;
         let kept_back = last.opens(here).err();
-        let Some((version, release)) = all.iter().find(|(_, one)| one.opens(here).is_ok()) else {
+        let Some((rank, release)) = all.iter().find(|(_, one)| one.opens(here).is_ok()) else {
             return Some(Offer::None {
                 newest: last,
                 why: kept_back?,
             });
         };
-        let gone = self
-            .withdrawn_of(&entry.id)
-            .filter(|one| one > version)
-            .max();
+        let gone = self.withdrawn_of(&entry.id).max();
         let newer = match (gone, kept_back) {
-            (Some(gone), _) if gone > *newest => Some(Newer {
-                version: gone.to_string(),
-                why: Back::Withdrawn,
-            }),
-            (_, Some(why)) => Some(Newer {
-                version: last.version.clone(),
-                why: Back::Refused(why),
-            }),
+            (Some(gone), _) if gone > *newest => Some((gone, Back::Withdrawn)),
+            (_, Some(why)) => Some((newest.clone(), Back::Refused(why))),
             _ => None,
         };
+        // A trial version is offered only where no finished one opens, and none of those is newer than it.
+        let newer = newer
+            .filter(|(one, _)| one.version > rank.version)
+            .map(|(one, why)| Newer {
+                version: one.version.to_string(),
+                why,
+            });
         Some(Offer::Release { release, newer })
     }
 
-    fn withdrawn_of(&self, id: &str) -> impl Iterator<Item = Version> {
+    fn withdrawn_of(&self, id: &str) -> impl Iterator<Item = Ranked> {
         self.withdrawn
             .iter()
             .filter(move |one| one.id == id)
             .flat_map(|one| &one.versions)
-            .filter_map(|one| ordered(one))
+            .filter_map(|one| ranked(one))
     }
 }
 
-// Two that differ only in how they were built are one version.
-fn ordered(said: &str) -> Option<Version> {
+// A finished version goes before any trial one, and two that differ only in how they were built are the same.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Ranked {
+    finished: bool,
+    version: Version,
+}
+
+fn ranked(said: &str) -> Option<Ranked> {
     let version = Version::parse(said).ok()?;
-    Some(Version {
-        build: BuildMetadata::EMPTY,
-        ..version
+    Some(Ranked {
+        finished: version.pre.is_empty(),
+        version: Version {
+            build: BuildMetadata::EMPTY,
+            ..version
+        },
     })
 }
 
@@ -145,9 +152,10 @@ pub struct Withdrawn {
 
 impl Withdrawn {
     fn reaches(&self, version: &str) -> bool {
-        self.versions
-            .iter()
-            .any(|one| one == EVERY_VERSION || one == version)
+        let asked = ranked(version);
+        self.versions.iter().any(|one| {
+            one == EVERY_VERSION || one == version || (asked.is_some() && ranked(one) == asked)
+        })
     }
 }
 
@@ -211,14 +219,15 @@ impl Release {
         };
         stated.fits(here)?;
         api::served(&self.api)?;
-        match self
-            .permissions
-            .iter()
-            .find(|one| rule_of(&one.id).is_none())
-        {
-            Some(unknown) => Err(Refusal::UnknownPermission(unknown.id.clone())),
-            None => Ok(()),
+        for one in &self.permissions {
+            if rule_of(&one.id).is_none() {
+                return Err(Refusal::UnknownPermission(one.id.clone()));
+            }
+            if one.required && !bridge::served(&one.id) {
+                return Err(Refusal::NotYet(one.id.clone()));
+            }
         }
+        Ok(())
     }
 }
 
@@ -419,7 +428,7 @@ fn entry_well_formed(entry: &Entry) -> bool {
         && (1..=MOST_VERSIONS).contains(&entry.versions.len())
         && entry.versions.iter().all(|one| {
             release_well_formed(one)
-                && ordered(&one.version).is_some_and(|version| versions.insert(version))
+                && ranked(&one.version).is_some_and(|version| versions.insert(version))
         })
 }
 

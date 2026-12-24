@@ -62,6 +62,7 @@ fn windows() -> crate::runs::Here {
     at("1.61.0", Platform::Windows)
 }
 
+type Changed = fn(&mut Release);
 type Offered = (String, Option<(String, Back)>);
 
 fn offers(directory: &Directory, here: &crate::runs::Here) -> Result<Offered, Refusal> {
@@ -93,7 +94,7 @@ fn the_newest_version_that_opens_is_offered_whatever_the_order_they_come_in() {
 
 #[test]
 fn an_older_version_is_offered_when_the_newest_needs_what_this_computer_lacks_and_says_what() {
-    let lacking: [(fn(&mut Release), Refusal); 5] = [
+    let lacking: [(Changed, Refusal); 6] = [
         (
             |one| one.tisty = ">=1.62.0".to_owned(),
             Refusal::OtherTisty("1.62.0".to_owned()),
@@ -113,6 +114,15 @@ fn an_older_version_is_offered_when_the_newest_needs_what_this_computer_lacks_an
         (
             |one| one.permissions = asking("made.up"),
             Refusal::UnknownPermission("made.up".to_owned()),
+        ),
+        (
+            |one| {
+                one.permissions = vec![Shown {
+                    id: "editor.inside".to_owned(),
+                    required: true,
+                }]
+            },
+            Refusal::NotYet("editor.inside".to_owned()),
         ),
     ];
     for (changed, why) in lacking {
@@ -149,6 +159,59 @@ fn a_version_that_says_what_it_needs_in_a_way_of_a_later_tisty_is_only_not_offer
         assert_eq!(version, "1.0.0");
         assert_eq!(newer.unwrap().0, "2.0.0");
     }
+}
+
+#[test]
+fn a_permission_tisty_does_not_serve_yet_keeps_no_version_back_while_it_is_optional() {
+    let optional = |one: &mut Release| {
+        one.permissions = vec![Shown {
+            id: "editor.inside".to_owned(),
+            required: false,
+        }]
+    };
+
+    assert_eq!(
+        offer_of(vec![needing("2.0.0", optional)], &windows()),
+        Ok(("2.0.0".to_owned(), None))
+    );
+}
+
+#[test]
+fn a_trial_version_is_offered_only_where_no_finished_one_opens() {
+    let elsewhere = |one: &mut Release| one.platforms = vec!["macos".to_owned()];
+    let offered = |all| offer_of(all, &windows());
+
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), release("1.0.0")]),
+        Ok(("1.0.0".to_owned(), None))
+    );
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), needing("1.0.0", elsewhere)]),
+        Ok(("1.1.0-beta.1".to_owned(), None))
+    );
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), needing("1.1.0", elsewhere)]),
+        Ok((
+            "1.1.0-beta.1".to_owned(),
+            Some((
+                "1.1.0".to_owned(),
+                Back::Refused(Refusal::OtherSystem("macOS".to_owned()))
+            ))
+        ))
+    );
+}
+
+#[test]
+fn a_withdrawal_holds_for_its_version_however_it_was_built() {
+    let opened = opened_without(
+        vec![with_versions(["1.0.0", "2.0.0+5"].map(release))],
+        vec![gone("kanban-board", &["2.0.0"])],
+    )
+    .unwrap();
+
+    assert_eq!(offers(&opened, &windows()).unwrap().0, "1.0.0");
+    assert!(opened.pauses("kanban-board", "2.0.0+7").is_some());
+    assert!(opened.pauses("kanban-board", "2.0.1").is_none());
 }
 
 #[test]
@@ -388,11 +451,17 @@ fn a_version_both_offered_and_withdrawn_is_not_offered() {
 }
 
 #[test]
-fn an_index_with_nothing_withdrawn_says_what_it_said_before_there_was_a_word_for_it() {
+fn an_index_with_nothing_withdrawn_has_to_say_so() {
     let body = serde_json::to_string(&directory(5, Vec::new())).unwrap();
 
-    assert_eq!(body, r#"{"issued":5,"entries":[]}"#);
+    assert_eq!(body, r#"{"issued":5,"entries":[],"withdrawn":[]}"#);
     assert_eq!(opened_body(&body).unwrap(), directory(5, Vec::new()));
+    for said in [
+        r#"{"issued":5,"entries":[]}"#,
+        r#"{"issued":5,"entries":[],"withdraw":[]}"#,
+    ] {
+        assert!(serde_json::from_str::<Directory>(said).is_err(), "{said}");
+    }
 }
 
 #[test]
