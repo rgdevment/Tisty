@@ -8,11 +8,12 @@ import { mayLeave, reachSaid } from "../plugins/keeping";
 import PluginWindow from "../plugins/PluginWindow";
 import PluginInstall from "../ui/PluginInstall";
 
-const ipc = vi.hoisted(() => ({ kept: null as unknown }));
+const ipc = vi.hoisted(() => ({ kept: null as unknown, looked: null as unknown }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     if (cmd === "plugin_kept") return Promise.resolve(ipc.kept);
+    if (cmd === "plugin_look_own") return Promise.resolve(ipc.looked);
     if (cmd === "plugin_places") return Promise.resolve({ lists: [], folders: [] });
     if (cmd === "plugin_linked_approved" || cmd === "plugin_folders_kept")
       return Promise.resolve([]);
@@ -87,25 +88,26 @@ describe("how a kind of sheet is said", () => {
   });
 });
 
+const card = (over: Partial<Card> = {}): Card => ({
+  kind: "card",
+  print: "abc123",
+  id: "acme.diary",
+  name: "Acme Diary",
+  version: "1.0.0",
+  description: "A diary.",
+  author: "Ana Rojas",
+  provenance: "listed",
+  official: false,
+  required: [sheets()],
+  optional: [],
+  withheld: [],
+  warnedRequired: null,
+  linked: [],
+  documents: [],
+  ...over,
+});
+
 describe("the install dialog and what a sheet may send out", () => {
-  const card = (over: Partial<Card> = {}): Card => ({
-    kind: "card",
-    print: "abc123",
-    id: "acme.diary",
-    name: "Acme Diary",
-    version: "1.0.0",
-    description: "A diary.",
-    author: "Ana Rojas",
-    provenance: "listed",
-    official: false,
-    required: [sheets()],
-    optional: [],
-    withheld: [],
-    warnedRequired: null,
-    linked: [],
-    documents: [],
-    ...over,
-  });
   const mount = (one: Card) =>
     render(<PluginInstall card={one} places={null} onClose={() => {}} onInstalled={() => {}} />);
 
@@ -158,7 +160,8 @@ describe("the dialog of a paused update and what a sheet may send out", () => {
   });
 
   const look = async (granted: Asked[], asks: Asked[]) => {
-    const paused: PausedUpdate = { id: "cerebro", version: "1.1.0", print: "p-1.1.0", asks };
+    const paused: PausedUpdate = { id: "cerebro", version: "1.1.0" };
+    ipc.looked = card({ id: "cerebro", official: true, replaces: "1.0.0", required: asks });
     ipc.kept = { row: row(granted), paused, package: null } satisfies Kept;
     render(<PluginWindow id="cerebro" />);
     await userEvent.click(await screen.findByRole("button", { name: t("pluginPausedLook") }));

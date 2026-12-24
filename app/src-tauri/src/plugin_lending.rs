@@ -14,7 +14,7 @@ const DRAWS: &str = "ui.blocks";
 
 // A trust, not a power another could ask for: it draws with the code Tisty comes with, and is handed only its own fence.
 pub(crate) fn everywhere(record: &Installed) -> bool {
-    record.is_official() && holds(record, DRAWS)
+    record.came_with_tisty() && holds(record, DRAWS)
 }
 
 // A block is handed only its own fence, so what a plugin may read decides nothing here: only a document closed to
@@ -30,7 +30,7 @@ fn closed(state: &State, kept: &Kept) -> bool {
 
 // The diary draws its blocks and offers no window over them, to Tisty's own neither.
 pub(crate) fn opens_window(state: &State, record: &Installed, kept: &Kept) -> bool {
-    let shut = match record.is_official() {
+    let shut = match record.came_with_tisty() {
         true => policy::class_unread(state, kept) == policy::DIARY,
         false => shut_to_plugins(state, &record.id, kept),
     };

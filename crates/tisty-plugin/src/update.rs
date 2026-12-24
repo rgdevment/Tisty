@@ -1,13 +1,16 @@
+use std::cmp::Ordering;
+
 use semver::Version;
 
 use crate::directory::{Directory, Offer, Release};
-use crate::install::{Path, warned_about};
+use crate::install::warned_about;
 use crate::manifest::Reach;
 use crate::record::{Grant, Installed};
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
 use crate::{Admission, Refusal};
 
+/// What a new version asks for and was never asked before, needed or not: each waits for the person's answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paused {
     pub record: Installed,
@@ -25,9 +28,13 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     if manifest.id != installed.id {
         return Err(Refusal::OtherPlugin(manifest.id.clone()));
     }
-    if Version::parse(&installed.version)
-        .is_ok_and(|was| released(&manifest.version) <= released(&was))
-    {
+    // Of its own, a Tisty opens only the copy it was built with, so one that goes back to an older Tisty goes back with it.
+    let not_newer = match against(installed, &manifest.version) {
+        Some(Ordering::Less) => !incoming.came_with_tisty(),
+        Some(Ordering::Equal) => true,
+        Some(Ordering::Greater) | None => false,
+    };
+    if not_newer {
         return Err(Refusal::NotNewer(manifest.version.to_string()));
     }
     if incoming.provenance() < installed.provenance {
@@ -36,9 +43,10 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
             incoming: incoming.provenance(),
         });
     }
-    let taken_back = |grant: &Grant| {
+    // Asked for before and off now is what the person said no to, unless it has just become needed.
+    let answered = |grant: &Grant| {
         let mut before = installed.declared.iter();
-        before.any(|one| one.required && one.covers(grant))
+        before.any(|one| (one.required || !grant.required) && one.covers(grant))
     };
     let mut kept = Vec::new();
     let mut asks = Vec::new();
@@ -49,7 +57,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
                 within: was.within.clone(),
                 ..grant
             }),
-            None if grant.required && !taken_back(&grant) => asks.push(grant),
+            None if !answered(&grant) => asks.push(grant),
             None => {}
         }
     }
@@ -79,7 +87,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     }
 }
 
-/// An update of a plugin of the community: what it needs that was never approved, and what else it asks for the first time.
+/// An update the person is to answer: what it needs that was never approved, and what else it asks for the first time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Incoming {
     pub record: Installed,
@@ -88,10 +96,6 @@ pub struct Incoming {
 }
 
 impl Incoming {
-    pub const fn asks_nothing(&self) -> bool {
-        self.asks.is_empty() && self.offers.is_empty()
-    }
-
     /// The record it is laid down with: everything it now needs has to be among what was taken, and each risk accepted.
     pub fn answered(self, taken: &[Grant], accepted: &[Grant]) -> Result<Installed, Refusal> {
         let among = |all: &[Grant], one: &Grant| all.iter().any(|it| it.same_reach(one));
@@ -103,7 +107,7 @@ impl Incoming {
             return Err(Refusal::NotOffered(strange.id.clone()));
         }
         let unread = taken.iter().filter(|one| !among(accepted, one));
-        if let Some(grant) = warned_about(self.record.is_official(), unread) {
+        if let Some(grant) = warned_about(self.record.came_with_tisty(), unread) {
             return Err(Refusal::WarningUnread(grant.id.clone()));
         }
         let mut record = self.record;
@@ -126,11 +130,7 @@ pub fn incoming(
         Update::Ready(record) => (record, Vec::new()),
         Update::Paused(Paused { record, asks }) => (record, asks),
     };
-    let offers = incoming
-        .optional()
-        .map(Grant::of)
-        .filter(|grant| !installed.declared.iter().any(|one| one.covers(grant)))
-        .collect();
+    let (asks, offers) = asks.into_iter().partition(|one| one.required);
     Ok(Incoming {
         record,
         asks,
@@ -159,9 +159,8 @@ pub fn ahead(installed: &Installed, directory: &Directory, here: &Here) -> Optio
     let Offer::Release { release, .. } = directory.offer(entry, here)? else {
         return None;
     };
-    let was = Version::parse(&installed.version).ok()?;
     let version = Version::parse(&release.version).ok()?;
-    (released(&version) > released(&was)).then(|| Ahead {
+    (against(installed, &version)? == Ordering::Greater).then(|| Ahead {
         version: release.version.clone(),
         asks: asks_more(installed, release),
     })
@@ -182,6 +181,11 @@ fn asks_more(installed: &Installed, release: &Release) -> Option<bool> {
     (!narrow).then_some(false)
 }
 
+fn against(installed: &Installed, version: &Version) -> Option<Ordering> {
+    let was = Version::parse(&installed.version).ok()?;
+    Some(released(version).cmp(&released(&was)))
+}
+
 fn released(version: &Version) -> Version {
     Version {
         build: semver::BuildMetadata::EMPTY,
@@ -197,29 +201,11 @@ pub fn allow(
     if !record.off().iter().any(|one| one.same_reach(grant)) {
         return Err(Refusal::NotOffered(grant.id.clone()));
     }
-    if !warning_read && warned_about(record.is_official(), [grant]).is_some() {
+    if !warning_read && warned_about(record.came_with_tisty(), [grant]).is_some() {
         return Err(Refusal::WarningUnread(grant.id.clone()));
     }
     record.granted.push(grant.clone());
     Ok(record)
-}
-
-pub fn approve(
-    paused: Paused,
-    path: Path,
-    warning_read: bool,
-) -> Result<Option<Installed>, Refusal> {
-    let taken: Vec<Grant> = match path {
-        Path::All => paused.asks,
-        Path::RequiredOnly => paused.asks.into_iter().filter(|one| one.required).collect(),
-        Path::DontInstall => return Ok(None),
-    };
-    if !warning_read && let Some(grant) = warned_about(paused.record.is_official(), &taken) {
-        return Err(Refusal::WarningUnread(grant.id.clone()));
-    }
-    let mut record = paused.record;
-    record.granted.extend(taken);
-    Ok(Some(record))
 }
 
 #[cfg(test)]

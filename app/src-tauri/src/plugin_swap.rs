@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 use tisty_plugin::approved;
 use tisty_plugin::backing::{self, BACKINGS, Backing};
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
-use tisty_plugin::reserved;
 
 const OUTGOING: &str = ".outgoing";
 const INCOMING: &str = ".incoming";
@@ -44,7 +43,8 @@ pub fn swapped(cache: &Path, record: &Installed, backing: Option<&Backing>) -> i
     gone(std::fs::remove_dir_all(&outgoing))?;
     gone(std::fs::remove_file(seal_aside(cache, id)))?;
     gone(std::fs::copy(seal(cache, id), seal_aside(cache, id)).map(|_| ()))?;
-    std::fs::rename(&live, &outgoing)?;
+    // One whose folder is gone has nothing to set aside, and the new version is what puts it right.
+    gone(std::fs::rename(&live, &outgoing))?;
     let laid = std::fs::rename(beside(cache, id, INCOMING), &live)
         .and_then(|()| backing::keep(cache, id, backing))
         .and_then(|()| recorded(cache, record));
@@ -80,7 +80,8 @@ fn cleared(cache: &Path, id: &str) {
     let _ = std::fs::remove_file(seal_aside(cache, id));
 }
 
-/// A swap cut short, by a power cut or a closed Tisty, is settled at the next start: whichever version the record names stays.
+/// A swap cut short, by a power cut or a closed Tisty, is settled at the next start, before the officials are laid down:
+/// whichever version the record names stays.
 pub fn mended(cache: &Path) {
     let Ok(entries) = std::fs::read_dir(cache.join(PACKAGES)) else {
         return;
@@ -88,10 +89,9 @@ pub fn mended(cache: &Path) {
     let named = |entry: std::fs::DirEntry| {
         let name = entry.file_name().into_string().ok()?;
         let name = name.strip_prefix('.')?;
-        let id = name
-            .strip_suffix(OUTGOING)
-            .or_else(|| name.strip_suffix(INCOMING))?;
-        (!reserved(id)).then(|| id.to_owned())
+        name.strip_suffix(OUTGOING)
+            .or_else(|| name.strip_suffix(INCOMING))
+            .map(str::to_owned)
     };
     let ids: std::collections::BTreeSet<String> = entries.flatten().filter_map(named).collect();
     for id in ids {

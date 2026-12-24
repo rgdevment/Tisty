@@ -32,7 +32,7 @@ pub struct Pace(BTreeMap<String, VecDeque<Instant>>);
 
 impl Pace {
     fn asked(&mut self, record: &Installed, now: Instant) -> Result<(), Refused> {
-        if record.is_official() {
+        if record.came_with_tisty() {
             return Ok(());
         }
         let begun = self.0.entry(record.id.clone()).or_default();

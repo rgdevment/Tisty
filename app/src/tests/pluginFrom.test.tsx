@@ -70,7 +70,10 @@ describe("where the plugin that asks comes from", () => {
   it("is Tisty alone for one of its own", async () => {
     const [asked] = questions({ id: "agents", provenance: "reviewedToChangeTisty" });
 
-    expect(await shown(asked)).toEqual({ said: t("pluginOfficial"), amber: false });
+    expect(await shown(asked)).toEqual({
+      said: t("pluginFromReviewedToChangeTisty"),
+      amber: false,
+    });
   });
 
   it("counts one that does not say it as one nobody reviewed", async () => {

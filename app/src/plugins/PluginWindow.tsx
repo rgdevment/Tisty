@@ -3,15 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { onTold } from "../api/events";
 import {
   type Asked,
+  type Card,
   type Kept,
-  type PausedUpdate,
   type Places,
+  pluginForget,
   pluginGrant,
   pluginKept,
+  pluginLookOwn,
   pluginPlaces,
   pluginRemove,
   pluginTurnOn,
-  pluginUpdateApprove,
 } from "../api/pluginKeeping";
 import { pluginsResume } from "../api/pluginStart";
 import { pluginLinkedWithdraw } from "../api/plugins";
@@ -20,7 +21,7 @@ import { leftUnsaved } from "../saving";
 import { sure } from "../sure";
 import PluginApproved from "../ui/PluginApproved";
 import PluginElsewhere from "../ui/PluginElsewhere";
-import PluginPaused from "../ui/PluginPaused";
+import PluginInstall from "../ui/PluginInstall";
 import PluginPermissions, { Allowing, type Pointed } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
 import PluginStanding, { standsWell } from "../ui/PluginStanding";
@@ -33,6 +34,7 @@ import { spokenAs } from "./host";
 import {
   FROM_WORD,
   leftOutNow,
+  refusedAs,
   stoppedNow,
   troubleOf,
   turnedOffNow,
@@ -53,7 +55,7 @@ interface Props {
 export default function PluginWindow({ id, permission }: Props) {
   const [kept, setKept] = useState<Kept | null>(null);
   const [places, setPlaces] = useState<Places | null>(null);
-  const [answering, setAnswering] = useState<PausedUpdate | null>(null);
+  const [answering, setAnswering] = useState<Card | null>(null);
   const [allowing, setAllowing] = useState<Asked | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [working, setWorking] = useState(false);
@@ -124,8 +126,22 @@ export default function PluginWindow({ id, permission }: Props) {
     else doing(pluginGrant(id, asked.key, on, false));
   };
 
+  const answer = () => {
+    setWorking(true);
+    void pluginLookOwn(id)
+      .then((looked) =>
+        looked.kind === "card"
+          ? setAnswering(looked)
+          : setNote({ text: refusedAs(looked.code, looked.about), bad: true }),
+      )
+      .catch(failed)
+      .finally(() => setWorking(false));
+  };
+
   const remove = async () => {
-    if (await sure(fill("pluginRemoveSure", name), { yes: t("pluginRemove"), no: t("cancel") }))
+    const said = fill("pluginRemoveSure", name);
+    const back = kept?.row.official ? `${said} ${t("pluginRemoveBack")}` : said;
+    if (await sure(back, { yes: t("pluginRemove"), no: t("cancel") }))
       doing(pluginRemove(id), fill("pluginRemoved", name));
   };
 
@@ -138,7 +154,7 @@ export default function PluginWindow({ id, permission }: Props) {
           <Header
             kept={kept}
             working={working}
-            onAnswer={setAnswering}
+            onAnswer={answer}
             onTurnOn={(leftOut) =>
               doing(leftOut ? pluginsResume() : pluginTurnOn(id), fill("pluginTurnedOn", name))
             }
@@ -167,23 +183,21 @@ export default function PluginWindow({ id, permission }: Props) {
             }
           />
           <PluginSystem id={id} from={kept} onFailed={failed} />
-          {!kept.row.official && (
-            <Zone>
-              <div className="flex items-center gap-4 py-2.5">
-                <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
-                  {t("pluginRemoveWhy")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void remove()}
-                  disabled={working}
-                  className={`shrink-0 ${risky}`}
-                >
-                  {t("pluginRemove")}
-                </button>
-              </div>
-            </Zone>
-          )}
+          <Zone>
+            <div className="flex items-center gap-4 py-2.5">
+              <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
+                {t("pluginRemoveWhy")}
+              </span>
+              <button
+                type="button"
+                onClick={() => void remove()}
+                disabled={working}
+                className={`shrink-0 ${risky}`}
+              >
+                {t("pluginRemove")}
+              </button>
+            </div>
+          </Zone>
         </div>
       )}
       {note && (
@@ -196,15 +210,18 @@ export default function PluginWindow({ id, permission }: Props) {
         </p>
       )}
       {answering && (
-        <PluginPaused
-          update={answering}
-          name={name}
+        <PluginInstall
+          card={answering}
           places={places}
-          has={kept?.row.granted ?? []}
-          onClose={() => setAnswering(null)}
-          onAllow={(within) => {
+          has={kept?.row.granted}
+          onClose={() => {
             setAnswering(null);
-            doing(pluginUpdateApprove(id, answering.print, within), fill("pluginPausedDone", name));
+            void pluginForget().catch(() => {});
+          }}
+          onInstalled={() => {
+            setAnswering(null);
+            setNote({ text: fill("pluginUpdated", name, answering.version), bad: false });
+            look();
           }}
         />
       )}
@@ -227,7 +244,7 @@ export default function PluginWindow({ id, permission }: Props) {
 interface HeaderProps {
   readonly kept: Kept;
   readonly working: boolean;
-  readonly onAnswer: (update: PausedUpdate) => void;
+  readonly onAnswer: () => void;
   readonly onTurnOn: (leftOut: boolean) => void;
 }
 
@@ -252,12 +269,7 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
         <PluginElsewhere row={row} paused={paused} />
       </span>
       {paused && (
-        <button
-          type="button"
-          onClick={() => onAnswer(paused)}
-          disabled={working}
-          className={strong}
-        >
+        <button type="button" onClick={onAnswer} disabled={working} className={strong}>
           {t("pluginPausedLook")}
         </button>
       )}

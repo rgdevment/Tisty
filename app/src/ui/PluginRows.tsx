@@ -22,8 +22,7 @@ const MENU_WIDE = 210;
 export interface Acts {
   readonly onTurn: (row: Row, on: boolean) => void;
   readonly onConfigure: (row: Row) => void;
-  /** Hides one of Tisty's own; removes any other. */
-  readonly onAway: (row: Row) => void;
+  readonly onRemove: (row: Row) => void;
   readonly onUpdate: (row: Row) => void;
 }
 
@@ -35,8 +34,8 @@ interface Props extends Acts {
   /** The one whose newer version is being downloaded. */
   readonly bringing?: string | null;
   readonly working: boolean;
-  /** Turned off with every one of the community, they still show how each will stand. */
-  readonly still?: boolean;
+  /** While the ones of the community are not let in, each still shows how it will stand. */
+  readonly community: boolean;
   readonly children?: React.ReactNode;
 }
 
@@ -77,8 +76,9 @@ const saidBy = (row: Row): string => {
 };
 
 function PluginRow(props: RowProps) {
-  const { row, paused, ahead, bringing, working, still, onTurn, onConfigure, onAway, onUpdate } =
-    props;
+  const { row, paused, ahead, bringing, working, community } = props;
+  const { onTurn, onConfigure, onRemove, onUpdate } = props;
+  const still = !community && !row.official;
   const newer = still ? undefined : ahead.find((one) => one.id === row.id);
   const on = still ? row.turnedOff !== true : isOn(row, paused);
   const why = still ? [] : shutFor(row, paused).filter((one) => one.state !== "pluginTurnedOff");
@@ -90,7 +90,9 @@ function PluginRow(props: RowProps) {
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">
               <span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
-              {!row.official && row.why !== "unbacked" && <PluginMark from={row.provenance} />}
+              {row.why !== "unbacked" && (
+                <PluginMark official={row.official} from={row.provenance} />
+              )}
             </span>
             <span className="mt-px block text-[12.5px] leading-snug text-faint empty:hidden">
               {saidBy(row)}
@@ -113,7 +115,8 @@ function PluginRow(props: RowProps) {
             {paused && !still && (
               <button
                 type="button"
-                onClick={() => onConfigure(row)}
+                aria-label={fill("pluginUpdateLookNamed", row.name)}
+                onClick={() => onUpdate(row)}
                 disabled={working}
                 className={mild}
               >
@@ -142,7 +145,7 @@ function PluginRow(props: RowProps) {
                 )}
               </button>
             )}
-            <More row={row} working={working} onConfigure={onConfigure} onAway={onAway} />
+            <More row={row} working={working} onConfigure={onConfigure} onRemove={onRemove} />
             <Knob
               on={on}
               label={row.name}
@@ -156,9 +159,9 @@ function PluginRow(props: RowProps) {
   );
 }
 
-type MoreProps = Pick<RowProps, "row" | "working" | "onConfigure" | "onAway">;
+type MoreProps = Pick<RowProps, "row" | "working" | "onConfigure" | "onRemove">;
 
-function More({ row, working, onConfigure, onAway }: MoreProps) {
+function More({ row, working, onConfigure, onRemove }: MoreProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<Anchor | null>(null);
   const said = fill("pluginMore", row.name);
@@ -199,22 +202,14 @@ function More({ row, working, onConfigure, onAway }: MoreProps) {
               glyph: "settings",
               onPick: () => onConfigure(row),
             },
-            row.official
-              ? {
-                  key: "hide",
-                  label: t(row.turnedOff ? "pluginHide" : "pluginHideOff"),
-                  glyph: "hide",
-                  apart: true,
-                  onPick: () => onAway(row),
-                }
-              : {
-                  key: "remove",
-                  label: t("pluginRemove"),
-                  icon: "✕",
-                  danger: true,
-                  apart: true,
-                  onPick: () => onAway(row),
-                },
+            {
+              key: "remove",
+              label: t("pluginRemove"),
+              icon: "✕",
+              danger: true,
+              apart: true,
+              onPick: () => onRemove(row),
+            },
           ]}
           onClose={() => setAt(null)}
         />

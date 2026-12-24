@@ -11,6 +11,7 @@ import { fill, t, type Word } from "../locales";
 import {
   basic,
   canOf,
+  FROM_WORD,
   firstPick,
   kept,
   mayLeave,
@@ -35,6 +36,8 @@ interface Props {
   places: Places | null;
   /** What the one it takes the place of was already given. */
   has?: readonly Asked[];
+  /** The name of the one it takes the place of. */
+  over?: string;
   onClose: () => void;
   onInstalled: (name: string) => void;
 }
@@ -91,19 +94,19 @@ const named = (one: Asked): string => {
   return reach ? `${canOf(one.id)} (${reach})` : canOf(one.id);
 };
 
-function Basics({ all }: { all: readonly Asked[] }) {
+function Folded({ said, all }: { said: Word; all: readonly Asked[] }) {
   return (
-    <details data-basics className="group border-b border-hair py-2">
+    <details data-folded={said} className="group border-b border-hair py-2">
       <summary className="-mx-1.5 flex cursor-pointer list-none items-start gap-2 rounded-md px-1.5 py-0.5">
         <Glyph
           name="chevron"
           className="mt-0.5 size-3.5 shrink-0 -rotate-90 text-soft transition-transform group-open:rotate-0 motion-reduce:transition-none"
         />
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px]">{fill("pluginBasics", String(all.length))}</span>
+          <span className="block text-[13px]">{fill(said, String(all.length))}</span>
           <span className="block text-[11.5px] text-faint">{all.map(named).join(" · ")}</span>
         </span>
-        <Badge asked={all[0]} />
+        {said === "pluginBasics" && <Badge asked={all[0]} />}
       </summary>
       <ul className="mt-1.5 pl-5 [&>li:last-child]:border-b-0 [&>li:last-child]:pb-0">
         {all.map((one) => (
@@ -125,7 +128,14 @@ const missing = (unread: readonly Asked[], unplaced: readonly Asked[]): string |
   return unplaced.length > 0 ? fill("pluginMissingPlace", all(unplaced)) : undefined;
 };
 
-export default function PluginInstall({ card, places, has = [], onClose, onInstalled }: Props) {
+export default function PluginInstall({
+  card,
+  places,
+  has = [],
+  over,
+  onClose,
+  onInstalled,
+}: Props) {
   const [marked, setMarked] = useState<string[]>([]);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [within, setWithin] = useState(() => picksOf(card, places));
@@ -218,7 +228,9 @@ export default function PluginInstall({ card, places, has = [], onClose, onInsta
         <p role="status" className="min-w-0 flex-1 text-[12.5px] leading-snug text-soft">
           {lacking ??
             (was
-              ? fill("pluginUpdateCancelled", was)
+              ? card.official
+                ? t("pluginPausedStays")
+                : fill("pluginUpdateCancelled", was)
               : risks.length > 0 && !loose && !stale
                 ? t(gives)
                 : null)}
@@ -255,8 +267,16 @@ export default function PluginInstall({ card, places, has = [], onClose, onInsta
               card.id,
             ].join(" · ")}
           </span>
-          <PluginMark from={card.provenance} />
+          <PluginMark official={card.official} from={card.provenance} />
         </p>
+        {!loose && !card.official && (
+          <p className="mt-0.5 text-[11.5px] text-faint">{t(FROM_WORD[card.provenance])}</p>
+        )}
+        {was && loose && (
+          <p data-unproven="" className="mt-2 text-[13px] leading-relaxed">
+            {fill("pluginUpdateUnproven", over ?? name)}
+          </p>
+        )}
         {!was && description && (
           <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>
         )}
@@ -285,7 +305,7 @@ export default function PluginInstall({ card, places, has = [], onClose, onInsta
                   />
                 ))}
             </ul>
-            {basics.length > 0 && <Basics all={basics} />}
+            {basics.length > 0 && <Folded said="pluginBasics" all={basics} />}
           </>
         )}
 
@@ -324,6 +344,12 @@ export default function PluginInstall({ card, places, has = [], onClose, onInsta
               })}
             </ul>
           </>
+        )}
+
+        {was && has.length > 0 && (
+          <div className="mt-4">
+            <Folded said="pluginUpdateHas" all={has} />
+          </div>
         )}
 
         {leavesNow && <PluginMayLeave />}

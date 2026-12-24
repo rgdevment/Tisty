@@ -19,7 +19,11 @@ use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, elsewhere, held, plugin_swap};
 
 fn weighed(cache: &Path, was: &Installed, admission: &Admission) -> Result<Incoming, Looked> {
-    let by = approved::author(cache, was).ok_or_else(|| spoken(UNBACKED))?;
+    // The copy of the installer is Tisty's whatever became of the one here, so a damaged one never keeps it out.
+    let by = match admission.came_with_tisty() {
+        true => admission.manifest().author.name.clone(),
+        false => approved::author(cache, was).ok_or_else(|| spoken(UNBACKED))?,
+    };
     incoming(was, &by, admission).map_err(|why| {
         let same =
             Version::parse(&was.version).ok().as_ref() == Some(&admission.manifest().version);
@@ -49,7 +53,7 @@ pub(super) fn card(cache: &Path, was: &Installed, admission: &Admission) -> Resu
         required: asks.iter().map(shown).collect(),
         optional: offers.iter().map(shown).collect(),
         withheld: Vec::new(),
-        warned_required: warning(false, asks.iter().copied()),
+        warned_required: warning(admission.came_with_tisty(), asks.iter().copied()),
         linked: manifest.linked.iter().filter(linked).cloned().collect(),
         documents: manifest
             .documents
@@ -70,10 +74,10 @@ pub(super) fn answered(
     cache: &Path,
     state: &tisty_core::State,
 ) -> Answer<Installed> {
-    if !community {
+    let admission = &judged.admission;
+    if !admission.is_official() && !community {
         return Err(Refusal::of("communityOff"));
     }
-    let admission = &judged.admission;
     let was = record_of(cache, &admission.manifest().id)?;
     if judged.replaces.as_ref() != Some(&was.print) {
         return Err(Refusal::of("lookAgain"));
@@ -82,10 +86,8 @@ pub(super) fn answered(
         Looked::Refused { code, about } => Refusal::told(code, about),
         Looked::Card(_) => Refusal::of("lookAgain"),
     })?;
-    if !news.asks_nothing()
-        && admission.provenance() == super::Provenance::Loose
-        && !marked.unverified
-    {
+    // Without a signature its author is only a name anyone can write, so it never takes the place of another unseen.
+    if admission.provenance() == super::Provenance::Loose && !marked.unverified {
         return Err(Refusal::of("unverified"));
     }
     let kept = news.record.granted.len();
@@ -197,7 +199,9 @@ fn replaced(
                 live.close(id);
             }
             plugin_swap::swapped(&cache, &record, judged.backing.as_ref())
-                .map_err(|why| failed(&why))
+                .map_err(|why| failed(&why))?;
+            let _ = crate::plugin_health::paused(&cache, id, false);
+            Ok(())
         });
     let _ = std::fs::remove_dir_all(&part);
     done

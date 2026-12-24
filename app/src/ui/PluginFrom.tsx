@@ -11,9 +11,8 @@ export default function PluginFrom({
       data-plugin-from
       className={`-mt-2 mb-3.5 text-[12.5px] [overflow-wrap:anywhere] ${provenance === "loose" ? "text-hue-amber" : "text-soft"}`}
     >
-      {provenance === "reviewedToChangeTisty"
-        ? t("pluginOfficial")
-        : `${id} · ${t(FROM_WORD[provenance])}`}
+      {provenance !== "reviewedToChangeTisty" && `${id} · `}
+      {t(FROM_WORD[provenance])}
     </p>
   );
 }

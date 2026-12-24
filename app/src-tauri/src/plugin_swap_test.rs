@@ -168,11 +168,15 @@ fn one_cut_short_after_its_record_stays_new_and_is_tidied() {
 }
 
 #[test]
-fn an_official_being_laid_down_is_left_to_the_installer() {
+fn one_whose_folder_is_gone_takes_the_new_version() {
     let home = home();
-    home.lay(".ideas.incoming", "new");
+    std::fs::remove_dir_all(home.at().join(PACKAGES).join(ID)).unwrap();
+    part(home.at(), ID).unwrap();
+    home.lay(".kanban-board.incoming", "new");
 
-    mended(home.at());
+    swapped(home.at(), &record("1.1.0", "new"), None).unwrap();
 
-    assert_eq!(home.app(".ideas.incoming").as_deref(), Some("new"));
+    assert_eq!(home.app(ID).as_deref(), Some("new"));
+    assert_eq!(home.version(), "1.1.0");
+    home.is_tidy();
 }

@@ -19,12 +19,12 @@ pub fn chosen(admission: &Admission, path: Path) -> Vec<&Permission> {
     }
 }
 
-// Official plugins come in the installer and show no terms; every other risky or critical grant does.
+// The ones that come with Tisty show no terms; every other risky or critical grant does.
 pub fn warned_about<'a>(
-    official: bool,
+    ours: bool,
     grants: impl IntoIterator<Item = &'a Grant>,
 ) -> Option<&'a Grant> {
-    if official {
+    if ours {
         return None;
     }
     grants.into_iter().find(|grant| {
@@ -71,7 +71,7 @@ pub fn choose_each(
         .filter(|one| one.required || among(marked, one))
         .collect();
     let unread = granted.iter().filter(|one| !among(accepted, one));
-    if let Some(grant) = warned_about(admission.is_official(), unread) {
+    if let Some(grant) = warned_about(admission.came_with_tisty(), unread) {
         return Err(Refusal::WarningUnread(grant.id.clone()));
     }
     let manifest = admission.manifest();

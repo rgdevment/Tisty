@@ -1,4 +1,5 @@
 use super::asked::granted;
+use super::asked::offered;
 use super::rows::standing;
 use super::*;
 use tisty_core::State;
@@ -1788,69 +1789,6 @@ fn a_pattern_the_person_takes_back_leaves_the_record_at_once() {
     assert_eq!(refusal.code, "notOffered");
 }
 
-fn paused_with(was: Vec<Grant>, asks: Vec<Grant>) -> Paused {
-    let mut kept = record(ID, "1.0.0", Provenance::Loose);
-    kept.version = "1.1.0".to_owned();
-    kept.print = "new".to_owned();
-    kept.granted = was;
-    Paused { record: kept, asks }
-}
-
-#[test]
-fn taking_a_paused_update_keeps_the_choice_already_there_and_sets_the_one_picked() {
-    let (state, list, folder) = world();
-    let mut before = grant("docs.read", Reach::Everything);
-    before.within = Some(folder.clone());
-    let paused = paused_with(vec![before], vec![grant("tasks.write", Reach::Everything)]);
-    let within = BTreeMap::from([(key_of("tasks.write", &Reach::Everything), list.clone())]);
-
-    let record = taken(paused, &within, &state).unwrap();
-
-    assert_eq!(granted_ids(&record), ["docs.read", "tasks.write"]);
-    assert_eq!(record.granted[0].within, Some(folder));
-    assert_eq!(record.granted[1].within, Some(list));
-}
-
-#[test]
-fn taking_a_paused_update_asks_nothing_again_of_what_was_already_narrowed() {
-    let (state, _, folder) = world();
-    let mut before = grant("docs.read", Reach::Everything);
-    before.within = Some(folder.clone());
-    let paused = paused_with(vec![before], vec![grant("links.read", Reach::Everything)]);
-
-    let record = taken(paused, &BTreeMap::new(), &state).unwrap();
-
-    assert_eq!(record.granted[0].within, Some(folder));
-    assert!(record.granted[1].within.is_none());
-}
-
-#[test]
-fn a_new_ask_that_must_be_narrowed_with_no_pick_refuses_with_scope_missing() {
-    let (state, _, _) = world();
-    let paused = paused_with(
-        Vec::new(),
-        vec![grant("tasks.read", Reach::List("Work".to_owned()))],
-    );
-
-    let refusal = taken(paused, &BTreeMap::new(), &state).unwrap_err();
-
-    assert_eq!(refusal.code, "scopeMissing");
-}
-
-#[test]
-fn a_new_ask_narrowed_to_a_place_that_does_not_exist_refuses_with_scope_gone() {
-    let (state, _, _) = world();
-    let paused = paused_with(Vec::new(), vec![grant("tasks.write", Reach::Everything)]);
-    let within = BTreeMap::from([(
-        key_of("tasks.write", &Reach::Everything),
-        ulid::Ulid::generate().to_string(),
-    )]);
-
-    let refusal = taken(paused, &within, &state).unwrap_err();
-
-    assert_eq!(refusal.code, "scopeGone");
-}
-
 fn asking_twice(list: &str) -> (Installed, String, String) {
     let (all, work) = (Reach::Everything, Reach::List("Work".to_owned()));
     let mut kept = record(ID, "1.0.0", Provenance::Loose);
@@ -1974,32 +1912,6 @@ fn a_critical_permission_turns_on_only_once_its_warning_was_read() {
         let after = switch(provenance, true).unwrap();
         assert_eq!(granted_ids(&after), ["linked.read"]);
     }
-}
-
-#[test]
-fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_asks() {
-    let inbox = Reach::List("Inbox".to_owned());
-    let paused = paused_with(
-        Vec::new(),
-        vec![
-            grant("links.read", Reach::Everything),
-            grant("tasks.read", inbox.clone()),
-        ],
-    );
-
-    let shown = paused_update(&paused, &Locales::new());
-
-    assert_eq!(shown.id, ID);
-    assert_eq!(shown.version, "1.1.0");
-    assert_eq!(shown.print, "new");
-    let keys: Vec<&str> = shown.asks.iter().map(|one| one.key.as_str()).collect();
-    assert_eq!(
-        keys,
-        [
-            key_of("links.read", &Reach::Everything),
-            key_of("tasks.read", &inbox)
-        ]
-    );
 }
 
 // Bytes deflate cannot shrink, so a file of them weighs what it holds once zipped.
@@ -2249,38 +2161,14 @@ fn what_a_row_has_off_carries_the_why_and_what_it_was_granted_does_not() {
     assert!(serde_json::to_value(granted(&one)).unwrap()["why"].is_null());
 }
 
-#[test]
-fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
-    let new = Grant {
-        required: true,
-        ..grant("tasks.write", Reach::Everything)
-    };
-    let mut record = record(ID, "1.0.0", Provenance::Loose);
-    record.stated = Stated::of(
-        &manifest::read(
-            manifest_text(
-                ID,
-                r#"{"id":"tasks.write","why":"To add cards, now.","required":true}"#,
-            )
-            .as_bytes(),
-        )
-        .unwrap(),
-    );
-    let paused = Paused {
-        record,
-        asks: vec![new],
-    };
-
-    let said = serde_json::to_value(paused_update(&paused, &Locales::new())).unwrap();
-
-    assert_eq!(said["asks"][0]["why"], "To add cards, now.");
-}
-
 #[path = "plugins_mermaid_test.rs"]
 mod mermaid;
 
 #[path = "plugins_asked_test.rs"]
 mod asked_words;
+
+#[path = "plugins_own_test.rs"]
+mod own;
 
 #[path = "plugins_updates_test.rs"]
 mod updates_over;

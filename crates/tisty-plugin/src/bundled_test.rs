@@ -41,7 +41,7 @@ fn granted(record: &Installed) -> Vec<&str> {
 }
 
 #[test]
-fn a_first_copy_installs_with_what_it_requires_and_what_it_did_before_being_a_plugin() {
+fn a_first_copy_installs_with_all_it_asks_for_approved() {
     let record = installed("1.0.0", "a");
 
     assert_eq!(record.id, "brainsty");
@@ -62,7 +62,7 @@ fn a_copy_laid_down_again_with_its_record_lost_takes_only_what_it_requires() {
 }
 
 #[test]
-fn an_optional_nobody_named_waits_for_the_person_also_the_first_time() {
+fn every_optional_is_approved_the_first_time() {
     let mut all = contents("1.0.0", "a");
     let manifest = String::from_utf8(all["manifest.json"].clone()).unwrap();
     let wider = manifest.replace(
@@ -76,7 +76,31 @@ fn an_optional_nobody_named_waits_for_the_person_also_the_first_time() {
     else {
         panic!("not installed");
     };
-    assert_eq!(granted(&record), vec!["links.read", "docs.locked"]);
+    assert_eq!(
+        granted(&record),
+        vec!["links.read", "platform.wsl", "docs.locked"]
+    );
+}
+
+#[test]
+fn a_new_optional_pauses_the_update_until_the_person_answers() {
+    let was = installed("1.0.0", "a");
+    let mut all = contents("1.1.0", "b");
+    let manifest = String::from_utf8(all["manifest.json"].clone()).unwrap();
+    let wider = manifest.replace(
+        r#"{"id":"docs.locked""#,
+        r#"{"id":"platform.wsl","why":"It needs it.","required":false},{"id":"docs.locked""#,
+    );
+    assert_ne!(manifest, wider);
+    all.insert("manifest.json".to_owned(), wider.into_bytes());
+
+    let Settled::Paused(paused) = settled(&Package::from_contents(all).unwrap(), Some(&was), false)
+    else {
+        panic!("not paused");
+    };
+    assert_eq!(paused.asks.len(), 1);
+    assert_eq!(paused.asks[0].id, "platform.wsl");
+    assert_eq!(granted(&paused.record), vec!["links.read", "docs.locked"]);
 }
 
 #[test]
@@ -122,13 +146,23 @@ fn a_newer_copy_updates_and_keeps_on_and_off_what_the_person_left_so() {
 }
 
 #[test]
-fn an_older_copy_leaves_the_newer_one_in_place() {
-    let was = installed("2.0.0", "b");
+fn a_tisty_from_before_puts_its_own_copy_back_with_what_the_person_left_on_and_off() {
+    let on = installed("2.0.0", "b");
+    let mut off = on.clone();
+    off.granted.retain(|one| one.id != "docs.locked");
 
-    assert_eq!(
-        settled(&package("1.0.0", "a"), Some(&was), false),
-        Settled::Current
-    );
+    for (was, kept) in [
+        (on, vec!["links.read", "docs.locked"]),
+        (off, vec!["links.read"]),
+    ] {
+        let copy = package("1.0.0", "a");
+        let Settled::Updated(record) = settled(&copy, Some(&was), false) else {
+            panic!("not put back");
+        };
+        assert_eq!(record.version, "1.0.0");
+        assert_eq!(record.print, copy.print());
+        assert_eq!(granted(&record), kept);
+    }
 }
 
 #[test]
