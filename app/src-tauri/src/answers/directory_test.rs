@@ -519,11 +519,12 @@ fn a_leaked_key_is_dropped_even_when_the_index_beside_the_news_is_its_own() {
 }
 
 fn installed_with(seal: &str) -> (Looked, Option<crate::answers::plugins::Judged>) {
-    installed_as(seal, |_, _| ())
+    installed_as(seal, true, |_, _| ())
 }
 
 fn installed_as(
     seal: &str,
+    community: bool,
     named: impl FnOnce(&mut String, &mut Release),
 ) -> (Looked, Option<crate::answers::plugins::Judged>) {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
@@ -537,7 +538,7 @@ fn installed_as(
         &bytes,
         &samples.seal(seal),
         &samples.keyring(home.path()),
-        true,
+        community,
         home.path(),
     )
 }
@@ -557,13 +558,23 @@ fn a_package_installs_as_its_seal_says() {
 }
 
 #[test]
+fn a_seal_that_holds_lets_nothing_in_while_community_plugins_are_off() {
+    for seal in ["listed", "reviewed"] {
+        let (looked, judged) = installed_as(seal, false, |_, _| ());
+
+        assert_eq!(said(&looked)["code"], "communityOff", "{seal}");
+        assert!(judged.is_none(), "{seal}");
+    }
+}
+
+#[test]
 fn a_package_of_another_id_or_version_is_not_the_one_named_however_well_it_is_sealed() {
     let another: [fn(&mut String, &mut Release); 2] = [
         |id, _| *id = "other-board".to_owned(),
         |_, release| release.version = "2.0.0".to_owned(),
     ];
     for named in another {
-        let (looked, judged) = installed_as("listed", named);
+        let (looked, judged) = installed_as("listed", true, named);
 
         assert_eq!(said(&looked)["code"], "notThatOne");
         assert!(judged.is_none());
