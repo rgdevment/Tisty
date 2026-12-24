@@ -13,7 +13,7 @@ const known: Record<Official, true> = {
 };
 
 it("knows the officials by the same ids as Rust, which says which of them went", () => {
-  const rust = readFileSync(resolve("src-tauri/src/plugin_bundled.rs"), "utf8");
+  const rust = readFileSync(resolve("../crates/tisty-plugin/src/bundled.rs"), "utf8");
   const listed = /const OFFICIALS: \[&str; \d+\] = \[([^\]]+)\]/.exec(rust)?.[1] ?? "";
   const ids = Array.from(listed.matchAll(/"([^"]+)"/g), (one) => one[1]);
   expect(ids.sort()).toEqual(Object.keys(known).sort());

@@ -166,7 +166,7 @@ beforeEach(() => {
 });
 
 describe("the menu of the documents themselves", () => {
-  it.skipIf(PLUGINS)("makes a document or brings one in where the person stands", () => {
+  it("makes a document or brings one in where the person stands", () => {
     const h = hands();
     const choices = hereChoices(h, "f1");
 
@@ -175,16 +175,23 @@ describe("the menu of the documents themselves", () => {
     pick(choices, "newFolder").onPick?.();
     pick(choices, "unpack").onPick?.();
     pick(choices, "packAll").onPick?.();
-    pick(choices, "newDiagram").onPick?.();
-    pick(hereChoices(h), "newDiagram").onPick?.();
     pick(hereChoices(h), "newFolder").onPick?.();
 
     expect(h.newDoc).toHaveBeenCalledWith("f1");
-    expect(h.newDiagram.mock.calls).toEqual([["f1"], [undefined]]);
     expect(h.bringIn).toHaveBeenCalledWith("f1");
     expect(h.makeFolderIn.mock.calls).toEqual([["f1"], [undefined]]);
     expect(h.parcels.takeParcel).toHaveBeenCalled();
     expect(h.parcels.packUp).toHaveBeenCalledWith([], "tisty");
+  });
+
+  it("makes a diagram there and in a folder, unless that is left to a plugin and none does", () => {
+    const h = hands();
+    const more = pick(folderChoices(folder, h), "more").into?.choices ?? [];
+
+    for (const choices of [hereChoices(h, "f1"), hereChoices(h), more])
+      choices.find((one) => one.key === "newDiagram")?.onPick?.();
+
+    expect(h.newDiagram.mock.calls).toEqual(PLUGINS ? [] : [["f1"], [undefined], ["f1"]]);
   });
 
   it("offers the trash only when something waits in it", () => {
@@ -214,7 +221,7 @@ describe("the menu of the documents themselves", () => {
 });
 
 describe("the menu of a folder", () => {
-  it.skipIf(PLUGINS)("does each thing to that folder", async () => {
+  it("does each thing to that folder", async () => {
     const h = hands();
     const choices = folderChoices(folder, h);
 
@@ -225,11 +232,9 @@ describe("the menu of a folder", () => {
     pick(choices, "packFolder").onPick?.();
     pick(choices, "away").onPick?.();
     pick(choices, "drop").onPick?.();
-    into(choices, "more", "newDiagram").onPick?.();
     await flush();
 
     expect(h.newDoc).toHaveBeenCalledWith("f1");
-    expect(h.newDiagram).toHaveBeenCalledWith("f1");
     expect(h.makeFolderIn).toHaveBeenCalledWith("f1");
     expect(h.rename).toHaveBeenCalledWith(folder);
     expect(h.bringIn).toHaveBeenCalledWith("f1");

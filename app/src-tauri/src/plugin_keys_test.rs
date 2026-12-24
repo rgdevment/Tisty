@@ -44,6 +44,17 @@ fn a_kept_list_nobody_signed_or_that_is_no_newer_is_passed_over() {
 }
 
 #[test]
+fn the_window_starts_with_the_keys_compiled_in() {
+    let home = tempfile::tempdir().unwrap();
+    let built = keys::opened(compiled::list().unwrap(), compiled::roots().unwrap()).unwrap();
+
+    let keyring = Keyring::at(home.path());
+
+    assert!(keyring.has_roots());
+    assert_eq!(keyring.trust().keys, Some(&built));
+}
+
+#[test]
 fn with_no_root_nothing_kept_is_believed() {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
     write(home.path(), LIST, &samples.signed["list"]).unwrap();

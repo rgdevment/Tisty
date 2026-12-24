@@ -15,14 +15,12 @@ import { wordsIn } from "./words/index.ts";
 const TALLEST = 2400;
 const PLAN = "plan";
 
-/** What the page knows now. */
 interface Page {
   told: CardChangedArgs | undefined;
   granted: readonly string[];
   /** How many times Tisty has said the document changed. */
   turn: number;
   read: { readonly id: string; readonly card: CardRead | null } | null;
-  /** Why the last thing asked was not done, and why the last reading failed. */
   refused: string | null;
   unread: string | null;
   busy: boolean;
@@ -61,7 +59,6 @@ async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Pla
   }
 }
 
-/** Tells Tisty how tall the card is, once and each time that changes. */
 function measuring(into: Element) {
   let height: number | null = null;
   const measure = () => {
@@ -116,7 +113,6 @@ export async function start(into: HTMLElement): Promise<void> {
   let further = Promise.resolve();
   const compares = asking(compare, draw);
   const plans = asking(planOf, draw);
-  /** Reads what the card says beyond the document: how its files differ, and what they think of doing with it. */
   const lookFurther = async () => {
     const read = now();
     if (!read?.card || !page.told) return;
@@ -157,6 +153,7 @@ export async function start(into: HTMLElement): Promise<void> {
     if (page.told) await reads(page.told.doc);
   };
   const retry = async () => {
+    page.refused = null;
     page.busy = true;
     if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
     draw();
@@ -199,11 +196,18 @@ interface Drawing {
   choose(to: AgentWhom | null): void;
 }
 
-/** What a person can do on the card of this document. */
 function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Drawing): Actions {
   const refuse = (why: string) => {
     page.refused = why;
     draw();
+  };
+  // What was refused before says nothing of what they ask now.
+  const afresh = <T>(doing: Promise<T>): Promise<T> => {
+    if (page.refused !== null) {
+      page.refused = null;
+      draw();
+    }
+    return doing;
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
   const ask = async <T extends { readonly answer: Answer }>(
@@ -229,7 +233,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     (await ask(question)) !== null;
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {
-      return await reading;
+      return await afresh(reading);
     } catch (why) {
       refuse(unreadSaid(why));
       return null;
@@ -256,7 +260,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     fileOf: (path, copy) => shown(agents.fileOf(id, path, copy)),
     async hookIn(distro) {
       try {
-        return await agents.hookOf(id, distro.id);
+        return await afresh(agents.hookOf(id, distro.id));
       } catch (why) {
         refuse(said(why));
         return null;
@@ -264,15 +268,15 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     },
     async copyText(text) {
       try {
-        await copyText(text);
+        await afresh(copyText(text));
         return true;
       } catch (why) {
         refuse(said(why));
         return false;
       }
     },
-    copyPath: (path) => void copyPath(path).catch((why) => refuse(said(why))),
-    openMenu: (path, x, y) => void openMenu(path, x, y).catch((why) => refuse(said(why))),
+    copyPath: (path) => void afresh(copyPath(path)).catch((why) => refuse(said(why))),
+    openMenu: (path, x, y) => void afresh(openMenu(path, x, y)).catch((why) => refuse(said(why))),
   };
 }
 

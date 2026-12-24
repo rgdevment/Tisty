@@ -65,7 +65,6 @@ function seen(path: string, tools: With) {
   };
 }
 
-/** One folder a skill is written in. */
 function folder({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   const at = made("code", { title: fileSaid(path) });
@@ -111,7 +110,6 @@ function folder({ path }: AgentPlace, tools: With) {
   };
 }
 
-/** What is said of one file: where it is, how much it takes and its copies. */
 function file({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   const [atLabel, copiesLabel] = [made("dt"), made("dt")];
@@ -156,7 +154,6 @@ function file({ path }: AgentPlace, tools: With) {
   };
 }
 
-/** Whom a skill is for, who does not get it, and each folder it is written in. */
 function skillRows(tools: With) {
   const whom = fact();
   const change = button("link", () => (fold.open ? fold.close() : fold.show(from)));
@@ -199,7 +196,6 @@ function skillRows(tools: With) {
   };
 }
 
-/** Whether a skill is on this computer, how much it is used and what it costs. */
 function skillFoot({ act }: With) {
   const [here, use, cost] = [fact(), fact(), fact()];
   const leave = button("link", () => void act.takeOutHere());
@@ -227,7 +223,6 @@ function skillFoot({ act }: With) {
   };
 }
 
-/** Who reads a rule, a hook or what is remembered, and each file it is written in. */
 function fileRows(tools: With) {
   const [missed, readers] = [fact(), fact()];
   const files = each(

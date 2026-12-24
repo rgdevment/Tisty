@@ -32,6 +32,7 @@ pub mod names;
 pub mod own;
 pub mod package;
 pub mod permission;
+pub mod published;
 pub mod record;
 pub mod runs;
 pub mod safe;

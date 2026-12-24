@@ -73,7 +73,7 @@ describe("the entry a hook came from", () => {
     assert.equal(await count(frame, "[role=alert]"), 0);
   });
 
-  it("is only told when Tisty leaves it alone, or on a locked hook", async (t) => {
+  it("is only told when Tisty leaves it alone, and offered on a locked hook", async (t) => {
     const OFFERS = /entry|put it back|leave it without/i;
     const { frame, world, open, tell } = await card(t, {
       shown: hookDoc(),
@@ -87,6 +87,6 @@ describe("the entry a hook came from", () => {
     await tell({ locked: true }, locked);
     await says(locked, `Claude Code still has this script in ~/.claude/settings.json`);
     assert.ok((await text(locked)).includes("so it runs twice"));
-    assert.deepEqual(await buttons(locked), []);
+    assert.deepEqual(await buttons(locked), ["Take out Claude Code's entry"]);
   });
 });

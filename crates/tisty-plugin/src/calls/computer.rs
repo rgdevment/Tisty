@@ -220,7 +220,7 @@ pub struct NetworkFetch {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's."
+            description = "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's. Beside a secret, neither are Range and If-Range."
         )
     )]
     pub headers: Maybe<BTreeMap<String, String>>,

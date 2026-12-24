@@ -110,6 +110,7 @@ export default function PluginSettings({
             </span>
             {one.kind === "secret" ? (
               <PluginSecret
+                key={one.host}
                 label={one.title}
                 saved={held[one.id] === true}
                 disabled={off}

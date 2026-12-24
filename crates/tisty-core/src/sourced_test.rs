@@ -168,6 +168,12 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://e.com/wiki/Caf%C3%A9_100%25_(bebida)",
         "https://e.com/commit/9fceb02d0ae598e95dc970b74767f19372d61af8",
         "https://www.notion.so/ana/Plan-1f2e3d4c5b6a79880112233445566778",
+        "https://www.notion.so/ASIA-Pacific-report-1f2e3d4c5b6a79880112233445566778",
+        "https://medium.com/@ana/sk-learn-pipelines-explained-9fceb02d0ae5",
+        "https://conf.example.com/agenda?session=opening-keynote-and-welcome-2026",
+        "https://acme.atlassian.net/browse/OPS-12?atlOrigin=eyJpIjoiNWRkNTljNzYxNjVmNDY3MDlhMDU5Y2ZhYzA5YTRkZjUiLCJwIjoiaiJ9",
+        "https://app.powerbi.com/view?r=eyJrIjoiNWRkNTljNzYtMTY1Zi00NjcwLTlhMDUtOWNmYWMwOWE0ZGY1IiwidCI6IjEifQ",
+        "https://e.com/x?to=https://b.example.com:8443/a@b",
     ] {
         assert_eq!(page(said).as_deref(), Some(said));
     }
@@ -197,8 +203,29 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://e.com/login?next=https%3A%2F%2Fana%3AHunter2pass%40example.org%2Fx",
         "https://hooks.slack.com/services/T000/B000/FAKEfake1234",
         "https://e.com/x?to=https://hooks.slack.com/services/T000/B000/FAKEfake1234",
+        "HTTPS://hooks.slack.com/services/T000/B000/FAKEfake1234",
+        "https://Hooks.Slack.com/services/T000/B000/FAKEfake1234",
+        "https://ana@hooks.slack.com/services/T000/B000/FAKEfake1234",
+        "https://e.com/x?to=HTTPS://ana@Hooks.Slack.com/services/T000/B000/FAKEfake1234",
+        "https://e.com/login?next=https://ana:hunter2@example.org/x",
+        "https://e.com/login?next=https://ana:correcthorsebattery@example.org/x",
+        "https://e.com/login?next=https%3A%2F%2Fana%3Ahunter2%40example.org%2Fx",
+        "https://e.com/x?key=prod-api-9fceb02d0ae598e95dc970b74767f193",
+        "https://e.com/x?session=9fceb02d-0ae5-98e9-5dc9-70b74767f193",
     ] {
         assert_eq!(page(said), None, "{said}");
+    }
+}
+
+#[test]
+fn an_id_at_the_end_of_a_key_does_not_make_it_a_title() {
+    let id = "9fceb02d0ae598e95dc970b74767f193";
+    for (start, rest) in [
+        ("sk-", id.to_string()),
+        ("sk-proj-", id.to_string()),
+        ("sk-or-v1-", id.repeat(2)),
+    ] {
+        assert_eq!(page(&format!("https://e.com/a/{start}{rest}")), None);
     }
 }
 
@@ -235,5 +262,71 @@ fn what_an_older_version_kept_still_names_its_page_and_only_a_place_or_tracking_
         ("https://app.example.com/#!a", "https://app.example.com/#!b"),
     ] {
         assert_ne!(alike(one), alike(other));
+    }
+}
+
+#[test]
+fn what_tracks_goes_also_ahead_of_a_question_mark_in_a_value_and_a_route_stays_whole() {
+    for (said, want) in [
+        (
+            "https://e.com/faq?utm_source=mail&q=why?",
+            "https://e.com/faq?q=why?",
+        ),
+        (
+            "https://e.com/faq?a=1&utm_source=mail&next=/home?tab=1#top",
+            "https://e.com/faq?a=1&next=/home?tab=1#top",
+        ),
+        (
+            "https://e.com/faq?q=why?&utm_source=mail",
+            "https://e.com/faq?q=why?",
+        ),
+    ] {
+        assert_eq!(page(said).as_deref(), Some(want));
+        assert_eq!(alike(said), alike(want));
+    }
+    for whole in [
+        "https://e.com/index.php?/auth/token/list?id=5",
+        "https://e.com/index.php?/a=1&utm_source=mail&b=2?id=5",
+        "https://e.com/x?utm_source=mail?id=5",
+    ] {
+        assert_eq!(page(whole).as_deref(), Some(whole));
+    }
+}
+
+#[test]
+fn the_forges_tell_no_case_apart_and_a_page_of_another_site_does() {
+    for host in ["github.com", "gitlab.com", "bitbucket.org"] {
+        assert_eq!(
+            alike(&format!("https://{host}/Acme/App/issues/7")),
+            alike(&format!("https://{host}/acme/app/issues/7")),
+            "{host}"
+        );
+    }
+    assert_ne!(
+        alike("https://www.youtube.com/watch?v=aBcDeFgHiJk"),
+        alike("https://www.youtube.com/watch?v=AbCdEfGhIjK")
+    );
+}
+
+#[test]
+fn a_token_in_three_parts_is_a_key_under_any_name_and_one_part_only_under_its_own() {
+    let part = format!("ey{}", "JpIjoiNWRkNTljNzYx");
+    let whole = [part.as_str(), part.as_str(), "FAKEfake1234567890"].join(".");
+    assert_eq!(page(&format!("https://e.com/x?r={whole}")), None);
+    assert_eq!(page(&format!("https://e.com/a/{whole}")), None);
+    assert_eq!(page(&format!("https://e.com/x?token={part}")), None);
+    assert!(page(&format!("https://e.com/x?r={part}")).is_some());
+}
+
+#[test]
+fn capitals_here_and_there_are_no_title_neither_in_a_weak_name_nor_after_the_start_of_a_key() {
+    let mixed = ["QwErTyUiOpAsDf", "GhJkLzXcVbNm"].join("-");
+    assert_eq!(page(&format!("https://e.com/x?session={mixed}")), None);
+    assert_eq!(page(&format!("https://e.com/a/sk-{mixed}")), None);
+    for titled in [
+        "https://e.com/x?session=Opening-Keynote-and-WELCOME-2026",
+        "https://e.com/a/sk-Learning-pipelines-EXPLAINED-2026",
+    ] {
+        assert_eq!(page(titled).as_deref(), Some(titled));
     }
 }

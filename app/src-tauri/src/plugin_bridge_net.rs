@@ -58,6 +58,9 @@ const KEPT_BY_TISTY: &[&str] = &[
 ];
 const KEPT_BY_TISTY_AHEAD: &[&str] = &["proxy-", "sec-", "x-forwarded-"];
 
+// With a secret, the answer comes whole or cut by Tisty, so what is hidden in it is always looked for in one piece.
+const NEVER_BESIDE_A_SECRET: &[&str] = &["range", "if-range"];
+
 const TOLD: &[&str] = &[
     "content-type",
     "etag",
@@ -178,6 +181,12 @@ fn sends(record: &Installed, said: SecretSent, beside: &HeaderMap) -> Result<Sen
     };
     if beside.contains_key(&header) {
         return Err(wrong());
+    }
+    if NEVER_BESIDE_A_SECRET
+        .iter()
+        .any(|one| beside.contains_key(*one))
+    {
+        return Err(Fault::invalid("headers"));
     }
     Ok(Sends {
         record: Box::new(record.clone()),

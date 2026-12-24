@@ -1,7 +1,9 @@
 use crate::agent::{
     SHORTEST_KNOWN, a_key_named, a_link_with_a_password, a_secret_of_a_source, holds_a_secret,
 };
-use crate::record_link::{decoded, is_web, secret_params, without_params, without_user};
+use crate::record_link::{
+    decoded, is_web, secret_params, weakly_secret, without_params, without_user,
+};
 use crate::{State, TaskId};
 
 const TRACKING: [&str; 12] = [
@@ -37,7 +39,34 @@ pub fn kept(source: &str) -> (String, Vec<String>) {
     let one = without_params(&without_user(&one), |param| {
         tracking(param) || a_secret_of_a_source(param)
     });
-    (one, dropped)
+    (untracked_ahead(&one), dropped)
+}
+
+// In `?utm_source=mail&q=why?` the last `?` belongs to a value, where in `?/a/b?id=5` it ends a route.
+fn untracked_ahead(link: &str) -> String {
+    let query = |link: &str| {
+        let ends = link.find('#').unwrap_or(link.len());
+        let starts = link[..ends].find('?')? + 1;
+        let ahead = link[starts..ends].find('?')?;
+        Some((starts, starts + link[starts..starts + ahead].rfind('&')?))
+    };
+    let Some((starts, last)) = query(link) else {
+        return link.to_string();
+    };
+    let ahead: Vec<&str> = link[starts..last].split('&').collect();
+    let route = ahead[0]
+        .split_once('=')
+        .is_none_or(|(name, _)| name.contains('/'));
+    if route || !ahead.iter().any(|one| tracking(one)) {
+        return link.to_string();
+    }
+    let mut out = link[..starts].to_string();
+    for one in ahead.into_iter().filter(|one| !tracking(one)) {
+        out.push_str(one);
+        out.push('&');
+    }
+    out.push_str(&link[last + 1..]);
+    out
 }
 
 /// The web page a source names, as it is kept, or none when it is not one over https. One with a password or a key is
@@ -56,7 +85,7 @@ pub fn page(source: &str) -> Option<String> {
 // All that follows the host, also in an address inside this one: nothing is taken out here, so it may look too close.
 fn carries_a_key(link: &str) -> bool {
     const INSIDE: usize = 3;
-    if a_key_named(link).is_some() {
+    if opens_with_a_key(link) {
         return true;
     }
     let host = link.find("://").map_or(0, |at| at + 3);
@@ -79,7 +108,9 @@ fn carries_a_key(link: &str) -> bool {
 
 // `token=…`, whose name is what follows the last slash: in `/auth/token/list?id=5` nothing is named so.
 fn named_as_one(said: &str) -> bool {
-    let secret = |one: &str| a_secret_of_a_source(one) || holds_a_secret(one);
+    let secret = |one: &str| {
+        a_secret_of_a_source(one) || (holds_a_secret(one) && !names_a_page_in_words(one))
+    };
     said.split(['?', '&', '#', ';']).any(|piece| {
         let name = piece.split('=').next().unwrap_or_default();
         let starts = name.rfind('/').map_or(0, |at| at + 1);
@@ -87,33 +118,84 @@ fn named_as_one(said: &str) -> bool {
     })
 }
 
+// `session=opening-keynote-and-welcome-2026`: every part is a word or a number, as in no key.
+fn names_a_page_in_words(param: &str) -> bool {
+    let value = param.split_once('=').map_or("", |(_, value)| value);
+    let words: Vec<&str> = parts_of(value).collect();
+    weakly_secret(param) && words.len() > 1 && words.iter().all(|one| a_word_or_a_number(one))
+}
+
+fn parts_of(said: &str) -> impl Iterator<Item = &str> {
+    said.split(['-', '_', '.']).filter(|one| !one.is_empty())
+}
+
+// A word is written in one case, save its first letter: capitals here and there are a key's.
+fn a_word_or_a_number(part: &str) -> bool {
+    let low = |said: &str| said.bytes().all(|byte| byte.is_ascii_lowercase());
+    let word = part.bytes().all(|byte| byte.is_ascii_uppercase())
+        || part.starts_with(|first: char| first.is_ascii_alphabetic()) && low(&part[1..]);
+    word || part.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+// `eyJ` only opens a JSON in base64, which a page may carry: a token is three of them or more, with dots between.
 fn begins_as_one(said: &str) -> bool {
+    let told = |word: &str, start: &str| match start {
+        "eyJ" => word.matches('.').count() >= 2,
+        _ => !reads_as_a_title(&word[start.len()..]),
+    };
     said.split(|one: char| !(one.is_ascii_alphanumeric() || matches!(one, '_' | '-' | '.')))
         .filter(|word| word.len() >= SHORTEST_KNOWN)
-        .any(|word| a_key_named(word).is_some_and(|start| !reads_as_a_title(&word[start.len()..])))
+        .any(|word| a_key_named(word).is_some_and(|start| told(word, start)))
 }
 
 // `sk-learn-user-guide` and `ASIA-Pacific-report-2026` begin as a key does, and are words with a dash between them.
+// Medium and Notion end theirs with the id of the page.
 fn reads_as_a_title(rest: &str) -> bool {
     const SHORT: usize = 8;
-    let words: Vec<&str> = rest
-        .split(['-', '_', '.'])
-        .filter(|one| !one.is_empty())
-        .collect();
-    let plain = |one: &&str| {
-        one.len() < SHORT
-            || one.bytes().all(|byte| byte.is_ascii_alphabetic())
-            || one.bytes().all(|byte| byte.is_ascii_digit())
+    let words: Vec<&str> = parts_of(rest).collect();
+    let id = |one: &str| {
+        matches!(one.len(), 12 | 32)
+            && one
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
     };
+    let words = match words.split_last() {
+        Some((last, ahead)) if id(last) && in_letters(ahead) >= 2 => ahead,
+        _ => &words[..],
+    };
+    let plain = |one: &&str| one.len() < SHORT || a_word_or_a_number(one);
     words.len() > 1 && words.iter().all(plain)
 }
 
+fn in_letters(words: &[&str]) -> usize {
+    let letters = |one: &&&str| one.bytes().all(|byte| byte.is_ascii_alphabetic());
+    words.iter().filter(letters).count()
+}
+
 fn an_address_with_one(said: &str) -> bool {
+    let low = said.to_ascii_lowercase();
     said.match_indices("://")
-        .any(|(at, _)| a_link_with_a_password(&said[at..]))
-        || said
+        .any(|(at, _)| a_link_with_a_password(&said[at..]) || a_password_ahead(&said[at + 3..]))
+        || low
             .match_indices("https://")
-            .any(|(at, _)| a_key_named(&said[at..]).is_some())
+            .any(|(at, _)| opens_with_a_key(&said[at..]))
+}
+
+// However short it is: `ana:hunter2@` before a host is a password there and nothing else.
+fn a_password_ahead(rest: &str) -> bool {
+    let authority = rest.split(['/', '?', '#', '&']).next().unwrap_or_default();
+    authority
+        .rsplit_once('@')
+        .and_then(|(who, _)| who.split_once(':'))
+        .is_some_and(|(_, word)| !word.is_empty())
+}
+
+// An address that is a key by itself, whoever is named before its host and in whatever case its host is written.
+fn opens_with_a_key(link: &str) -> bool {
+    let bare = without_user(link);
+    let ends = end_of_host(&bare);
+    let low = format!("{}{}", bare[..ends].to_ascii_lowercase(), &bare[ends..]);
+    a_key_named(&low).is_some()
 }
 
 fn tracking(param: &str) -> bool {
@@ -224,16 +306,23 @@ pub fn alike(source: &str) -> String {
     out
 }
 
-// Only a host is the same in any case: past it, one letter can name another page. GitHub tells no case apart.
-fn with_its_host_low(link: &str) -> String {
+fn end_of_host(link: &str) -> usize {
     let start = link.find("://").map_or(0, |at| at + 3);
-    let end = link[start..]
+    link[start..]
         .find(['/', '?', '#'])
-        .map_or(link.len(), |at| start + at);
+        .map_or(link.len(), |at| start + at)
+}
+
+const NO_CASE_APART: [&str; 3] = ["github.com", "gitlab.com", "bitbucket.org"];
+
+// Only a host is the same in any case: past it, one letter can name another page, but not on the forges.
+fn with_its_host_low(link: &str) -> String {
+    let end = end_of_host(link);
     let low = link[..end].to_ascii_lowercase();
-    match low.as_str() {
-        "https://github.com" => link.to_lowercase(),
-        _ => format!("{low}{}", &link[end..]),
+    let host = low.split_once("://").map_or("", |(_, host)| host);
+    match NO_CASE_APART.contains(&host) {
+        true => link.to_lowercase(),
+        false => format!("{low}{}", &link[end..]),
     }
 }
 

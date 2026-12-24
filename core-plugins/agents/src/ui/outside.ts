@@ -4,7 +4,7 @@ import type { Compared } from "../core/card.ts";
 import { latest } from "../core/latest.ts";
 import { reachesOthers } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
-import type { Word, Words } from "../words/index.ts";
+import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import { glyph } from "./icons.ts";
 import { compared as comparing } from "./lines.ts";
@@ -18,10 +18,10 @@ const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
   outside: "agentSideUnknown",
 };
 
-const when = (who: string, at: string | null, words: Words): string =>
+const when = (who: string, at: string | null, words: Speech): string =>
   at ? words.fill("agentSideWhen", who, stamped(words, at)) : who;
 
-function inTisty({ hand, via, at }: AgentWrote, words: Words): string {
+function inTisty({ hand, via, at }: AgentWrote, words: Speech): string {
   const who =
     hand === "agent"
       ? words.fill("agentSideAgent", via ?? words.t("anAssistant"))
@@ -29,7 +29,7 @@ function inTisty({ hand, via, at }: AgentWrote, words: Words): string {
   return words.fill("agentSideTisty", when(who, at, words));
 }
 
-const inFile = ({ changedAt }: AgentPlace, words: Words): string =>
+const inFile = ({ changedAt }: AgentPlace, words: Speech): string =>
   words.fill("agentSideFile", when(words.t("agentSideOutside"), changedAt, words));
 
 const titleOf = ({ state }: AgentPlace): Word => {
@@ -48,7 +48,6 @@ interface Sides {
   readonly inFile: string;
 }
 
-/** The file beside Tisty's: what differs, or all of it. */
 function sides(path: string, { act, redraw }: With, whole: { text: string | null }) {
   const tab = (press: () => void) => made("button", { type: "button", onclick: press });
   const reads = latest(act.fileOf, (text) => {
@@ -65,7 +64,7 @@ function sides(path: string, { act, redraw }: With, whole: { text: string | null
   const text = made("pre", { className: "scroller" });
   const tabs = made("div", { className: "tabs" }, differs, all);
   const one = made("div", { className: "sides" });
-  return ({ found, inTisty: gone, inFile: came }: Sides, { t }: Words): HTMLElement => {
+  return ({ found, inTisty: gone, inFile: came }: Sides, { t }: Speech): HTMLElement => {
     say(differs, t("agentChoiceDiff"));
     say(all, t("agentChoiceWhole"));
     differs.ariaPressed = String(whole.text === null);
@@ -80,7 +79,6 @@ function sides(path: string, { act, redraw }: With, whole: { text: string | null
 
 const NOTHING: Compared = { lines: [], cut: false, unseen: null };
 
-/** A file changed outside Tisty: how it differs, and which side the person keeps. */
 export function outside({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   let since: string | undefined;
@@ -89,7 +87,7 @@ export function outside({ path }: AgentPlace, tools: With) {
   const overwrites = button("action", () => void act.overwrite(path), "upload");
   const see = button("action", () => (fold.open ? fold.close() : fold.show(true)), "view");
   const fold = tools.fold<true>(see.one);
-  const shown = sometimes<[Sides, Words], HTMLElement>(() => {
+  const shown = sometimes<[Sides, Speech], HTMLElement>(() => {
     const draw = sides(path, tools, whole);
     return ([told, words]) => draw(told, words);
   });

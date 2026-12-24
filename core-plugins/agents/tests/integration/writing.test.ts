@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { Refusal } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
-import es from "../../src/words/es.json" with { type: "json" };
+import { es } from "../../src/words/es.ts";
 import {
   button,
   card,
@@ -18,6 +18,7 @@ import {
   place,
   saying,
   says,
+  sent,
   skillDoc,
 } from "../agents.ts";
 
@@ -37,6 +38,9 @@ const HIDDEN = [
   ["locked", { locked: true }],
   ["without the permissions", { without: NO_WRITING }],
 ] as const;
+
+const LOCKED_RULE = ["Put the line back", "Copy to Codex's rule"];
+const LOCKED_HOOK = ["Register", "Take it out of the agents"];
 
 const offers = async (frame: Frame) => {
   const all = [];
@@ -68,10 +72,11 @@ const sentWithTheClick = (frame: Frame, name: string) =>
   }, name);
 
 describe("what writes", () => {
+  const ON_RULE = { locked: LOCKED_RULE, "without the permissions": [] };
   for (const [how, over] of HIDDEN)
-    it(`is hidden on a rule ${how}`, async (t) => {
+    it(`offers on a rule ${how} only what leaves it as it is`, async (t) => {
       const { frame } = await card(t, rule(), over);
-      assert.deepEqual(await offers(frame), []);
+      assert.deepEqual(await offers(frame), ON_RULE[how]);
       assert.equal(await offered(frame, "Copy the path"), true);
     });
 
@@ -90,16 +95,25 @@ describe("what writes", () => {
 
   // Without agents.hooks Tisty does not let the hook be read, so there is nothing to verify.
   const CHECKS = { locked: 2, "without the permissions": 0 };
+  const ON_HOOK = { locked: LOCKED_HOOK, "without the permissions": [] };
   for (const [how, over] of HIDDEN)
-    it(`is hidden on a hook ${how}`, async (t) => {
+    it(`offers on a hook ${how} only what leaves it as it is`, async (t) => {
       const hooked = hookLook({
         state: "changed",
         distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: true }],
       });
       const { frame } = await card(t, { shown: hookDoc(), hooked }, over);
-      assert.deepEqual(await offers(frame), []);
+      assert.deepEqual(await offers(frame), ON_HOOK[how]);
       assert.equal(await button(frame, "Verify").count(), CHECKS[how]);
     });
+
+  it("registers a locked hook and tries it once", async (t) => {
+    const { mine, frame, press } = await card(t, { shown: hookDoc() }, { locked: true });
+    await press("Register");
+    assert.deepEqual(sent(mine, "agents.setHook"), [{ id: DOC, on: true }]);
+    await press("Verify");
+    assert.equal(await offered(frame, "Try it once"), true);
+  });
 
   it("asks within the click itself, with nothing awaited first", async (t) => {
     const { frame } = await card(t, { shown: doc({ places: [outside()] }) });

@@ -308,3 +308,29 @@ fn a_list_is_one_the_plugin_reads_or_writes_tasks_in_while_it_is_there() {
     let later = held_for(private.path(), "kanban", &into, &named(&narrowed));
     assert_eq!(later["into"], Value::Null);
 }
+
+#[test]
+fn a_secret_stays_while_its_plugin_is_installed_and_goes_when_it_is_not() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let private = paths.private();
+    crate::plugin_secrets::keep(&private, "kanban", "token", "api.example.com", TOKEN).unwrap();
+    let record = json!({
+        "id": "kanban", "name": "Kanban", "version": "1.0.0", "api": "1.0",
+        "print": "0", "provenance": "loose", "declared": [], "granted": [],
+    });
+    let at = paths.plugins().join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&at).unwrap();
+    std::fs::write(at.join("kanban.json"), record.to_string()).unwrap();
+    assert!(!holds(
+        &tisty_plugin::approved::record(&paths.plugins(), "kanban").unwrap(),
+        PERMISSION
+    ));
+
+    still_there(&paths, "kanban").unwrap();
+    assert!(crate::plugin_secrets::saved(&private, "kanban").contains_key("token"));
+
+    std::fs::remove_file(at.join("kanban.json")).unwrap();
+    assert!(still_there(&paths, "kanban").is_err());
+    assert!(crate::plugin_secrets::saved(&private, "kanban").is_empty());
+}

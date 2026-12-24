@@ -62,6 +62,7 @@ fn it_goes_on_backing_once_the_key_was_changed_or_ran_out() {
         serial: 9,
         until: 1,
         community: Some(SAMPLES.next.clone()),
+        officials: None,
         revoked: Vec::new(),
         packages: Vec::new(),
     };

@@ -15,7 +15,7 @@ import type {
 import { hookAgentNamed } from "../../core/assistants.ts";
 import { timesOf, weakestOf } from "../../core/hook-meter.ts";
 import { numbered, stamped } from "../../words/format.ts";
-import type { Counted, Word, Words } from "../../words/index.ts";
+import type { Counted, Speech, Word } from "../../words/index.ts";
 import { toolsNamed } from "./hooks.ts";
 
 const LITTLE_USE = 20;
@@ -46,23 +46,22 @@ const REASON: Partial<Record<Outcome, Word>> = {
   "distro-unread": "hookMeterWhyDistroUnread",
 };
 
-/** The figures of a hook, when it runs and the words to tell them in. */
 export interface Measured {
   readonly meter: Meter;
   readonly event: HookEvent;
-  readonly words: Words;
+  readonly words: Speech;
 }
 
-const seconds = ({ locale }: Words, ms: number): string =>
+const seconds = ({ locale }: Speech, ms: number): string =>
   `${new Intl.NumberFormat(locale, { maximumFractionDigits: ms < 10_000 ? 1 : 0 }).format(ms / 1000)} s`;
 
-const percent = ({ locale }: Words, share: number): string =>
+const percent = ({ locale }: Speech, share: number): string =>
   new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(share);
 
-export const countsSaid = (counts: Counts, { perCount }: Words): string[] =>
+export const countsSaid = (counts: Counts, { perCount }: Speech): string[] =>
   COUNTED.filter(([key]) => counts[key] > 0).map(([key, word]) => perCount(word, counts[key]));
 
-export function warningsSaid({ warning, slowShare }: Meter, words: Words): string[] {
+export function warningsSaid({ warning, slowShare }: Meter, words: Speech): string[] {
   if (!warning) return [];
   const said: string[] = [];
   if (warning.slow && slowShare !== null)
@@ -82,7 +81,7 @@ const PART_WORD: Record<PartKind, Word> = {
   fits: "hookPartFits",
 };
 
-export const partNamed = (kind: PartKind, { t }: Words): string => t(PART_WORD[kind]);
+export const partNamed = (kind: PartKind, { t }: Speech): string => t(PART_WORD[kind]);
 
 const SIGNAL_WORD: Record<SignalKind, Word> = {
   secret: "hookSafeSecret",
@@ -92,7 +91,7 @@ const SIGNAL_WORD: Record<SignalKind, Word> = {
   "third-party": "agentHookFoundThirdParty",
 };
 
-export const signalSaid = ({ kind }: Signal, { t }: Words): string => t(SIGNAL_WORD[kind]);
+export const signalSaid = ({ kind }: Signal, { t }: Speech): string => t(SIGNAL_WORD[kind]);
 
 const ADVICE_WORD: Record<Exclude<Advice, "narrow">, Word> = {
   verify: "hookDoVerify",
@@ -102,13 +101,13 @@ const ADVICE_WORD: Record<Exclude<Advice, "narrow">, Word> = {
   leave: "hookDoLeave",
 };
 
-export function adviceSaid({ advice, to }: ScorePart, words: Words): string | null {
+export function adviceSaid({ advice, to }: ScorePart, words: Speech): string | null {
   if (!advice) return null;
   if (advice !== "narrow") return words.t(ADVICE_WORD[advice]);
   return to ? words.fill("hookDoNarrow", toolsNamed(to, words)) : null;
 }
 
-export function gradeOf({ score }: Meter, version: string | null, { t, fill }: Words) {
+export function gradeOf({ score }: Meter, version: string | null, { t, fill }: Speech) {
   const graded = score?.versions.find((one) => one.version === version);
   if (!graded) return null;
   return graded.grade === null
@@ -187,7 +186,7 @@ export function weakestSaid(of: Measured): string | null {
   return weakest && partSaid(weakest, of);
 }
 
-export function waitSaid({ ran, score }: Meter, words: Words): string {
+export function waitSaid({ ran, score }: Meter, words: Speech): string {
   if (ran < LITTLE_USE) return words.perCount("hookScoreLittle", ran);
   const none = words.t("hookScoreNone");
   const wait = score?.wait;
@@ -196,7 +195,7 @@ export function waitSaid({ ran, score }: Meter, words: Words): string {
   return `${none} · ${words.fill("hookScoreWait", numbered(words, hours), numbered(words, ofHours))}`;
 }
 
-function lasted(words: Words, ms: number): string {
+function lasted(words: Speech, ms: number): string {
   if (ms < 60_000) return seconds(words, ms);
   const all = Math.round(ms / 1000);
   const [hours, minutes, rest] = [Math.floor(all / 3600), Math.floor((all % 3600) / 60), all % 60];
@@ -211,7 +210,7 @@ function lasted(words: Words, ms: number): string {
   return rest > 0 ? `${unit(minutes, "minute")} ${unit(rest, "second")}` : unit(minutes, "minute");
 }
 
-const dayAndMonth = ({ locale }: Words, iso: string): string =>
+const dayAndMonth = ({ locale }: Speech, iso: string): string =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso));
 
 const stoppedSaid = (count: number, { event, words }: Measured): string =>
@@ -235,7 +234,7 @@ export const toolSaid = ({ name, ran, totalMs, acted }: Tool, of: Measured): str
     ...(acted > 0 ? [stoppedSaid(acted, of)] : []),
   ].join(" · ");
 
-export const restSaid = ({ tools, calls, totalMs }: Rest, words: Words): string =>
+export const restSaid = ({ tools, calls, totalMs }: Rest, words: Speech): string =>
   words.perCount("hookMoreRest", tools, {
     name: `${words.perCount("hookFactRan", calls)}, ${lasted(words, totalMs)}`,
   });

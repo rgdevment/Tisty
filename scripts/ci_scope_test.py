@@ -455,6 +455,8 @@ class ClassifyTest(unittest.TestCase):
             "scripts/contract-apart.mjs",
             "scripts/fixtures/openrpc/openrpc-1.3.json",
             "locales/es/app/plugins.json",
+            "Cargo.toml",
+            "crates/tisty-session/Cargo.toml",
             "app/src-tauri/Cargo.toml",
             "scripts/check-plugin.mjs",
             "scripts/plugin-kit.mjs",
@@ -486,15 +488,15 @@ class ClassifyTest(unittest.TestCase):
 
     def test_a_proposed_plugin_is_only_data_and_runs_nothing(self) -> None:
         scope, unclassified = ci_scope.classify(
-            ["community-plugins/chess-board/manifest.json", "community-plugins/chess-board/source.json"],
+            ["community-plugins/ana/chess-board/manifest.json", "community-plugins/ana/chess-board/source.json"],
             "pull_request",
         )
         self.assertEqual(unclassified, [])
         self.assertEqual([flag for flag in ci_scope.FLAGS if scope[flag]], [])
 
     def test_anything_else_beside_a_proposed_plugin_runs_everything(self) -> None:
-        _, unclassified = ci_scope.classify(["community-plugins/chess-board/build.mjs"], "pull_request")
-        self.assertEqual(unclassified, ["community-plugins/chess-board/build.mjs"])
+        _, unclassified = ci_scope.classify(["community-plugins/ana/chess-board/build.mjs"], "pull_request")
+        self.assertEqual(unclassified, ["community-plugins/ana/chess-board/build.mjs"])
 
     def test_an_unrelated_path_does_not_run_the_template_check(self) -> None:
         scope, _ = ci_scope.classify(["app/src/marking.tsx"], "pull_request")

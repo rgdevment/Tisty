@@ -362,6 +362,9 @@ describe("a secret and a list among the settings", () => {
     rerender(at("api.two.com"));
     expect(await written()).toBeTruthy();
     expect(screen.queryByText(t("pluginSecretSaved"))).toBeNull();
+    fireEvent.change(await written(), { target: { value: TOKEN } });
+    rerender(at("api.three.com"));
+    expect(((await written()) as HTMLInputElement).value).toBe("");
   });
 
   it("sends a key too long whole, for Rust to refuse, and never cut", async () => {

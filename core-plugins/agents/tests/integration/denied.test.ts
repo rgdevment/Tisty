@@ -212,6 +212,82 @@ describe("what Tisty refuses on the card", () => {
   });
 });
 
+const onceNo = <T>(then: () => T) => {
+  let asked = false;
+  return (): T => {
+    if (asked) return then();
+    asked = true;
+    return no();
+  };
+};
+const unalerted = (frame: Card["frame"]) =>
+  eventually(
+    async () => !(await frame.locator("[role=alert]").allTextContents()).join().includes(DENIED),
+    "what was refused before is no longer said",
+  );
+
+describe("what was refused before", () => {
+  it("is no longer said once a stopped distro is verified", async (t) => {
+    const hooked = hookLook({ distros: [distro] });
+    const answers = (world: World) => {
+      const inDistro = onceNo(() => world.hooked);
+      return {
+        "agents.getHook": (args: { distro?: string }) => (args.distro ? inDistro() : world.hooked),
+      };
+    };
+    const { frame, press } = await card(t, { shown: hookDoc(), hooked }, { answers });
+    await press("Verify", 1);
+    await alerted(frame);
+    await press("Verify", 1);
+    await unalerted(frame);
+    assert.equal(await count(frame, ".checked"), 1);
+  });
+
+  it("is no longer said once a kept copy is read", async (t) => {
+    const copies = [{ copy: 1, bytes: 1, pinned: false }];
+    const read = () => ({ body: { text: "the whole file", cut: false } });
+    const { frame, press } = await card(
+      t,
+      { shown: doc({ places: [place({ copies })] }) },
+      { answers: { "agents.getCopy": onceNo(read) } },
+    );
+    await press("See");
+    const see = frame.locator("li").getByRole("button", { name: "See", exact: true });
+    await see.click();
+    await alerted(frame);
+    await see.click();
+    await unalerted(frame);
+  });
+
+  const fronted = () => doc({ places: [place({ state: { kind: "fronted" } })] });
+  for (const [method, shown, name] of [
+    ["ui.copy", fronted, "Copy its text"],
+    ["card.copyPath", skillDoc, "Copy the path"],
+    ["card.openMenu", skillDoc, "More for this copy"],
+  ] as const)
+    it(`is no longer said once ${method} works`, async (t) => {
+      const answers = { [method]: onceNo(() => null) };
+      const { frame, press } = await card(t, { shown: shown() }, { answers });
+      await press(name);
+      await alerted(frame);
+      await press(name);
+      await unalerted(frame);
+    });
+
+  it("is no longer said once they try again", async (t) => {
+    const planned = () => ({ items: [], next: null });
+    const answers = { "agents.planSkill": onceNo(planned), "card.copyPath": no };
+    const shown = skillDoc({ level: "shared" });
+    const { frame, press } = await card(t, { shown }, { answers });
+    const refusals = () => frame.locator("p.trouble").count();
+    await press("Give it to all");
+    await press("Copy the path");
+    await eventually(async () => (await refusals()) === 1, "the path is refused");
+    await press("Try again");
+    await eventually(async () => (await refusals()) === 0, "the refusal is no longer said");
+  });
+});
+
 describe("what Tisty refuses behind the sidebar", () => {
   for (const [method, permission] of [
     ["agents.check", "agents.read"],

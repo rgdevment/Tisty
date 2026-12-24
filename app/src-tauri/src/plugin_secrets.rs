@@ -11,9 +11,7 @@ use tisty_core::witness::{self, Fact, channel};
 use tisty_plugin::settings::{Kind, Setting};
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::reaching::plugin_secrets;
-
-const FOLDER: &str = "addon-secrets";
+use crate::reaching::{plugin_secrets, plugin_secrets_noted};
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -43,7 +41,7 @@ impl Drop for One {
 type Sealed = BTreeMap<String, One>;
 
 fn at(private: &Path, id: &str) -> PathBuf {
-    private.join(FOLDER).join(format!("{id}.json"))
+    plugin_secrets_noted(private).join(format!("{id}.json"))
 }
 
 // One that is there and cannot be read is not the same as none: what it names would be left with no one to find it.
@@ -210,7 +208,28 @@ pub fn forget(private: &Path, id: &str) -> std::io::Result<()> {
 
 /// Every secret of every plugin: the system would keep them after Tisty is gone.
 pub fn forget_all(private: &Path) {
-    let Ok(all) = std::fs::read_dir(private.join(FOLDER)) else {
+    forget_those(private, &|_| true);
+}
+
+/// Those of plugins no longer installed: another copy of Tisty on this computer may have removed one it could not see.
+/// A list with none in it, or one that cannot be read, says nothing of what was removed, so nothing goes.
+pub fn forget_removed(private: &Path, plugins: &Path) {
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    let told = std::fs::read_dir(&records).is_ok_and(|all| {
+        all.flatten()
+            .any(|one| one.path().extension().is_some_and(|ends| ends == "json"))
+    });
+    if !told {
+        return;
+    }
+    forget_those(private, &|id| {
+        matches!(records.join(format!("{id}.json")).try_exists(), Ok(false))
+    });
+}
+
+fn forget_those(private: &Path, goes: &dyn Fn(&str) -> bool) {
+    let folder = plugin_secrets_noted(private);
+    let Ok(all) = std::fs::read_dir(&folder) else {
         return;
     };
     for one in all.flatten() {
@@ -218,6 +237,9 @@ pub fn forget_all(private: &Path) {
         let Some(id) = name.to_str().and_then(|name| name.strip_suffix(".json")) else {
             continue;
         };
+        if !goes(id) {
+            continue;
+        }
         if let Err(why) = forget(private, id) {
             witness::warn(
                 channel::STORE,
@@ -226,7 +248,12 @@ pub fn forget_all(private: &Path) {
             );
         }
     }
-    let _ = std::fs::remove_dir(private.join(FOLDER));
+    let _ = std::fs::remove_dir(folder);
+}
+
+#[cfg(test)]
+pub(crate) fn unreadable_for(private: &Path, id: &str) {
+    std::fs::create_dir_all(at(private, id)).unwrap();
 }
 
 #[cfg(test)]

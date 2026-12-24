@@ -204,3 +204,38 @@ fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
         );
     }
 }
+
+#[cfg(feature = "officials")]
+#[test]
+fn only_a_build_taking_in_its_own_officials_reads_a_seal_over_a_reserved_id() {
+    let keys = list("list");
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+
+    assert_eq!(
+        vouched_own(&brain(), &seal("posing"), trust),
+        Ok(Vouched {
+            provenance: Provenance::Reviewed,
+            by: SAMPLES.community.print()
+        })
+    );
+    assert_eq!(fault(&brain(), "posing", "list"), SealFault::Reserved);
+}
+
+#[cfg(feature = "officials")]
+#[test]
+fn a_plugin_of_the_community_is_never_taken_for_one_of_tistys_own() {
+    let keys = list("list");
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+
+    assert!(vouched(&kanban(), Some(&seal("reviewed")), trust).is_ok());
+    assert_eq!(
+        vouched_own(&kanban(), &seal("reviewed"), trust),
+        Err(Refusal::Seal(SealFault::Another))
+    );
+}
