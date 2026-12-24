@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
-import { describe, expect, it } from "vitest";
-import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../src/core/tree";
-import { docCard, folder, hook, hookLook, meter, row, state } from "./made";
+import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../../src/core/tree.ts";
+import { docCard, folder, hook, hookLook, like, meter, row, state } from "../samples.ts";
 
 const NONE = { rules: false, skills: false, hooks: false };
 const ALL = { rules: true, skills: true, hooks: true };
@@ -39,7 +40,7 @@ describe("the skills of the sidebar", () => {
       skill("head", "tidy/SKILL.md", { label: "Tidy up", skill: "tidy" }),
       skill("lone", "solo/SKILL.md", { label: "solo", skill: "solo" }),
     ];
-    expect(sectionIn(tree({ rows }), "skills")?.rows).toEqual([
+    assert.deepStrictEqual(sectionIn(tree({ rows }), "skills")?.rows, [
       {
         kind: "group",
         name: "Tidy up",
@@ -59,7 +60,7 @@ describe("the skills of the sidebar", () => {
       skill("extra", "writing/blog/notes.md", { label: "Notes", skill: "blog" }),
       skill("head", "writing/blog/SKILL.md", { label: "blog", skill: "blog" }),
     ];
-    expect(sectionIn(tree({ rows }), "skills")?.rows[0]).toMatchObject({
+    like(sectionIn(tree({ rows }), "skills")?.rows[0], {
       kind: "group",
       name: "blog",
       rows: [
@@ -76,7 +77,7 @@ describe("the skills of the sidebar", () => {
     const notes = sectionIn(tree({ rows }), "skills")
       ?.rows.filter((one) => one.kind === "doc")
       .map((one) => (one as { note: object }).note);
-    expect(notes).toEqual([
+    assert.deepStrictEqual(notes, [
       { id: "all" },
       { id: "shared" },
       { id: "shared" },
@@ -91,7 +92,7 @@ describe("the skills of the sidebar", () => {
       skill("extra", "tidy/more.md", { skill: "tidy" }),
     ];
     const [first] = sectionIn(tree({ rows }), "skills")?.rows ?? [];
-    expect((first as { name: string }).name).toBe(`Two lines ${"x".repeat(90)}`);
+    assert.equal((first as { name: string }).name, `Two lines ${"x".repeat(90)}`);
   });
 });
 
@@ -104,7 +105,7 @@ describe("the rules and the + of each section", () => {
       row("a"),
       row("mine", { everyone: false }),
     ];
-    expect(sectionIn(tree({ rows }), "rules")?.rows).toEqual([
+    assert.deepStrictEqual(sectionIn(tree({ rows }), "rules")?.rows, [
       { kind: "group", name: "All your agents", rows: [{ kind: "doc", id: "a" }] },
       { kind: "group", name: "Claude", rows: [{ kind: "doc", id: "c" }] },
       { kind: "group", name: "Gemini", rows: [{ kind: "doc", id: "g" }] },
@@ -115,7 +116,7 @@ describe("the rules and the + of each section", () => {
   it("offers a new rule for all first and then the assistants found, never Cursor", () => {
     const agents = ["cursor", "codex", "claude"].map((id) => ({ id, name: id, on: true }));
     const rules = sectionIn(tree({ state: state({ agents }), makes: ALL }), "rules");
-    expect(rules?.add).toEqual({
+    assert.deepStrictEqual(rules?.add, {
       action: "rule-new",
       choices: [
         { name: "All your agents", value: "global" },
@@ -127,24 +128,27 @@ describe("the rules and the + of each section", () => {
 
   it("offers also an assistant that holds a rule though it was not found", () => {
     const rules = sectionIn(tree({ rows: [row("g", { level: "gemini" })], makes: ALL }), "rules");
-    expect(rules?.add?.choices?.map((one) => one.value)).toEqual(["global", "gemini"]);
+    assert.deepStrictEqual(
+      rules?.add?.choices?.map((one) => one.value),
+      ["global", "gemini"],
+    );
   });
 
   it("offers to make a skill and a hook even with none, and nothing when it may not", () => {
     const made = tree({ makes: ALL });
-    expect(sectionIn(made, "skills")).toEqual({
+    assert.deepStrictEqual(sectionIn(made, "skills"), {
       kind: "section",
       id: "skills",
       add: { action: "skill-new" },
       rows: [],
     });
-    expect(sectionIn(made, "hooks")?.add).toEqual({ action: "hook-new" });
-    expect(tree({ makes: ALL, home: "mine" }).at(-1)).toEqual({
+    assert.deepStrictEqual(sectionIn(made, "hooks")?.add, { action: "hook-new" });
+    assert.deepStrictEqual(tree({ makes: ALL, home: "mine" }).at(-1), {
       kind: "folder",
       id: "mine",
       rows: [{ kind: "section", id: "skills", add: { action: "skill-new-here" }, rows: [] }],
     });
-    expect(tree()).toEqual([{ kind: "tisty", row: "tisty-own" }]);
+    assert.deepStrictEqual(tree(), [{ kind: "tisty", row: "tisty-own" }]);
   });
 });
 
@@ -154,40 +158,42 @@ describe("the hooks of the sidebar", () => {
       { hook: hook("here"), look: hookLook({ state: "registered" }) },
       { hook: hook("there", { state: "elsewhere" }), look: null },
     ];
-    expect(sectionIn(tree({ hooks }), "hooks")?.rows).toEqual([
+    assert.deepStrictEqual(sectionIn(tree({ hooks }), "hooks")?.rows, [
       { kind: "doc", id: "here", state: "hook-on" },
     ]);
   });
 
   it("says a hook that cannot be registered does not run here", () => {
     for (const one of ["not-agreed", "placed-by-agent", "away", "elsewhere"] as const)
-      expect(hookState(seenHook({}, one))).toBe("hook-off");
+      assert.equal(hookState(seenHook({}, one)), "hook-off");
   });
 
   it("says something failed when it cannot be read, was lost or runs a copy that is gone", () => {
-    expect(hookState({ hook: hook("h1"), look: null })).toBe("hook-failed");
-    expect(hookState(seenHook({ kept: false }))).toBe("hook-failed");
-    expect(hookState(seenHook({ state: "changed", kept: false }))).toBe("hook-failed");
-    expect(
+    assert.equal(hookState({ hook: hook("h1"), look: null }), "hook-failed");
+    assert.equal(hookState(seenHook({ kept: false })), "hook-failed");
+    assert.equal(hookState(seenHook({ state: "changed", kept: false })), "hook-failed");
+    assert.equal(
       hookState(
         seenHook({ distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: false }] }),
       ),
-    ).toBe("hook-failed");
+      "hook-failed",
+    );
   });
 
   it("says it waits while here or in a distro it is not registered", () => {
-    expect(hookState(seenHook({ state: "waiting" }))).toBe("hook-waits");
-    expect(hookState(seenHook({ state: "changed" }))).toBe("hook-waits");
-    expect(
+    assert.equal(hookState(seenHook({ state: "waiting" })), "hook-waits");
+    assert.equal(hookState(seenHook({ state: "changed" })), "hook-waits");
+    assert.equal(
       hookState(seenHook({ distros: [{ id: "{u}", name: "U", state: "waiting", kept: true }] })),
-    ).toBe("hook-waits");
+      "hook-waits",
+    );
   });
 
   it("says it warns or is on once registered everywhere", () => {
     const warning = { slow: true, unchecked: 0, most: null, lastAt: null };
-    expect(hookState({ ...seenHook(), meter: meter({ warning }) })).toBe("hook-warns");
-    expect(hookState({ ...seenHook(), meter: meter() })).toBe("hook-on");
-    expect(hookState(seenHook())).toBe("hook-on");
+    assert.equal(hookState({ ...seenHook(), meter: meter({ warning }) }), "hook-warns");
+    assert.equal(hookState({ ...seenHook(), meter: meter() }), "hook-on");
+    assert.equal(hookState(seenHook()), "hook-on");
   });
 });
 
@@ -196,7 +202,7 @@ describe("the folders of the sidebar", () => {
     const rows = [row("a")];
     const folders = [folder("g", "root", "Global"), folder("deep", "other", "Global")];
     const [inside] = tree({ rows, folders });
-    expect(inside).toMatchObject({
+    like(inside, {
       kind: "folder",
       id: "g",
       rows: [
@@ -204,7 +210,7 @@ describe("the folders of the sidebar", () => {
         { kind: "tisty", row: "tisty-own" },
       ],
     });
-    expect(tree({ rows, folders: [folders[1]] })[0]).toMatchObject({
+    like(tree({ rows, folders: [folders[1]] })[0], {
       kind: "section",
       id: "rules",
     });
@@ -229,7 +235,7 @@ describe("the folders of the sidebar", () => {
       docCard("loose", "mine"),
       docCard("guard", "mine"),
     ];
-    expect(tree({ rows, folders, docs, home: "mine" }).at(-1)).toEqual({
+    assert.deepStrictEqual(tree({ rows, folders, docs, home: "mine" }).at(-1), {
       kind: "folder",
       id: "mine",
       rows: [
@@ -257,39 +263,39 @@ describe("the folders of the sidebar", () => {
   it("keeps apart the files of one skill kept in two folders", () => {
     const rows = ["a", "b"].map((file) => skill(file, `tidy/${file}.md`, { skill: "tidy" }));
     const docs = [docCard("a", "claude"), docCard("b", "codex")];
-    expect(sectionIn(tree({ rows, docs }), "skills")?.rows.slice(0, 2)).toEqual([
+    assert.deepStrictEqual(sectionIn(tree({ rows, docs }), "skills")?.rows.slice(0, 2), [
       { kind: "doc", id: "a", note: { id: "all" } },
       { kind: "doc", id: "b", note: { id: "all" } },
     ]);
   });
 
   it("draws nothing of this computer when its folder is unknown or holds nothing", () => {
-    expect(tree({ home: "mine" })).toEqual([{ kind: "tisty", row: "tisty-own" }]);
-    expect(tree({ folders: [folder("claude", "mine")] })).toEqual([
+    assert.deepStrictEqual(tree({ home: "mine" }), [{ kind: "tisty", row: "tisty-own" }]);
+    assert.deepStrictEqual(tree({ folders: [folder("claude", "mine")] }), [
       { kind: "tisty", row: "tisty-own" },
     ]);
   });
 });
 
 describe("how much Tisty takes at once", () => {
-  const docs = (many: number, wide = 1) =>
+  const docs = (many: number, wide = 1): TreeRow[] =>
     Array.from({ length: many }, (_, at) => ({ kind: "doc", id: `${at}`.padStart(wide, "0") }));
   const count = (rows: readonly TreeRow[]): number =>
-    rows.reduce((sum, one) => sum + 1 + ("rows" in one ? count(one.rows) : 0), 0);
+    rows.reduce((sum, one) => sum + 1 + (one.rows ? count(one.rows) : 0), 0);
 
   it("cuts at 500 rows, counting those inside others", () => {
-    expect(fitting(docs(600))).toHaveLength(500);
-    const nested = [
+    assert.equal(fitting(docs(600)).length, 500);
+    const nested: TreeRow[] = [
       { kind: "section", id: "rules", rows: docs(600) },
       { kind: "doc", id: "after" },
     ];
-    expect(count(fitting(nested))).toBe(500);
-    expect(fitting(nested)).toHaveLength(1);
+    assert.equal(count(fitting(nested)), 500);
+    assert.equal(fitting(nested).length, 1);
   });
 
   it("cuts further until it weighs at most 64 KB", () => {
     const kept = fitting(docs(400, 300));
-    expect(kept).toHaveLength(125);
-    expect(new TextEncoder().encode(JSON.stringify(kept)).length).toBeLessThanOrEqual(64 * 1024);
+    assert.equal(kept.length, 125);
+    assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= 64 * 1024);
   });
 });
