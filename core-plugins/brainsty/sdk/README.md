@@ -473,8 +473,9 @@ every Tisty 1 from then on: nothing is taken out or made narrower before Tisty
 4. Open a pull request there, with `Refs #` and the number of that issue. What
    goes in it, and what happens then, is in
    [community-plugins](https://github.com/rgment-dev/Tisty/blob/main/community-plugins/README.md).
-   It does not take plugins yet: until it does, yours installs from its folder
-   or its `.zip`.
+   It does not take plugins yet. Until it does, yours installs from its folder
+   or its `.zip`, in a Tisty that already allows community plugins. If
+   Settings › Plugins does not offer it, that version does not have it yet.
 
 ## What is in this folder
 
