@@ -1438,6 +1438,42 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(aside[0]).toContain("a bc");
   });
 
+  describe("moved past another of its kind while it is open", () => {
+    const PAIR = "# T\n\n```chart\nfirst\n```\n\n```chart\nsecond\n```\n\nFin\n";
+    const movedDown = async () => {
+      shown(PAIR);
+      press(blocks()[0]);
+      await flush();
+      typeInto(" mine");
+      writing?.unitActed(blocks()[0], "down");
+      await flush();
+      expect(text.indexOf("second")).toBeLessThan(text.indexOf("first"));
+    };
+    // Whatever way it ends, each text that is left holds the other block's words, and mine are in one of them.
+    const noneLost = () => {
+      for (const one of [text, ...aside]) expect(one).toContain("second");
+      expect([text, ...aside].some((one) => one.includes("first mine"))).toBe(true);
+    };
+
+    it("puts none of its words over the other's when it is left with Escape", async () => {
+      await movedDown();
+
+      key(area(), "Escape");
+      await flush();
+      noneLost();
+    });
+
+    it("puts none of its words over the other's when they are saved after a change from outside", async () => {
+      await movedDown();
+      await fromItsWindow(text.replace("Fin", "Fin, and more"));
+
+      button(t("inPlaceMine"))?.click();
+      key(area(), "Escape");
+      await flush();
+      noneLost();
+    });
+  });
+
   it("opens with Enter when it is the chosen block, and again after Escape", async () => {
     shown(CHART);
     press(blocks()[0]);

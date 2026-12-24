@@ -11,6 +11,8 @@ const DRAWN =
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
+  made: true,
+  unread: false,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -18,12 +20,14 @@ vi.mock("@tauri-apps/api/core", () => ({
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === "task_doc_open")
       return Promise.resolve({
-        file: `t_${args.id}-0001`,
+        file: ipc.made ? `t_${args.id}-0001` : "",
         body: bodyOf(String(args.id)),
         held: false,
       });
     if (cmd === "task_step_dates") return Promise.resolve([]);
     if (cmd === "piece_in_place") return Promise.resolve("x^2\n");
+    if (cmd === "task_doc_make") return Promise.resolve(`t_${args.id}-0001`);
+    if (cmd === "piece_put_back" && ipc.unread) return Promise.resolve(null);
     if (cmd === "piece_put_back")
       return Promise.resolve(String(args.text).replace("x^2", String(args.now).trim()));
     if (cmd === "doc_drawn" || cmd === "doc_placed")
@@ -75,6 +79,9 @@ const SAVED = [{ id: "t_uno-0001", body: bodyOf("uno").replace("x^2", "x^2+1") }
 
 beforeEach(() => {
   ipc.calls = [];
+  ipc.made = true;
+  ipc.unread = false;
+  localStorage.clear();
 });
 
 describe("a formula left open on a task's page", () => {
@@ -103,5 +110,16 @@ describe("a formula left open on a task's page", () => {
     expect(await leftUnsaved()).toBe(false);
 
     expect(written()).toEqual(SAVED);
+  });
+
+  it("is kept to recover when it reads wrong, though the page had no file when the task was opened", async () => {
+    ipc.made = false;
+    ipc.unread = true;
+    const view = render(page("uno"));
+    await formulaOpen(view.container);
+
+    view.unmount();
+
+    await waitFor(() => expect(JSON.stringify({ ...localStorage })).toContain("x^2+1"), SOON);
   });
 });
