@@ -1996,6 +1996,10 @@
         "whileMs": 10000
       },
       "arguments": {
+        "source": {
+          "maxLength": 2000,
+          "minLength": 1
+        },
         "steps": {
           "maxItems": 50
         },

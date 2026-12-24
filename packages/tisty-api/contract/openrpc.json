@@ -9716,15 +9716,23 @@
         ]
       },
       "TaskWritten": {
-        "description": "The task that was written.",
+        "description": "The task that was written, or the one its source already had.",
         "properties": {
+          "created": {
+            "description": "Whether it was written now. Always true without source.",
+            "type": "boolean"
+          },
           "id": {
-            "description": "The id of the task.",
-            "type": "string"
+            "description": "The id of the task, or null when there is one already that the plugin does not reach, or that the person let go.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "id"
+          "id",
+          "created"
         ],
         "type": "object"
       },
@@ -9767,8 +9775,14 @@
             "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
             "type": "string"
           },
+          "source": {
+            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
           "steps": {
-            "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+            "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
             "items": {
               "maxLength": 500,
               "minLength": 1,
@@ -9778,7 +9792,7 @@
             "type": "array"
           },
           "title": {
-            "description": "What the task says, up to 500 characters and with no control ones.",
+            "description": "What the task says, in one line of up to 500 characters.",
             "maxLength": 500,
             "minLength": 1,
             "type": "string"
@@ -16572,7 +16586,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is null for what is no picture, or is not on this computer.",
+      "description": "Tisty draws it anew from the picture, and never hands over the file. It is null for what is no picture, for one Tisty cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19913,7 +19927,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person. With a source that has a task already, open or done, it writes nothing and gives that one back; one the person deleted or dropped is not made again. Where two computers make it before either syncs, Tisty may keep only one, or leave both: called again with the same source, it gives back one that stands.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19957,6 +19971,27 @@
           "result": {
             "name": "written",
             "value": {
+              "created": true,
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          }
+        },
+        {
+          "name": "One whose page has a task already",
+          "params": [
+            {
+              "name": "source",
+              "value": "https://github.com/you/calendar/pull/7"
+            },
+            {
+              "name": "title",
+              "value": "Review the change"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "created": false,
               "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
             }
           }
@@ -19966,7 +20001,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the task says, up to 500 characters and with no control ones.",
+          "description": "What the task says, in one line of up to 500 characters.",
           "name": "title",
           "required": true,
           "schema": {
@@ -20003,7 +20038,17 @@
           }
         },
         {
-          "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+          "name": "source",
+          "required": false,
+          "schema": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
           "name": "steps",
           "required": false,
           "schema": {
@@ -20040,7 +20085,7 @@
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
+        "invalid": "The title is missing, a limit is passed, the source is no https:// page or carries a key, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {

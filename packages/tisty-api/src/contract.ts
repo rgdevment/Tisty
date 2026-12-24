@@ -556,8 +556,10 @@ export interface TistyMethods {
    */
   "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
   /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
+   * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
+   * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
+   * `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
@@ -696,8 +698,11 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Where two computers make it before either syncs,
+   * Tisty may keep only one, or leave both: called again with the same source, it gives back one
+   * that stands. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**

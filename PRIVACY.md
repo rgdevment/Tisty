@@ -1311,8 +1311,9 @@ the ones that will come, and for Tisty's own.
   by its notes, which those reads do not give. It is never told that anything
   else matched. With `ui.blocks` too, it may list the blocks of its own
   languages in those documents, never in an archived one. A task's page is a
-  document, so it takes both reads. A command of a plugin learns which task or
-  document you have open only when it may read it.
+  document, so it takes both reads. A command of a plugin, or a view of its own
+  as you open it, learns which task or document you have open only when it may
+  read it.
 - **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
   languages and is handed the words of each of those, never the document's title
   nor anything else in it. That holds also where it may not read the document,

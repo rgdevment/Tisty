@@ -109,7 +109,7 @@
   "pluginAllowTitle": "Autoriser {{name}} à {{other}} ?",
   "pluginAllow": "Autoriser",
   "pluginCanTasksRead": "Lire tes tâches",
-  "pluginCanTasksWrite": "Créer des tâches et laisser des notes sur les tiennes",
+  "pluginCanTasksWrite": "Créer des tâches, savoir si une page web en a déjà une et laisser des notes sur les tiennes",
   "pluginCanTasksJournal": "Voir les PR, les issues et les notes de tes tâches",
   "pluginCanDocsRead": "Lire tes documents",
   "pluginCanDocsPrivate": "Lire des documents que les autres extensions ne voient pas",
