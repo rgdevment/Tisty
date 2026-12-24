@@ -14,6 +14,8 @@
     "ui.open": "Abrir lo que elijas en el grafo.",
     "ui.copy": "Copiar el enlace de lo que elijas en el grafo.",
     "store.own": "Recordar si el grafo gira, si se ven sus viajeros y los archivos de los agentes, y si su leyenda está abierta.",
+    "events.hear event:docs": "Volver a pintar una carpeta cuando cambias su color o su nombre.",
+    "events.hear event:tasks": "Volver a pintar una lista cuando cambias su color o su nombre.",
     "mcp.guide": "Explicarles a los asistentes qué muestra el grafo."
   }
 }

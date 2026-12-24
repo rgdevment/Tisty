@@ -20,20 +20,19 @@ describe("the pictures asked of Tisty", () => {
     expect(call.mock.calls).toEqual([["links.getPreview", { id: "one.png" }]]);
   });
 
-  it("asks for two at a time, and for the latest first as each one comes", async () => {
+  it("asks for one at a time, and for the latest first as each one comes", async () => {
     const coming = new Map<string, (said: { image: string }) => void>();
     call.mockImplementation(
       (_: string, { id }: { id: string }) => new Promise((done) => coming.set(id, done)),
     );
     const shown = ["a.png", "b.png", "c.png", "d.png"].map(serve);
-    expect([...coming.keys()]).toEqual(["a.png", "b.png"]);
+    expect([...coming.keys()]).toEqual(["a.png"]);
 
-    coming.get("a.png")?.({ image: "data:a" });
-    await vi.waitFor(() => expect([...coming.keys()]).toEqual(["a.png", "b.png", "d.png"]));
-    coming.get("b.png")?.({ image: "data:b" });
-    await vi.waitFor(() => expect(coming.size).toBe(4));
-    coming.get("d.png")?.({ image: "data:d" });
-    coming.get("c.png")?.({ image: "data:c" });
+    for (const [at, id] of ["a", "d", "c", "b"].entries()) {
+      await vi.waitFor(() => expect(coming.size).toBe(at + 1));
+      expect([...coming.keys()].at(-1)).toBe(`${id}.png`);
+      coming.get(`${id}.png`)?.({ image: `data:${id}` });
+    }
 
     expect(await Promise.all(shown)).toEqual(["data:a", "data:b", "data:c", "data:d"]);
   });

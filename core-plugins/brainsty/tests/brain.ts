@@ -16,7 +16,6 @@ const node = (id: string, kind: Node["kind"], title: string, more: Partial<Node>
 
 export const MAP = "attachments/map-1a2b3c4d.png";
 
-/** A trip, with what is written of it, its files and what an agent left beside. */
 export const TRIP: Network = {
   nodes: [
     node("notes.md", "doc", "Notes", { group: "trip" }),
@@ -104,11 +103,9 @@ export interface Opened {
   readonly graph: ReturnType<Frame["locator"]>;
   /** Presses a button by the word it says or carries. */
   press(name: string, within?: string): Promise<void>;
-  /** Looks for a node by its name and goes to it. */
   find(name: string): Promise<void>;
 }
 
-/** Opens the view on a Tisty that keeps the trip, and what the person left chosen. */
 export async function opened(
   t: TestContext,
   how: { without?: string[]; answers?: Answers; left?: Record<string, string> } = {},

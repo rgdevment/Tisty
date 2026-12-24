@@ -10,7 +10,6 @@ export interface Corner extends Key {
   readonly costShown: boolean;
 }
 
-/** The legend, and beside it what a frame costs while that is shown. */
 export function cornerPanel(
   hands: Pick<Hands, "kept" | "keep">,
   cost: () => { ms: number; fps: number },

@@ -329,7 +329,8 @@ describe("the view in the panel", () => {
 
     const out = fill("brainstyLeftOut", "1,200 nodes", "34 connections");
     shows(out);
-    expect(into.querySelector(`[title="${t("brainstyLeftOutWhy")}"]`)?.textContent).toBe(out);
+    await act(async () => into.querySelector<HTMLElement>(".legend .head")?.click());
+    shows(t("brainstyLeftOutWhy"));
   });
 
   it("alerts when the network could not be read, instead of drawing it", async () => {
@@ -340,6 +341,15 @@ describe("the view in the panel", () => {
       expect(into.querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy(),
     );
     expect(into.querySelector("figure")).toBeNull();
+  });
+
+  it("keeps what is looked for as it is written, where the system would mend it", async () => {
+    await drawn();
+
+    const said = ["autocorrect", "autocapitalize", "spellcheck"].map((one) =>
+      searchbox().getAttribute(one),
+    );
+    expect(said).toEqual(["off", "off", "false"]);
   });
 
   it("leaves Escape to what sits over it and to a field elsewhere in the window", async () => {

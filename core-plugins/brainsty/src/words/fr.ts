@@ -39,7 +39,7 @@ export const fr: Words = {
   brainstyFactTags: "Étiquettes",
   brainstyFactWords: "{{name}} · {{other}}",
   brainstyFactWrote: "Dernière écriture",
-  brainstyFailed: "Le cerveau n’a pas pu être lu.",
+  brainstyFailed: "Brainsty n’a pas pu être lu.",
   brainstyFilters: "Filtres",
   brainstyKeys:
     "Les flèches passent d'un nœud à l'autre, Entrée ouvre, / cherche, Échap relâche, glisser avec le bouton droit ou Maj fait tourner",

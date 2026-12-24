@@ -1,7 +1,7 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "categories": ["visuals"],
@@ -37,6 +37,18 @@
       "id": "store.own",
       "required": true,
       "why": "Remember whether the graph turns, whether its travelling lights and the agents' files show, and whether its legend is open."
+    },
+    {
+      "id": "events.hear",
+      "required": false,
+      "event": "docs",
+      "why": "Paint a folder again when you change its colour or its name."
+    },
+    {
+      "id": "events.hear",
+      "required": false,
+      "event": "tasks",
+      "why": "Paint a list again when you change its colour or its name."
     },
     { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
   ],

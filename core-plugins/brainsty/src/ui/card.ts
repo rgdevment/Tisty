@@ -170,7 +170,6 @@ function addressPart(tell: () => void, copy: () => void) {
   };
 }
 
-/** The card of the node picked: what it is, what points at it and the way to it. */
 export function cardPanel(hands: Hands, { pick, close }: Actions) {
   let picked: Picked | null = null;
   let seen: Seen | null = null;

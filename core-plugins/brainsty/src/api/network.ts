@@ -1,8 +1,13 @@
 import { call, Refused } from "../../sdk/bridge.ts";
-import type { Card, FileFacts, Network } from "../core/network.ts";
+import type { Card, FileFacts, Named, Network } from "../core/network.ts";
 
 export const networkNear = (near?: string): Promise<Network | null> =>
   call("links.getNetwork", near === undefined ? {} : { near });
+
+export const groupsNow = async (): Promise<readonly Named[]> => {
+  const [folders, lists] = [await call("docs.listFolders", {}), await call("tasks.listLists", {})];
+  return [...folders.items, ...lists.items];
+};
 
 export const cardOf = (id: string): Promise<Card | null> => call("links.getCard", { id });
 
