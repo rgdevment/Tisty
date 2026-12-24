@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 
 const workflow = (name) => load(readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8"));
@@ -176,4 +177,42 @@ test("macOS is required on an outside pull request and on main, and never on the
     assert.equal(passed("engines-summed", { ...engines, ...who, MAC: "failure" }), false);
     assert.equal(passed("engines-summed", { ...engines, ...who, MAC: "success" }), true);
   }
+});
+
+const ROOT = new URL("../", import.meta.url);
+
+test("Dependabot reads every action of this repository", () => {
+  const { updates } = load(readFileSync(new URL(".github/dependabot.yml", ROOT), "utf8"));
+  const read = updates.find((one) => one["package-ecosystem"] === "github-actions").directories;
+  const actions = new URL(".github/actions/", ROOT);
+  const held = readdirSync(actions).filter((one) => existsSync(new URL(`${one}/action.yml`, actions)));
+  assert.ok(held.length > 0);
+  for (const one of held) assert.ok(read.includes(`/.github/actions/${one}`), one);
+});
+
+test("every npm lockfile is under a folder the daily scan reads", () => {
+  const scan = workflow("advisories.yml").jobs.plugins.steps.find((step) => step.uses?.startsWith("google/osv-scanner-action/"));
+  const args = scan.with["scan-args"].trim().split(/\s+/);
+  assert.ok(args.includes("--recursive"));
+  const read = args.filter((one) => one.startsWith("./")).map((one) => `${one.slice(2)}/`);
+  const listed = spawnSync("git", ["ls-files", "-z", "package-lock.json", "*/package-lock.json"], { cwd: fileURLToPath(ROOT), encoding: "utf8" });
+  assert.equal(listed.status, 0, listed.stderr);
+  const locks = listed.stdout.split("\0").filter(Boolean);
+  assert.ok(locks.length > 0);
+  for (const lock of locks) assert.ok(read.some((folder) => lock.startsWith(folder)), lock);
+});
+
+test("the workflow the template ships is parsed and linted as this repository's are", () => {
+  const runs = Object.values(workflow("rules.yml").jobs)
+    .flatMap((job) => job.steps ?? [])
+    .flatMap((step) => (step.run ?? "").split("\n"));
+  const theirs = "templates/plugin/.github";
+  const parsing = runs.filter((line) => line.includes("for one in .github/workflows/"));
+  const linting = runs.filter((line) => /actionlint"/.test(line) && !line.includes("tar "));
+  const judging = runs.filter((line) => /zizmor .*--min-severity/.test(line));
+  assert.equal(parsing.length, 1);
+  assert.ok(parsing[0].includes(`${theirs}/workflows/*.yml`), parsing[0]);
+  assert.ok(linting.some((line) => line.includes(`${theirs}/workflows/*.yml`)), linting.join("\n"));
+  assert.equal(judging.length, 2);
+  for (const line of judging) assert.ok(line.includes(`.github ${theirs}`), line);
 });
