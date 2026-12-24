@@ -432,7 +432,7 @@
   "pluginsSiftNamed": "Catégorie : {{name}}. Ordre : {{other}}",
   "pluginsFind": "Rechercher parmi ceux installés",
   "explorerFindKeyword": "Rechercher « {{name}} »",
-  "explorerSearch": "Recherchez par nom, mot-clé ou auteur",
+  "explorerSearch": "Chercher par nom, mot-clé ou auteur",
   "explorerRefresh": "Mettre à jour l'annuaire",
   "explorerEmpty": "Aucun annuaire n'est encore gardé sur cet ordinateur. Mets-le à jour pour voir ce que propose la communauté.",
   "explorerNoDirectory": "Tisty n'a pas encore d'annuaire de la communauté à lire.",
