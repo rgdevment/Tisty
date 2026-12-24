@@ -399,3 +399,10 @@ fn every_kind_and_state_of_a_node_is_told_by_its_word() {
         );
     }
 }
+
+#[test]
+fn a_card_leaves_its_address_for_the_window_to_write() {
+    let read = read_card("task", "open", Facts::Task(TaskFacts::default()));
+    let told = serde_json::to_value(card(read).unwrap()).unwrap();
+    assert_eq!(told.get("address"), Some(&Value::Null));
+}

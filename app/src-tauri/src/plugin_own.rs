@@ -27,7 +27,7 @@ pub fn asked(method: Method, args: &Value) -> Result<Asked, Fault> {
         Method::StoreSet => {
             let StoreSet { key, value } = told(args)?;
             if !value_ok(&value) {
-                return Err(Fault::invalid("value"));
+                return Err(Refused::TooBig.into());
             }
             Asked::Set(key.0, value)
         }

@@ -81,7 +81,7 @@ describe("copying a link from the card", () => {
 
   // Drawn with the plugin's own React, which in a checkout with its packages installed is not the app's.
   const pressed = async () => {
-    bridge.call.mockResolvedValue(card);
+    bridge.call.mockResolvedValue({ ...card, address: "tisty://task/one" });
     const none = () => undefined;
     const neuron = {
       id: "one",

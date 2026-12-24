@@ -136,7 +136,7 @@ export default function Preview({
           </Part>
         )}
         {alike.length > 0 && <Guesses alike={alike} onPick={onPick} />}
-        {card && !isFile && <Address neuron={neuron} />}
+        <Address neuron={neuron} address={card?.address ?? undefined} />
       </div>
       {file && <FileActions id={neuron.id} />}
       {!isFile && (
@@ -176,7 +176,7 @@ function Part({
 const copyAsked = (neuron: Neuron) =>
   neuron.kind === "task" ? { task: neuron.id } : { doc: neuron.id };
 
-function Address({ neuron }: { readonly neuron: Neuron }) {
+function Address({ neuron, address }: { readonly neuron: Neuron; readonly address?: string }) {
   const [taken, setTaken] = useState(false);
   const [told, setTold] = useState(false);
 
@@ -185,6 +185,7 @@ function Address({ neuron }: { readonly neuron: Neuron }) {
     setTold(false);
   }, [neuron]);
 
+  if (!address) return null;
   return (
     <Part
       title={t("brainstyFactLink")}
@@ -203,7 +204,10 @@ function Address({ neuron }: { readonly neuron: Neuron }) {
       }
     >
       {told && <p className="text-[11.5px] text-soft">{t("brainstyLinkWhat")}</p>}
-      <p>
+      <p className="flex min-w-0 items-center gap-2">
+        <code className="min-w-0 flex-1 truncate text-[11.5px] text-soft" title={address}>
+          {address}
+        </code>
         <button
           type="button"
           onClick={() =>
@@ -212,7 +216,7 @@ function Address({ neuron }: { readonly neuron: Neuron }) {
               () => undefined,
             )
           }
-          className="rounded-md text-[11.5px] text-accent hover:underline"
+          className="shrink-0 rounded-md px-2 py-0.5 text-[11.5px] text-accent hover:bg-hover"
         >
           {taken ? t("linkCopied") : t("copyLink")}
         </button>

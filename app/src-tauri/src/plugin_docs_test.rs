@@ -873,6 +873,9 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_too_big() {
     assert!(body.contains("Call the plumber"));
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
     assert_eq!(stick(&long).unwrap_err(), Refused::TooBig);
+    let page = json!({"kind": "diary", "text": "a".repeat(BODY_AT_MOST as usize + 1)});
+    let refused = room.run(&who, Method::DocsAddEntry, page).unwrap_err();
+    assert_eq!(refused, Refused::TooBig);
     let on_ideas = json!({"kind": "ideas", "note": true, "title": "Ideas", "text": "x"});
     let refused = room.run(
         &official("ideas", Reach::Everything),

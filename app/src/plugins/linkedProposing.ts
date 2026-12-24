@@ -54,13 +54,13 @@ async function changed(
   if (saidNoTo(plugin.id, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
-  let failed = false;
+  let failed: LinkedAnswer | null = null;
   const yes = await waiting(
     askPerson(
       { ...shown, kind: "write", plugin: plugin.name, from: plugin },
       () =>
         write(plugin.id, ticket).catch((problem) => {
-          failed = true;
+          failed = triedAs(problem);
           throw problem;
         }),
       signal,
@@ -70,10 +70,10 @@ async function changed(
     saidYes(plugin.id);
     hand.agreed();
   } else if (!signal?.aborted) {
-    saidNo(plugin.id, print, failed);
+    saidNo(plugin.id, print, failed !== null);
     hand.refused();
   }
-  return ended(yes === null ? "declined" : "done");
+  return ended(yes === null ? (failed ?? "declined") : "done");
 }
 
 async function several(
