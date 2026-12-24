@@ -1,4 +1,4 @@
-import { asCode as fencesAsCode, coloredAll, drawing } from "tisty-sheet";
+import { coloredAll, drawing, asCode as fencesAsCode } from "tisty-sheet";
 import { flattened } from "./flattening";
 
 /** A document's HTML as it travels, and how many of its diagrams could not be drawn, which the person is told. */
