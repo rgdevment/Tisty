@@ -1,10 +1,8 @@
 import type { BlockSaid } from "tisty-api";
 import { call, Refused, unminded } from "../../sdk/bridge.ts";
 
-/** What the document says in the block, and what Tisty lets this page do with it. */
 export const readBlock = (): Promise<BlockSaid> => call("block.get", {});
 
-/** Writes the block back to its document, or tells that it changed there meanwhile, or that Tisty already said over this page why it could not. */
 export async function writeBlock(source: string): Promise<"written" | "changed" | "told"> {
   try {
     await call("block.update", { source });

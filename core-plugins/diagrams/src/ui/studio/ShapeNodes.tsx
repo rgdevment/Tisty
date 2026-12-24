@@ -57,7 +57,6 @@ export type ShapeNode = Node<ShapeData, "shape">;
 export type FrameNode = Node<FrameData, "frame">;
 export type LaneNode = Node<LaneData, "lane">;
 
-/** A shape drawn from its outline, its words over it, a dot on each side to start an arrow from. */
 export function ShapeBox({ id, data, selected }: NodeProps<ShapeNode>) {
   const outline = outlineOf(data.shape, data.wide, data.tall);
   const tone = selected ? "stroke-accent" : "stroke-line";
@@ -128,7 +127,6 @@ export function ShapeBox({ id, data, selected }: NodeProps<ShapeNode>) {
   );
 }
 
-/** The frame of a group, behind its shapes, chosen by its title. */
 export function FrameBox({ id, data }: NodeProps<FrameNode>) {
   return (
     <div
@@ -146,7 +144,6 @@ export function FrameBox({ id, data }: NodeProps<FrameNode>) {
   );
 }
 
-/** A group drawn as a lane: a column or a row its shapes sit in, moved and sized by hand. */
 export function LaneBox({ id, data }: NodeProps<LaneNode>) {
   const band = data.across
     ? "absolute inset-y-0 left-0 flex w-8 items-center justify-center border-r"

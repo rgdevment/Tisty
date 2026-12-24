@@ -11,7 +11,6 @@ import { asFiled, asTask, notice } from "./ui/notice.ts";
 import { type Actions, openSheet, type Trouble } from "./ui/wall.ts";
 import { wordsIn } from "./words/index.ts";
 
-/** What the page knows now. */
 interface Page {
   sheet: SheetChangedArgs | undefined;
   read: (Sheet & { readonly wall: Wall }) | null;
@@ -99,7 +98,6 @@ interface With {
   readonly keep: ReturnType<typeof keeping>;
 }
 
-/** What a person can do on the wall. */
 function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "retry"> {
   const change = (made: Change | null) => {
     if (!made) return;

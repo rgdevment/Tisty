@@ -4,7 +4,6 @@ import { MindSketch } from "./MindSketch";
 import { type Idea, SHAPES, type Shape } from "./mindmap";
 import { SHAPE_WORDS } from "./mindshapes";
 
-/** The chosen idea's words, shape and the ways to grow or prune the map from it. */
 export default function IdeaPanel({
   idea,
   root,

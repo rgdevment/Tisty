@@ -13,16 +13,13 @@ export type SchemaNaming =
   | { kind: "relation"; index: number }
   | null;
 
-/** The tables chosen, one or several. */
 export const chosenTables = (picked: Picked): readonly string[] => {
   if (picked?.kind === "table") return [picked.name];
   return picked?.kind === "tables" ? picked.names : [];
 };
 
-// A schema has no lanes; its tables are dragged alone or together.
 const NO_LANES = new Map();
 
-/** What React Flow draws of a schema, and its tables as they are dragged. */
 export const useSchemaCanvas = (
   editing: Scheming,
   naming: SchemaNaming,

@@ -6,7 +6,6 @@ import { button } from "./dom.ts";
 
 export const SENT_FOR_MS = 8_000;
 
-/** What just became of an idea, with where to see it. */
 export interface Sent {
   readonly text: string;
   readonly action: string;

@@ -6,7 +6,6 @@ import { PALETTE, shapeName } from "./paletteshapes";
 
 type Point = { readonly x: number; readonly y: number };
 
-/** What the palette puts on the canvas: a shape, or a lane running down or across. */
 export type Piece = Shape | "column" | "row";
 
 const LANE_SKETCHES = {
@@ -23,7 +22,6 @@ const sketchOf = (piece: Piece) => {
   return <Sketch paths={paths.length ? paths : [WORDS_SKETCH]} />;
 };
 
-/** The flowchart's shapes and lanes, to drag onto the canvas or press into its middle. */
 export default function FlowPalette({
   onAdd,
   onDrop,

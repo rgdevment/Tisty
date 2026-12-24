@@ -14,11 +14,9 @@ interface Actions {
 export interface Bar {
   readonly box: HTMLElement;
   setWords(words: Words): void;
-  /** Says something beside the buttons, for a little while. */
   tell(said: string): void;
 }
 
-/** The buttons over a drawing. */
 export function barWith({ exportFrom, open }: Actions): Bar {
   const said = made("output");
   const exporting = made("button", { type: "button", ariaHasPopup: "menu" });

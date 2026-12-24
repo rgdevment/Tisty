@@ -13,7 +13,6 @@ export interface Classing {
   readonly redo: (() => void) | null;
 }
 
-// What makes a choice that one whatever place it has: a class's name, a member's words, a relation's ends.
 const signOf = (diagram: Classes, picked: ClassPicked): string | null => {
   if (!picked) return null;
   if (picked.kind === "class")
@@ -51,7 +50,6 @@ const foundAgain = (diagram: Classes, picked: ClassPicked, sign: string | null):
   return index >= 0 ? { kind: "link", index } : null;
 };
 
-/** The text read as a class diagram, while it is one the window can keep; every change is written back into the text. */
 export const useClasses = (text: string, setText: (text: string) => void): Classing | null => {
   const diagram = useMemo(
     () => (kindOf(text) === "classDiagram" ? readClasses(text) : null),

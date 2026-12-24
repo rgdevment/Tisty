@@ -44,7 +44,6 @@ export const nodesRemoved = (flow: Flow, ids: readonly string[]): FlowAltered | 
   return settled(now, null);
 };
 
-/** What taking out the chosen thing leaves, or `null` while it cannot go. */
 export const pickedRemoved = (flow: Flow, picked: FlowPicked): FlowAltered | null => {
   if (picked?.kind === "node") return nodeRemoved(flow, picked.id);
   if (picked?.kind === "edge") return edgeRemoved(flow, picked.index);
@@ -72,7 +71,6 @@ export const uncovered = (
   return spot;
 };
 
-/** A copy of a node just beside it, with its shape, its keys and its colours, in its group. */
 export const nodeDuplicated = (
   flow: Flow,
   id: string,
@@ -84,7 +82,6 @@ export const nodeDuplicated = (
     "n",
     flow.nodes.map((one) => one.id),
   );
-  // A `:::class` after the original goes with the copy.
   const kind = node.def
     ? (/:::[\w-]+$/.exec(flow.body[node.def.line].slice(node.def.start, node.def.end))?.[0] ?? "")
     : "";
@@ -116,7 +113,6 @@ const linedUp = (how: Alignment, rect: Rect, edges: Edges) => {
   }
 };
 
-/** Where each shape goes to line up with the others on one of its edges or its middle. */
 export const alignedMoves = (
   rects: ReadonlyMap<string, Rect>,
   ids: readonly string[],
@@ -138,7 +134,6 @@ export const alignedMoves = (
 
 const LANE_PAD = 24;
 
-/** Every shape laid out again by the window, running the way asked, each lane drawn around its shapes. */
 export const relaid = (flow: Flow, direction: Direction = flow.direction): FlowAltered => {
   const lanes = new Set(flow.groups.map((one) => one.id));
   const auto = flowLaid({ ...flow, direction, places: [] });

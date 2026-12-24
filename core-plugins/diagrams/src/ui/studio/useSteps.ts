@@ -9,13 +9,11 @@ interface Step {
 const KEPT_STEPS = 100;
 
 export interface Steps {
-  // Writes the window's change as a step that can be undone, or as the end of the last one.
   readonly stepped: (written: string, merged?: boolean) => void;
   readonly undo: (() => void) | null;
   readonly redo: (() => void) | null;
 }
 
-/** The window's changes to a diagram's text, one by one, to undo and redo while nobody typed over them. */
 export const useSteps = (text: string, setText: (text: string) => void): Steps => {
   const [steps, setSteps] = useState<{ done: readonly Step[]; undone: readonly Step[] }>({
     done: [],

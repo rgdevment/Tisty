@@ -1,7 +1,6 @@
 import { renamedLine } from "./naming";
 import type { Column, Piece, Relation, Schema, Table } from "./schema";
 
-/** What is chosen on the board: one table or several, one of its columns, or a relation by its place among them. */
 export type Picked =
   | { readonly kind: "table"; readonly name: string }
   | { readonly kind: "tables"; readonly names: readonly string[] }
@@ -129,7 +128,6 @@ export const columnAdded = (schema: Schema, table: string): Altered => {
   };
 };
 
-// A relation drawn from a column is named after it; it follows the column's new name.
 const relabeled = (schema: Schema, table: string, from: string, to: string): Schema => ({
   ...schema,
   pieces: schema.pieces.map((one) => {
@@ -177,7 +175,6 @@ export const columnRemoved = (schema: Schema, table: string, index: number): Alt
   picked: { kind: "table", name: table },
 });
 
-/** A column dragged onto another table: that table holds one, this one many, and the column becomes a foreign key. */
 export const related = (
   schema: Schema,
   from: { table: string; index: number },
@@ -193,7 +190,6 @@ export const related = (
     identifying: true,
     label: column.name,
   };
-  // Dragging the same column onto the same table again finds the relation it already made.
   const already = relationsOf(schema).findIndex(
     (one) =>
       one.label === column.name &&
@@ -242,7 +238,6 @@ export const relationRemoved = (schema: Schema, index: number): Altered => {
   };
 };
 
-/** What the Delete key takes out of what is chosen, or nothing when nothing is. */
 export const schemaPickedRemoved = (schema: Schema, picked: Picked): Altered | null => {
   if (picked?.kind === "table") return tableRemoved(schema, picked.name);
   if (picked?.kind === "tables")

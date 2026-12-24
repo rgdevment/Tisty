@@ -25,7 +25,6 @@ import {
 import { chosenClasses } from "./useClassCanvas";
 import type { Classing } from "./useClasses";
 
-/** What can be done to the class diagram and to what is chosen in it, above the canvas. */
 export default function ClassToolbar({
   editing,
   laid,

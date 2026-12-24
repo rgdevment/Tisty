@@ -16,14 +16,12 @@ const bare = (file: Record<string, string>): Record<string, string> =>
 
 const byCode = new Map(Object.entries({ en, es, fr }).map(([code, file]) => [code, bare(file)]));
 
-/** A language's words: its whole tag over its language alone over English, each word falling to the next. */
 export const dictionaryOf = (locale: string): Dictionary => {
   const wanted = locale.replace(/_/g, "-").toLowerCase();
   const chain = [...new Set(["en", wanted.split("-")[0], wanted])];
   return Object.assign({}, ...chain.map((code) => byCode.get(code))) as Dictionary;
 };
 
-/** Says a word from the dictionary asked, with `{{name}}` filled when it carries one. */
 export type Say = (word: Word, name?: string) => string;
 
 export const sayIn =

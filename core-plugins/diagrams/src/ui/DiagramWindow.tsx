@@ -76,7 +76,6 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
   );
 }
 
-/** The window a diagram is worked on in, by hand or in its text. */
 export function DiagramWindow({ source, dark, asks, language, words, hands }: Props) {
   // What they wrote may be lost, so that goes before the reason.
   const whyNotSaved = (error: unknown) => {

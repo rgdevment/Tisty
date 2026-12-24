@@ -6,7 +6,6 @@ import { AlignTools, Gap, RemoveTools, ToolBar, UndoTools, ViewTools } from "./t
 import type { Scheming } from "./useSchema";
 import { chosenTables } from "./useSchemaCanvas";
 
-/** What can be done to the schema and to what is chosen in it, above the canvas. */
 export default function SchemaToolbar({
   editing,
   laid,

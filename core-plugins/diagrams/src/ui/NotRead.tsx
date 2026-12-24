@@ -7,7 +7,6 @@ interface Props {
   onRetry(): void;
 }
 
-/** What the window shows when it could not read its diagram. */
 export function NotRead({ why, words, onRetry }: Props) {
   return (
     <main className="flex h-full flex-col items-center justify-center gap-3 bg-desk p-6 text-center">

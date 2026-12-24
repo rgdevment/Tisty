@@ -1,7 +1,6 @@
 import type { Shape } from "./mindmap";
 import type { Word } from "./words";
 
-/** What each shape of an idea is called, in the panel and the palette. */
 export const SHAPE_WORDS: Record<Shape, Word> = {
   plain: "diagramShapePlain",
   square: "diagramShapeSquare",
@@ -12,7 +11,6 @@ export const SHAPE_WORDS: Record<Shape, Word> = {
   hexagon: "diagramShapeHexagon",
 };
 
-/** The lines around an idea of each shape, on the map and in its sketches. */
 export const IDEA_LINES: Record<Shape, string> = {
   plain: "rounded-md border border-transparent",
   square: "rounded-[3px] border",

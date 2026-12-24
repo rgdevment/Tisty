@@ -49,7 +49,6 @@ function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onTe
   );
 }
 
-/** The drawing to work on beside the Mermaid text it is made of; the app around it saves the text. */
 export function DiagramStudio({
   text,
   onText,

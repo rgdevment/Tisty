@@ -2,7 +2,6 @@ import { type Classes, type ClassLink, linkLine, readClasses, writeClasses } fro
 import { renamedLine } from "./naming";
 import { type Place, placed, type Spot } from "./places";
 
-/** What is chosen: a class by its name, a member by its place in it, a relation by its place among them. */
 export type ClassPicked =
   | { readonly kind: "class"; readonly name: string }
   | { readonly kind: "member"; readonly name: string; readonly index: number }
@@ -11,10 +10,9 @@ export type ClassPicked =
   | { readonly kind: "namespace"; readonly name: string }
   | null;
 
-/** A change is new text for the body of the diagram, read again by whoever shows it. */
 export interface ClassAltered {
   readonly body: readonly string[];
-  // Left out when the places stay as they were.
+  /** Left out when the places stay as they were. */
   readonly places?: readonly Place[];
   readonly picked: ClassPicked;
 }
@@ -45,7 +43,6 @@ export const plain = (said: string) => said.trim().replace(/\s+/g, "_");
 const placedIn = (diagram: Classes, name: string, at: Spot) =>
   placed(diagram.places, indentIn(diagram), name, at);
 
-/** A new class, of a kind such as `interface` when one is given, where it was put when it was put somewhere. */
 export const classAdded = (
   diagram: Classes,
   wanted: string,
@@ -68,7 +65,6 @@ export const classAdded = (
   };
 };
 
-/** Classes put where the window was told, without touching the lines that say what they are. */
 export const classesPlaced = (
   diagram: Classes,
   moves: readonly { name: string; x: number; y: number }[],
@@ -97,7 +93,6 @@ export const classesPinned = (
     : diagram;
 };
 
-/** A class made an interface, an abstract class or an enumeration, or a plain class again. */
 export const classKindChanged = (
   diagram: Classes,
   name: string,
@@ -132,13 +127,11 @@ export const classKindChanged = (
 
 export const VISIBILITIES = ["+", "-", "#", "~"] as const;
 
-/** The mark a member's visibility is written with, `+`, `-`, `#` or `~`, or none. */
 export const visibilityOf = (text: string): string => (/^[+\-#~]/.test(text) ? text[0] : "");
 
 export const withVisibility = (text: string, mark: string): string =>
   `${mark}${text.replace(/^[+\-#~]\s*/, "")}`;
 
-/** A class renamed everywhere it stands as a word of its own: declaration, relations, members, styles. */
 export const classRenamed = (diagram: Classes, from: string, wanted: string): ClassAltered => {
   const to = plain(wanted);
   const taken = diagram.classes.some((one) => one.name === to);
@@ -159,7 +152,6 @@ export const classRenamed = (diagram: Classes, from: string, wanted: string): Cl
   };
 };
 
-// A class goes with its declaration and members, its relations, and the lines that style or note it alone.
 const goesWith = (diagram: Classes, name: string) => {
   const own = classOf(diagram, name);
   const lines = new Set<number>();
@@ -189,7 +181,6 @@ export const classRemoved = (diagram: Classes, name: string): ClassAltered => {
   });
 };
 
-/** A member goes inside the class's braces; a class without them gets them. */
 export const memberAdded = (diagram: Classes, name: string, text: string): ClassAltered => {
   const own = classOf(diagram, name);
   const count = own?.members.length ?? 0;
@@ -248,7 +239,6 @@ export const memberRemoved = (diagram: Classes, name: string, index: number): Cl
   };
 };
 
-/** A relation from one class to another, or the one already between them. */
 export const classesLinked = (diagram: Classes, from: string, to: string): ClassAltered => {
   const already = diagram.links.findIndex(
     (one) => (one.left === from && one.right === to) || (one.left === to && one.right === from),
@@ -287,12 +277,10 @@ export const linkRemoved = (diagram: Classes, index: number): ClassAltered => {
   return { body: diagram.body.filter((_, at) => at !== link.line), picked: null };
 };
 
-/** A namespace taken apart: its opening and closing lines go, its classes stay. */
 export const namespaceRemoved = (diagram: Classes, id: string): ClassAltered => {
   const group = diagram.groups.find((one) => one.id === id);
   if (!group) return { body: diagram.body, picked: null };
   const inner = `${indentOf(diagram.body[group.open])}  `;
-  // What was inside goes back to the indent of the rest of the body.
   return {
     body: diagram.body.flatMap((line, at) => {
       if (at === group.open || at === group.close) return [];
@@ -303,7 +291,6 @@ export const namespaceRemoved = (diagram: Classes, id: string): ClassAltered => 
   };
 };
 
-/** What taking out the chosen thing leaves; several classes go one after another. */
 export const classPickedRemoved = (diagram: Classes, picked: ClassPicked): ClassAltered | null => {
   if (picked?.kind === "class") return classRemoved(diagram, picked.name);
   if (picked?.kind === "member") return memberRemoved(diagram, picked.name, picked.index);
@@ -317,7 +304,6 @@ export const classPickedRemoved = (diagram: Classes, picked: ClassPicked): Class
   return { body: left.body, places: left.places, picked: null };
 };
 
-// The same kind of relation written the other way round, its head at the other class.
 const MIRRORED: Record<string, string> = {
   "<|--": "--|>",
   "<|..": "..|>",
@@ -330,7 +316,6 @@ const mirrorOf = (arrow: string) =>
   MIRRORED[arrow] ?? Object.keys(MIRRORED).find((one) => MIRRORED[one] === arrow) ?? arrow;
 const headFirst = (arrow: string) => /^(<|\*|o)/.test(arrow);
 
-/** Whether a relation is of a kind, written either way round. */
 export const sameKind = (arrow: string, kind: string) => arrow === kind || arrow === mirrorOf(kind);
 
 /** A new kind for a relation, its head kept at the class it was at so its meaning does not turn. */

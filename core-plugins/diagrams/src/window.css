@@ -33,7 +33,7 @@
   font-size: 100%;
 }
 
-/* The ring Tisty puts on its own windows, which does not reach a frame. A field already wears the accent on its edge. */
+/* Tisty's own focus ring does not reach a frame; a field already wears the accent on its edge. */
 :focus-visible:not(textarea, input:not([type="checkbox"], [type="radio"])) {
   outline: 2px solid var(--tisty-accent);
   outline-offset: 1px;
