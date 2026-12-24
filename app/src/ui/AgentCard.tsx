@@ -18,6 +18,7 @@ import {
   WhenFact,
 } from "./AgentCardParts";
 import { NativeFacts, NativeNotes } from "./AgentNative";
+import ProposalAsk, { ProposalLeft } from "./AgentProposalAsk";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
 import { whenRow } from "./agentFile";
@@ -26,7 +27,6 @@ import Glyph from "./Glyph";
 import { askHookRegister, HookRegisterAsked } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
 import type { Anchor } from "./menuKeys";
-import ProposalAsk from "./ProposalAsk";
 import SkillHeadAsk from "./SkillHeadAsk";
 import SkillUse from "./SkillUse";
 import SkillWhomChange from "./SkillWhomChange";
@@ -175,8 +175,18 @@ function Notices({
   );
 }
 
+/** What stays over the document where Agents is off: a proposal that waited, and the card of the plugin that shows the folder. */
+export function AgentLeft(props: { card: CardProps; shelf: AgentShelf }) {
+  return (
+    <div className="lent-above">
+      <ProposalLeft {...props} />
+      <AgentCardLent {...props} />
+    </div>
+  );
+}
+
 /** The card of the plugin that shows the folder, where Agents is off and Tisty draws none of its own. */
-export function AgentCardLent({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
+function AgentCardLent({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
   const hands = useAgentCard(card, shelf);
   const lent = useCardHere(card.file, JSON.stringify([card.locked, card.doc.here]));
   if (!lent.mounted) return null;

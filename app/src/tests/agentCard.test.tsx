@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
 import { adopt, t } from "../locales";
 import AgentCard, { AgentButtons, AgentTrail } from "../ui/AgentCard";
+import { ProposalLeft } from "../ui/AgentProposalAsk";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
-import { ProposalLeft } from "../ui/ProposalAsk";
 import { useAgentShelf } from "../ui/useAgentCard";
 import type { HookLook } from "../userHooks";
 

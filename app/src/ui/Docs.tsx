@@ -71,7 +71,7 @@ import { sure } from "../sure";
 import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
 import { useDress } from "../windowLook";
-import AgentCard, { AgentButtons, AgentCardLent, AgentTrail } from "./AgentCard";
+import AgentCard, { AgentButtons, AgentLeft, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
@@ -86,7 +86,6 @@ import { PageMore, type Viewing } from "./liveSheet";
 import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
 import Picking, { type Picked } from "./Picking";
-import { ProposalLeft } from "./ProposalAsk";
 import { QuietBar } from "./QuietBar";
 import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
@@ -1165,10 +1164,7 @@ export default function Docs({
                     ) : leftHere ? (
                       <>
                         {placed}
-                        <div className="lent-above">
-                          <ProposalLeft card={leftHere} shelf={shelf} />
-                          <AgentCardLent card={leftHere} shelf={shelf} />
-                        </div>
+                        <AgentLeft card={leftHere} shelf={shelf} />
                       </>
                     ) : (
                       placed
