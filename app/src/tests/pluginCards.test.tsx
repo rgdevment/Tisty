@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, Place } from "../agentDocs";
 import type { MountedCard } from "../api/pluginCards";
 import type { OpenPlugin } from "../api/pluginOpened";
+import { above } from "./above";
 
 interface Made {
   plugin: { id: string; page: string; entry?: string; card?: unknown };
@@ -399,7 +399,7 @@ describe("the card of a plugin over an agents document", () => {
 
   it("stands no taller than the contract lets a card ask", async () => {
     const { methods } = JSON.parse(
-      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+      readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
     ) as { methods: { name: string; "x-tisty-limits"?: { heightMost: number } }[] };
     const tallest = methods.find((one) => one.name === "card.resize")?.["x-tisty-limits"]
       ?.heightMost;
