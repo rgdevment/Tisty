@@ -735,6 +735,7 @@ export default function Docs({
     agentShown || plain
       ? { markdown: plain, onTurn: () => undefined }
       : {
+          textOnly: headed,
           markdown: headed || (Boolean(open) && markdownOf === open?.file),
           onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
         };

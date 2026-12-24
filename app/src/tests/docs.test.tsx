@@ -193,6 +193,7 @@ vi.mock("../ui/Sheet", () => ({
     seek,
     onSeen,
     asking,
+    view,
   }: {
     value: string;
     onWrite: (text: string) => void;
@@ -204,6 +205,7 @@ vi.mock("../ui/Sheet", () => ({
     seek?: number;
     onSeen?: (at: number) => void;
     asking?: Asking;
+    view?: { markdown: boolean; textOnly?: boolean };
   }) => {
     store.asking = asking ?? null;
     // Stripped until nothing changes, so a tag rebuilt by the first pass is stripped too.
@@ -219,6 +221,7 @@ vi.mock("../ui/Sheet", () => ({
         <div
           data-testid="sheet"
           data-agent={agent ? "" : undefined}
+          data-text-only={view?.textOnly && view.markdown ? "" : undefined}
           data-seek={seek ?? ""}
           onScroll={(one) => onSeen?.((one.target as HTMLElement).scrollTop)}
         />
@@ -1930,6 +1933,23 @@ describe("an agent's document", () => {
       await screen.findByRole("navigation", { name: "What you can do with this file" }),
     ).toBeTruthy();
     expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(true);
+  });
+
+  it("keeps a skill as text while Agents is off", async () => {
+    store.agent = { ...(store.agent as object), kind: "skill", name: "x/SKILL.md" };
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const page = await screen.findByTestId("sheet");
+    await waitFor(() => expect(page.hasAttribute("data-text-only")).toBe(true), { timeout: 3000 });
+    expect(store.writes).toEqual([]);
   });
 
   it("is only read while Agents is off when the agent writes it itself", async () => {

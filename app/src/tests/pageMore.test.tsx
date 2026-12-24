@@ -32,6 +32,15 @@ describe("the page's own choices", () => {
     );
   });
 
+  it("offer no other way of seeing words that are only text", async () => {
+    render(<PageMore markdown textOnly onTurn={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: t("pageMore") }));
+
+    expect(screen.getByRole("menuitem", { name: new RegExp(t("exportAs")) })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: new RegExp(t("viewRich")) })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: new RegExp(t("viewMarkdown")) })).toBeNull();
+  });
+
   it("show both ways of seeing the words, with the one in use marked", async () => {
     const { button } = await opened(false);
 
