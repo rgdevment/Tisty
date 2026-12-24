@@ -1,5 +1,6 @@
-import { createContext, type FormEvent, useContext, useEffect } from "react";
+import { createContext, type FormEvent, type KeyboardEvent, useContext, useEffect } from "react";
 import type { Draw } from "./exporting";
+import { letterOf, modKey } from "./macKeys";
 import { dictionaryOf, type Say, sayIn } from "./words";
 
 /** What the app the studio lives in hands it: its words, Mermaid's drawing, the clipboard and its looks. */
@@ -34,4 +35,11 @@ export function useTyping(given: string | undefined): (event: FormEvent<HTMLInpu
   const { onTyping } = useHands();
   useEffect(() => () => onTyping(false), [onTyping, given]);
   return ({ currentTarget: field }) => onTyping(field.value !== field.defaultValue);
+}
+
+/** Leaves the field on the key that saves, which goes on to the window with the words already in the diagram. */
+export function leftToSave(event: KeyboardEvent<HTMLInputElement>): boolean {
+  if (!modKey(event) || letterOf(event) !== "s") return false;
+  event.currentTarget.blur();
+  return true;
 }

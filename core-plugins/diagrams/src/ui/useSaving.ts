@@ -3,7 +3,8 @@ import type { BlockDecidedArgs } from "tisty-api";
 import { asRead } from "./studio/read";
 
 export interface Block {
-  write(source: string): Promise<"written" | "changed">;
+  /** Told is a refusal Tisty has already explained to the person. */
+  write(source: string): Promise<"written" | "changed" | "told">;
   /** Asks the person for the change, whose answer comes to `onDecided`. */
   propose(source: string): Promise<void>;
   read(): Promise<string>;
@@ -13,42 +14,52 @@ export interface Block {
 }
 
 /** The text of a diagram and what its document has of it. `asks` where Tisty shows each change to the person. */
-export function useSaving(source: string, asks: boolean, block: Block) {
+export function useSaving(
+  source: string,
+  asks: boolean,
+  block: Block,
+  whyNot: (error: unknown) => string,
+) {
   const [text, setText] = useState(source);
   const [kept, setKept] = useState(() => asRead(source));
   // Words in a field of the studio, which reach the text only once the field is left.
   const [typing, setTyping] = useState(false);
   const [saving, setSaving] = useState(false);
   // Tisty says in its header what went well, so only what did not is said here.
-  const [notSaved, setNotSaved] = useState(false);
+  const [notSaved, setNotSaved] = useState<string | null>(null);
   const [notHeld, setNotHeld] = useState(false);
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
+  const [askedAgain, setAskedAgain] = useState(0);
   const unsaved = asRead(text) !== kept;
   const held = unsaved || typing ? text : null;
 
   const write = async () => {
-    if ((await block.write(text)) === "changed") return setTheirs(await block.read());
+    const said = await block.write(text);
+    if (said === "changed") return setTheirs(await block.read());
+    if (said === "told") return;
     setTheirs(null);
     setKept(asRead(text));
   };
 
   const saveAnyway = async () => {
     setSaving(true);
-    setNotSaved(false);
+    setNotSaved(null);
     try {
       await (asks ? block.propose(text) : write());
       // A proposal goes on until the person decides.
       if (!asks) setSaving(false);
-    } catch {
+    } catch (error) {
       setSaving(false);
-      setNotSaved(true);
+      setNotSaved(whyNot(error));
     }
   };
 
-  const still = !unsaved || saving || theirs !== null;
   const save = () => {
-    if (!still) void saveAnyway();
+    if (saving || !unsaved) return;
+    // Only their answer writes over what the document says now.
+    if (theirs === null) void saveAnyway();
+    else setAskedAgain((times) => times + 1);
   };
 
   useEffect(() => {
@@ -80,18 +91,21 @@ export function useSaving(source: string, asks: boolean, block: Block) {
     setText(theirs);
     setKept(asRead(theirs));
     setTheirs(null);
-    setNotSaved(false);
+    setNotSaved(null);
   };
 
   return {
     text,
     setText,
+    typing,
     setTyping,
     saving,
     notSaved,
     notHeld,
     theirs,
-    still,
+    // What Tisty calls not saved, so its button and its words never part.
+    canSave: held !== null,
+    askedAgain,
     save,
     saveAnyway,
     takeTheirs,
