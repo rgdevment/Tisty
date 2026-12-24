@@ -85,5 +85,14 @@ repository, and is the same as in `templates/plugin`.
 
 ## License
 
-[AGPL-3.0-only](LICENSE), as Tisty is. The icons are Lucide's and Feather's:
-[icons-notice.txt](icons-notice.txt).
+[MIT with the AI Reciprocity Terms 1.0](LICENSE). `sdk/` is the template's, and
+stays under MIT alone.
+
+Some of its pieces began in Tisty's own window, which is
+AGPL-3.0-only; its author gives these copies under this license. The icons are
+Lucide's and Feather's: [icons-notice.txt](icons-notice.txt).
+
+The French words began in the translation of Tisty by
+[sebasconvert-tech](https://github.com/sebasconvert-tech).
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).

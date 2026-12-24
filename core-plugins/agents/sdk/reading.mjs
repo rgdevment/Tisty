@@ -97,7 +97,32 @@ const MOST = {
   trees: "treesMost",
   views: "viewsMost",
 };
-const MOST_BESIDE = { bundles: "bundlesMost", documents: "documentsMost", linked: "linkedMost", uses: "usesMost" };
+const MOST_BESIDE = { bundles: "bundlesMost", categories: "categoriesMost", documents: "documentsMost", linked: "linkedMost", uses: "usesMost" };
+
+const over = (what, text, most) =>
+  typeof text === "string" && [...text].length > most ? [`${what} has ${[...text].length} characters, over the ${most} it may`] : [];
+
+/// What it is found by past what Tisty takes, in the manifest and in each language.
+function unfindable(where, { keywords = [], about }) {
+  const { limits } = RULES.manifest;
+  if (!Array.isArray(keywords)) return [`${where} has keywords that are not a list: write them as ["git", "review"]`];
+  return [
+    ...(keywords.length > limits.keywordsMost ? [`${where} has ${keywords.length} in keywords, over the ${limits.keywordsMost} it may`] : []),
+    ...(new Set(keywords.map((one) => String(one).toLowerCase())).size < keywords.length ? [`${where} says one of its keywords twice`] : []),
+    ...keywords.flatMap((one) => over(`the keyword "${one}" of ${where}`, one, limits.keywordCharacters)),
+    ...over(`the about of ${where}`, about, limits.aboutCharacters),
+  ];
+}
+
+/// Whether it says what it is filed under. Tisty passes over what it does not know, and nobody would find it there.
+export function unfiled({ categories = [] }, known = RULES.categories) {
+  const among = `one or two of ${known.join(", ")}`;
+  if (categories.length === 0) return [`manifest.json has no categories: say ${among}`];
+  if (new Set(categories).size < categories.length) return ["manifest.json says the same category twice"];
+  return categories
+    .filter((one) => !known.includes(one))
+    .map((one) => `manifest.json says "${one}" among its categories, which is none of Tisty's: say ${among}, and keep words of your own for keywords`);
+}
 
 /// What the manifest says past what Tisty takes, and each icon or colour that is none of Tisty's.
 export function misfit(said) {
@@ -107,9 +132,7 @@ export function misfit(said) {
   const counted = (what, all, most) => {
     if ((all ?? []).length > most) wrong.push(`manifest.json has ${all.length} in ${what}, over the ${most} it may`);
   };
-  const worded = (what, text, most) => {
-    if (typeof text === "string" && [...text].length > most) wrong.push(`${what} has ${[...text].length} characters, over the ${most} it may`);
-  };
+  const worded = (what, text, most) => wrong.push(...over(what, text, most));
   const drawn = (what, name, list) => {
     if (typeof name === "string" && !names[list].includes(name)) wrong.push(`${what} is "${name}", which is none of manifest.${list} in sdk/rules.json`);
   };
@@ -211,6 +234,7 @@ export function read(built) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
   }
   const locales = localesIn(bytes, refused);
+  refused.push(...unfindable("manifest.json", said), ...Object.entries(locales).flatMap(([tongue, one]) => unfindable(`locales/${tongue}.json`, one)));
   refused.push(...unstartable(contributes, bytes, limits));
   for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
   if (refused.length > 0) return { refused };
