@@ -58,6 +58,7 @@ Here we go straight to what you want to do.
 - [[Installation]] — Microsoft Store, winget, Homebrew or a direct download.
 - [First steps](Installation#the-first-time-it-opens) — what Tisty asks the first time, and the guide it writes for you.
 - [[Settings]] — the Overview, the settings search and what each page holds.
+- [[Plugins]] — the five Tisty comes with, how to turn them off or remove them and what happens to what is yours.
 - [[Keyboard shortcuts|Keyboard-Shortcuts]]
 
 ## Tasks and the archive

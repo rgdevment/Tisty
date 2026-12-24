@@ -74,6 +74,8 @@ Tisty te pregunta hasta cuatro cosas:
 3. **¿Cómo quieres que Tisty te llame?**: un alias opcional para firmar lo que compartes. **Ahora no** lo salta. No te lo pregunta si el Tisty al que te unes ya tiene uno.
 4. **¿Usas agentes de IA?**: **Sí, actívalos** activa la escucha, las skills y los hooks de los agentes que encuentra en este equipo. **No, gracias** los deja como están. Puedes cambiarlo cuando quieras en **Configuración › Agentes**.
 
+Antes de la última te muestra los cinco [[complementos|Complementos]] que trae, ya encendidos.
+
 Después, **te escribe una guía**. Cuando está, un aviso abajo a la derecha dice **La guía está lista**: presiona **Abrirla** para leerla.
 Hay una excepción: si el lugar que elegiste ya guarda tu Tisty, trae eso en su lugar.
 La guía es un documento normal en tu propio almacén, en una carpeta propia. Es tuya: la lees, la editas o la tiras.
@@ -86,7 +88,7 @@ Tisty arranca con el equipo y espera sin estorbar.
 ## Configuración
 
 Toca el engranaje al pie de la barra lateral. Configuración se abre en **Resumen**, que dice cómo está todo, y **Buscar un ajuste** encuentra cualquier ajuste por su nombre.
-Sus diez páginas, en cuatro grupos, se describen una por una en [[Configuración]].
+Sus once páginas, en cuatro grupos, se describen una por una en [[Configuración]].
 
 ## Actualizaciones
 

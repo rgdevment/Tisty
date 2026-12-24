@@ -1,7 +1,7 @@
 # Diagramas
 
 Un diagrama en Tisty es un bloque `mermaid` dentro de un documento.
-Son unas pocas líneas de texto que Tisty dibuja. GitHub, Notion, Obsidian o un agente las leen igual.
+Son unas pocas líneas de texto que dibuja el [complemento](Complementos) **Diagramas**, que viene encendido. Sin él, ves esas líneas como un bloque de código. GitHub, Notion, Obsidian o un agente las leen igual.
 Puedes escribirlas tú, pero no hace falta: la ventana de diagramas lo dibuja contigo y guarda el resultado como ese mismo texto.
 En la página se dibuja claro u oscuro con la ventana, se redibuja cuando cambias la luz y se lee a cualquier ancho.
 
@@ -71,9 +71,11 @@ Escribe el diagrama de vuelta en su bloque y no toca nada más del documento.
 
 La ventana te lo dice. Elige **Usar el del documento** o **Guardar el mío encima**.
 
+Si Tisty ya no reconoce ese diagrama, por ejemplo porque lo quitaste del documento, no guarda nada ahí y te lo dice. Copia tu texto antes de cerrar la ventana.
+
 **Si cierras con cambios sin guardar**
 
-La ventana te pregunta antes.
+La ventana te pregunta antes, también si estabas a medio escribir el nombre de una figura.
 
 ## Dibujar a mano
 

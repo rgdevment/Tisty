@@ -37,12 +37,12 @@ Tienes tres caminos, y uno más en un Mac.
 
 **Lo que ves al entrar**
 
-El engranaje y la paleta abren siempre en **Resumen**. A la izquierda tienes, en este orden, **Volver**, **Buscar un ajuste**, **Resumen** y las diez páginas en cuatro grupos:
+El engranaje y la paleta abren siempre en **Resumen**. A la izquierda tienes, en este orden, **Volver**, **Buscar un ajuste**, **Resumen** y las once páginas en cuatro grupos:
 
 | Grupo | Páginas | Qué guarda |
 |---|---|---|
 | **Este equipo** | [Aspecto y ventana](#aspecto-y-ventana), [Tareas y avisos](#tareas-y-avisos), [Documentos y firma](#documentos-y-firma) | Cómo se ve y se porta Tisty en este equipo, cómo anotas y te avisa, y con qué nombre firmas |
-| **Tus datos** | [Sincronización](#sincronización), [Seguridad](#seguridad), [Copias](#copias), [Almacenamiento](#almacenamiento) | Dónde viajan tus copias, quién eres en tus equipos, tus respaldos y cuánto ocupa todo |
+| **Tus datos** | [Sincronización](#sincronización), [Seguridad](#seguridad), [Copias](#copias), [Almacenamiento](#almacenamiento), [Complementos](#complementos) | Dónde viajan tus copias, quién eres en tus equipos, tus respaldos, cuánto ocupa todo y los complementos que usas |
 | **Conexiones** | [Agentes](#agentes) | La puerta para tu agente y los agentes conectados en este equipo |
 | **Tisty** | [Salud](#salud), [Ayuda y acerca de](#ayuda-y-acerca-de) | La revisión de tu historial, la versión que tienes y dónde pedir ayuda |
 
@@ -248,9 +248,9 @@ Lo que se ve y se oye en el equipo que tienes delante.
 - **Idioma**: en qué idioma te habla Tisty, español, inglés o francés. Si no eliges, Tisty habla el idioma de tu equipo.
 - **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Equipo**, que sigue al de tu equipo.
 - **Tema**: cómo se reparte la ventana, con **Armonía** (así viene), **Sereno**, **Simetría** o **Clásico**. Armonía y Sereno separan los laterales en bloques; Simetría los une con líneas finas. Clásico es la ventana de siempre: sus colores y su reparto, en claro y en oscuro. Con él, **Tono del fondo** y **Transparencia** no aparecen; al elegir otro tema vuelven como los tenías.
-- **Tono del fondo**: el color de los laterales, **Frío**, **Neutro** o **Cálido**. Mientras no elijas uno, cada uno de los otros tres temas trae el suyo: Armonía el frío, Sereno el cálido y Simetría el neutro. Con los colores de un complemento puestos, mandan esos y el tono queda apagado.
+- **Tono del fondo**: el color de los laterales, **Frío**, **Neutro** o **Cálido**. Mientras no elijas uno, cada uno de los otros tres temas trae el suyo: Armonía el frío, Sereno el cálido y Simetría el neutro.
 - **Barra derecha**: cómo se ordena la columna que va junto a tus tareas o a un documento. **Pestañas** (así viene) muestra una parte a la vez, **Una pieza** las muestra todas seguidas, con **Prioridades** y **Diseño** plegadas hasta que las abres, y **Riel** deja solo sus iconos y abre la que tocas; `Esc` la cierra. Para quitar o traer la columna, usa el botón **Ocultar el panel** o **Mostrar el panel**, arriba a la derecha. En una ventana angosta, la de un documento empieza oculta.
-- **Transparencia**, solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales. Viene encendida; apágala si prefieres un color liso. Necesita encendidos los efectos de transparencia de Windows, y se aparta con un tema de contraste o con los colores de un complemento.
+- **Transparencia**, solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales. Viene encendida; apágala si prefieres un color liso. Necesita encendidos los efectos de transparencia de Windows, y se aparta con un tema de contraste.
 - **Tamaño del texto**: qué tan grandes se leen los documentos y las tareas en este equipo, de 80 a 175 %. `Ctrl`/`⌘` + `+` y `-` también lo cambian, y `Ctrl`/`⌘` + `0` lo devuelve a su tamaño.
 - **Que Tisto se asome**: el castor que se asoma sobre la barra mientras escribes una tarea.
 
@@ -469,6 +469,16 @@ Cuántas tareas, listas y eventos tiene tu historial, y cuánto pesan el histori
 
 Más en [Adjuntos grandes](Sincronizar-y-respaldar#adjuntos-grandes) y [Privacidad](Privacidad).
 
+### Complementos
+
+«Suman funciones a Tisty. Si apagas uno, tus documentos se ven como Markdown y tus tareas siguen igual.»
+
+- **Instalados**: los que tienes, cada uno con su interruptor. Al empezar son los cinco que trae Tisty, con la marca azul **Oficial**. En su menú **«…»** están **Configurar**, con sus permisos, y **Eliminar**.
+- **De Tisty, sin instalar**: los de Tisty que eliminaste, cada uno con **Instalar**. Solo sale si falta alguno.
+- **Documentos**: qué complemento abre cada tipo de documento, como tu diario. Si está apagado, el documento se ve como Markdown.
+
+Todo en [Complementos](Complementos).
+
 ## Conexiones
 
 ### Agentes
@@ -482,6 +492,7 @@ La página tiene cinco pestañas: **Puerta**, **Conectados**, **Carpeta Agentes*
 - **Un agente puede anotar aquí**: deja que tu agente escriba en Tisty. Para cerrarla, toca **Quitarle la voz**; para abrirla otra vez, **Dejar que un agente anote**.
 - **Pedirle que deje su tarea al día**.
 - **Recordarle al empezar y al terminar cada turno**.
+- **Tu diario**: lo que los agentes de tus equipos pueden leer de tu [Diario](Documentos#diario): **Cerrado**, **Preguntarme** o **Abierto**.
 
 **Conectados**
 
@@ -607,7 +618,7 @@ Arriba ves la versión, la licencia y qué es Tisty.
 
 **Ayuda**
 
-- **La bienvenida**, con **Verla otra vez** y **Abrir la guía**. **Verla otra vez** vuelve a preguntar idioma, dónde van tus copias, con qué nombre firmas y tus agentes, sin tocar lo que escribiste. No pregunta por el inicio ni por la ventana: al terminarla, Tisty queda iniciando con el equipo y dejándose en la bandeja al cerrar la ventana, y los dos se cambian en **Aspecto y ventana**.
+- **La bienvenida**, con **Verla otra vez** y **Abrir la guía**. **Verla otra vez** vuelve a preguntar idioma, dónde van tus copias, con qué nombre firmas y tus agentes, y te muestra los complementos, sin tocar lo que escribiste. No pregunta por el inicio ni por la ventana: al terminarla, Tisty queda iniciando con el equipo y dejándose en la bandeja al cerrar la ventana, y los dos se cambian en **Aspecto y ventana**.
 - **Ayuda en tisty.app**, con **Abrir ↗**.
 
 **Apoyar a Tisty**

@@ -45,7 +45,6 @@ It depends on where you keep your things:
 | **A backup zip, a `.tistyx` parcel or a report for a bug** | Wherever you put it, and whoever you hand it to |
 | **An agent you let in** | Whatever service that agent talks to |
 | **A task you save to your calendar** | Google, Microsoft or Apple's Calendar, under their terms |
-| **A document you share through a plugin instead of Folio** (once plugins can be installed) | The servers that plugin named and you approved, under its terms |
 
 [Each choice in full](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-part-that-is-not-everything-stays-local).
 
@@ -99,14 +98,12 @@ The **Agents** folder keeps your agents' rules, skills and memory as documents. 
 
 ## Plugins
 
-Installing plugins is not offered yet. For the ones to come, and for Tisty's own:
+Tisty comes with five [plugins](Plugins) of its own, turned on and with all their permissions already given. None of them asks to connect to the internet. The ones other people make cannot be installed yet. This is what each one can and cannot do:
 
 - **Only the servers you approved.** A plugin runs in a frame of its own that loads only its own files, with WebRTC blocked. If you approve its network permission, Tisty sends its requests for it, always over `https` and only to the servers it named, never to your own network, though your router's address on the internet counts as outside. Without that permission it sends nothing off your computer, and if you take it back it stops sending at once.
 - **How you sync.** With its permission, it sees whether this computer syncs with a folder, a cloud or nothing, and when it last did. Never the folder, the provider or the account. With another permission it may start a sync while it works for you, once a minute and 30 times a day at most, never while you paused it, while offline or while a choice waits, and learn only whether anything moved.
 - **Its settings are yours.** You change them in Settings › Plugins; the plugin only reads them. They stay on this computer, never go into a document, and go when you remove it.
-- **Only what you approved.** It reads the lists and folders you approved, and never your diary unless you approve the diary itself.
-- **Sharing through a plugin.** Folio stays the default. A plugin may offer another way only with its sharing and network permissions approved, and only if you choose it. It then gets the document's text and title for its own servers, under its own terms. If it cannot share, nothing is sent.
-- **The community's directory.** Browsing and searching it happen on your computer. It asks GitHub, or the address you set, for the signed list, and for the file of long texts that list names, only when you press **Update the directory**, and the plugin's own address for its package and signature only when you press **Install**. Neither request carries anything of yours, though whoever answers sees your network address. If the list says that a version you have installed was withdrawn for security, or for breaking the terms, Tisty pauses it on your computer and tells you why, and you choose whether to turn it on again or remove it. No version asks for it yet.
+- **Only what you approved.** It reads the lists and folders you approved, and never your diary unless you approve the diary itself. Of Tisty's own, **Diary** adds to today what you write in it, is never given the words of your days, and keeps on this computer, not encrypted, what you have not kept yet. **Ideas** only adds to today the idea you send there, and **Diagrams** gets the text of each diagram you put in it, to draw it, and nothing else.
 - **Your agents read their guides.** When an agent asks, `tisty mcp` reads the guide of each plugin you allowed to offer one, from this computer, and serves it only while it matches what you approved.
 
 [What each one reads and sends](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#plugins).

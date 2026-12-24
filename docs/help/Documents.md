@@ -161,6 +161,12 @@ A day you did not write never appears.
 2. On top you see the box «What happened today?». Write there.
 3. Keep it with `Ctrl`/`⌘` + `Enter` or the round button.
 
+**If you leave without keeping it, you do not lose what you wrote.** It stays in the box as a draft, even if you close Tisty.
+
+- The draft stays on this computer: it does not travel to the others.
+- It goes when you keep it or empty the box.
+- If the text is too long to stay as a draft, the box tells you. Keep it before you leave.
+
 **Diary in the Library opens today.** The first time in a year it makes that year's book and the month's page. The day itself is born when you write in it.
 Under the row, the years and their months open like any book.
 

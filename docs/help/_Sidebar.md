@@ -6,6 +6,7 @@
 **Getting started**
 - [[Installation]]
 - [[Settings]]
+- [[Plugins]]
 - [[Keyboard shortcuts|Keyboard-Shortcuts]]
 
 **Tasks**
@@ -53,6 +54,7 @@
 **Para empezar**
 - [[Instalación]]
 - [[Configuración]]
+- [[Complementos]]
 - [[Atajos de teclado|Atajos-de-teclado]]
 
 **Tareas**

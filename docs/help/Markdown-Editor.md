@@ -87,6 +87,7 @@ One alone on its line takes the line with it.
 - A click opens its code right under the drawing, and the drawing follows what you type. `Esc` closes it and leaves the block chosen. What you changed is one undo step.
 - A double click opens it in the [[diagram window|Diagrams]].
 - With the keyboard: ↑ or ↓ chooses it on the way past, and `Enter` opens its code.
+- If the diagram changes somewhere else while you edit its code, as in its window or on another computer, a notice lets you choose **Save mine** or **Discard mine**. If you leave without choosing, the document stays as it is and yours is kept aside on that computer: at the bottom of the page, **Recover what you wrote** gives it back. A formula does the same.
 
 **A widget**
 

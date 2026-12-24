@@ -7,6 +7,8 @@ Brainsty dibuja todo lo que guardas, con lo que lo une, como una sola red:
 - De lejos, es un mapa de tus proyectos.
 - De cerca, ves cada documento y cada tarea con sus vecinos.
 
+Brainsty es uno de los [[complementos|Complementos]] que trae Tisty, y viene encendido.
+
 Esta página cuenta cómo abrirla, qué significa cada forma y cada línea, cómo moverte por ella y cómo filtrarla.
 
 - Las uniones que dibuja las haces tú al escribir: [[Enlazar documentos|Enlazar-documentos]] y [[Tareas en documentos|Tareas-en-documentos]].

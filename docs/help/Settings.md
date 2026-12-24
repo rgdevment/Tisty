@@ -37,12 +37,12 @@ You have three ways in, and one more on a Mac.
 
 **What you see when you come in**
 
-The gear and the palette always open it on **Overview**. On the left you have, in this order, **Back**, **Search a setting**, **Overview** and the ten pages in four groups:
+The gear and the palette always open it on **Overview**. On the left you have, in this order, **Back**, **Search a setting**, **Overview** and the eleven pages in four groups:
 
 | Group | Pages | What it holds |
 |---|---|---|
 | **This computer** | [Look and window](#look-and-window), [Tasks and reminders](#tasks-and-reminders), [Documents and signature](#documents-and-signature) | How Tisty looks and behaves on this computer, how you jot things down and how it tells you, and the name you sign with |
-| **Your data** | [Sync](#sync), [Security](#security), [Copies](#copies), [Storage](#storage) | Where your copies travel, who you are on your computers, your backups and how much room it all takes |
+| **Your data** | [Sync](#sync), [Security](#security), [Copies](#copies), [Storage](#storage), [Plugins](#plugins) | Where your copies travel, who you are on your computers, your backups, how much room it all takes and the plugins you use |
 | **Connections** | [Agents](#agents) | The door for your agent and the agents connected on this computer |
 | **Tisty** | [Health](#health), [Help and about](#help-and-about) | The check of your history, the version you have and where to ask for help |
 
@@ -248,9 +248,9 @@ What you see and hear on the computer in front of you.
 - **Language**: the language Tisty speaks to you, English, Spanish or French. If you do not choose, Tisty speaks your computer's language.
 - **Look**: light or dark. You choose **Light**, **Dark** or **Computer**, which follows your computer's.
 - **Theme**: how the window is laid out, with **Harmony** (the one it starts with), **Serene**, **Symmetry** or **Classic**. Harmony and Serene split the side columns into blocks; Symmetry joins them with thin lines. Classic is the window as it always was: its colors and its layout, in light and dark. With it, **Background tone** and **Transparency** do not show; pick another theme and they come back as you had them.
-- **Background tone**: the color of the side columns, **Cool**, **Neutral** or **Warm**. Until you pick one, each of the other three themes brings its own: Harmony the cool one, Serene the warm one and Symmetry the neutral one. With a plugin's colors on, those rule and the tone is switched off.
+- **Background tone**: the color of the side columns, **Cool**, **Neutral** or **Warm**. Until you pick one, each of the other three themes brings its own: Harmony the cool one, Serene the warm one and Symmetry the neutral one.
 - **Right bar**: how the column beside your tasks or a document is laid out. **Tabs** (the one it starts with) shows one part at a time, **One piece** shows them all one after another, with **Priorities** and **Design** folded until you open them, and **Rail** leaves only their icons and opens the one you press; `Esc` closes it. To put the column away or bring it back, use the **Hide the panel** or **Show the panel** button, at the top right. In a narrow window, the one beside a document starts hidden.
-- **Transparency**, on Windows 11 only: lets a little of the desktop background through the side columns. It starts on; turn it off for a plain color. It needs the transparency effects of Windows on, and it steps aside under a contrast theme or a plugin's colors.
+- **Transparency**, on Windows 11 only: lets a little of the desktop background through the side columns. It starts on; turn it off for a plain color. It needs the transparency effects of Windows on, and it steps aside under a contrast theme.
 - **Text size**: how large documents and tasks read on this computer, from 80 to 175 %. `Ctrl`/`⌘` + `+` and `-` change it too, and `Ctrl`/`⌘` + `0` puts it back.
 - **Let Tisto peek in**: the beaver that peeks over the bar while you type a task.
 
@@ -469,6 +469,16 @@ How many tasks, lists and events your history has, and how much the history, the
 
 More in [Large attachments](Sync-and-Backup#large-attachments) and [Privacy](Privacy).
 
+### Plugins
+
+«They add features to Tisty. If you turn one off, your documents show as Markdown and your tasks stay the same.»
+
+- **Installed**: the ones you have, each with its switch. At first they are the five Tisty comes with, with the blue **Official** mark. In its **«…»** menu are **Configure**, with its permissions, and **Remove**.
+- **By Tisty, not installed**: the ones of Tisty's you removed, each with **Install**. It shows only if one is missing.
+- **Documents**: which plugin opens each type of document, such as your diary. If it is off, the document shows as Markdown.
+
+All of it in [Plugins](Plugins).
+
 ## Connections
 
 ### Agents
@@ -482,6 +492,7 @@ The page has five tabs: **Door**, **Connected**, **Agents folder**, **How its si
 - **An agent can file work here**: lets your agent write in Tisty. To close it, click **Stop it**; to open it again, **Let an agent file here**.
 - **Ask it to keep its task up to date**.
 - **Remind it when a turn starts and ends**.
+- **Your diary**: what the agents of your computers may read in your [Diary](Documents#diary): **Closed**, **Ask me** or **Open**.
 
 **Connected**
 
@@ -607,7 +618,7 @@ At the top you see the version, the licence and what Tisty is.
 
 **Help**
 
-- **The welcome**, with **Show it again** and **Open the guide**. **Show it again** asks again about language, where your copies go, the name you sign with and your agents, without touching what you wrote. It does not ask about startup or the window: once you finish it, Tisty starts with the computer and stays in the tray when you close the window, and you change both in **Look and window**.
+- **The welcome**, with **Show it again** and **Open the guide**. **Show it again** asks again about language, where your copies go, the name you sign with and your agents, and shows you the plugins, without touching what you wrote. It does not ask about startup or the window: once you finish it, Tisty starts with the computer and stays in the tray when you close the window, and you change both in **Look and window**.
 - **Help on tisty.app**, with **Open ↗**.
 
 **Support Tisty**

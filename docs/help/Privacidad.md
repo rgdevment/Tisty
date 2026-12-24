@@ -45,7 +45,6 @@ Depende de dónde guardes tus cosas:
 | **Un zip de respaldo, un paquete `.tistyx` o un reporte de un fallo** | Donde lo pongas, y quien lo reciba de ti |
 | **Un agente al que le abres la puerta** | El servicio con el que hable ese agente |
 | **Una tarea que guardas en tu calendario** | Google, Microsoft o el Calendario de Apple, según sus términos |
-| **Un documento que compartes con un complemento en vez de Folio** (cuando se puedan instalar complementos) | Los servidores que ese complemento nombró y tú aprobaste, según sus términos |
 
 [Cada opción en detalle](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-part-that-is-not-everything-stays-local).
 
@@ -99,14 +98,12 @@ La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como d
 
 ## Complementos
 
-Todavía no se pueden instalar complementos. Para los que vendrán, y para los propios de Tisty:
+Tisty trae cinco [complementos](Complementos) propios, encendidos y con todos sus permisos ya dados. Ninguno pide conectarse a internet. Los que hacen otras personas todavía no se pueden instalar. Esto es lo que cada uno puede y no puede hacer:
 
 - **Solo los servidores que aprobaste.** Un complemento corre en un marco propio que solo carga sus propios archivos, con WebRTC bloqueado. Si apruebas su permiso de red, Tisty envía sus peticiones por él, siempre por `https` y solo a los servidores que nombró, nunca a tu propia red, aunque la dirección de tu router en internet cuenta como externa. Sin ese permiso no envía nada fuera de tu equipo, y si se lo quitas deja de enviar al momento.
 - **Cómo sincronizas.** Con su permiso, ve si este equipo sincroniza con una carpeta, con una nube o con nada, y cuándo fue la última vez. Nunca la carpeta, el proveedor ni la cuenta. Con otro permiso puede iniciar una sincronización mientras trabaja para ti, una vez por minuto y 30 veces al día como mucho, nunca mientras la pausaste, sin conexión o con una decisión pendiente, y solo sabe si algo se movió.
-- **Sus ajustes son tuyos.** Los cambias en Configuración › Complementos; el complemento solo los lee. Se quedan en este equipo, nunca van a un documento y se borran al quitarlo.
-- **Solo lo que aprobaste.** Lee las listas y carpetas que aprobaste, y nunca tu diario, salvo que apruebes el diario mismo.
-- **Compartir con un complemento.** Folio sigue siendo lo predeterminado. Un complemento puede ofrecer otra forma solo con sus permisos de compartir y de red aprobados, y solo si lo eliges. Entonces recibe el texto y el título del documento para sus propios servidores, según sus propios términos. Si no puede compartir, no se envía nada.
-- **El directorio de la comunidad.** Explorarlo y buscar en él ocurre en tu equipo. Solo pide la lista firmada a GitHub, o a la dirección que pongas, y el archivo con los textos largos que esa lista nombra, cuando presionas **Actualizar el directorio**, y el paquete y su firma a la dirección del propio complemento cuando presionas **Instalar**. Ninguna petición lleva nada tuyo, aunque quien responde ve tu dirección de red. Si la lista dice que una versión que tienes instalada se retiró por seguridad, o por incumplir los términos, Tisty la pausa en tu equipo y te dice el motivo, y tú decides si la enciendes otra vez o la quitas. Ninguna versión lo pide todavía.
+- **Sus ajustes son tuyos.** Los cambias en Configuración › Complementos; el complemento solo los lee. Se quedan en este equipo, nunca van a un documento y se borran al eliminarlo.
+- **Solo lo que aprobaste.** Lee las listas y carpetas que aprobaste, y nunca tu diario, salvo que apruebes el diario mismo. De los de Tisty, **Diario** agrega a hoy lo que escribes en él, nunca recibe las palabras de tus días, y guarda en este equipo, sin cifrar, lo que aún no has guardado. **Ideas** solo agrega a hoy la idea que tú le mandas, y **Diagramas** recibe el texto de cada diagrama que pongas en él, para dibujarlo, y nada más.
 - **Tus agentes leen sus guías.** Cuando un agente lo pide, `tisty mcp` lee la guía de cada complemento al que permitiste ofrecer una, desde este equipo, y la sirve solo mientras coincida con lo que aprobaste.
 
 [Qué lee y qué envía cada uno](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#plugins).

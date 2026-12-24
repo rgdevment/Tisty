@@ -58,6 +58,7 @@ Aquí vamos directo a lo que quieres hacer.
 - [[Instalación]]: Microsoft Store, winget, Homebrew o descarga directa.
 - [Primeros pasos](Instalación#la-primera-vez-que-se-abre): lo que Tisty pregunta la primera vez y la guía que te escribe.
 - [[Configuración]]: el Resumen, la búsqueda de ajustes y lo que guarda cada página.
+- [[Complementos]]: los cinco que trae Tisty, cómo se apagan o se eliminan y qué pasa con lo tuyo.
 - [[Atajos de teclado|Atajos-de-teclado]]
 
 ## Tareas y archivo

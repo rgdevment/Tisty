@@ -161,6 +161,12 @@ Un día en el que no escribiste nunca aparece.
 2. Arriba ves el cuadro «¿Qué pasó hoy?». Escribe ahí.
 3. Guarda con `Ctrl`/`⌘` + `Enter` o con el botón redondo.
 
+**Si sales sin guardar, no pierdes lo que escribiste.** Queda en el cuadro como borrador, aunque cierres Tisty.
+
+- El borrador se queda en este equipo: no viaja a los otros.
+- Se borra cuando lo guardas o cuando vacías el cuadro.
+- Si el texto es demasiado largo para quedar como borrador, el cuadro te lo dice. Guárdalo antes de salir.
+
 **Diario en la Biblioteca abre hoy.** La primera vez en el año crea el libro de ese año y la página del mes. El día nace cuando escribes en él.
 Bajo la fila, los años y sus meses se abren como cualquier libro.
 
