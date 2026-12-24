@@ -228,20 +228,84 @@ fn only_the_plugin_frame_file_itself_is_spared_the_ban_on_scripts() {
     assert!(!the_plugin_frame(&elsewhere));
 }
 
+const WINDOWS: Home = Home {
+    served: "http://tauri.localhost",
+    frames_ask: false,
+};
+const MAC: Home = Home {
+    served: "tauri://localhost",
+    frames_ask: true,
+};
+
+#[test]
+fn a_window_is_home_only_where_its_own_engine_serves_tisty() {
+    let at = |said: &str| url::Url::parse(said).unwrap();
+    let on_windows = [
+        "http://tauri.localhost",
+        "http://tauri.localhost/index.html?a=1#b",
+        "HTTP://TAURI.LOCALHOST/",
+        "http://tauri.localhost:80/",
+    ];
+    let on_a_mac = [
+        "tauri://localhost",
+        "tauri://localhost/index.html?a=1#b",
+        "TAURI://localhost/",
+    ];
+    let nowhere = [
+        "http://tauri.localhost:1420/",
+        "http://tauri.localhost:8080/index.html",
+        "https://tauri.localhost/",
+        "https://tauri.localhost:8443/",
+        "http://me@tauri.localhost/",
+        "http://me:secret@tauri.localhost/",
+        "http://tauri.localhost@example.com/",
+        "http://a.tauri.localhost/",
+        "http://tauri.localhost.example.com/",
+        "http://tauri.localhost./",
+        "http://localhost/",
+        "http://127.0.0.1/",
+        "tauri://localhost:1420/",
+        "tauri://me@localhost/",
+        "tauri://me:secret@localhost/",
+        "tauri://LOCALHOST/",
+        "tauri://a.localhost/",
+        "tauri://tauri.localhost/",
+        "tauri:localhost",
+    ];
+    for label in ["main", "paper-01"] {
+        for said in on_windows {
+            assert!(at_home(&at(said), label, None, WINDOWS), "{said}");
+            assert!(!at_home(&at(said), label, None, MAC), "{said}");
+        }
+        for said in on_a_mac {
+            assert!(at_home(&at(said), label, None, MAC), "{said}");
+            assert!(!at_home(&at(said), label, None, WINDOWS), "{said}");
+        }
+        for said in nowhere {
+            assert!(!at_home(&at(said), label, None, WINDOWS), "{said}");
+            assert!(!at_home(&at(said), label, None, MAC), "{said}");
+        }
+    }
+}
+
+#[test]
+fn a_page_written_from_an_address_of_another_program_never_loads() {
+    for away in [
+        "blob:http://tauri.localhost/1",
+        "blob:http://tauri.localhost:8080/1",
+        "blob:https://tauri.localhost/1",
+        "blob:tauri://localhost:8080/1",
+        "blob:tauri://me@localhost/1",
+    ] {
+        let away = url::Url::parse(away).unwrap();
+        assert!(!at_home(&away, "main", None, MAC), "{away}");
+    }
+}
+
 #[test]
 fn a_window_never_leaves_the_app_for_a_plugin_page_or_any_other_scheme() {
     let at = |said: &str| url::Url::parse(said).unwrap();
     let dev = at("http://localhost:1420/");
-    assert!(stays_home(
-        &at("http://tauri.localhost/index.html"),
-        "main",
-        None
-    ));
-    assert!(stays_home(
-        &at("tauri://localhost/index.html"),
-        "main",
-        None
-    ));
     assert!(stays_home(&at("about:blank"), "main", None));
     assert!(stays_home(&at("file:///C:/paper.html"), "paper-01", None));
     for away in [
@@ -256,7 +320,7 @@ fn a_window_never_leaves_the_app_for_a_plugin_page_or_any_other_scheme() {
         "about:srcdoc",
         "javascript:alert(1)",
     ] {
-        assert!(!at_home(&at(away), "main", Some(&dev), false), "{away}");
+        assert!(!at_home(&at(away), "main", Some(&dev), WINDOWS), "{away}");
     }
     assert_eq!(
         stays_home(&at("http://localhost:1420/"), "main", Some(&dev)),
@@ -272,9 +336,8 @@ fn where_frames_ask_too_the_pages_tisty_writes_in_them_load_and_no_other_does() 
         ("about:srcdoc", "paper-01"),
         ("about:srcdoc#a-heading", "main"),
         ("blob:tauri://localhost/1", "main"),
-        ("blob:http://tauri.localhost/1", "main"),
     ] {
-        assert!(at_home(&at(own), label, None, true), "{own} in {label}");
+        assert!(at_home(&at(own), label, None, MAC), "{own} in {label}");
     }
     for away in [
         "about:config",
@@ -289,8 +352,8 @@ fn where_frames_ask_too_the_pages_tisty_writes_in_them_load_and_no_other_does() 
         "https://example.com/",
         "data:text/html,hi",
     ] {
-        assert!(!at_home(&at(away), "main", None, true), "{away}");
-        assert!(!at_home(&at(away), "paper-01", None, true), "{away}");
+        assert!(!at_home(&at(away), "main", None, MAC), "{away}");
+        assert!(!at_home(&at(away), "paper-01", None, MAC), "{away}");
     }
 }
 

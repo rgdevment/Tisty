@@ -22,6 +22,10 @@ impl PluginFrames for Current {
         self.scheme_origin(scheme)
     }
 
+    fn frames_hold_the_window(&self) -> bool {
+        true
+    }
+
     // The window stops a frame that loads a second page.
     fn frames_stay(
         &self,

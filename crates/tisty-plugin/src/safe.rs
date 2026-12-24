@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::reserved;
 
 const FAILED_STARTS_BEFORE_SAFE: u8 = 2;
+const ENDED_HELD_BEFORE_SAFE: u8 = 2;
 
 /// Where the starts are kept, beside the records.
 pub const LAUNCHES: &str = "addon-launches.json";
@@ -18,12 +19,21 @@ pub struct Launches {
     restored: Vec<String>,
     #[serde(default)]
     without: Vec<String>,
+    #[serde(default)]
+    held: Option<Held>,
+    #[serde(default)]
+    ended_held: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Open {
     with_plugins: bool,
     loading: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Held {
+    suspect: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,8 +57,11 @@ impl Launches {
     }
 
     pub fn begin(&mut self, with_plugins: bool) -> Start {
-        if let Some(open) = self.open.take() {
-            self.crashed(open);
+        match (self.held.take(), self.open.take()) {
+            (Some(held), _) => self.ended_held_by(held),
+            (None, Some(open)) => self.crashed(open),
+            // It opened and was answering when it ended, however it ended.
+            (None, None) => self.ended_held = 0,
         }
         self.open = Some(Open {
             with_plugins: with_plugins && self.safe.is_none(),
@@ -76,6 +89,15 @@ impl Launches {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn ended_held_by(&mut self, held: Held) {
+        self.ended_held = self.ended_held.saturating_add(1);
+        if self.safe.is_none() && self.ended_held >= ENDED_HELD_BEFORE_SAFE {
+            self.safe = Some(Safe {
+                suspect: held.suspect,
+            });
         }
     }
 
@@ -112,6 +134,17 @@ impl Launches {
         self.restored.clear();
     }
 
+    /// Once open, the window stopped answering with community plugins in it. It counts only if Tisty ends like that.
+    pub fn held(&mut self, suspect: Option<String>) {
+        if self.held.is_none() {
+            self.held = Some(Held { suspect });
+        }
+    }
+
+    pub fn answers(&mut self) {
+        self.held = None;
+    }
+
     /// Left on purpose before it finished opening: the next start counts nothing against it.
     pub fn left(&mut self) {
         self.open = None;
@@ -125,6 +158,7 @@ impl Launches {
     pub fn resume(&mut self) {
         self.safe = None;
         self.failed = 0;
+        self.ended_held = 0;
         self.without.clear();
     }
 
