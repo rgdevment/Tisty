@@ -29,6 +29,7 @@ describe("a file changed outside Tisty", () => {
     const { mine, frame, press } = await card(t, edited());
     assert.deepEqual(sent(mine, "agents.getDiff"), [{ id: DOC, path: PATH }]);
     await says(frame, `${onScreen("~/.claude/CLAUDE.md")} no longer says what this document says.`);
+    assert.equal((await text(frame)).includes("{home}"), false);
     await says(frame, "Lines that differ: 2");
     assert.equal(await count(frame, "pre"), 0);
     await press("See the file");

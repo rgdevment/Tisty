@@ -65,10 +65,10 @@ page, and `tests/joining.test.ts` holds them equal.
 ## Its libraries
 
 [Sigma](https://www.sigmajs.org) draws thousands of nodes on WebGL without holding
-the page, and [graphology](https://graphology.github.io) with ForceAtlas2 lays them
-out: both would take long to make again, and worse. The build changes the shaders of
-sigma so the globe turns, in `src/ui/graph/globe-shader.ts`. All are MIT, and
-`package/NOTICES.txt` carries their notices. The panels use none.
+the page, and [graphology](https://graphology.github.io) with ForceAtlas2 lays
+them out: both would take long to make again, and worse. The build changes the
+shaders of sigma so the globe turns, in `src/ui/graph/globe-shader.ts`. All are
+MIT, and `package/NOTICES.txt` carries their notices. The panels use none.
 
 ## Work on it
 
