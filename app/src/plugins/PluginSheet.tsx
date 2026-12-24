@@ -148,6 +148,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         grants: grantsOf(owner),
         off: owner.off,
         acting: () => here && gesture.recent(),
+        away: () => !here,
         hand,
         onActed: gesture.made,
         onLined: going.add,

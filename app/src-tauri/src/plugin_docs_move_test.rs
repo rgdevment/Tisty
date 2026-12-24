@@ -22,7 +22,7 @@ fn equipped(who: Installed) -> Installed {
     also(who, "tasks.write", Reach::Everything)
 }
 
-fn shower() -> Installed {
+pub(super) fn shower() -> Installed {
     equipped(official("ideas", Reach::Everything))
 }
 
@@ -30,7 +30,7 @@ fn guest() -> Installed {
     equipped(scribe())
 }
 
-fn seated() -> Room {
+pub(super) fn seated() -> Room {
     let room = room();
     {
         let mut now = crate::held(&room.session);

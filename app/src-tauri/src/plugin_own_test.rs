@@ -445,3 +445,34 @@ fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
         ask,
     })
 }
+
+#[cfg(windows)]
+#[test]
+fn a_store_another_program_holds_is_busy_and_never_taken_for_an_empty_one() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (_dir, paths) = room();
+    let set = |key: &str| {
+        let args = json!({"key": key, "value": key});
+        call(&paths, &keeper(), Method::StoreSet, args)
+    };
+    set("first").unwrap();
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(0)
+        .open(file(&paths.private(), "kanban-board"))
+        .unwrap();
+
+    assert_eq!(set("second"), Err(Refused::Busy));
+    for (method, args) in [
+        (Method::StoreGet, json!({"key": "first"})),
+        (Method::StoreList, json!({})),
+        (Method::StoreDelete, json!({"key": "first"})),
+    ] {
+        assert_eq!(call(&paths, &keeper(), method, args), Err(Refused::Busy));
+    }
+
+    drop(held);
+    set("second").unwrap();
+    let kept = call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
+    assert_eq!(kept["items"], json!(["first", "second"]));
+}
