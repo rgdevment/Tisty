@@ -21,6 +21,7 @@ const open = () => {
   text = BODY;
   document.body.innerHTML = `<article class="page">${QUOTED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

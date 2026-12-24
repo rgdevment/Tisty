@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import {
 import { BOXES, bytesAt, charsAt, heads, stepLine, steppedTitle } from "tisty-editor/read";
 import { pluginBlock } from "../api/plugins";
 import { copied, copyAttached, type Mend, opened } from "../core";
+import { useDeskActsIfAny } from "../desk";
 import { viewDiagram } from "../drawing";
 import { CATCHES, takesFiles } from "../dropped";
 import { PLUGINS } from "../featureFlags";
@@ -80,7 +82,7 @@ import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
 import { caretPlaced, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
-import { type Home, homeHands, keptHome } from "./sheetHome";
+import { asideTold, type Home, homeHands, keptHome } from "./sheetHome";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { pageMenuOf } from "./sheetPageMenu";
 import type { SheetProps as Props } from "./sheetProps";
@@ -106,6 +108,7 @@ const sourceIn = (text: string, at: number) => {
 
 // Pictures, diagrams and the sheets they push down can arrive this long after a page is drawn.
 const HELD_FOR = 4000;
+const AWAY_SAID_MS = 8000;
 // The Insert menu is as wide as its rows need, its shortcuts in one row over them, and its list scrolls past this.
 const INSERT_WIDE = 320;
 const INSERT_TALL = 440;
@@ -470,9 +473,24 @@ export default function Sheet(props: Readonly<Props>) {
     });
   }, [markdown]);
 
+  // The words of an open block go in before the view turns; asked once, so what the document will not take never holds it.
+  const [fieldTurn, setFieldTurn] = useState(0);
+  const fieldAsked = useRef(false);
+  const fieldHeld = () => !fieldAsked.current && Boolean(pageWriter.current?.hands.fieldOpen());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the view alone decides, and the writer is read as it stands.
+  useEffect(() => {
+    fieldAsked.current = false;
+    if (!markdown || !fieldHeld()) return;
+    void pageWriter.current?.hands.fieldHanded().then(() => {
+      fieldAsked.current = true;
+      setFieldTurn((many) => many + 1);
+    });
+  }, [markdown]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `wholly` reads only refs, so each drawing alone decides.
   useEffect(() => {
     if (!writable || !markdown || !ready || open.current || !framed() || tables.busy()) return;
+    if (fieldHeld()) return;
     if (drawn !== latest.current) return;
     // A page drawn anew wipes whatever was laid in it, so the view waits for the drawing to land.
     const seen = shownBody.current === latest.current && shownDraw.current === draw;
@@ -480,7 +498,7 @@ export default function Sheet(props: Readonly<Props>) {
     const at = pageWriter.current?.hands.caretAt() ?? null;
     wholly(at ?? 0);
     if (at !== null) requestAnimationFrame(() => cameTo(open.current?.view));
-  }, [writable, markdown, ready, turned, drawn, draw]);
+  }, [writable, markdown, ready, turned, drawn, draw, fieldTurn]);
 
   const startedOn = useRef<string | undefined>(undefined);
   const [viewedFile, setViewedFile] = useState(file);
@@ -504,6 +522,7 @@ export default function Sheet(props: Readonly<Props>) {
       if (back !== null) pageWriter.current?.hands.placeAt(back, stays);
       return;
     }
+    if (writable && markdown && fieldHeld()) return;
     const unlaid = pageWriter.current?.hands.stop();
     pageWriter.current = null;
     // A key still on its way to the page was never drawn there, so the page is drawn anew with it.
@@ -511,7 +530,7 @@ export default function Sheet(props: Readonly<Props>) {
       alreadyShown.current = null;
       setDrawn(latest.current);
     }
-  }, [markdown, onPage, left]);
+  }, [markdown, onPage, left, fieldTurn]);
 
   const { wholeAsked, allAsked } = props;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the count alone decides.
@@ -774,6 +793,12 @@ export default function Sheet(props: Readonly<Props>) {
     () => (markdown ? open.current?.view : null) ?? null,
   );
   const lost = (notice: string) => (said.current.asking?.lost ?? said.current.onFail)?.(notice);
+  const acts = useDeskActsIfAny();
+  const blockAside = ({ onAside, file: named }: Props = said.current) => {
+    const away = () => !room.current || said.current.file !== named;
+    const told = (notice: string) => (acts ? acts.noted(notice, AWAY_SAID_MS) : lost(notice));
+    return asideTold(onAside, away, told);
+  };
 
   const lateLanded = (next: (now: string) => string | null) => {
     const now = reading || open.current ? null : next(latest.current);
@@ -782,6 +807,14 @@ export default function Sheet(props: Readonly<Props>) {
     return true;
   };
   const seated = useSeated(file, props.seat, lateLanded);
+
+  useImperativeHandle(props.putsBack, () => (words) => {
+    if (reading) return false;
+    const writing = open.current?.view;
+    if (writing) cameInto(writing, words, true);
+    else rewritten(words);
+    return true;
+  });
 
   useEffect(() => {
     const box = room.current;
@@ -903,11 +936,7 @@ export default function Sheet(props: Readonly<Props>) {
       const own = home.current;
       return own.keep ? (was, next) => keptHome(own, latest.current, was, next) : null;
     },
-    aside: () => {
-      const keep = said.current.onAside;
-      const named = said.current.file;
-      return keep && named ? (words) => keep(named, words) : null;
-    },
+    aside: () => said.current.onAside,
     turned,
   });
 
@@ -981,6 +1010,7 @@ export default function Sheet(props: Readonly<Props>) {
     pasted: (files) => said.current.asking?.pasted?.(files) ?? Promise.resolve(""),
     seat: () => seated.current,
     lost,
+    aside: () => blockAside(),
     translator: HOST,
     elsewhere: () => tables.walking(),
   };
@@ -1003,7 +1033,7 @@ export default function Sheet(props: Readonly<Props>) {
     const ours = () => said.current.file === file;
     const seat = seated.current;
     const homed = homeHands({
-      ...{ home: home.current, seat, ours, written, lost },
+      ...{ home: home.current, seat, ours, written, lost, aside: blockAside(props) },
       here: () => seated.current === seat,
       text: () => latest.current,
       told: (words) => said.current.onWrite(words),

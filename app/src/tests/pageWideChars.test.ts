@@ -190,6 +190,7 @@ describe("the caret on the page over wide letters and emoji", () => {
     let text = BODY;
     document.body.innerHTML = `<article class="page">${PLACED}</article>`;
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;

@@ -66,7 +66,12 @@ describe("a page the core could not draw", () => {
     ipc.fails = true;
     const writes: string[] = [];
     const view = render(
-      <Sheet value={BODY} label="Compras" onWrite={(text) => writes.push(text)} />,
+      <Sheet
+        onAside={() => {}}
+        value={BODY}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+      />,
     );
     const page = await loaded(await framed(view.container));
     await waitFor(() => expect(page.querySelector(".page pre")).toBeTruthy());
@@ -80,7 +85,9 @@ describe("a page the core could not draw", () => {
 
   it("says it could not be drawn, with why, and draws it again when asked", async () => {
     ipc.fails = true;
-    const view = render(<Sheet value={BODY} label="Compras" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Compras" onWrite={() => {}} />,
+    );
     const page = await loaded(await framed(view.container));
     const told = await screen.findByRole("alert");
     expect(told.textContent).toContain("the drawing never came back");
@@ -97,7 +104,9 @@ describe("a page the core could not draw", () => {
 
   it("says it is drawing again, not that it failed, while newer words are on their way", async () => {
     ipc.fails = true;
-    const sheet = (value: string) => <Sheet value={value} label="Compras" onWrite={() => {}} />;
+    const sheet = (value: string) => (
+      <Sheet onAside={() => {}} value={value} label="Compras" onWrite={() => {}} />
+    );
     const view = render(sheet(BODY));
     await loaded(await framed(view.container));
     await screen.findByRole("alert");
@@ -112,7 +121,12 @@ describe("a page the core could not draw", () => {
   it("stops taking keys when a later drawing of a page being written fails", async () => {
     const writes: string[] = [];
     const sheet = (value: string) => (
-      <Sheet value={value} label="Compras" onWrite={(text) => writes.push(text)} />
+      <Sheet
+        onAside={() => {}}
+        value={value}
+        label="Compras"
+        onWrite={(text) => writes.push(text)}
+      />
     );
     const view = render(sheet(BODY));
     const page = await loaded(await framed(view.container));

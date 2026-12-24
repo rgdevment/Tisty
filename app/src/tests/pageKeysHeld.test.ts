@@ -64,6 +64,7 @@ const opened = (body: string) => {
   };
   document.body.innerHTML = `<article class="page">${drawingOf(body)}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

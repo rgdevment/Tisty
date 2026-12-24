@@ -122,6 +122,7 @@ const writer = (body: string, more: Partial<Hands> = {}) => {
   document.body.innerHTML = '<article class="page"></article>';
   draw(body);
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => mine.text,
     write: (next) => {
       mine.text = next;
