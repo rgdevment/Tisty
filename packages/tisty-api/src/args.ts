@@ -559,7 +559,7 @@ export interface NetworkFetchArgs {
   readonly body?: string;
   /**
    * Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are
-   * Tisty's to say, never the plugin's.
+   * Tisty's to say, never the plugin's. Beside a secret, neither are Range and If-Range.
    */
   readonly headers?: Readonly<Record<string, string>>;
   /** What the request does. Left out, it is GET. */
@@ -718,11 +718,11 @@ export interface TasksCreateArgs {
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
   /**
-   * The https:// page the task comes from, up to 2000 characters. A page makes one task: with one
-   * already, nothing is written and created is false. Tisty takes away only what tracks, and takes
-   * GitHub's ways to write a page as one. The rest is kept whole in the task, where the person
-   * reads it, so never send a page with a key in it or a link that works once: one where Tisty sees
-   * a password or a key is refused.
+   * The https:// page the task comes from, up to 2000 characters, with its host in ASCII as `new
+   * URL()` writes it. A page makes one task: with one already, nothing is written and created is
+   * false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The
+   * rest is kept whole in the task, where the person reads it, so never send a page with a key in
+   * it or a link that works once: one where Tisty sees a password or a key is refused.
    */
   readonly source?: string;
   /** Its first steps, in order: up to 50, each one line of up to 500 characters. */

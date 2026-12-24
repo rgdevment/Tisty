@@ -227,14 +227,19 @@ pub fn plugin_secret_set(
         &setting,
         value.as_deref().map(String::as_str),
     )?;
-    // Removed meanwhile, there is no one left to let go of it.
-    if installed(&paths.plugins(), &id).is_err() {
-        let _ = crate::plugin_secrets::forget(&private, &id);
-        return Err(Refusal::of("gone"));
-    }
+    still_there(&paths, &id)?;
     let now = held_for(&private, &id, &settings, &named);
     let _ = ToWindow::PluginSettings(id).everywhere(&app);
     Ok(now)
+}
+
+// Removed while the system asked, there is no one left to let go of it. One that only lost a permission keeps its own.
+fn still_there(paths: &tisty_core::Paths, id: &str) -> Answer<()> {
+    if tisty_plugin::approved::record(&paths.plugins(), id).is_some() {
+        return Ok(());
+    }
+    let _ = crate::plugin_secrets::forget(&paths.private(), id);
+    Err(Refusal::of("gone"))
 }
 
 pub fn secret_set(

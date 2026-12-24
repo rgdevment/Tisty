@@ -316,6 +316,11 @@ struct Page {
     of: (usize, usize),
 }
 
+// A search by how a source starts finds it in any case, where two pages are told apart by it.
+fn searched(source: &str) -> String {
+    alike(source).to_lowercase()
+}
+
 // `after` skips tasks and documents alike, so each side says what is left and where an emptied one went.
 fn paged(lines: &mut Vec<String>, whole: &mut Value, page: Page) {
     let Page {
@@ -997,7 +1002,7 @@ impl Sifted {
                     ))
                 })?),
             },
-            from_source: text(args, "from_source").map(|one| alike(&one)),
+            from_source: text(args, "from_source").map(|one| searched(&one)),
             from: on("from", "date_from")?,
             to: on("to", "date_to")?,
         })
@@ -1114,7 +1119,7 @@ impl Sifted {
             return false;
         }
         if let Some(want) = &self.from_source {
-            let came = task.source.as_deref().map(alike);
+            let came = task.source.as_deref().map(searched);
             if !came.is_some_and(|one| one.starts_with(want.as_str())) {
                 return false;
             }

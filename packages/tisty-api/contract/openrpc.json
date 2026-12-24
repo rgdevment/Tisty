@@ -7710,7 +7710,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+            "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's. Beside a secret, neither are Range and If-Range.",
             "type": "object"
           },
           "method": {
@@ -9776,7 +9776,7 @@
             "type": "string"
           },
           "source": {
-            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+            "description": "The https:// page the task comes from, up to 2000 characters, with its host in ASCII as `new URL()` writes it. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
@@ -17611,7 +17611,7 @@
           }
         },
         {
-          "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+          "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's. Beside a secret, neither are Range and If-Range.",
           "name": "headers",
           "required": false,
           "schema": {
@@ -20038,7 +20038,7 @@
           }
         },
         {
-          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+          "description": "The https:// page the task comes from, up to 2000 characters, with its host in ASCII as `new URL()` writes it. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
           "name": "source",
           "required": false,
           "schema": {
