@@ -265,7 +265,7 @@
   "pluginTogetherShow": "Ver qué cambia (líneas: {{name}})",
   "pluginTogetherHide": "Ocultar qué cambia",
   "pluginTogetherUnseen": "Despliega los cambios que faltan para poder aceptar.",
-  "pluginTogetherSeen": "Ya desplegaste todos los cambios: ya puedes aceptar.",
+  "pluginTogetherSeen": "Desplegaste todos los cambios: ya puedes aceptar.",
   "pluginTogetherYes": "Hacer lo marcado ({{name}})",
   "pluginTogetherLeft": "Algunos cambios no se hicieron",
   "pluginTogetherLeftWhy": "Estos archivos o sus documentos cambiaron mientras los mirabas, o Tisty no pudo guardarlos. Todo lo demás que marcaste está hecho.",
