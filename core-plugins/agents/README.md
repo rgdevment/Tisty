@@ -7,8 +7,8 @@ person approves them.
 - Over each file, a card: whom it reaches, where it is written, how it stands and
   how much it is used.
 - When a file changed outside Tisty, compare it there and choose which side stays.
-- Copy a rule to an assistant, change whom a skill is for, register a hook, try it
-  once or take it out.
+- Copy a rule to an assistant, change whom a skill is for, register a hook,
+  try it once or take it out.
 - In the sidebar, the AGENTS folder by skills, rules and hooks.
 
 Tisty draws the first line of the card, every question and every row: the plugin
@@ -54,8 +54,8 @@ package/          what the build leaves, byte by byte what the installer carries
    changes only what differs, so the focus, what is selected and what is open stay
    where they were.
 3. A person presses a button. The part calls one of the actions `src/card.ts` gave
-   it, and Tisty is asked within that same click: later than a second, it takes no
-   question. Meanwhile what writes is disabled.
+   it, and Tisty is asked within that same click: later than a second, it takes
+   no question. Meanwhile what writes is disabled.
 4. Tisty asks the person. When it is done, the card reads its document again and
    tells the sidebar its rows.
 
