@@ -85,7 +85,8 @@ the value `on`.
   passed, held to the commit it read. It also waits for `main` to have
   `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
   those terms on these pull requests before this is turned on. Today it asks for
-  the CLA.
+  the CLA. And `tisty-plugins` has to take Tisty's own approval of its plugins
+  when it signs them: until it does, it refuses them all.
 
 What it holds to:
 
@@ -111,7 +112,8 @@ What it holds to:
 - What `main` has of that plugin has to be what the pull request started from, so
   two of them never mix into one nobody checked.
 - What is held to here is never looser than what `tisty-plugins` asks of a version
-  before it signs it: one that went in and cannot be signed would be stuck.
+  before it signs it: one that went in and cannot be signed would be stuck. The
+  approval of Tisty's own plugins is the one thing asked for there and not here.
 - GitHub decides on its own required checks, and starts no run on `main` for what
   this merges.
 - Every folder here is taken as a plugin, so an example goes in the tests.
