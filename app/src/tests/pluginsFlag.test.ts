@@ -4,7 +4,8 @@ import { adopt } from "../locales";
 
 const loaded = async (plugins: boolean, community = plugins) => {
   vi.resetModules();
-  vi.doMock("../featureFlags", () => ({
+  vi.doMock("../featureFlags", async (real) => ({
+    ...(await real<typeof import("../featureFlags")>()),
     PICK_UP_AND_RELAY: false,
     PHONE_JOINING: false,
     PLUGINS: plugins,

@@ -75,7 +75,7 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
   const why = still ? [] : shutFor(row, paused).filter((one) => one.state !== "pluginTurnedOff");
   return (
     <li>
-      <div data-line="" data-plugin={row.id} className="border-b border-hair py-2.5">
+      <div data-line="" data-item="" data-plugin={row.id} className="border-b border-hair py-2.5">
         <div className="flex items-center gap-3">
           <Glyph name={iconOf(row)} className={`size-4 ${on ? "text-soft" : "text-faint"}`} />
           <span className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ export function PluginsFolded({ rows, paused, ...rest }: Props) {
   return (
     <PluginRows rows={rows.filter((row) => !off.includes(row))} paused={paused} {...rest}>
       <li>
-        <div data-line="" data-folded="" className="border-b border-hair py-2.5">
+        <div data-line="" data-item="" data-folded="" className="border-b border-hair py-2.5">
           <div className="flex items-center gap-3">
             <button
               type="button"

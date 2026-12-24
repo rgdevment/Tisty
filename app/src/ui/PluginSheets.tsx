@@ -32,6 +32,7 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
           <li key={way.kind}>
             <label
               data-line=""
+              data-item=""
               className="flex items-center gap-4 border-b border-hair py-2.5 text-[13px] font-medium"
             >
               <span className="min-w-0 flex-1">{kindNamed(way.kind)}</span>

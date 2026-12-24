@@ -7,7 +7,8 @@ import { PLUGINS_WITHIN_MS, useBrainDrawer, useNativeBrain } from "../plugins/na
 import { tellWent } from "../plugins/went";
 
 const flags = vi.hoisted(() => ({ PLUGINS: true, BRAINSTY_PLUGIN: true }));
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   get PLUGINS() {
     return flags.PLUGINS;
   },
