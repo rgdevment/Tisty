@@ -217,8 +217,8 @@ export interface AgentLine {
 /** How making something of Agents ended. */
 export interface AgentMade {
   /**
-   * Done when the person said yes and it was made. Declined when they said no, or when it could not
-   * be made, which Tisty has already told them.
+   * Done when the person said yes and it was made, declined when they said no, and failed when they
+   * said yes and it could not be made.
    */
   readonly answer: Answer;
   /**
@@ -526,7 +526,10 @@ export interface AgentWrote {
 
 /** How bringing in what the assistants already had ended. */
 export interface AgentsImported {
-  /** Done when something came in, however the dialog was closed. */
+  /**
+   * Done when something came in, however the dialog was closed, and failed when they chose
+   * something and none of it came in.
+   */
   readonly answer: Answer;
   /** How many documents came in. */
   readonly brought: number;

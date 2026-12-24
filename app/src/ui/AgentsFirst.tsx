@@ -283,11 +283,22 @@ export default function AgentsFirst({
       .finally(() => setBusy(false));
   };
 
+  const bringing = (ats: string[], sync: Going | null) =>
+    agentsBring(ats, sync).then(
+      (done) => {
+        onBrought?.(done.made);
+        return done;
+      },
+      (why) => {
+        onBrought?.(0);
+        throw why;
+      },
+    );
+
   // A file the bring turned away stays asked about, with the reason in the person's words.
   const bringOne = (at: string) =>
-    agentsBring([at], null).then((done) => {
+    bringing([at], null).then((done) => {
       if (done.refused.length > 0) throw reasonSaid(done.refused[0]);
-      onBrought?.(done.made);
       return done;
     });
 
@@ -295,10 +306,9 @@ export default function AgentsFirst({
     setBusy(true);
     setGoing(sync);
     setTrouble(undefined);
-    agentsBring([...chosen], sync)
+    bringing([...chosen], sync)
       .then((done) => {
         setBrought(done);
-        onBrought?.(done.made);
         setWaiting(waitingOf(done.round));
         onChanged();
       })

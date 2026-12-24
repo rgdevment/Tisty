@@ -688,7 +688,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+            "description": "Done when the person said yes and it was made, declined when they said no, and failed when they said yes and it could not be made."
           },
           "id": {
             "description": "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it.",
@@ -1650,7 +1650,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when something came in, however the dialog was closed."
+            "description": "Done when something came in, however the dialog was closed, and failed when they chose something and none of it came in."
           },
           "brought": {
             "description": "How many documents came in.",
@@ -2023,12 +2023,24 @@
         "type": "object"
       },
       "Answer": {
-        "description": "What the person said when Tisty asked them.",
-        "enum": [
-          "done",
-          "declined"
-        ],
-        "type": "string"
+        "description": "How what Tisty asked the person ended.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "The person said yes, and it was done.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "The person said no, which is no error.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "The person said yes, and it could not be done. Tisty has already told them why.",
+            "type": "string"
+          }
+        ]
       },
       "Answered": {
         "description": "How a question to the person ended.",
@@ -2039,7 +2051,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
+            "description": "Done when they said yes and it was done, declined when they said no, and failed when they said yes and it could not be done."
           }
         },
         "required": [
@@ -5672,7 +5684,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
+            "description": "Failed when they said yes and Tisty could not keep it. Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
           },
           "approved": {
             "description": "The approved ones, each as the manifest gives it.",

@@ -9,14 +9,20 @@ export interface AbsentData {
   readonly untilAt?: string;
 }
 
-/** What the person said when Tisty asked them. */
-export type Answer = "done" | "declined";
+/** How what Tisty asked the person ended. */
+export type Answer =
+  /** The person said yes, and it was done. */
+  | "done"
+  /** The person said no, which is no error. */
+  | "declined"
+  /** The person said yes, and it could not be done. Tisty has already told them why. */
+  | "failed";
 
 /** How a question to the person ended. */
 export interface Answered {
   /**
-   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
-   * change in Agents, declined too when it could not be done, which Tisty has already told them.
+   * Done when they said yes and it was done, declined when they said no, and failed when they said
+   * yes and it could not be done.
    */
   readonly answer: Answer;
 }
@@ -335,8 +341,9 @@ export type LinkedAnswer =
 /** The names of files the plugin may use from now on. */
 export interface LinkedApproved {
   /**
-   * Declined when the person said no to the question, now or before, and also with nobody asked,
-   * when none is approved and none is left to ask for: this computer may have no such place.
+   * Failed when they said yes and Tisty could not keep it. Declined when the person said no to the
+   * question, now or before, and also with nobody asked, when none is approved and none is left to
+   * ask for: this computer may have no such place.
    */
   readonly answer: Answer;
   /** The approved ones, each as the manifest gives it. */

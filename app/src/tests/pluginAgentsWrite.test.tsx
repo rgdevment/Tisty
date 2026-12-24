@@ -662,7 +662,7 @@ describe("what the person said to a change of Agents", () => {
     expect(screen.queryByRole("button", { name: t("pluginAgentsAppliesYes") })).toBeNull();
     expect(document.activeElement).toBe(button("close"));
     await userEvent.click(button("close"));
-    await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+    await expect(answered).resolves.toStrictEqual({ answer: "failed" });
 
     const again = ask();
     await answer("pluginAgentsAppliesYes");

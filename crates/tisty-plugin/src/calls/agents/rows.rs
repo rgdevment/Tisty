@@ -306,7 +306,7 @@ pub struct AgentMade {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+            description = "Done when the person said yes and it was made, declined when they said no, and failed when they said yes and it could not be made."
         )
     )]
     pub answer: Answer,
@@ -328,7 +328,9 @@ pub struct AgentMade {
 pub struct AgentsImported {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Done when something came in, however the dialog was closed.")
+        schemars(
+            description = "Done when something came in, however the dialog was closed, and failed when they chose something and none of it came in."
+        )
     )]
     pub answer: Answer,
     #[cfg_attr(

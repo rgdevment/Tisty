@@ -155,7 +155,7 @@ export interface EntryAsked {
   readonly codex: boolean;
 }
 
-// Tisty's own dialog to bring what the agents have; `brought` hears how many came in.
+// Tisty's own dialog to bring what the agents have; `brought` hears how many came in: none when it could not be done.
 export interface ImportAsked {
   readonly kind: "import";
   readonly plugin: string;
