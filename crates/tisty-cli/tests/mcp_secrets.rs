@@ -430,6 +430,34 @@ fn from_source_finds_a_repo_whatever_the_spelling_it_was_filed_with() {
 }
 
 #[test]
+fn a_forge_is_searched_and_told_apart_whatever_the_case_of_its_projects() {
+    let served = Served::new();
+    for (title, filed, folder, again) in [
+        (
+            "Uno",
+            "https://gitlab.com/Acme/App/-/issues/7",
+            "https://gitlab.com/acme",
+            "https://gitlab.com/acme/app/-/issues/7",
+        ),
+        (
+            "Dos",
+            "https://bitbucket.org/Acme/App/issues/7",
+            "https://bitbucket.org/acme",
+            "https://bitbucket.org/acme/app/issues/7",
+        ),
+    ] {
+        served.from(title, filed);
+        let found = served.call("workspace_search", json!({ "from_source": folder }));
+        assert!(text(&found).contains(&format!("\"{title}\"")), "{found}");
+        let twice = served.from("Otra vez", again);
+        assert!(
+            text(&twice).starts_with("Already a task from that source"),
+            "{twice}"
+        );
+    }
+}
+
+#[test]
 fn appending_to_a_task_through_doc_edit_loses_its_keys_too() {
     let served = Served::new();
     let made = served.from("Tarea con página", "https://example.com/b");
