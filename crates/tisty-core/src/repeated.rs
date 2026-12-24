@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::agent::from_a_plugin;
@@ -69,19 +69,21 @@ fn of_one_page(state: &State) -> impl Iterator<Item = Vec<&Task>> {
 }
 
 // The other has to stand here already, made by the same plugin on another computer.
-fn repeats(state: &State) -> Vec<&Task> {
-    of_one_page(state)
-        .flat_map(|all| {
-            let twice = |one: &Task| {
-                all.iter()
-                    .any(|other| other.created_by != one.created_by && !other.folded())
-            };
-            all.iter()
+fn repeats(state: &State) -> Vec<(&Task, Vec<&Task>)> {
+    let mut all = Vec::new();
+    for page in of_one_page(state) {
+        for one in page.iter().copied().filter(|one| one.is_open()) {
+            let others: Vec<&Task> = page
+                .iter()
                 .copied()
-                .filter(|one| one.is_open() && twice(one))
-                .collect::<Vec<_>>()
-        })
-        .collect()
+                .filter(|other| other.created_by != one.created_by && !other.folded())
+                .collect();
+            if !others.is_empty() {
+                all.push((one, others));
+            }
+        }
+    }
+    all
 }
 
 /// The tasks a plugin made here that another computer made too, and that are known never to have left this one: `there`
@@ -96,6 +98,7 @@ pub fn never_left(
     };
     repeats(state)
         .into_iter()
+        .map(|(task, _)| task)
         .filter(|task| task.id.timestamp_ms() > until)
         .filter(|task| {
             let by = task.created_by.as_ref();
@@ -125,6 +128,47 @@ fn untouched(events: &[Event], agent: &DeviceId, task: TaskId) -> bool {
     })
 }
 
+/// What a plugin said of a task as it made it, but for its place among the others and the spelling of its page.
+fn made_saying(
+    events: &[Event],
+    task: TaskId,
+) -> Option<(serde_json::Map<String, serde_json::Value>, BTreeSet<&str>)> {
+    let made = events
+        .iter()
+        .find(|event| matches!(&event.op, Op::TaskAdd { id, .. } if *id == task))?;
+    let Op::TaskAdd { d, .. } = &made.op else {
+        return None;
+    };
+    let serde_json::Value::Object(mut said) = serde_json::to_value(d).ok()? else {
+        return None;
+    };
+    said.remove("order");
+    said.remove("source");
+    let with_it = |event: &&Event| event.batch.is_some() && event.batch == made.batch;
+    let mut steps = BTreeSet::new();
+    for event in events.iter().filter(with_it) {
+        match &event.op {
+            Op::TaskAdd { id, .. } if *id == task => {}
+            Op::StepAdd { id, d } if *id == task => {
+                steps.insert(d.text.as_str());
+            }
+            _ => return None,
+        }
+    }
+    Some((said, steps))
+}
+
+fn says_nothing_more(events: &[Event], task: TaskId, other: TaskId) -> bool {
+    let (Some((mine, steps)), Some((theirs, others))) =
+        (made_saying(events, task), made_saying(events, other))
+    else {
+        return false;
+    };
+    mine.iter()
+        .all(|(name, said)| theirs.get(name) == Some(said))
+        && steps.is_subset(&others)
+}
+
 fn in_no_document(docs: &Path, task: TaskId) -> bool {
     // A folder that cannot be read would tell no document, as one with none does.
     if std::fs::read_dir(docs).is_err_and(|why| why.kind() != std::io::ErrorKind::NotFound) {
@@ -136,9 +180,9 @@ fn in_no_document(docs: &Path, task: TaskId) -> bool {
         .all(|one| crate::docs::read(docs, &one.id).is_ok_and(|body| !names(&body, &id)))
 }
 
-/// Lets go of those of `tasks` that `agent`, this computer's own, made for a plugin and that nobody touched since. What it
-/// lets go of stood nowhere else and said nothing the other does not, so it is deleted: a dropped one would read, here and
-/// to the assistants, as a thing the person decided not to do.
+/// Lets go of those of `tasks` that `agent`, this computer's own, made for a plugin, that nobody touched since and that say
+/// nothing the other does not. It stood nowhere else, so it is deleted: a dropped one would read, here and to the
+/// assistants, as a thing the person decided not to do.
 pub fn let_go(
     paths: &Paths,
     device: &DeviceId,
@@ -147,6 +191,10 @@ pub fn let_go(
 ) -> crate::Result<Vec<TaskId>> {
     let docs = paths.docs();
     let mut gone = Vec::new();
+    // A plugin and an assistant write as the agent, and look again with this held: neither lands on one that has gone.
+    let Some(_alone) = crate::store::alone(&paths.store().join(&agent.0)) else {
+        return Ok(gone);
+    };
     for task in tasks
         .iter()
         .copied()
@@ -156,8 +204,13 @@ pub fn let_go(
             .signing_with(crate::signing::mine(paths, device));
         let written = store.write_unless(vec![Op::TaskDelete { id: task }], |events| {
             let state = State::replay(events);
-            let still = repeats(&state).iter().any(|one| one.id == task);
-            !(still && untouched(events, agent, task))
+            let twice = repeats(&state).into_iter().any(|(one, others)| {
+                one.id == task
+                    && others
+                        .iter()
+                        .any(|other| says_nothing_more(events, task, other.id))
+            });
+            !(twice && untouched(events, agent, task))
         })?;
         if written.is_some() {
             gone.push(task);

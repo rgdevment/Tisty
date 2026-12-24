@@ -40,24 +40,33 @@ impl Room {
     }
 
     fn made(&self, who: &str, plugin: &str, page: &str) -> TaskId {
-        let task = ulid::Ulid::generate();
+        self.made_with(who, plugin, page, |_| {}, &["Read it"])
+    }
+
+    fn made_with(
+        &self,
+        who: &str,
+        plugin: &str,
+        page: &str,
+        says: fn(&mut TaskAdd),
+        steps: &[&str],
+    ) -> TaskId {
+        let id = ulid::Ulid::generate();
         let mut d = TaskAdd::new("Review the change", "a0");
         d.source = Some(page.to_owned());
         d.for_person = true;
-        let step = StepAdd {
-            step: ulid::Ulid::generate(),
-            text: "Read it".into(),
-            order: "a0".into(),
-        };
-        self.write(
-            who,
-            Some(plugin),
-            vec![
-                Op::TaskAdd { id: task, d },
-                Op::StepAdd { id: task, d: step },
-            ],
-        );
-        task
+        says(&mut d);
+        let mut ops = vec![Op::TaskAdd { id, d }];
+        ops.extend(steps.iter().map(|text| Op::StepAdd {
+            id,
+            d: StepAdd {
+                step: ulid::Ulid::generate(),
+                text: (*text).into(),
+                order: "a0".into(),
+            },
+        }));
+        self.write(who, Some(plugin), ops);
+        id
     }
 
     fn state(&self) -> State {
@@ -145,6 +154,51 @@ fn one_that_anybody_touched_or_that_anything_names_stays() {
         assert_eq!(room.let_go(mine), [], "{what}");
         assert!(room.state().tasks.contains_key(&mine), "{what}");
     }
+}
+
+#[test]
+fn one_that_says_more_than_the_other_stays_and_one_that_says_less_goes() {
+    type Says = fn(&mut TaskAdd);
+    let more: [(&str, Says, &[&str]); 4] = [
+        ("a step", |_| {}, &["Read it", "Answer"]),
+        (
+            "a deadline",
+            |d| {
+                d.deadline = Some(crate::model::DateSpec::all_day(
+                    jiff::civil::date(2026, 12, 30),
+                    "UTC",
+                ))
+            },
+            &["Read it"],
+        ),
+        (
+            "a list",
+            |d| d.list = Some(ulid::Ulid::generate()),
+            &["Read it"],
+        ),
+        ("a title", |d| d.title = "Ana's change".into(), &["Read it"]),
+    ];
+    for (what, says, steps) in more {
+        let room = room();
+        room.made("dev_theirs", "board", PAGE);
+        let mine = room.made_with("dev_mine", "board", PAGE, says, steps);
+        assert_eq!(room.let_go(mine), [], "{what}");
+    }
+    let room = room();
+    room.made("dev_theirs", "board", PAGE);
+    let mine = room.made_with("dev_mine", "board", PAGE, |_| {}, &[]);
+    assert_eq!(room.let_go(mine), [mine]);
+}
+
+#[test]
+fn while_the_agent_is_writing_both_stay() {
+    let room = room();
+    room.made("dev_theirs", "board", PAGE);
+    let mine = room.made("dev_mine", "board", PAGE);
+    let writing = crate::store::alone(&room.paths.store().join("dev_mine")).unwrap();
+    assert_eq!(room.let_go(mine), []);
+    drop(writing);
+    assert_eq!(room.let_go(mine), [mine]);
 }
 
 #[test]

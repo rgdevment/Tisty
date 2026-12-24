@@ -13,6 +13,7 @@ use tisty_core::api::documents::attach;
 use tisty_core::api::documents::tidy;
 use tisty_core::api::syncing::backup;
 use tisty_core::api::syncing::parcel;
+use tisty_core::api::syncing::repeated;
 
 fn said_now_held(session: &tauri::State<'_, Mutex<Session>>, took_in: &[(String, String, u64)]) {
     if took_in.is_empty() {
@@ -146,25 +147,27 @@ impl Telling {
         }
     }
 
-    // A round never holds the session, so it is taken here only to know who writes.
+    // Held until what is gone is gone from the window's own reading too, so nothing is written on it in between.
     fn let_go(&self, tasks: &[tisty_core::TaskId]) {
+        if self.joining {
+            return;
+        }
         let session = self.app.state::<Mutex<Session>>();
-        let (paths, device, agent) = {
-            let session = held(&session);
-            let agent = session.seated_agent().cloned();
-            (
-                session.paths.clone(),
-                session.config.device_id.clone(),
-                agent,
-            )
-        };
-        let Some(agent) = agent.filter(|_| !self.joining) else {
+        let mut session = held(&session);
+        let Some(agent) = session.seated_agent().cloned() else {
             return;
         };
-        match tisty_core::api::syncing::repeated::let_go(&paths, &device, &agent, tasks) {
+        let (paths, device) = (session.paths.clone(), session.config.device_id.clone());
+        let done = repeated::let_go(&paths, &device, &agent, tasks);
+        if done.as_ref().is_ok_and(|gone| !gone.is_empty())
+            && session.reproject_after_writing_beside().is_err()
+        {
+            session.fell_behind();
+        }
+        drop(session);
+        match done {
             Ok(gone) if gone.is_empty() => {}
             Ok(gone) => {
-                held(&session).fell_behind();
                 witness::note(
                     channel::SYNC,
                     "a task a plugin made here was let go before it left: another computer had made it too",

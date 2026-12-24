@@ -943,8 +943,8 @@ const READ_FIELDS: [&str; 33] = [
 pub(super) fn gone(state: &State, said: &str) -> Refused {
     match said.parse::<TaskId>() {
         Ok(id) if state.is_erased(id) => Refused::Tool(format!(
-            "{said} was erased by the person, and stays erased. If the same work has come back, \
-             propose it anew."
+            "{said} was erased, and stays erased: by the person, or by Tisty when another computer \
+             had already made the same task. Search for the work before you propose it anew."
         )),
         Ok(id) if let Some(refused) = dropped::refused(state, id) => refused,
         _ => Refused::Tool(format!(

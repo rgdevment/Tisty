@@ -69,7 +69,7 @@ impl Seat {
             return None;
         }
         let id = Ulid::generate();
-        let mut d = TaskAdd::new(format!("{from} on {}", self.desk.here.device), "a0");
+        let mut d = TaskAdd::new("Review the change", "a0");
         d.source = Some(from);
         d.for_person = true;
         self.speaks(Some(through_plugin(PLUGIN)), vec![Op::TaskAdd { id, d }]);

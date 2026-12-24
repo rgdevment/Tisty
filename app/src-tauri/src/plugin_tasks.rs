@@ -401,7 +401,17 @@ pub fn written(
         )));
     match planned.from {
         None => {
-            store.write_batch(planned.ops).map_err(unwritten)?;
+            let about = planned.about;
+            let written = store
+                .write_unless(planned.ops, |events| {
+                    events
+                        .iter()
+                        .any(|one| matches!(&one.op, Op::TaskDelete { id } if *id == about))
+                })
+                .map_err(unwritten)?;
+            if written.is_none() {
+                return Err(Refused::Missing.into());
+            }
         }
         Some(from) => {
             let mut there = None;
