@@ -154,7 +154,7 @@ export const hello: Promise<Hello> = opened.then((one) => one.hello);
 // Where Tisty waits only to be heard, whatever a handler gives back will do.
 type Reply<V> = [V] extends [null] ? unknown : V;
 
-/** Answers what Tisty asks of this page. Tisty waits ten seconds at most: answer first, work after. */
+/** Answers what Tisty asks of this page. Tisty waits ten seconds for most: answer first, work after. */
 export function onAsked<M extends keyof PluginMethods>(
   method: M,
   run: (

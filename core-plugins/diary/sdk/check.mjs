@@ -50,8 +50,22 @@ const QUOTED = /(["'`])([a-z]+(?:\.[a-z][A-Za-z]*)+)\1/g;
 export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));
 
-const REACHES = ["tasks.read", "docs.read"];
-const LINKS = "links.read";
+// What Tisty holds to a permission with no call that is opened by it.
+const HELD = {
+  "docs.read": { beside: ["links.read", "events.hear"], menus: ["doc", "folder"], kinds: ["cards", "sheets"], calls: ["linked.propose", "ui.copy", "ui.open"] },
+  "docs.write": { beside: [], menus: [], kinds: ["sheets"], calls: [] },
+  "tasks.read": { beside: ["links.read", "events.hear"], menus: ["task", "list"], kinds: [], calls: ["ui.copy", "ui.open"] },
+};
+
+const heldTo = (id, contributes, calls, asked) =>
+  Object.hasOwn(HELD, id) &&
+  (HELD[id].beside.some((one) => asked.has(one)) ||
+    HELD[id].calls.some((one) => calls.has(one)) ||
+    HELD[id].kinds.some((kind) => added(contributes, kind).length > 0) ||
+    added(contributes, "bars").some((one) => HELD[id].menus.includes(one.where)));
+
+const SHEETS = { "ui.sheets": true, "ui.sheets-others": false };
+const isOwn = (id, { kind }) => kind.startsWith(`${id}/`);
 
 export function unmatched(told, calls) {
   const asked = new Set(told.permissions.map((one) => one.id));
@@ -66,14 +80,17 @@ export function unmatched(told, calls) {
     }
   }
   for (const { id } of told.permissions) {
+    if (heldTo(id, told.contributes, calls, asked)) continue;
     const spare = (why) => wrong.push(`manifest.json asks for ${id} and ${why}`);
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);
     const needed = [...calls].some((name) => [told.also, told.may].some((all) => all?.[name]?.includes(id)));
-    if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
-    else if (id === "docs.locked" && !asked.has("docs.read")) spare("not for docs.read, which it widens: ask for both, or for neither");
+    if (Object.hasOwn(SHEETS, id)) {
+      const shown = added(told.contributes, "sheets").some((one) => isOwn(told.id, one) === SHEETS[id]);
+      if (!shown) spare(`contributes no sheet for a type of ${SHEETS[id] ? "its own" : "another"}: add one to contributes, or take the permission out`);
+    } else if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
+    else if (id === "docs.locked" && !["docs.read", "docs.private"].some((one) => asked.has(one))) spare("not for docs.read or docs.private, which it widens: ask for one of them too, or take it out");
     else if (!needed && own.length > 0 && (!kind || id === "settings.own") && !own.some((name) => calls.has(name))) {
-      if (REACHES.includes(id) && asked.has(LINKS)) continue;
       spare(`the package calls none of ${own.join(", ")}: call one, or take the permission out`);
     }
   }
@@ -149,7 +166,7 @@ export function mistyped(folder, name, code) {
 }
 
 const UNREAD =
-  "Tisty's own reading of the package, which is stricter: among others, how its files are named, how long each text is, addresses, versions, icons and colours, what each permission is narrowed to, locales, guides and document types";
+  "Tisty's own reading of the package, which is stricter: among others, how its files are named, how long its hints, options, folders and starters are, addresses, versions, the colours of a theme, what each permission is narrowed to, locales, guides and document types";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -223,7 +240,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const tests = tested(folder);
   if (step("its unit, integration and e2e tests pass", tests.failed)) {
     step("each kind of test runs the plugin", idle(tests));
-    step("its integration tests see each call answered, and denied", oneWay(calls, told.methods, tests.seen));
+    step("its integration tests see each call answered, and denied", oneWay(calls, told, tests.seen));
     const { wrong, told: ran = [] } = thin(folder, built, maps, tests, official ? npm.tistyCopies : []);
     step("its tests run enough of its code", wrong);
     for (const one of ran) console.log(`     ${one}`);
