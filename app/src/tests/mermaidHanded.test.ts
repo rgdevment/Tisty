@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs";
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
-import { PLUGINS } from "../featureFlags";
-import { drawsMermaid, makesDiagrams } from "../plugins/handed";
+import { makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { useSlashAsks } from "../ui/slashAsks";
-import { above } from "./above";
 
 const side = vi.hoisted(() => ({ own: true }));
 
@@ -92,19 +89,4 @@ describe("who makes a diagram", () => {
     expect(kinds()).toEqual([]);
     expect(makesDiagrams([], false)).toBe(false);
   });
-
-  it("is handed over by the plugins flag alone, to the window as to the core", async () => {
-    const real = await vi.importActual<typeof import("../plugins/handed")>("../plugins/handed");
-    const core = readFileSync(above("crates/tisty-markdown/src/diagrams.rs"), "utf8");
-
-    expect(real.tistyDrawsMermaid()).toBe(!PLUGINS);
-    expect(core).toMatch(
-      /pub const fn handed_over\(\) -> bool \{\s+cfg!\(tisty_flag = "plugins"\)/,
-    );
-  });
-});
-
-it("leaves every fence to Tisty with the flag off, and with it on only to a plugin that draws it", () => {
-  expect(drawsMermaid(undefined, [])).toBe(!PLUGINS);
-  expect(drawsMermaid(undefined, [drawer])).toBe(true);
 });

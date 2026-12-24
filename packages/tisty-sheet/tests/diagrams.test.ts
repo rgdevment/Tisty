@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  asCode,
+  asDiagrams,
   DARK_PIE,
   diagramShot,
   diagrams,
@@ -365,5 +367,31 @@ describe("the sheet's style for a diagram", () => {
   it("fits a drawing to the paper when printed", () => {
     expect(rule("figure.diagram .diagram-sheet > svg", print)).toMatch(/max-width:\s*100%/);
     expect(rule("figure.diagram .diagram-sheet", print)).toMatch(/overflow:\s*visible/);
+  });
+});
+
+describe("a diagram left as code", () => {
+  const figure = () => document.querySelector("figure") as HTMLElement;
+
+  it("is drawn again from the same words once there is somebody to draw it", async () => {
+    const page = sheet("graph TD");
+    await diagrams(page, false, () => true);
+    asCode(page);
+    figure().insertAdjacentHTML("beforeend", '<button class="code-lang">mermaid</button>');
+    expect([figure().className, figure().querySelector("svg")]).toEqual(["code", null]);
+
+    asDiagrams(page);
+    await diagrams(page, false, () => true);
+
+    expect(figure().className).toBe("diagram drawn");
+    expect(figure().querySelector("svg")).not.toBeNull();
+    expect(figure().querySelector(".code-lang")).toBeNull();
+  });
+
+  it("is never a block of code that only names the language", () => {
+    document.body.innerHTML =
+      '<figure class="code"><pre><code class="language-mermaid">gr</code></pre></figure>';
+    asDiagrams(document);
+    expect(figure().className).toBe("code");
   });
 });

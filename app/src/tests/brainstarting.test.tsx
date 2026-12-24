@@ -227,6 +227,7 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
 
   it("goes back to the tasks when the person turned the plugin off, and reads no network", async () => {
     await openedBefore();
+    ipc.went = ["brainsty"];
     await act(async () => tellWent(["brainsty"]));
     await loads([]);
 

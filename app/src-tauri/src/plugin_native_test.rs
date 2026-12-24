@@ -61,6 +61,32 @@ fn the_window_is_told_each_official_that_went_and_never_one_that_tisty_stopped()
     assert_eq!(all_that_went(plugins.path()), told);
 }
 
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn each_official_goes_only_by_the_hand_of_the_person_and_never_where_it_cannot_run() {
+    use tisty_plugin::health::{Fault, HEALTH, Marks};
+
+    for id in crate::plugin_bundled::OFFICIALS {
+        let plugins = tempfile::tempdir().unwrap();
+        assert!(!went_where(true, plugins.path(), id), "{id} running");
+
+        let mut marks = Marks::default();
+        marks.stop(id, Fault::Silent);
+        std::fs::write(plugins.path().join(HEALTH), marks.written()).unwrap();
+        assert!(!went_where(true, plugins.path(), id), "{id} stopped");
+
+        for mark in [TURNED_OFF, REMOVED] {
+            marked(plugins.path(), mark, id);
+            assert!(went_where(true, plugins.path(), id), "{id} {mark}");
+            assert!(
+                !went_where(false, plugins.path(), id),
+                "{id} {mark}, no plugin runs"
+            );
+            std::fs::remove_file(plugins.path().join(mark).join(id)).unwrap();
+        }
+    }
+}
+
 #[test]
 fn an_id_no_plugin_can_have_never_went_whatever_lies_where_it_points() {
     let plugins = tempfile::tempdir().unwrap();

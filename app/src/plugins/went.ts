@@ -8,7 +8,7 @@ export type Official = "agents" | "brainsty" | "diagrams" | "diary" | "ideas";
 let went: readonly Official[] = [];
 const listeners = new Set<() => void>();
 
-const now = (): readonly Official[] => went;
+export const wentNow = (): readonly Official[] => went;
 
 export const tellWent = (next: readonly Official[]): void => {
   if (next.join() === went.join()) return;
@@ -19,7 +19,7 @@ export const tellWent = (next: readonly Official[]): void => {
 // Unanswered, what was known stands.
 export const askWent = (): Promise<readonly Official[]> =>
   Promise.resolve()
-    .then(officialsWent)
+    .then(() => officialsWent())
     .then((said) => said ?? went)
     .catch(() => went);
 
@@ -31,8 +31,8 @@ export const useAllWent = (): readonly Official[] =>
       listeners.add(changed);
       return () => listeners.delete(changed);
     },
-    now,
-    now,
+    wentNow,
+    wentNow,
   );
 
 export const hasWent = (official: Official): boolean => went.includes(official);

@@ -30,6 +30,7 @@ vi.mock("../featureFlags", async (whole) => ({
 import { holdsPluginBlock, pluginBlocks, pluginBlocksAgain } from "../plugins/blocks";
 import { drawsMermaid, guideFiles } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { type Reaching, worn } from "../ui/dressing";
 import { drawingsForWord } from "../ui/wordDrawings";
 
@@ -71,6 +72,7 @@ beforeEach(() => {
   mounts.length = 0;
 });
 afterEach(() => {
+  tellWent([]);
   setOpen(null);
   guideFiles([]);
   document.body.innerHTML = "";
@@ -150,7 +152,8 @@ describe("a diagram of the page and the plugin of diagrams", () => {
   ];
   const settled = () => new Promise((done) => setTimeout(done, 50));
 
-  it("reads as a code block while no plugin draws it, with nothing of what it says changed", async () => {
+  it("reads as a code block once the person turned the plugin off, with nothing of what it says changed", async () => {
+    tellWent(["diagrams"]);
     setOpen([]);
     worn(pageWith(TWO), () => true);
     await settled();
@@ -160,6 +163,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
   });
 
   it("offers the language of that code block, as of any other", async () => {
+    tellWent(["diagrams"]);
     setOpen([]);
     worn(pageWith(TWO), () => true, { onLanguage: () => {} } as unknown as Reaching);
     await settled();
@@ -182,7 +186,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(await read(0)).toMatchObject({ source: "gantt" });
   });
 
-  it("goes back to code when the plugin is paused, and to the plugin when it is on again", async () => {
+  it("goes back to code when the plugin is turned off, and to the plugin when it is on again", async () => {
     setOpen([official]);
     const page = pageWith(TWO);
     expect(pluginBlocks(page, [official])).toHaveLength(2);
@@ -210,7 +214,9 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     await vi.waitFor(() => expect(document.querySelectorAll("figure.drawn")).toHaveLength(2));
   });
 
-  it("travels as code when it is shared without the plugin", async () => {
+  it("travels as code when it is shared with the plugin turned off", async () => {
+    tellWent(["diagrams"]);
+    setOpen([]);
     const draw = vi.fn();
 
     const { html, notDrawn } = await finished(TWO, draw, undefined, !drawsMermaid());
@@ -224,7 +230,8 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(page.querySelector("figure.diagram, svg, [class*='language-']")).toBeNull();
   });
 
-  it("goes into Word as code, with no picture of it", async () => {
+  it("goes into Word as code once the plugin was turned off, with no picture of it", async () => {
+    tellWent(["diagrams"]);
     setOpen([]);
     const draw = vi.fn();
 
@@ -236,5 +243,15 @@ describe("a diagram of the page and the plugin of diagrams", () => {
 
     expect(draw).not.toHaveBeenCalled();
     expect(drawings).toEqual([]);
+  });
+
+  it("is drawn by Tisty on the page and in Word where its plugin stopped or cannot run", async () => {
+    setOpen([]);
+    worn(pageWith(TWO), () => true);
+    await vi.waitFor(() => expect(figures()).toEqual(DRAWN));
+
+    const draw = vi.fn(async () => null);
+    await drawingsForWord(["x"], { drawn: async () => TWO, draw, pictures: undefined });
+    expect(draw).toHaveBeenCalledTimes(2);
   });
 });

@@ -38,7 +38,7 @@ export default function Composed({
   const box = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const cut = onWhole !== undefined;
-  const asWords = !drawsMermaid(undefined, useHosted().plugins);
+  const asWords = !drawsMermaid(undefined, useHosted());
 
   useEffect(() => {
     const holder = box.current;

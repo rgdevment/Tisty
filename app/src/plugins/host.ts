@@ -249,7 +249,7 @@ export function setRunner(next: Runner | null) {
 
 export const openPlugins = (): readonly OpenPlugin[] => hosted.plugins;
 
-const hostedNow = (): Hosted => hosted;
+export const hostedNow = (): Hosted => hosted;
 
 export function useHosted(): Hosted {
   return useSyncExternalStore(
