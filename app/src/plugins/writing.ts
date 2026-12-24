@@ -1,5 +1,8 @@
 import { MOST_PENDING } from "./bridge";
 
+/** What a plugin may leave in line, of all its pages: many blocks of one document may write at once. */
+export const MOST_WRITING = 8 * MOST_PENDING;
+
 interface Write {
   readonly plugin: string;
   readonly doc: string | undefined;
@@ -42,7 +45,7 @@ export function writing(plugin: string, method: string, args: unknown, work: Pro
 
 /** Counted for the whole plugin: a page let go leaves its writes in line, and the next page has a bridge of its own. */
 export const fullOf = (plugin: string): boolean =>
-  [...under].filter((one) => one.plugin === plugin).length >= MOST_PENDING;
+  [...under].filter((one) => one.plugin === plugin).length >= MOST_WRITING;
 
 export const keepsWords = (plugin: string, doc: string, holds: () => boolean): (() => void) => {
   holding.set(holds, { plugin, doc });

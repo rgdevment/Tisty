@@ -162,6 +162,28 @@ fn a_task_that_finds_the_store_taken_is_told_busy_and_makes_nothing() {
     assert_eq!(tasks.len(), 1);
 }
 
+// What an entry answers when its look back fails is the print of the sheet as it was before it.
+#[test]
+fn a_rewrite_over_the_print_from_before_an_entry_is_told_changed_and_writes_over_nothing() {
+    let room = seated();
+    let who = shower();
+    let sheet = room.jot(&who, "Ideas", "First idea").unwrap();
+    let sheet = room.doc_of(&sheet.said["id"]);
+    let before = room.body(&sheet);
+    room.jot(&who, "Ideas", "Second idea").unwrap();
+    let after = room.body(&sheet);
+
+    let args = json!({
+        "id": sheet.file,
+        "print": tisty_core::docs::print_of_text(&before),
+        "text": before,
+    });
+    let said = room.run(&who, Method::DocsUpdate, args);
+
+    assert_eq!(said.err(), Some(Refused::Changed));
+    assert_eq!(room.body(&sheet), after);
+}
+
 #[cfg(windows)]
 mod held_by_another_program {
     use std::os::windows::fs::OpenOptionsExt;
