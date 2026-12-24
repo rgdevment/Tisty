@@ -217,12 +217,12 @@ fn another_version_or_another_reason_pauses_nothing_and_tistys_own_may_be_paused
     let mut marks = Marks::default();
     let security = withdrawing("kanban-board", Reason::Security, "2026-12-21");
     let author = withdrawing("kanban-board", Reason::Author, "2026-12-21");
-    let own = withdrawing("brain", Reason::Security, "2026-12-21");
+    let own = withdrawing("brainsty", Reason::Security, "2026-12-21");
 
     assert!(!marks.withdraw(&installed("kanban-board", "1.1.0"), &security));
     assert!(!marks.withdraw(&installed("kanban-board", "1.0.0"), &author));
     assert_eq!(marks, Marks::default());
-    assert!(marks.withdraw(&installed("brain", "1.0.0"), &own));
+    assert!(marks.withdraw(&installed("brainsty", "1.0.0"), &own));
 }
 
 #[test]

@@ -11,7 +11,7 @@ import { Dots } from "./WelcomeAgents";
 const FIVE = [
   ["diary", "welcomePluginDiary", "welcomePluginDiaryWhy"],
   ["ideas", "welcomePluginIdeas", "welcomePluginIdeasWhy"],
-  ["brain", "welcomePluginBrain", "welcomePluginBrainWhy"],
+  ["brainsty", "welcomePluginBrain", "welcomePluginBrainWhy"],
   ["diagrams", "welcomePluginDiagrams", "welcomePluginDiagramsWhy"],
   ["agents", "welcomePluginAgents", "welcomePluginAgentsWhy"],
 ] as const;

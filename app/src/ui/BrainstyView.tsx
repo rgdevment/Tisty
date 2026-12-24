@@ -129,7 +129,7 @@ function Titled({ children }: { readonly children?: ReactNode }) {
       className="flex h-11 shrink-0 items-center gap-3 border-b border-hair px-4"
     >
       <h1 data-tauri-drag-region className="flex items-center gap-2 text-[13px] font-semibold">
-        <Glyph name={OFFICIAL_ICONS.brain} className="h-4 w-4 text-accent" />
+        <Glyph name={OFFICIAL_ICONS.brainsty} className="h-4 w-4 text-accent" />
         {t("brainsty")}
       </h1>
       {children}

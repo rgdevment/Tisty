@@ -21,7 +21,7 @@ export default function SideBrainsty({ onOpen, on = false, rail = false }: Props
           on ? "bg-active text-accent" : "text-soft hover:text-ink"
         }`}
       >
-        <Glyph name={OFFICIAL_ICONS.brain} />
+        <Glyph name={OFFICIAL_ICONS.brainsty} />
       </button>
     );
   }
@@ -36,7 +36,7 @@ export default function SideBrainsty({ onOpen, on = false, rail = false }: Props
           on ? "bg-active text-ink" : "text-faint"
         }`}
       >
-        <Glyph name={OFFICIAL_ICONS.brain} />
+        <Glyph name={OFFICIAL_ICONS.brainsty} />
         {t("brainsty")}
       </button>
     </div>

@@ -986,7 +986,7 @@ fn an_official_the_person_took_away_stays_away_through_every_later_start_and_the
         settle_officials(&resources, &paths.plugins());
         assert_eq!(
             ids_open(&paths.plugins()),
-            ["agents", "brain", "diagrams", "ideas"]
+            ["agents", "brainsty", "diagrams", "ideas"]
         );
     }
 }
@@ -998,7 +998,7 @@ fn of_many_installed_only_those_turned_on_open_at_each_start_and_an_update_turns
     let home = paths.plugins();
     settle_officials(&resources, &home);
     let approved = crate::plugin_bridge::Approved::default();
-    for id in ["agents", "brain", "diagrams"] {
+    for id in ["agents", "brainsty", "diagrams"] {
         crate::plugin_health::turned_off(&home, &approved, None, id).unwrap();
     }
 
