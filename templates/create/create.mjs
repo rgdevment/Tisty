@@ -27,7 +27,7 @@ const NOT_ITS_OWN = new Set(["node_modules", "package"]);
 const LONGEST_NAME = 60;
 const NOBODY = "Your name";
 
-const USAGE = `npm create tisty-plugin <folder> [-- --name "My plugin"] [--author "Your name"] [--github you]`;
+const USAGE = `npm create tisty-plugin <folder> [-- --from diary] [--name "My plugin"] [--author "Your name"] [--github you]`;
 
 /// What is wrong with an id, which is the name of the folder, or nothing.
 export function amiss(id, { reserved, reserved_prefix: prefix }) {
@@ -53,6 +53,32 @@ function changed(at, pairs) {
   writeFileSync(at, text);
 }
 
+/// Where what it starts from is: the template, or a plugin of Tisty that travels beside it.
+function startOf(from) {
+  if (from === undefined) return TEMPLATE;
+  const all = readdirSync(HERE).filter((one) => existsSync(join(HERE, one, "manifest.json")));
+  const others = all.filter((one) => join(HERE, one) !== TEMPLATE);
+  if (!others.includes(from))
+    throw new Error(`there is no "${from}" to start from: ${others.join(", ") || "only the template"}`);
+  return join(HERE, from);
+}
+
+/// What says the name of the plugin in one of its files: its own, and those of a capture named after it.
+function namesIn(text, title) {
+  const said = (value) => JSON.stringify(value);
+  const { name, about, captures = {}, contributes, permissions = {} } = JSON.parse(text);
+  const pairs = [[`"name": ${said(name)}`, `"name": ${said(title)}`]];
+  const modes = contributes?.captures ?? Object.values(captures);
+  if (!modes.some((one) => one.title === name)) return pairs;
+  const asked = Array.isArray(permissions)
+    ? permissions.find(({ id }) => id === "ui.capture")?.why
+    : permissions["ui.capture"];
+  pairs.push([`"title": ${said(name)}`, `"title": ${said(title)}`]);
+  for (const one of [asked, about])
+    if (one?.includes(name)) pairs.push([said(one), said(one.replaceAll(name, () => title))]);
+  return pairs;
+}
+
 /// The id of the plugin that goes in this folder, if one can.
 function free(folder) {
   const id = basename(folder);
@@ -73,8 +99,9 @@ function held(name) {
 }
 
 /// A plugin that builds and passes its check, in a folder that is not there or is empty.
-export function created(folder, { name, author, github }) {
+export function created(folder, { from, name, author, github }) {
   const id = free(folder);
+  const start = startOf(from);
   const said = (value) => JSON.stringify(value);
   const title = held(name) ?? spoken(id);
   if (github && !/^[A-Za-z0-9-]{1,39}$/.test(github))
@@ -83,29 +110,30 @@ export function created(folder, { name, author, github }) {
   const page = github ? `https://github.com/${github}` : "https://example.com";
 
   mkdirSync(dirname(folder), { recursive: true });
-  cpSync(TEMPLATE, folder, {
+  cpSync(start, folder, {
     recursive: true,
-    filter: (from) => !NOT_ITS_OWN.has(relative(TEMPLATE, from)),
+    filter: (one) => !NOT_ITS_OWN.has(relative(start, one)),
   });
   if (existsSync(join(folder, IGNORE)))
     renameSync(join(folder, IGNORE), join(folder, ".gitignore"));
+  const manifest = readFileSync(join(folder, "manifest.json"), "utf8");
+  const was = JSON.parse(manifest);
   changed(join(folder, "manifest.json"), [
-    ['"id": "open-tasks"', `"id": ${said(id)}`],
-    ['"name": "Open tasks"', `"name": ${said(title)}`],
+    [`"id": ${said(was.id)}`, `"id": ${said(id)}`],
+    ...namesIn(manifest, title),
     [
       '"name": "Your name", "url": "https://example.com"',
       `"name": ${said(by)}, "url": ${said(page)}`,
     ],
-    ['"https://example.com/open-tasks"', said(`${page}/${id}`)],
+    [said(was.repository), said(`${page}/${id}`)],
   ]);
   for (const one of ["package.json", "package-lock.json"])
-    changed(join(folder, one), [["tisty-plugin-open-tasks", `tisty-plugin-${id}`]]);
+    changed(join(folder, one), [[`tisty-plugin-${was.id}`, `tisty-plugin-${id}`]]);
   changed(join(folder, "LICENSE"), [["2026 Your name", `${new Date().getFullYear()} ${by}`]]);
-  changed(join(folder, "README.md"), [["# Open tasks\n", `# ${title}\n`]]);
+  changed(join(folder, "README.md"), [[`# ${was.name}\n`, `# ${title}\n`]]);
   for (const one of readdirSync(join(folder, "locales"))) {
     const at = join(folder, "locales", one);
-    const { name: was } = JSON.parse(readFileSync(at, "utf8"));
-    changed(at, [[`"name": ${said(was)}`, `"name": ${said(title)}`]]);
+    changed(at, namesIn(readFileSync(at, "utf8"), title));
   }
   return { id, title, by, page };
 }
@@ -132,12 +160,22 @@ async function asked(given) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { name: { type: "string" }, author: { type: "string" }, github: { type: "string" } },
+    options: {
+      from: { type: "string" },
+      name: { type: "string" },
+      author: { type: "string" },
+      github: { type: "string" },
+    },
   });
   if (positionals.length !== 1) throw new Error(USAGE);
+  startOf(values.from);
   const folder = resolve(positionals[0]);
   const how = await asked({ ...values, id: free(folder) });
-  const { id, title, by } = created(folder, { ...how, author: how.author ?? ofGit("user.name") });
+  const { id, title, by } = created(folder, {
+    ...how,
+    from: values.from,
+    author: how.author ?? ofGit("user.name"),
+  });
   const left = [
     ...(by === NOBODY ? ["your name, in manifest.json and LICENSE"] : []),
     ...(how.github ? [] : ["your page and your repository, in manifest.json"]),

@@ -429,7 +429,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "window")
         # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.
         shipped = path.split("/")
-        if len(shipped) >= 3 and shipped[2] == "sdk":
+        # npm create starts a plugin from the Diary too, as it is in its folder.
+        if len(shipped) >= 3 and (shipped[2] == "sdk" or (shipped[1] == "diary" and shipped[2] != "package")):
             _mark(scope, "template")
         if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "sdk", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
             _mark(scope, "rust", "rust_os")
