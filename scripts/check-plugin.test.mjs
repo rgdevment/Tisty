@@ -1484,9 +1484,9 @@ test("a plugin whose sdk/ was written in is refused, with the way back, and one 
   const kit = kitIn("written in/sdk", { "bridge.ts": "one", "line.ts": "two" });
   assert.deepEqual(rewritten(folder), []);
   writeFileSync(join(kit, "bridge.ts"), "mine");
-  writeFileSync(join(kit, "own.ts"), "mine");
+  for (const name of ["own.ts", ".own.ts", ".DS_Store"]) writeFileSync(join(kit, name), "mine");
   const wrong = rewritten(folder);
-  assert.deepEqual(wrong.map((one) => one.split(". ")[0]), ["sdk/bridge.ts was changed", "sdk/own.ts is not Tisty's"]);
+  assert.deepEqual(wrong.map((one) => one.split(". ")[0]), ["sdk/.own.ts is not Tisty's", "sdk/bridge.ts was changed", "sdk/own.ts is not Tisty's"]);
   for (const one of wrong) assert.match(one, /goes in src\/.*npm run update -- --anyway/);
 });
 
@@ -1564,7 +1564,7 @@ test("update stops at a file of Tisty's the author wrote in, and never takes one
   rmSync(join(mine, "kit.json"));
   assert.deepEqual(updated(mine, { from }).edited, ["bridge.ts"]);
   assert.equal(updated(mine, { from, anyway: true }).is, "brought");
-  assert.deepEqual(touched(mine), ["sdk/own.ts is not Tisty's"]);
+  assert.deepEqual(touched(mine), ["sdk/.notes.md is not Tisty's", "sdk/own.ts is not Tisty's"]);
 });
 
 test("a kit copied before its version was published is brought to the one that was", () => {

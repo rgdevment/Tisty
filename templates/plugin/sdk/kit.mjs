@@ -5,8 +5,8 @@ import { filesIn } from "./reading.mjs";
 
 export const KIT = "kit.json";
 
-// What a system leaves in a folder it opens, as .DS_Store.
-const HIDDEN = /(?:^|\/)\./;
+// What a Mac leaves in each folder it opens. Any other hidden file is told as one more.
+const OF_FINDER = /(?:^|\/)\.DS_Store$/;
 // Git may write the ends of the lines in another way on Windows.
 export const printOf = (text) => createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
 
@@ -14,7 +14,7 @@ export const printOf = (text) => createHash("sha256").update(text.replaceAll("\r
 export const printsOf = (kit, written = {}) =>
   Object.fromEntries(
     [...new Set([...filesIn(kit), ...Object.keys(written)])]
-      .filter((name) => name !== KIT && !HIDDEN.test(name))
+      .filter((name) => name !== KIT && !OF_FINDER.test(name))
       .sort()
       .map((name) => [name, printOf(written[name] ?? readFileSync(join(kit, name), "utf8"))]),
   );
