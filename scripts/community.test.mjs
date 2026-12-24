@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { read as linked } from "./issue-first.mjs";
-import { aboutPlugins, amiss, asksMore, compared, isShown, look, MAY_RUN, mayRun, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
+import { aboutPlugins, amiss, asksMore, compared, isShown, isTheOneLet, letRun, look, MAY_RUN, mayRun, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -46,6 +46,9 @@ const plain = (text, more = {}) => ({ mode: "100644", size: text.length, sha: sh
 
 const folder = (manifest, source) => ({ "manifest.json": plain(JSON.stringify(manifest)), "source.json": plain(JSON.stringify(source)) });
 
+const BOT = 41898282;
+const allowed = ({ id = "chess-board", repositoryId = 7, accountId = AUTHOR, by = BOT } = {}) => ({ user: { id: by }, body: `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}.` });
+
 function github({
   head = folder(manifestOf(), sourceOf()),
   main = {},
@@ -66,6 +69,7 @@ function github({
   author = AUTHOR,
   body = SHOWN,
   events = [labeled()],
+  comments,
   lastBy = AUTHOR,
   lastPulls = [{ user: lastBy === null ? null : { id: lastBy }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } }],
   others = {},
@@ -118,6 +122,7 @@ function github({
     every: (path) => {
       asked.push(path);
       if (path.includes("/reviews")) return reviews;
+      if (path.includes("/comments")) return comments ?? [allowed({ repositoryId, accountId })];
       return path.includes("/events") ? events : [{ number: 9, draft, body, head: { sha: HEAD }, user }];
     },
     post: (path, body) => did.posted.push({ path, ...body }),
@@ -544,7 +549,7 @@ test("one that waits for a moderator asks GitHub for little, as it is asked agai
   round(hub, RULES);
   const shared = hub.asked.filter((path) => /commits\/main$|recursive=1$|moderators|withdrawn|tisty\.commit|pulls\?/.test(path)).length;
   assert.equal(shared, 6);
-  assert.ok(hub.asked.length - shared <= 9, hub.asked.join("\n"));
+  assert.ok(hub.asked.length - shared <= 10, hub.asked.join("\n"));
 });
 
 const TEMPLATE = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
@@ -779,12 +784,61 @@ for (const [name, moderator, said] of [
   });
 }
 
-test("of the reasons of a result, those about permissions are settled at the signature when Tisty's account proposes it", () => {
+test("of the reasons of a result, those about permissions and risks are settled at the signature when Tisty's account proposes it", () => {
   const did = (moderator) => rounded(critical({ result: { class: "critical", moderator } }), KEPT);
   assert.equal(did(["permission", "new-permission"]).merged.length, 1);
-  assert.match(did(["permission", "risk"]).said, /found a risk/);
+  assert.equal(did(["permission", "risk"]).merged.length, 1);
+  assert.match(did(["risk", "mood"]).said, /its result asks for one/);
   assert.match(did(undefined).said, /does not say whether it needs one/);
 });
+
+for (const [name, comments] of [
+  ["nothing was written of what it was put on", []],
+  ["it was put on another plugin", [allowed({ id: "clock" })]],
+  ["it was put on one from another repository", [allowed({ repositoryId: 8 })]],
+  ["it was put on one of another account", [allowed({ accountId: SOMEONE })]],
+  ["it was put again, on another", [allowed(), allowed({ id: "clock" })]],
+  ["somebody else wrote it", [allowed({ by: AUTHOR })]],
+  ["it is quoted inside of another comment", [{ user: { id: BOT }, body: `> ${allowed().body}` }]],
+]) {
+  test(`a first version waits for the label again when ${name}`, () => {
+    const did = rounded({ comments });
+    assert.deepEqual([did.merged, did.ok, did.state], [[], true, "pending"]);
+    assert.match(did.said, /not what a moderator let run/);
+  });
+}
+
+test("what a moderator let run goes on with whatever is said after it, and an update asks for no comment", () => {
+  const chat = [{ user: null, body: "hello" }, { user: { id: AUTHOR }, body: null }, { user: { id: BOT }, body: "Thanks!" }, { user: { id: BOT }, body: `> ${allowed({ id: "clock" }).body}` }];
+  assert.equal(rounded({ comments: [allowed({ id: "clock" }), allowed(), ...chat] }).merged.length, 1);
+  const update = rounded({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), result: { owner: "same" }, comments: [] });
+  assert.equal(update.merged.length, 1);
+  assert.ok(!update.asked.some((path) => path.includes("/comments")));
+});
+
+const letting = (world, who = MODERATOR) => {
+  const hub = github(world);
+  return { ...letRun(hub, { number: 9, head: HEAD, who }, RULES), posted: hub.did.posted };
+};
+
+test("the label of a moderator leaves which plugin it was put on, and that is what lets it run", () => {
+  const { ok, posted } = letting();
+  assert.deepEqual([ok, posted], [true, [{ path: "repos/rgdevment/Tisty/issues/9/comments", body: allowed().body }]]);
+  assert.equal(isTheOneLet([{ user: { id: BOT }, body: posted[0].body }], { manifest: manifestOf(), source: sourceOf() }), true);
+});
+
+for (const [name, world, who, ok, said] of [
+  ["somebody who is no moderator puts it", {}, SOMEONE, true, /no moderator/],
+  ["the list of moderators cannot be read", { moderators: [] }, MODERATOR, false, /could not be read/],
+  ["it is not written as it has to", { head: folder(manifestOf({ version: "1" }), sourceOf()) }, MODERATOR, false, /nothing was let run, since the version/],
+  ["it proposes no plugin", { files: [file("README.md", "modified")] }, MODERATOR, false, /proposes no plugin/],
+]) {
+  test(`the label lets nothing run when ${name}`, () => {
+    const did = letting(world, who);
+    assert.deepEqual([did.ok, did.posted], [ok, []]);
+    assert.match(did.said[0], said);
+  });
+}
 
 const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
 const written = (name) => readFileSync(new URL(name, WORKFLOWS), "utf8");
@@ -805,15 +859,27 @@ test("the text it is proposed with asks for no issue, and closes none", () => {
   assert.deepEqual(linked(TEMPLATE, "rgment-dev/Tisty").closes, []);
 });
 
-test("both jobs check out only Tisty's own code", () => {
+test("each job checks out only Tisty's own code", () => {
   const { jobs } = load(written("community-plugins.yml"));
   const checkout = (job) => job.steps.filter((step) => step.uses?.startsWith("actions/checkout@")).map((step) => step.with);
-  const [[looking], [merging]] = [checkout(jobs.look), checkout(jobs.round)];
-  assert.deepEqual([checkout(jobs.look).length, checkout(jobs.round).length], [1, 1]);
-  assert.equal(looking.ref, "${{ github.sha }}");
+  const [[looking], [letting], [merging]] = [checkout(jobs.look), checkout(jobs.let), checkout(jobs.round)];
+  assert.deepEqual(Object.values(jobs).map((job) => checkout(job).length), [1, 1, 1]);
+  for (const one of [looking, letting]) assert.equal(one.ref, "${{ github.sha }}");
   assert.equal(merging.ref, undefined);
   assert.ok(jobs.round.if.includes("github.ref == 'refs/heads/main'"));
-  for (const one of [looking, merging]) assert.equal(one.repository, undefined);
+  for (const one of [looking, letting, merging]) assert.equal(one.repository, undefined);
+});
+
+test("the label is read as it was put, by a run no push stops", () => {
+  const { on, concurrency, jobs } = load(written("community-plugins.yml"));
+  assert.ok(on.pull_request_target.types.includes("labeled"));
+  assert.ok(jobs.let.if.includes("github.event.action == 'labeled'") && jobs.let.if.includes(`github.event.label.name == '${MAY_RUN}'`));
+  assert.ok(jobs.look.if.includes("github.event.action != 'labeled'"));
+  assert.match(concurrency.group, /github\.event\.action == 'labeled' && format\('-\{0\}', github\.run_id\)/);
+  assert.deepEqual(jobs.let.permissions, { contents: "read", "pull-requests": "write" });
+  const { env, run } = jobs.let.steps.at(-1);
+  assert.deepEqual([env.HEAD, env.WHO], ["${{ github.event.pull_request.head.sha }}", "${{ github.event.sender.id }}"]);
+  assert.equal(run, 'node scripts/community.mjs let "$NUMBER" "$HEAD" "$WHO"');
 });
 
 test("no other workflow knows of it, and CodeQL only to pass over its folder", () => {

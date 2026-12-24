@@ -36,9 +36,12 @@ const ASKED = new Map([
   ["proposer", "who proposes it is neither the owner of its repository nor who proposed the last one"],
   ["risk", "a check found a risk, and the details say which"],
 ]);
-const APPROVED_BY_SIGNING = new Set(["permission", "new-permission"]);
+const SETTLED_BY_SIGNING = new Set(["permission", "new-permission", "risk"]);
 // What a moderator puts on the pull request of a first version, so that its checks may start.
 export const MAY_RUN = "plugin: run";
+// The account GitHub Actions writes with: a comment of anyone else lets nothing run.
+const ACTIONS = 41898282;
+const LET = /^A moderator let `[a-z0-9-]+` run, from the repository \d+ of the account \d+\.$/;
 // An image, or what GitHub leaves when one or a video is dropped on the description.
 const PICTURED = [/!\[[^\]\n]{0,300}\]\(https:\/\/[^\s)]/, /<(?:img|video)\s[^>\n]{0,500}src="https:\/\//i, /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}/];
 // What narrows a permission, besides the hosts it may reach.
@@ -166,6 +169,11 @@ export function mayRun(events, moderators) {
   return last?.event === "labeled" && moderators.includes(last.actor?.id);
 }
 
+const letting = ({ manifest: { id }, source: { repositoryId, accountId } }) => `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}.`;
+
+/// Whether what it proposes now is what a moderator let run: the label alone would hold for whatever is pushed after it.
+export const isTheOneLet = (comments, now) => comments.filter((one) => one.user?.id === ACTIONS && LET.test(one.body)).at(-1)?.body === letting(now);
+
 // As Tisty decides it on an update, in `Grant::covers`.
 const covers = (had, asked) =>
   had.id === asked.id && NARROWS.every((one) => had[one] === asked[one]) && (asked.hosts ?? []).every((host) => had.hosts?.includes(host));
@@ -182,7 +190,7 @@ function whyItsPermissions({ now, before, ours, result }) {
 // A result that does not say it, or says what is not known here, asks for a person.
 function whyItsResult({ moderator }, isTistys) {
   if (!Array.isArray(moderator)) return "its result does not say whether it needs one";
-  const [first] = moderator.filter((one) => !(isTistys && APPROVED_BY_SIGNING.has(one)));
+  const [first] = moderator.filter((one) => !(isTistys && SETTLED_BY_SIGNING.has(one)));
   return first === undefined ? null : (ASKED.get(first) ?? "its result asks for one");
 }
 
@@ -209,11 +217,12 @@ const isAbout = (result, { print, now: { manifest, source } }) =>
   result.manifest === print &&
   ["commit", "repositoryId", "accountId"].every((one) => result[one] === source[one]);
 
-export function decided({ now, before, ours, print, result, today, withdrawn, moderators, body, events, lastBy, reviews, author, head, checks, official }) {
+export function decided({ now, before, ours, print, result, today, withdrawn, moderators, body, events, comments, lastBy, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
   if (!isShown(body)) return stop("its description has to show it: add images or a video under Evidence");
   if (!moderators) return wait("the list of moderators could not be read");
   if (!before && !mayRun(events(), moderators)) return wait("a moderator has to let its first version run");
+  if (!before && !isTheOneLet(comments(), now)) return wait("it is not what a moderator let run: the label has to be put on it again");
   if (!result) return wait("it is being built and checked");
   if (!isAbout(result, { print, now })) return wait("its result is not about this version");
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
@@ -372,6 +381,17 @@ export function look(hub, number, rules) {
   return { ok: false, said: [`a proposal adds or changes ${FILES.join(" and ")} of one plugin in ${FOLDER}/<account>/<id>/, in lowercase, and touches nothing else`] };
 }
 
+/// Leaves on the pull request which plugin the label was put on, as it was at that commit.
+export function letRun(hub, { number, head, who }, rules) {
+  const moderators = whoModerates(hub);
+  if (!moderators) return { ok: false, said: ["the list of moderators could not be read: take the label off and put it again"] };
+  if (!moderators.includes(who)) return { ok: true, said: ["who put the label is no moderator, so it lets nothing run"] };
+  const { id, now, answer } = read(hub, head, standing(hub), rules);
+  if (!now) return { ok: false, said: [id ? `nothing was let run, since ${answer.said}` : "it proposes no plugin, so nothing was let run"] };
+  hub.post(tisty(`issues/${number}/comments`), { body: letting(now) });
+  return { ok: true, said: [letting(now)] };
+}
+
 /// Whether it had all that every proposal needs. One that cannot be read is told, and is no failure of the round.
 export function round(hub, rules) {
   const [today, moderators, withdrawn] = [rulesOfToday(hub), whoModerates(hub), whatWasWithdrawn(hub)];
@@ -406,6 +426,7 @@ export function round(hub, rules) {
           body,
           lastBy: () => proposedBy(hub, main.sha, one),
           events: () => hub.every(tisty(`issues/${number}/events?per_page=100`)),
+          comments: () => hub.every(tisty(`issues/${number}/comments?per_page=100`)),
           reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
           author: user?.id,
           head,
@@ -428,16 +449,17 @@ export function round(hub, rules) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const rules = JSON.parse(readFileSync(new URL("templates/plugin/sdk/rules.json", HERE), "utf8"));
-  const [what, number] = process.argv.slice(2);
-  if (what === "look" && /^\d+$/.test(number ?? "")) {
-    const { ok, said } = look(GITHUB_ITSELF, number, rules);
+  const [what, number, head, who] = process.argv.slice(2);
+  const isLetting = what === "let" && COMMIT.test(head ?? "") && /^\d+$/.test(who ?? "");
+  if ((what === "look" || isLetting) && /^\d+$/.test(number ?? "")) {
+    const { ok, said } = isLetting ? letRun(GITHUB_ITSELF, { number, head, who: Number(who) }, rules) : look(GITHUB_ITSELF, number, rules);
     for (const one of said) console.log(ok ? `ok ${one}` : `::error::${one}`);
     process.exitCode = ok ? 0 : 1;
   } else if (what === "round") {
     if (existsSync(fileURLToPath(new URL(TERMS, HERE)))) process.exitCode = round(GITHUB_ITSELF, rules) ? 0 : 1;
     else console.log(`nothing is taken in while main has no ${TERMS}`);
   } else {
-    console.error("node scripts/community.mjs look <pull request> | round");
+    console.error("node scripts/community.mjs look <pull request> | let <pull request> <commit> <account> | round");
     process.exitCode = 2;
   }
 }

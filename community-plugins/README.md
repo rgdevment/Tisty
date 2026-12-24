@@ -49,6 +49,7 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | The state **Community plugin** says | What to do |
 | :-- | :-- |
 | A moderator has to let its first version run | Wait. Nothing of it is built or checked before |
+| It is not what a moderator let run | Wait for the label again, or go back to the plugin it was put on |
 | Its description has to show it | Add images or a video under **Evidence** |
 | It is being built and checked | Wait. They go one at a time, from 01:00 to 07:00 in Chile |
 | It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
@@ -70,7 +71,8 @@ this repository.
 | A critical one | A moderator installs it and approves | A moderator approves each one |
 
 - **The first version** also waits for a moderator to let it run, whoever made it.
-  That holds for the whole pull request, with the commits you add to it.
+  You can add commits without asking again, as long as it is the same plugin, from
+  the same repository.
 - **A new version that asks for a permission it did not have**, or for one that
   reaches further, waits for a moderator. So does one from another repository or
   another account than before.
@@ -101,6 +103,8 @@ Nothing of it runs until the repository has a variable `COMMUNITY_PLUGINS` with
 the value `on`.
 
 - `look <number>` says whether it is written as it has to be, as it is opened.
+- `let <number> <commit> <account>` says which plugin the label `plugin: run` was
+  put on.
 - `round`, every fifteen minutes, leaves the state on each one and merges what
   passed, held to the commit it read. It also waits for `main` to have
   `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
@@ -125,9 +129,11 @@ What it holds to:
 - A first version waits for the label `plugin: run`. It counts while the last one
   to put it or take it off is a moderator who put it, and `tisty-plugins` starts
   nothing without it.
+- `let` leaves a comment with the plugin, the repository and the account the label
+  was put on, and it holds only for those. Putting it again lets another one run.
 - What Tisty's account itself proposes under one of its kept ids goes through
-  all of this too. Only its permissions wait here for no moderator: they are
-  approved when `tisty-plugins` signs it.
+  all of this too. Only its permissions and the risks a check finds wait here for
+  no moderator: they are settled when `tisty-plugins` signs it.
 - Who proposed the last version is whoever opened the pull request that left its
   folder on `main` as it is, by the number of their account. When GitHub does not
   say, a moderator approves.
