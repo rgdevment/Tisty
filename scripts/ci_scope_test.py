@@ -456,6 +456,7 @@ class ClassifyTest(unittest.TestCase):
             "scripts/fixtures/openrpc/openrpc-1.3.json",
             "locales/es/app/plugins.json",
             "Cargo.toml",
+            "crates/tisty-session/Cargo.toml",
             "app/src-tauri/Cargo.toml",
             "scripts/check-plugin.mjs",
             "scripts/plugin-kit.mjs",

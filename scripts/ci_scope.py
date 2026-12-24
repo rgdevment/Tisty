@@ -294,7 +294,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
-            _mark(scope, "deps_rust", "notices")
+            # Any crate can turn on for the window what only the template's check keeps out of it.
+            _mark(scope, "deps_rust", "notices", "template")
         # The window is what builds the shared libraries and holds them to their tables.
         if path.startswith("crates/tisty-plugin/src/libraries/"):
             _mark(scope, "window", "engines")
