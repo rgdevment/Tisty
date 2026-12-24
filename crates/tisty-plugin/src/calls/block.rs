@@ -340,11 +340,25 @@ impl Described for BlockUpdate {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[schemars(description = "How a proposal of a block ended.")]
+#[serde(rename_all = "kebab-case")]
+pub enum BlockAnswer {
+    #[schemars(description = "The person said yes and it was written.")]
+    Done,
+    #[schemars(description = "The person said no.")]
+    Declined,
+    #[schemars(
+        description = "The person said yes and it could not be written. Tisty told them why."
+    )]
+    Failed,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BlockDecided {
-    #[schemars(description = "Whether the person accepted the change and it was written.")]
-    pub accepted: bool,
+    #[schemars(description = "How it ended.")]
+    pub answer: BlockAnswer,
     #[schemars(description = "What the fence says from now on.")]
     pub source: String,
 }
@@ -368,7 +382,7 @@ impl Described for BlockDecided {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "Accepted",
-            args: json!({ "accepted": true, "source": SOURCE }),
+            args: json!({ "answer": "done", "source": SOURCE }),
             value: (),
         }]
     }

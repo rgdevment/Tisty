@@ -120,7 +120,7 @@ test("a type this does not know how to write stops it", () => {
 test("the types name every method with its arguments and its answer", () => {
   const types = wholeOf(contract);
   for (const one of contract.methods) assert.ok(types.replace(/\{\n +/g, "{ ").includes(`  ${/^\w+$/.test(one.name) ? one.name : JSON.stringify(one.name)}: { args: `), one.name);
-  assert.match(types, /"settings\.get": \{\n {4}args: SettingsGetArgs;\n {4}value: Readonly<Record<string, [^>]+>>;\n {2}\};/);
+  assert.match(types, /"settings\.get": \{ args: SettingsGetArgs; value: Readonly<Record<string, unknown>> \};/);
   assert.match(types, /readonly value: unknown;/);
   assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   assert.match(types, /readonly list\?: string;/);
@@ -129,7 +129,7 @@ test("the types name every method with its arguments and its answer", () => {
 
 test("a page says the permission in the three languages, the errors and an example", () => {
   const page = pageOf(contract.methods.find((one) => one.name === "tasks.create"), contract, words);
-  for (const said of ["Create and change your tasks", "Crear y cambiar tus tareas", "Créer et modifier tes tâches", "| `agents-off` | 5 |", 'await call("tasks.create"'])
+  for (const said of ["Create tasks and leave notes on yours", "Crear tareas y dejar notas en las tuyas", "Créer des tâches et laisser des notes sur les tiennes", "| `agents-off` | 5 |", 'await call("tasks.create"'])
     assert.ok(page.includes(said), said);
 });
 
@@ -162,6 +162,15 @@ test("a schema of constants alone becomes a union with one comment per word", ()
     }),
   );
   assert.ok(types.includes('/** A colour. */\nexport type Colour =\n  /** Warm. */\n  | "red"\n  /** Cold. */\n  | "blue";\n'), types);
+});
+
+test("a word alone becomes a type with no bar before it", () => {
+  const types = wholeOf(
+    broken((it) => {
+      it.components.schemas.Colour = { oneOf: [{ const: "red", description: "Warm." }] };
+    }),
+  );
+  assert.ok(types.includes('export type Colour =\n  /** Warm. */\n  "red";\n'), types);
 });
 
 test("a method that takes nothing takes no argument at all", () => {

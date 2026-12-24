@@ -76,7 +76,7 @@ pub use words::{class_kept, own_kinds};
 pub use asked::Approval;
 pub use calls::{Calls, Ticket};
 #[cfg(test)]
-pub use calls::{MOST_EARLY, MOST_RUNNING, until_free};
+pub use calls::{MOST_EARLY, MOST_RUNNING, patience, until_free};
 pub use lacks::FolderKept;
 use lacks::{Doors, Lacks};
 #[allow(unused_imports, reason = "Windows brings a press back by an address")]
@@ -839,10 +839,7 @@ fn planned(
         | Method::AgentsRunHook
         | Method::AgentsSetHookEntry
         | Method::AgentsOpenImport => Err(Refused::Unknown.into()),
-        Method::TasksCreate
-        | Method::TasksUpdate
-        | Method::TasksUpdateSteps
-        | Method::TasksAddNote => Err(Refused::Unknown.into()),
+        Method::TasksCreate | Method::TasksAddNote => Err(Refused::Unknown.into()),
         Method::DocsUpdate
         | Method::DocsAddEntry
         | Method::DocsAppend
@@ -1143,7 +1140,7 @@ pub async fn plugin_call(
     if let Some(lacks) = lacks::nowhere(method).or_else(|| lacks::person(&record, method)) {
         return Err(Refused::Lacks(lacks).into());
     }
-    let until = calls::waits(method).then(calls::patience);
+    let until = calls::patience(&record, method);
     let app = window.app_handle();
     let (record, args) = (Arc::new(record), Arc::new(args));
     calls::until_free(&calls, (&id, &call), until, |ticket| {

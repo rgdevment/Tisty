@@ -95,18 +95,19 @@ mod told {
                 ("blocks", MOST_BLOCKS as u64),
                 ("sourceCharacters", MOST_CHARACTERS as u64),
                 ("callsAtOnce", 1),
-                ("callsEvery10Seconds", 20),
+                ("callsInAWhile", 20),
+                ("whileMs", 10_000),
             ],
         };
 
         fn examples() -> Vec<Example<Partly<BlockFound>>> {
             vec![Example {
                 name: "The boards of a plugin",
-                args: json!({ "language": "kanban-board" }),
+                args: json!({ "language": "kanban-board:board" }),
                 value: Partly {
                     items: vec![BlockFound {
                         doc: DocCard::example(),
-                        language: "kanban-board".to_owned(),
+                        language: "kanban-board:board".to_owned(),
                         section: Some("Before we go".to_owned()),
                         nth: 0,
                         source: "todo: tickets".to_owned(),

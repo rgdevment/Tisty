@@ -18,7 +18,7 @@ fn a_create(id: &str, language: &str, starts: Vec<Value>) -> Value {
 fn one_create() -> Value {
     a_create(
         "chart",
-        "kanban-board",
+        "kanban-board:board",
         vec![a_start("blank", "starts/x.mmd")],
     )
 }
@@ -31,7 +31,7 @@ fn manifest_bytes(creates: &[Value]) -> Vec<u8> {
         "platforms": ["windows", "macos", "linux"],
         "permissions": [{"id": "ui.blocks", "why": "It draws.", "required": true}],
         "contributes": {
-            "blocks": [{"language": "kanban-board", "title": "Board", "entry": "block.html"}],
+            "blocks": [{"language": "kanban-board:board", "title": "Board", "entry": "block.html"}],
             "create": creates
         }
     })
@@ -85,7 +85,7 @@ fn a_create_is_read_with_its_block_its_folder_and_its_starts() {
 
     let read = read_creates(&[said]).unwrap();
 
-    assert_eq!(read[0].language, "kanban-board");
+    assert_eq!(read[0].language, "kanban-board:board");
     let home = read[0].folder.as_ref().unwrap();
     assert_eq!(home.title, "Charts");
     assert_eq!(home.icon.as_deref(), Some("shapes"));
@@ -110,7 +110,7 @@ fn a_create_writes_only_a_block_the_plugin_declares() {
 #[test]
 fn a_create_needs_at_least_one_start() {
     assert_eq!(
-        why_of(&[a_create("chart", "kanban-board", Vec::new())]),
+        why_of(&[a_create("chart", "kanban-board:board", Vec::new())]),
         ("create", "it has nothing to start from")
     );
 }
@@ -121,7 +121,7 @@ fn more_creates_or_starts_than_allowed_are_refused() {
         .map(|n| {
             a_create(
                 &format!("c{n}"),
-                "kanban-board",
+                "kanban-board:board",
                 vec![a_start("blank", "starts/x.mmd")],
             )
         })
@@ -141,13 +141,13 @@ fn more_creates_or_starts_than_allowed_are_refused() {
     assert!(
         read_creates(&[a_create(
             "chart",
-            "kanban-board",
+            "kanban-board:board",
             starts[..MOST_STARTS].to_vec()
         )])
         .is_ok()
     );
     assert!(matches!(
-        read_creates(&[a_create("chart", "kanban-board", starts)]),
+        read_creates(&[a_create("chart", "kanban-board:board", starts)]),
         Err(Refusal::TooManyContributions {
             kind: "starts",
             most: MOST_STARTS
@@ -167,7 +167,7 @@ fn a_repeated_id_is_refused_among_creates_and_among_starts() {
         ("create", "it is declared twice")
     );
     assert_eq!(
-        why_of(&[a_create("chart", "kanban-board", twice)]),
+        why_of(&[a_create("chart", "kanban-board:board", twice)]),
         ("starts", "it is declared twice")
     );
 }
@@ -193,16 +193,32 @@ fn an_unknown_field_of_a_create_its_folder_or_a_start_is_unreadable() {
 }
 
 #[test]
-fn a_folder_whose_icon_or_hue_is_not_a_name_is_refused() {
+fn a_folder_whose_icon_or_hue_is_not_one_of_tisty_s_is_refused() {
     for field in ["icon", "hue"] {
-        let mut said = one_create();
-        said["folder"] = json!({"title": "Charts"});
-        said["folder"][field] = json!("Not A Name");
+        for said_as in ["Not A Name", "unicorn-of-mine"] {
+            let mut said = one_create();
+            said["folder"] = json!({"title": "Charts"});
+            said["folder"][field] = json!(said_as);
 
-        assert_eq!(
-            why_of(&[said]),
-            ("create", "its folder's icon or hue is not a name")
-        );
+            assert_eq!(
+                why_of(&[said]),
+                ("create", "its folder's icon or hue is not one of Tisty's")
+            );
+        }
+    }
+}
+
+#[test]
+fn every_icon_and_hue_of_tisty_is_one_a_folder_takes() {
+    for icon in tisty_markdown::vocab::ICONS {
+        let mut said = one_create();
+        said["folder"] = json!({"title": "Charts", "icon": icon});
+        assert!(read_creates(&[said]).is_ok(), "{icon}");
+    }
+    for hue in tisty_markdown::vocab::HUES {
+        let mut said = one_create();
+        said["folder"] = json!({"title": "Charts", "hue": hue});
+        assert!(read_creates(&[said]).is_ok(), "{hue}");
     }
 }
 
@@ -220,7 +236,11 @@ fn a_source_sits_right_under_starts_with_a_plain_name() {
         "starts\\x.mmd",
         "other/x.mmd",
     ] {
-        let said = a_create("chart", "kanban-board", vec![a_start("blank", source)]);
+        let said = a_create(
+            "chart",
+            "kanban-board:board",
+            vec![a_start("blank", source)],
+        );
 
         assert_eq!(
             why_of(&[said]),
@@ -319,8 +339,8 @@ fn a_fence_is_longer_than_any_run_of_backticks_it_holds() {
         ("a `````x\n", "``````"),
     ] {
         assert_eq!(
-            fenced("kanban-board", source),
-            format!("{fence}kanban-board\n{source}{fence}")
+            fenced("kanban-board:board", source),
+            format!("{fence}kanban-board:board\n{source}{fence}")
         );
     }
 }

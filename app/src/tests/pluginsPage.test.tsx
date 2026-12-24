@@ -84,6 +84,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -233,6 +234,25 @@ describe("Settings > Plugins", () => {
     expect(status.textContent).toContain("2.0.0");
   });
 
+  it("opens the page of one that does not open, and says its data stays", async () => {
+    const at = "https://example.com/tidy";
+    await mount(
+      listing([row({ standing: "disabled", why: "apiOther", about: "1.0.0", repository: at })]),
+    );
+
+    const mine = plugin("acme.tidy");
+    expect(mine.getByText(t("pluginKeepsData"), { exact: false })).toBeTruthy();
+    await userEvent.click(mine.getByRole("button", { name: t("pluginAuthorsPage") }));
+
+    expect(called("open_link")).toEqual([{ cmd: "open_link", args: { url: at } }]);
+  });
+
+  it("offers no page for one that opens", async () => {
+    await mount(listing([row()]));
+
+    expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginAuthorsPage") })).toBeNull();
+  });
+
   it("says a plugin made for another system is paused and names the systems", async () => {
     const disabled = row({ standing: "disabled", why: "systemOther", about: "Windows, macOS" });
     await mount(listing([disabled]));
@@ -324,7 +344,6 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -352,7 +371,6 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -392,7 +410,6 @@ describe("Settings > Plugins", () => {
       required: [asking("tasks.read")],
       optional: [],
       withheld: [],
-      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],

@@ -30,7 +30,7 @@ impl Described for SyncCheck {
 impl Described for PlatformListWsl {
     const TEXT: Text = Text {
         summary: "Lists every Linux the person has on Windows.",
-        description: "It reads what is registered and what runs, and starts none. They come all at once.",
+        description: "It reads what is registered and what runs, and starts none.",
         who: Who::Tisty,
         since: "1.0",
         result: "distros",

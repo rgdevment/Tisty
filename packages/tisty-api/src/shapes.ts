@@ -40,6 +40,15 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+/** How a proposal of a block ended. */
+export type BlockAnswer =
+  /** The person said yes and it was written. */
+  | "done"
+  /** The person said no. */
+  | "declined"
+  /** The person said yes and it could not be written. Tisty told them why. */
+  | "failed";
+
 /** A block, as its document says it. */
 export interface BlockSaid {
   /** The language its fence is written in. */
@@ -75,6 +84,11 @@ export type By =
   | "system"
   /** This system has no such thing. */
   | "nowhere";
+
+/** What a card points at. */
+export type CardThing =
+  /** One place of a document of Agents, by the path agents.get tells it in. */
+  "agent-place";
 
 /** How a round of sync ended. */
 export type Carried =
@@ -502,7 +516,10 @@ export interface LinkedWrite {
 export interface ListOfKey {
   /** What this page holds. */
   readonly items: readonly string[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -510,7 +527,10 @@ export interface ListOfKey {
 export interface ListOfLinkedStatus {
   /** What this page holds. */
   readonly items: readonly LinkedStatus[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -518,7 +538,10 @@ export interface ListOfLinkedStatus {
 export interface ListOfWslDistro {
   /** What this page holds. */
   readonly items: readonly WslDistro[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 

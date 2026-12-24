@@ -18,6 +18,9 @@ export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
+export const official = ({ provenance }: OpenPlugin): boolean =>
+  provenance === "reviewedToChangeTisty";
+
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
   const has = (permission: string) => plugin.granted.includes(permission);

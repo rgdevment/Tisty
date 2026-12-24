@@ -1,13 +1,16 @@
 import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-api";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { API_VERSION } from "./api";
-import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
+import { type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
-import { ownPlace } from "./homes";
+import { isTistys, ownPlace } from "./homes";
+import { openPlugins } from "./host";
 import { hearsKeys } from "./keyed";
+import { keysKept, walks } from "./keysKept";
 import { follows, GESTURE, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { writes } from "./methods";
@@ -56,6 +59,8 @@ export function mountPlugin(
     near?: string;
     sheet?: SheetChangedArgs;
     card?: CardChangedArgs;
+    /** Who it is, in a window that holds no list of the open ones. */
+    from?: OpenPlugin;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -73,7 +78,6 @@ export function mountPlugin(
   wears(lookNow(lookFrom).dark);
 
   const channel = new MessageChannel();
-  let mounted: PluginFrame | undefined;
   let unwatch = () => {};
   let letGo = () => {};
   let unpinged = () => {};
@@ -82,6 +86,7 @@ export function mountPlugin(
   let unkeyed = () => {};
   let unfollowed = () => {};
   let unheld = () => {};
+  let unkept = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
@@ -115,6 +120,7 @@ export function mountPlugin(
       unkeyed();
       unfollowed();
       unheld();
+      unkept();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -147,13 +153,9 @@ export function mountPlugin(
   frame.addEventListener("load", () => {
     loads += 1;
     // A later load means the frame navigated: it never gets another port, and the first one carries only this plugin's grants.
-    if (loads > 1) {
-      void failed(plugin.id, "navigated");
-      return mounted?.stop();
-    }
+    if (loads > 1) return bridge.stop("navigated");
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
     const hello: Hello = {
-      tisty: BRIDGE_VERSION,
       kind: "hello",
       api: API_VERSION,
       page: plugin.page,
@@ -166,10 +168,21 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, plugin.page, wiring);
+  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
+  const keys = keysKept(frame, isTistys(from), () => bridge.stop("flooded"));
+  unkept = keys.stop;
+  unkeyed = hearsKeys(frame, plugin.page, {
+    ...wiring,
+    onActed: (walking) => {
+      if (walking) walks();
+      wiring.onActed?.(walking);
+    },
+    onPressed: keys.pressed,
+    onTurned: keys.turned,
+  });
   frame.src = address;
   into.append(frame);
-  mounted = {
+  return {
     frame,
     bridge,
     get loaded() {
@@ -177,5 +190,4 @@ export function mountPlugin(
     },
     stop: () => bridge.stop(),
   };
-  return mounted;
 }

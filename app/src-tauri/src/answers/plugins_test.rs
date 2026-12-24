@@ -918,10 +918,6 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("reserved", Some("Diario".to_owned()))
     );
     assert_eq!(
-        code(&Refused::LanguageId("python".to_owned())),
-        ("languageId", Some("python".to_owned()))
-    );
-    assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),
         ("reviewedFence", Some("mermaid".to_owned()))
     );
@@ -2041,6 +2037,11 @@ fn the_new_refusals_have_their_own_words() {
         code(&Refused::UnknownLibrary("d3@7".to_owned())),
         ("library", Some("d3@7".to_owned()))
     );
+    let lent = Refused::NotLent {
+        library: "mermaid@12",
+        fence: "mermaid",
+    };
+    assert_eq!(code(&lent), ("libraryLent", Some("mermaid@12".to_owned())));
     for refusal in [
         Refused::BadField("tisty"),
         Refused::BundlesShared("mermaid".to_owned()),
@@ -2189,27 +2190,6 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
     let said = serde_json::to_value(paused_update(&paused, &Locales::new())).unwrap();
 
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
-}
-
-#[test]
-fn a_plugin_whose_library_tisty_no_longer_brings_says_which_one() {
-    let cache = tempfile::tempdir().unwrap();
-    let folder = cache.path().join(PACKAGES).join(ID);
-    std::fs::create_dir_all(&folder).unwrap();
-    let kept = record(ID, "1.0.0", Provenance::Loose);
-    let using = |named: &str| {
-        let text = manifest_text(ID, "").replace(
-            r#""contributes":{}"#,
-            &format!(r#""uses":["{named}"],"contributes":{{}}"#),
-        );
-        std::fs::write(folder.join("manifest.json"), text).unwrap();
-        unshared(cache.path(), &kept)
-    };
-
-    assert_eq!(using("mermaid@11"), Some("mermaid@11".to_owned()));
-    assert_eq!(using("mermaid@12"), None);
-    std::fs::remove_file(folder.join("manifest.json")).unwrap();
-    assert_eq!(unshared(cache.path(), &kept), None);
 }
 
 #[path = "plugins_mermaid_test.rs"]

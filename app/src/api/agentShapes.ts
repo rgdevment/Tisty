@@ -7,7 +7,6 @@ import type {
   AgentHand as Hand,
   AgentLine as Line,
   MeterOutcome as Outcome,
-  AgentFront as OwnFront,
   MeterRest as Rest,
   MeterScorePart as ScorePart,
   MeterSlow as Slow,
@@ -17,6 +16,12 @@ import type {
 } from "tisty-api";
 
 // What Rust answers this window. A plugin is told the same through "agents.*", with the names and words of its API.
+
+export interface OwnFront {
+  readonly about: string | null;
+  readonly fields: readonly (readonly [string, string])[];
+  readonly raw: string | null;
+}
 
 export type Said =
   | { state: "synced" }

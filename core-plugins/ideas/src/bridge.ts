@@ -8,8 +8,6 @@ import type {
 } from "tisty-api";
 import { patienceFor } from "tisty-api/patience";
 
-const BRIDGE_VERSION = 1;
-
 interface Told {
   "look.changed": Look;
   "sheet.changed": SheetChangedArgs;
@@ -81,7 +79,7 @@ function onPort(event: MessageEvent) {
 
 window.addEventListener("message", (event: MessageEvent) => {
   if (event.source !== window.parent || !isRecord(event.data)) return;
-  if (event.data.tisty !== BRIDGE_VERSION || event.data.kind !== "hello") return;
+  if (event.data.kind !== "hello") return;
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = onPort;

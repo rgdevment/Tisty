@@ -14,6 +14,7 @@ const RULES = {
     { id: "processes.run", class: "critical" },
   ],
   reserved: ["tisty"],
+  reserved_prefix: "tisty-",
 };
 const HEAD = "a".repeat(40);
 const MAIN = "b".repeat(40);
@@ -148,6 +149,7 @@ test("each thing that is not written as it has to is told", () => {
     assert.match(said(manifest, source).join("\n"), text);
   }
   assert.match(amiss({ id: "tisty", entries, manifest: JSON.stringify(manifestOf({ id: "tisty" })), source: JSON.stringify(sourceOf()) }, RULES)[0], /belongs to a plugin of Tisty/);
+  assert.match(amiss({ id: "tisty-notes", entries, manifest: JSON.stringify(manifestOf({ id: "tisty-notes" })), source: JSON.stringify(sourceOf()) }, RULES)[0], /belongs to a plugin of Tisty/);
   for (const wrong of [entries.slice(1), [...entries, { path: "x", mode: "100644", size: 1 }], [{ ...entries[0], mode: "120000" }, entries[1]], [{ ...entries[0], size: 1e9 }, entries[1]]]) {
     assert.match(said(manifestOf(), sourceOf(), { entries: wrong })[0], /two plain files/);
   }

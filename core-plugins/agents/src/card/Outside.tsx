@@ -8,6 +8,7 @@ import type {
 } from "tisty-api";
 import { stamped } from "../format";
 import { fill, t, type Word } from "../locales";
+import { fileSaid } from "../places";
 import { whyUnread } from "../refusals";
 import { diffOf, fileOf, keep } from "../tisty";
 import type { Rights } from "./Card";
@@ -152,7 +153,7 @@ export default function Outside({
         state.kind === "both" || state.kind === "unproven" ? TITLE[state.kind] : "agentOutsideSaid",
       )}
     >
-      <p className="mt-0.5">{fill("agentOutsideWhere", path)}</p>
+      <p className="mt-0.5">{fill("agentOutsideWhere", fileSaid(path))}</p>
       {both && (
         <ul className="mt-0.5">
           {doc.wrote && <li>{tistySide(doc.wrote)}</li>}

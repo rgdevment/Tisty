@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { AgentDoc, SkillFolder as PlanRow, AgentWhom as Whom } from "tisty-api";
 import { t, type Word } from "../locales";
+import { fileSaid } from "../places";
 import { folderOf } from "../skillHead";
 import { moveSkill, planOf } from "../tisty";
 import { Chips } from "./parts";
@@ -31,8 +32,11 @@ function Plan({ rows }: Readonly<{ rows: readonly PlanRow[] }>) {
             <span className={`w-3 font-mono text-[13px] ${SIGN[one.change].tone}`}>
               {SIGN[one.change].sign}
             </span>
-            <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={one.folder}>
-              {one.folder}
+            <code
+              className="min-w-0 flex-1 truncate font-mono text-[11.5px]"
+              title={fileSaid(one.folder)}
+            >
+              {fileSaid(one.folder)}
             </code>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1 pl-5">

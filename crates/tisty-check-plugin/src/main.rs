@@ -5,22 +5,24 @@ use std::process::ExitCode;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, WINDOW_METHODS, served};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::calls::trees;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
 use tisty_plugin::going::{CALLS, Going, IN_MANIFEST, PERMISSIONS};
+use tisty_plugin::libraries::SHARED;
 use tisty_plugin::locale;
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
-use tisty_plugin::share::PROVIDER;
 use tisty_plugin::sheets;
 use tisty_plugin::trust::Provenance;
-use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, languages, license, manifest};
+use tisty_plugin::{
+    Admission, RESERVED_IDS, RESERVED_PREFIX, admit_on, frame, license, manifest, reserved,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum From {
@@ -60,7 +62,6 @@ struct Asked {
     id: &'static str,
     required: bool,
     class: Class,
-    not_yet: bool,
 }
 
 /// What a plugin is held to that can be told ahead of any one, for whoever checks one without this program.
@@ -77,7 +78,9 @@ struct Rules {
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
     reserved: &'static [&'static str],
-    languages: Vec<&'static str>,
+    reserved_prefix: &'static str,
+    /// Each library Tisty lends, and the blocks a plugin draws to be lent it.
+    libraries: BTreeMap<&'static str, Option<&'static str>>,
     limits: Limited,
     /// Sent with each file, and what each ending is served as; any other is under the empty one.
     headers: BTreeMap<&'static str, String>,
@@ -108,7 +111,6 @@ impl Deprecated {
 struct Permitted {
     id: &'static str,
     class: Class,
-    not_yet: bool,
 }
 
 #[derive(Serialize)]
@@ -147,10 +149,10 @@ fn rules() -> Result<Rules, String> {
         api: format!("{major}.{minor}.0"),
         permissions: permission::TABLE
             .iter()
+            .filter(|one| served(one.id))
             .map(|one| Permitted {
                 id: one.id,
                 class: one.class,
-                not_yet: NOT_YET.contains(&one.id),
             })
             .collect(),
         methods: methods(),
@@ -163,7 +165,8 @@ fn rules() -> Result<Rules, String> {
             .collect(),
         licenses: license::all(),
         reserved: RESERVED_IDS,
-        languages: languages::all().collect(),
+        reserved_prefix: RESERVED_PREFIX,
+        libraries: SHARED.iter().map(|one| (one.named, one.fence)).collect(),
         limits: Limited {
             packed_bytes: LIMITS.packed_bytes,
             total_bytes: LIMITS.total_bytes,
@@ -209,7 +212,7 @@ fn gather(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) -> Resul
 fn admitted(contents: &BTreeMap<String, Vec<u8>>, from: From) -> Result<Admission, String> {
     let package = Package::from_contents(contents.clone()).map_err(|e| e.to_string())?;
     let said = manifest::read(package.manifest()).map_err(|e| e.to_string())?;
-    let as_if = match (from, RESERVED_IDS.contains(&said.id.as_str())) {
+    let as_if = match (from, reserved(&said.id)) {
         (From::Community, false) => Provenance::Reviewed,
         (From::Tisty, true) => Provenance::ReviewedToChangeTisty,
         (From::Community, true) => {
@@ -250,8 +253,8 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
 // The pages Tisty opens: those the manifest adds, and the one behind the window, which also shares and hears.
 fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<String>, String> {
     let asks = |id: &str| said.permissions.iter().any(|one| one.rule.id == id);
-    let mut entries = said.contributes.entries();
-    if asks(PROVIDER) || (asks("events.hear") && said.contributes.views.is_empty()) {
+    let mut entries = said.entries();
+    if asks("events.hear") && said.contributes.views.is_empty() {
         entries.insert(MAIN_ENTRY);
     }
     match entries.iter().find(|one| !contents.contains_key(**one)) {
@@ -314,7 +317,6 @@ fn told(built: &Path, from: From) -> Result<Told, String> {
                 id: one.rule.id,
                 required: one.required,
                 class: one.rule.class,
-                not_yet: NOT_YET.contains(&one.rule.id),
             })
             .collect(),
         unsaid: locale::unsaid(said, admission.locales()),

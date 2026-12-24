@@ -170,33 +170,24 @@ fn a_permission_tisty_does_not_have_is_unknown() {
 }
 
 #[test]
-fn a_class_that_differs_from_the_table_is_refused() {
-    assert_eq!(
-        perms(
-            r#"{"id":"network.fetch","why":"It needs it.","required":true,"class":"minimal","hosts":["x.com"]}"#
-        ),
-        Err(Refusal::WrongClass {
-            id: "network.fetch".to_owned(),
-            declared: "minimal".to_owned(),
-            class: Class::Risky,
-        })
-    );
-}
-
-#[test]
-fn a_class_word_that_does_not_exist_is_refused() {
+fn a_permission_that_says_its_class_is_unreadable() {
     assert!(matches!(
-        perms(r#"{"id":"store.own","why":"It needs it.","required":true,"class":"opcional"}"#),
-        Err(Refusal::WrongClass { declared, .. }) if declared == "opcional"
+        perms(r#"{"id":"store.own","why":"It needs it.","required":true,"class":"minimal"}"#),
+        Err(Refusal::Unreadable(_))
     ));
 }
 
 #[test]
-fn a_class_that_matches_the_table_is_accepted() {
-    let manifest =
-        perms(r#"{"id":"network.fetch","why":"It needs it.","required":true,"class":"risky","hosts":["x.com"]}"#).unwrap();
+fn a_theme_without_contrast_is_refused_at_first_and_left_out_when_read_again() {
+    let bytes = with(
+        &format!(
+            r##"{HEAD}"theme":{{"light":{{"bg":"#ffffff","panel":"#ffffff","rail":"#ffffff","desk":"#ffffff","sheet":"#ffffff","ink":"#ffffff","soft":"#57575c","faint":"#67676b","accent":"#0060e3"}}}},"##
+        ),
+        "",
+    );
 
-    assert_eq!(manifest.permissions[0].rule.class, Class::Risky);
+    assert!(matches!(read(&bytes), Err(Refusal::LowContrast { .. })));
+    assert_eq!(read_again(&bytes).map(|one| one.theme), Ok(None));
 }
 
 #[test]
@@ -1015,31 +1006,49 @@ fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
 }
 
 #[test]
-fn a_page_sleeps_only_when_the_manifest_says_so() {
-    let saying = |sleeps: Value| {
+fn a_page_stays_awake_only_when_the_manifest_says_so() {
+    let saying = |awake: Value| {
         let mut all = complete();
-        all["sleeps"] = sleeps;
+        all["awake"] = awake;
         read(all.to_string().as_bytes())
     };
 
-    assert!(!perms("").unwrap().sleeps);
-    assert!(!saying(json!(false)).unwrap().sleeps);
-    assert!(saying(json!(true)).unwrap().sleeps);
+    assert!(!perms("").unwrap().awake);
+    assert!(!saying(json!(false)).unwrap().awake);
+    assert!(saying(json!(true)).unwrap().awake);
     assert!(matches!(saying(json!("yes")), Err(Refusal::Unreadable(_))));
 }
 
 #[test]
-fn a_plugin_that_shares_cannot_sleep() {
+fn a_plugin_that_shares_is_always_awake() {
     let mut all = complete();
     all["permissions"] = json!([
         {"id": "share.provider", "why": "It needs it.", "required": true}
     ]);
-    assert!(read(all.to_string().as_bytes()).is_ok());
+    assert!(read(all.to_string().as_bytes()).unwrap().awake);
 
-    all["sleeps"] = json!(true);
+    all["awake"] = json!(false);
+
+    assert!(read(all.to_string().as_bytes()).unwrap().awake);
+}
+
+#[test]
+fn only_an_https_page_is_told_as_where_a_plugin_is_kept() {
+    let said =
+        |at: &str| repository(format!(r#"{{"api":"9.0.0","repository":"{at}"}}"#).as_bytes());
 
     assert_eq!(
-        read(all.to_string().as_bytes()),
-        Err(unfitting("share.provider", "sleeps"))
+        said("https://example.com/kanban").as_deref(),
+        Some("https://example.com/kanban")
     );
+    for at in [
+        "http://example.com",
+        "file:///C:/a.exe",
+        "https://a@b.com",
+        "",
+    ] {
+        assert_eq!(said(at), None, "{at}");
+    }
+    assert_eq!(repository(b"{}"), None);
+    assert_eq!(repository(b"not json"), None);
 }

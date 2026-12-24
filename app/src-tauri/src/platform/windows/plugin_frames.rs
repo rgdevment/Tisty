@@ -2,7 +2,9 @@
 
 use std::cell::OnceCell;
 
-use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2_4, ICoreWebView2Frame2};
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2_4, ICoreWebView2Frame, ICoreWebView2Frame2,
+};
 use webview2_com::{FrameCreatedEventHandler, FrameNavigationStartingEventHandler, take_pwstr};
 use windows::core::{Interface, PWSTR};
 
@@ -35,37 +37,58 @@ impl PluginFrames for Current {
     }
 
     // The window's policy names Tisty's own pages for the frames it makes itself, and a frame may go wherever it names.
-    fn frames_stay(&self, webview: &tauri::webview::PlatformWebview, scheme: &str) {
-        if let Err(why) = holds(webview, format!("http://{scheme}.")) {
-            log::warn!("a plugin's frame may leave its page: {why}");
-        }
+    fn frames_stay(
+        &self,
+        webview: &tauri::webview::PlatformWebview,
+        scheme: &str,
+        lost: Box<dyn Fn()>,
+    ) -> Result<(), String> {
+        holds(webview, format!("http://{scheme}."), lost).map_err(|why| why.to_string())
     }
 }
 
-fn holds(webview: &tauri::webview::PlatformWebview, served: String) -> windows::core::Result<()> {
+fn holds(
+    webview: &tauri::webview::PlatformWebview,
+    served: String,
+    lost: Box<dyn Fn()>,
+) -> windows::core::Result<()> {
     let created = FrameCreatedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else {
             return Ok(());
         };
-        let frame: ICoreWebView2Frame2 = unsafe { args.Frame()?.cast()? };
-        let opened = OnceCell::new();
-        let served = served.clone();
-        let leaving = FrameNavigationStartingEventHandler::create(Box::new(move |_, args| {
-            let Some(args) = args else {
-                return Ok(());
-            };
-            let mut address = PWSTR::null();
-            unsafe { args.Uri(&mut address)? };
-            let is_plugins = take_pwstr(address).starts_with(&served);
-            if opened.set(is_plugins).is_err() && opened.get() == Some(&true) {
-                unsafe { args.SetCancel(true)? };
-            }
-            Ok(())
-        }));
-        unsafe { frame.add_NavigationStarting(&leaving, &mut 0) }
+        let frame = unsafe { args.Frame() }.inspect_err(|_| lost())?;
+        match held(&frame, &served) {
+            // One that closed before it was told of has no page to leave.
+            Err(_) if is_gone(&frame) => Ok(()),
+            said => said.inspect_err(|_| lost()),
+        }
     }));
     unsafe {
         let core: ICoreWebView2_4 = webview.controller().CoreWebView2()?.cast()?;
         core.add_FrameCreated(&created, &mut 0)
     }
+}
+
+fn is_gone(frame: &ICoreWebView2Frame) -> bool {
+    let mut gone = Default::default();
+    unsafe { frame.IsDestroyed(&mut gone) }.is_ok() && gone.as_bool()
+}
+
+fn held(frame: &ICoreWebView2Frame, served: &str) -> windows::core::Result<()> {
+    let frame: ICoreWebView2Frame2 = frame.cast()?;
+    let opened = OnceCell::new();
+    let served = served.to_owned();
+    let leaving = FrameNavigationStartingEventHandler::create(Box::new(move |_, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut address = PWSTR::null();
+        unsafe { args.Uri(&mut address)? };
+        let is_plugins = take_pwstr(address).starts_with(&served);
+        if opened.set(is_plugins).is_err() && opened.get() == Some(&true) {
+            unsafe { args.SetCancel(true)? };
+        }
+        Ok(())
+    }));
+    unsafe { frame.add_NavigationStarting(&leaving, &mut 0) }
 }

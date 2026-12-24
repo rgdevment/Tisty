@@ -121,9 +121,10 @@ const asleep = async (list: readonly OpenPlugin[]) => {
   made.length = 0;
   return view;
 };
-const saved = () => {
-  for (const one of told.get("saved") ?? []) one({ payload: { kinds: ["docs"], tasks: {} } });
+const savedFor = (...docs: string[]) => {
+  for (const one of told.get("saved") ?? []) one({ payload: { kinds: ["docs"], tasks: {}, docs } });
 };
+const saved = () => savedFor("one", "second");
 const relisted = async (list: readonly OpenPlugin[]) => {
   await act(async () => setOpen(list));
   await passed(0);
@@ -176,6 +177,15 @@ describe("a page that sleeps and has something to hear or to say", () => {
 
     expect(made).toHaveLength(1);
     expect(made[0].call.mock.calls).toEqual([["events.changed", changed, within]]);
+  });
+
+  it("stays asleep when what was saved is out of its reach", async () => {
+    await asleep([hearer()]);
+
+    act(() => savedFor("another"));
+    await passed(0);
+
+    expect(made).toHaveLength(0);
   });
 
   const moments = [

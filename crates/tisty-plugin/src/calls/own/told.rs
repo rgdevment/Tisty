@@ -24,20 +24,6 @@ impl JsonSchema for Key {
     }
 }
 
-impl JsonSchema for Choice {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        "Choice".into()
-    }
-
-    fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        json_schema!({ "type": ["boolean", "string", "number", "null"] })
-    }
-}
-
 impl Described for StoreGet {
     const TEXT: Text = Text {
         summary: "Reads what the plugin kept under a name.",
@@ -125,7 +111,7 @@ impl Described for StoreDelete {
 impl Described for StoreList {
     const TEXT: Text = Text {
         summary: "Lists the names the plugin kept something under.",
-        description: "In alphabetical order. They come all at once.",
+        description: "In alphabetical order.",
         who: Who::Tisty,
         since: "1.0",
         result: "keys",
@@ -145,7 +131,7 @@ impl Described for StoreList {
 impl Described for SettingsGet {
     const TEXT: Text = Text {
         summary: "Reads what the person chose for this plugin.",
-        description: "Every setting its manifest names, each with its default where nothing was chosen. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+        description: "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
         who: Who::Tisty,
         since: "1.0",
         result: "settings",
@@ -158,8 +144,8 @@ impl Described for SettingsGet {
             name: "A plugin with two settings",
             args: json!({}),
             value: BTreeMap::from([
-                ("columns".to_owned(), Choice(json!(3))),
-                ("weekend".to_owned(), Choice(json!(false))),
+                ("columns".to_owned(), json!(3)),
+                ("weekend".to_owned(), json!(false)),
             ]),
         }]
     }

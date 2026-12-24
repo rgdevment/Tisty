@@ -53,19 +53,6 @@ fn classes_grow_from_minimal_to_critical() {
 }
 
 #[test]
-fn a_class_name_reads_back_to_the_same_class() {
-    for class in [Class::Minimal, Class::Medium, Class::Risky, Class::Critical] {
-        assert_eq!(Class::named(class.name()), Some(class));
-    }
-}
-
-#[test]
-fn a_word_that_is_not_a_class_name_reads_as_none() {
-    assert_eq!(Class::named("opcional"), None);
-    assert_eq!(Class::named("Minimal"), None);
-}
-
-#[test]
 fn the_ui_permissions_are_minimal_and_take_no_narrowing() {
     for id in ["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"] {
         let rule = rule_of(id).unwrap_or_else(|| panic!("{id} is not in the table"));

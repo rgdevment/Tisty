@@ -39,7 +39,7 @@ use super::share::{
 use super::sheets::{SheetChanged, SheetHold, SheetResize};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
-    TasksListRecords, TasksUpdate, TasksUpdateSteps,
+    TasksListRecords,
 };
 use super::trees::TreeShow;
 use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
@@ -56,7 +56,7 @@ use crate::shape;
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
 const REFUSAL: &str = "Refusal";
-const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.";
+const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A call may also be refused with a word its errors do not name: take it as failed. A limit on how often holds the whole plugin, not each of its pages, and Tisty may let its own plugins past it; messagesASecond and callsAtOnce of the whole API hold each page. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
@@ -172,8 +172,6 @@ fn writes(name: &str) -> bool {
             | "docs.unflag"
             | "docs.moveEntry"
             | "tasks.create"
-            | "tasks.update"
-            | "tasks.updateSteps"
             | "tasks.addNote"
             | "store.set"
             | "store.delete"
@@ -295,7 +293,6 @@ fn hello() -> Value {
         "description": "What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives. Every call goes through that port, as a text in JSON-RPC 2.0.",
         "type": "object",
         "properties": {
-            "tisty": { "description": "The version of this greeting.", "type": "integer" },
             "kind": { "description": "It is always hello.", "type": "string", "const": "hello" },
             "api": { "description": "The version of the API Tisty serves, as major.minor.", "type": "string" },
             "page": of("PageKind", "Which page of the plugin this is."),
@@ -312,7 +309,7 @@ fn hello() -> Value {
             "sheet": of("SheetChangedArgs", "The document a sheet shows. Only in a sheet."),
             "card": of("CardChangedArgs", "The document a card is beside. Only in a card."),
         },
-        "required": ["tisty", "kind", "api", "page", "permissions", "look"],
+        "required": ["kind", "api", "page", "permissions", "look"],
     })
 }
 
@@ -654,8 +651,6 @@ fn made(going: &'static [Going]) -> Result<Value, String> {
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;
     made.method::<TasksCreate>()?;
-    made.method::<TasksUpdate>()?;
-    made.method::<TasksUpdateSteps>()?;
     made.method::<TasksAddNote>()?;
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;

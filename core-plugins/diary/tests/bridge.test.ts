@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const LOOK = { theme: { ink: "#111" }, urgent: "#c00", dark: false, language: "es" };
-const HELLO = { tisty: 1, kind: "hello", look: LOOK };
+const HELLO = { kind: "hello", look: LOOK };
 
 type Said = {
   jsonrpc: string;
@@ -55,7 +55,6 @@ describe("the diary's line to Tisty", () => {
     void bridge.hello().then(come);
 
     greeted(HELLO, null).close();
-    greeted({ ...HELLO, tisty: 2 }).close();
     greeted({ ...HELLO, kind: "bye" }).close();
     await new Promise((done) => setTimeout(done));
     expect(come).not.toHaveBeenCalled();

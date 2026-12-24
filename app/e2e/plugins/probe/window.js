@@ -2,7 +2,7 @@
 var text = document.getElementById("text");
 var said = document.getElementById("said");
 probe.answer("block.decided", function (decided) {
-  said.textContent = decided.accepted ? "Accepted: " + decided.source : "Refused";
+  said.textContent = decided.answer === "done" ? "Accepted: " + decided.source : decided.answer === "failed" ? "Failed" : "Refused";
   text.value = decided.source;
 });
 probe.ready(function () {

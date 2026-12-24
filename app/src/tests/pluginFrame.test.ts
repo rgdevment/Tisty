@@ -132,7 +132,6 @@ describe("mountPlugin", () => {
       unknown[],
     ];
     expect(message).toEqual({
-      tisty: 1,
       kind: "hello",
       api: "1.0",
       page: "main",

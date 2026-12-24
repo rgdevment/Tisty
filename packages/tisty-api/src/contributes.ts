@@ -48,6 +48,7 @@ export interface PluginBarItem {
 }
 
 export interface PluginBlock {
+  // The fence it goes in: the plugin's id, a colon and a name. Tisty's own `mermaid` goes to one Tisty reviewed.
   readonly language: string;
   readonly title: string;
   readonly entry: string;
@@ -116,6 +117,7 @@ export interface PluginCreate {
   readonly id: string;
   readonly title: string;
   readonly language: string;
+  // The icon and the hue are Tisty's own; the contract lists them as folderIcons and folderHues.
   readonly folder?: { readonly title: string; readonly icon?: string; readonly hue?: string };
   readonly starts: readonly PluginStart[];
 }

@@ -6,7 +6,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import type { TreeStanding } from "../api/pluginTrees";
 import type { Filed, Folded, Papers, Wired } from "../core";
 import { hide, showAll } from "../hiding";
-import { adopt } from "../locales";
+import { adopt, fill } from "../locales";
 import { setOpen, setRunner } from "../plugins/host";
 import { readTrees } from "../plugins/trees";
 import Tree from "../ui/Tree";
@@ -137,6 +137,7 @@ const SECTIONS = {
 const PLUGIN: OpenPlugin = {
   id: "agents",
   name: "Agents",
+  provenance: "reviewedToChangeTisty",
   granted: ["ui.trees", "ui.commands"],
   contributes: {
     commands: [
@@ -305,6 +306,18 @@ afterEach(async () => {
 });
 
 describe("the rows of a plugin in the folder of Agents", () => {
+  it.each([
+    ["a community plugin say whose they are, once", "listed", 1],
+    ["one of Tisty's own do not say it", "reviewedToChangeTisty", 0],
+  ] as const)("of %s", async (_what, provenance, times) => {
+    setOpen([{ ...PLUGIN, provenance }]);
+    await show(AS_TODAY);
+    await drawn();
+    await screen.findByText("Skills and hooks");
+
+    expect(screen.queryAllByText(fill("pluginSheetBy", "Agents"))).toHaveLength(times);
+  });
+
   it("look as the sidebar does today when the plugin says what Tisty drew", async () => {
     const native = await drawn();
     await screen.findByText("Skills and hooks");

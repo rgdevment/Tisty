@@ -76,7 +76,7 @@ test("a folder with something in it, a bad id and a bad user write nothing", () 
     [["good-one", "--github", "https://github.com/ana"], /is no user of GitHub/],
     [["good-one", "--name", "a".repeat(61)], /60 characters at most/],
     [["good-one", "--author", "a".repeat(61)], /60 characters at most/],
-    [["python"], /is a language of code/],
+    [["tisty-notes"], /is the id of a plugin of Tisty/],
     [[], /npm create tisty-plugin <folder>/],
     [["one", "two"], /npm create tisty-plugin <folder>/],
   ]) {
@@ -88,9 +88,15 @@ test("a folder with something in it, a bad id and a bad user write nothing", () 
   for (const name of ["My_Plugin", "diary", "good-one"]) assert.ok(!existsSync(join(scratch, name)), name);
 });
 
-const NONE = { reserved: [], languages: [] };
+const NONE = { reserved: [], reserved_prefix: "tisty-" };
 
 test("an id is held to what Tisty takes", () => {
   for (const id of ["abc", "my-plugin", "a1-2b", "a".repeat(40)]) assert.equal(amiss(id, NONE), null, id);
   for (const id of ["ab", "1abc", "-abc", "abc-", "a--b", "Abc", "a.b", "", "a".repeat(41)]) assert.ok(amiss(id, NONE), id);
+});
+
+test("an id of Tisty's own, by its name or how it starts, is taken by nobody else and a code language is", () => {
+  assert.ok(amiss("diary", { ...NONE, reserved: ["diary"] }));
+  assert.ok(amiss("tisty-notes", NONE));
+  assert.equal(amiss("python", NONE), null);
 });

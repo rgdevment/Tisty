@@ -29,7 +29,6 @@ export interface PluginPermission {
   readonly required: boolean;
   // Why the plugin needs it, in up to 200 characters.
   readonly why: string;
-  readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
   // The name of a folder to suggest: the person picks the real one.
   readonly folder?: string;
@@ -48,7 +47,7 @@ export interface BundledLibrary {
   readonly name: string;
   readonly version: string;
   readonly license: PluginLicense;
-  // Changed by the plugin's own build. Only then may it be one Tisty brings, which is otherwise declared in `uses`.
+  // Changed by the plugin's own build. Only then may it be one Tisty lends this plugin, which is otherwise declared in `uses`.
   readonly modified?: boolean;
 }
 
@@ -65,7 +64,6 @@ export interface PluginDocument {
   readonly write: {
     // What an assistant may do in one: write as it likes, or nothing.
     readonly mode: "free" | "none";
-    readonly signed: false;
     // Whether an assistant may change the words already there. "no" when nothing is written.
     readonly rewrite: "yes" | "no";
     readonly attach: boolean;
@@ -108,16 +106,18 @@ export interface PluginManifest {
     readonly trees?: readonly PluginTree[];
     readonly cards?: readonly PluginCard[];
   };
-  // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
+  // Libraries Tisty lends, as "name@major": `mermaid@12`, and only to a plugin that draws the `mermaid` blocks. Any other
+  // carries its own copy, in `bundles`. Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
   // What it carries beyond those, which asks for the `libraries.bundled` permission as required.
   readonly bundles?: readonly BundledLibrary[];
   readonly linked?: readonly string[];
-  // Tisty may close `index.html`, the page out of sight, a minute after its last call, and opens it again for a command or
-  // an event it hears. One that hears, or has `trees`, opens too for another language, permission or setting of its own.
+  // Tisty opens `index.html`, the page out of sight, for a command or an event it hears, and closes it a minute after its
+  // last call. One that hears, or has `trees`, opens too with Tisty, and for another language, permission or setting.
   // What it holds only in memory is lost: a timer, a draft it did not save. It never closes with a call unanswered.
-  // Not with `share.provider`; left out, the page stays open.
-  readonly sleeps?: boolean;
+  // One with `views` and no commands or `trees` hears only in the view the person has open: to hear with none, say `awake`.
+  // With `awake` it opens with Tisty and stays open, and with `share.provider` it always does.
+  readonly awake?: boolean;
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
   readonly documents?: readonly PluginDocument[];

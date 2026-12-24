@@ -296,17 +296,6 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
         </>
       )}
 
-      {card.waiting.length > 0 && (
-        <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWaiting")}</h3>
-          <ul>
-            {card.waiting.map((one) => (
-              <PluginAsked key={one.key} asked={one} />
-            ))}
-          </ul>
-        </>
-      )}
-
       {card.linked.length > 0 && (
         <>
           <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginLinked")}</h3>

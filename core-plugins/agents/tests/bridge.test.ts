@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { look } from "./made";
 
-const HELLO = { tisty: 1, kind: "hello", look: look({ language: "es" }) };
+const HELLO = { kind: "hello", look: look({ language: "es" }) };
 
 type Said = {
   jsonrpc: string;
@@ -60,7 +60,6 @@ describe("the line of Agents to Tisty", () => {
     void bridge.hello().then(come);
 
     greeted(HELLO, null).close();
-    greeted({ ...HELLO, tisty: 2 }).close();
     greeted({ ...HELLO, kind: "bye" }).close();
     greeted({ ...HELLO, look: { language: "es" } }).close();
     greeted(HELLO, window.parent, false).close();

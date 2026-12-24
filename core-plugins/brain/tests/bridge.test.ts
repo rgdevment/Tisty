@@ -30,7 +30,7 @@ const greeted = (data: object, from: unknown = window.parent) => {
   );
   return line.port1;
 };
-const HELLO = { tisty: 1, kind: "hello", look: LOOK, near: "task-1" };
+const HELLO = { kind: "hello", look: LOOK, near: "task-1" };
 
 beforeEach(async () => {
   vi.resetModules();
@@ -55,7 +55,6 @@ describe("the line to Tisty", () => {
     void bridge.hello().then(said);
 
     greeted(HELLO, null).close();
-    greeted({ ...HELLO, tisty: 2 }).close();
     greeted({ ...HELLO, look: {} }).close();
     await new Promise((done) => setTimeout(done));
     expect(said).not.toHaveBeenCalled();

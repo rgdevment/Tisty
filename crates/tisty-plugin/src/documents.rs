@@ -50,7 +50,9 @@ pub enum Maker {
 #[serde(rename_all = "kebab-case")]
 pub enum Mode {
     Free,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     AppendDated,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     AppendEntries,
     None,
 }
@@ -61,6 +63,7 @@ pub enum Mode {
 pub enum Rewrite {
     Yes,
     No,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     KeepEntries,
 }
 
@@ -69,15 +72,17 @@ pub enum Rewrite {
 #[serde(deny_unknown_fields)]
 pub struct Write {
     pub mode: Mode,
+    #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     pub signed: bool,
     pub rewrite: Rewrite,
     pub attach: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     pub persons: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Place {
     pub makes: bool,
@@ -154,6 +159,7 @@ pub(crate) struct SaidDocument {
     made_by: Maker,
     write: Write,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     place: Option<Place>,
     #[serde(default)]
     policy: Proposal,

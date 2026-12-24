@@ -16,6 +16,7 @@ export const takesCaptures = (plugin: OpenPlugin): boolean =>
 
 // One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
+  if (plugin.sleeps === false) return true;
   const { commands, views, trees = [] } = offered(plugin);
   if (commands.length > 0 || trees.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;

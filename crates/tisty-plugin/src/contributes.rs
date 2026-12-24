@@ -10,7 +10,6 @@ use crate::cards::{self, Card, SaidCard};
 use crate::create::{self, Create, SaidCreate};
 use crate::documents::DocumentType;
 use crate::fences;
-use crate::languages;
 use crate::manifest::{Permission, Reach, Root, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 use crate::sheets::{self, SaidSheet, Sheet};
@@ -243,7 +242,7 @@ pub(crate) fn read(
             return Err(bad(
                 "blocks",
                 &one.language,
-                "its language is not mermaid, the plugin's id, or its id, a colon and a name",
+                "its language is not mermaid, nor the plugin's id, a colon and a name",
             ));
         }
         let title = title(one.title, "blocks", &one.language)?;
@@ -428,16 +427,10 @@ fn starter(said: String, language: &str) -> Result<String, Refusal> {
 // Named after the plugin, a block never takes over a language Tisty or another plugin draws; the one Tisty
 // hands over is judged by who reviewed the plugin, which a manifest does not say.
 fn language_well_formed(language: &str, plugin: &str) -> bool {
-    if fences::never_handed(language) || languages::coloured(language) {
-        return false;
-    }
-    if language == fences::MERMAID {
-        return true;
-    }
-    match language.split_once(':') {
-        None => language == plugin,
-        Some((owner, name)) => owner == plugin && key_well_formed(name),
-    }
+    language == fences::MERMAID
+        || language
+            .split_once(':')
+            .is_some_and(|(owner, name)| owner == plugin && key_well_formed(name))
 }
 
 #[cfg(test)]

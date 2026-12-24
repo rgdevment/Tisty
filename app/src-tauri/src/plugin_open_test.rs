@@ -115,18 +115,18 @@ fn listed_returns_the_plugin_with_its_contributes_and_granted_ids() {
 #[test]
 fn the_window_is_told_which_page_may_sleep_and_nothing_of_the_rest() {
     let tmp = tempfile::tempdir().unwrap();
-    install(tmp.path(), "awake-board");
-    let said = String::from_utf8(manifest_for("sleepy-board")).unwrap();
-    let mut files = files_of("sleepy-board");
+    install(tmp.path(), "sleepy-board");
+    let said = String::from_utf8(manifest_for("awake-board")).unwrap();
+    let mut files = files_of("awake-board");
     files.insert(
         "manifest.json".to_owned(),
-        said.replacen('{', r#"{"sleeps":true,"#, 1).into_bytes(),
+        said.replacen('{', r#"{"awake":true,"#, 1).into_bytes(),
     );
-    write_package(tmp.path(), "sleepy-board", &files);
+    write_package(tmp.path(), "awake-board", &files);
     write_record(
         tmp.path(),
-        "sleepy-board",
-        &record_for("sleepy-board", &files),
+        "awake-board",
+        &record_for("awake-board", &files),
     );
 
     let told: Vec<_> = listed(tmp.path())
@@ -134,7 +134,10 @@ fn the_window_is_told_which_page_may_sleep_and_nothing_of_the_rest() {
         .map(|(_, one)| serde_json::to_value(one).unwrap().get("sleeps").cloned())
         .collect();
 
-    assert_eq!(told, [None, Some(serde_json::Value::Bool(true))]);
+    assert_eq!(
+        told,
+        [false, true].map(|one| Some(serde_json::Value::Bool(one)))
+    );
 }
 
 #[test]
@@ -326,15 +329,21 @@ fn a_plugin_s_locales_reach_the_window_by_language() {
 }
 
 #[test]
-fn a_locale_that_does_not_read_leaves_the_plugin_out() {
+fn a_language_that_does_not_read_is_left_out_and_the_plugin_opens() {
     let tmp = tempfile::tempdir().unwrap();
     install_with(
         tmp.path(),
         "kanban-board",
-        &[("locales/es.json", r#"{"views":{"ghost":"X"}}"#)],
+        &[
+            ("locales/es.json", r#"{"views":{"ghost":"X"}}"#),
+            ("locales/fr.json", r#"{"views":{"board":"Tableau"}}"#),
+        ],
     );
 
-    assert!(listed(tmp.path()).is_empty());
+    let all = listed(tmp.path());
+
+    let tongues: Vec<&String> = all[0].1.locales.keys().collect();
+    assert_eq!(tongues, ["fr"]);
 }
 
 #[test]
@@ -377,12 +386,36 @@ fn a_plugin_hears_the_kinds_its_grants_name_once_each_and_nothing_else() {
             reach: Reach::Event("docs".to_owned()),
             within: None,
         },
+        grant("links.read"),
     ];
     write_record(tmp.path(), "kanban-board", &record);
 
     let all = listed(tmp.path());
 
     assert_eq!(all[0].1.hears, vec!["links".to_owned(), "tasks".to_owned()]);
+}
+
+#[test]
+fn a_plugin_hears_only_of_what_it_may_read() {
+    let hearing = |reads: &[&str]| {
+        let mut record = record_for("kanban-board", &files_of("kanban-board"));
+        let events = EVENTS.iter().map(|kind| Grant {
+            id: HEAR.to_owned(),
+            required: true,
+            reach: Reach::Event((*kind).to_owned()),
+            within: None,
+        });
+        record.granted = events.chain(reads.iter().map(|one| grant(one))).collect();
+        heard(&record)
+    };
+
+    assert!(hearing(&[]).is_empty());
+    assert!(hearing(&["ui.views"]).is_empty());
+    assert_eq!(hearing(&["tasks.read"]), ["sync", "tasks"]);
+    assert_eq!(hearing(&["docs.read"]), ["docs", "sync"]);
+    assert_eq!(hearing(&["links.read"]), ["links", "sync"]);
+    assert_eq!(hearing(&["agents.read"]), ["sync"]);
+    assert_eq!(hearing(&["sync.read"]), ["sync"]);
 }
 
 #[test]

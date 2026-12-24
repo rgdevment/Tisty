@@ -19,8 +19,6 @@ pub enum Method {
     SyncCheck,
     NetworkFetch,
     TasksCreate,
-    TasksUpdate,
-    TasksUpdateSteps,
     TasksAddNote,
     LinkedList,
     LinkedGet,
@@ -89,8 +87,6 @@ pub const METHODS: &[(&str, Method)] = &[
     ("sync.check", Method::SyncCheck),
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
-    ("tasks.update", Method::TasksUpdate),
-    ("tasks.updateSteps", Method::TasksUpdateSteps),
     ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.get", Method::LinkedGet),
@@ -272,9 +268,7 @@ impl Method {
             Self::PlatformListWsl => "platform.wsl",
             Self::SyncCheck => "sync.read",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
-                "tasks.write"
-            }
+            Self::TasksCreate | Self::TasksAddNote => "tasks.write",
             Self::LinkedList | Self::LinkedGet => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
             Self::LinkedCheck | Self::LinkedAsk => "linked.status",

@@ -1489,3 +1489,67 @@ fn a_deleted_document_takes_where_it_came_from_with_it() {
     world.apply(HERE, Op::DocDelete { id });
     assert!(world.state.came.is_empty());
 }
+
+impl World {
+    fn by_plugin(&mut self, op: Op) {
+        self.ms += 1;
+        let at = jiff::Timestamp::from_millisecond(self.ms).unwrap();
+        let mut event = Event::new(DeviceId(HERE.into()), at, op);
+        event.via = Some(crate::agent::through_plugin("kanban-board"));
+        self.state.apply(&event);
+    }
+}
+
+fn moved_to(id: Ulid, folder: FolderId) -> Op {
+    Op::DocMove {
+        id,
+        d: Filed {
+            folder: Some(Some(folder)),
+            ..Default::default()
+        },
+    }
+}
+
+#[test]
+fn what_a_plugin_moves_in_waits_until_the_person_moves_it() {
+    let mut world = world();
+    let global = world.global();
+    let (id, file) = world.made_in(HERE, &rule("Elsewhere.\n"), true, None);
+    let claude = world.claude;
+
+    world.by_plugin(moved_to(id, claude));
+    assert_eq!(world.gate().seen(&file), Some(Seen::PlacedByAgent));
+
+    world.apply(HERE, moved_to(id, global));
+    assert_ne!(world.gate().seen(&file), Some(Seen::PlacedByAgent));
+}
+
+#[test]
+fn a_folder_a_plugin_made_holds_back_what_is_under_it_until_the_person_names_it() {
+    let mut world = world();
+    let (folder, claude) = (Ulid::generate(), world.claude);
+    world.by_plugin(Op::FolderAdd {
+        id: folder,
+        d: FolderAdd {
+            name: "Theirs".into(),
+            order: "a0".into(),
+            parent: Some(claude),
+            icon: None,
+            color: None,
+            computer: None,
+        },
+    });
+    let (_, file) = world.made_in(HERE, &rule("Mine.\n"), true, Some(folder));
+    assert_eq!(world.gate().seen(&file), Some(Seen::PlacedByAgent));
+
+    world.apply(
+        HERE,
+        Op::FolderRename {
+            id: folder,
+            d: crate::event::Name {
+                name: "Mine".into(),
+            },
+        },
+    );
+    assert_ne!(world.gate().seen(&file), Some(Seen::PlacedByAgent));
+}

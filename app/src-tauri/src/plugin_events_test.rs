@@ -139,7 +139,7 @@ fn naming(tasks: &[TaskId]) -> Written {
     Written {
         layers: [Layer::Tasks].into_iter().collect(),
         tasks: tasks.iter().copied().collect(),
-        unnamed: false,
+        ..Default::default()
     }
 }
 

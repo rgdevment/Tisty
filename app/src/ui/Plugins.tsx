@@ -29,6 +29,7 @@ import MermaidPicker from "../plugins/MermaidPicker";
 import { settingAt } from "../settingsRows";
 import type { Word } from "./Card";
 import Modal from "./Modal";
+import PluginElsewhere from "./PluginElsewhere";
 import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import PluginStanding from "./PluginStanding";
@@ -222,6 +223,10 @@ export default function Plugins({ tell, fail }: Props) {
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-medium">{row.name}</span>
                 <PluginStanding
+                  row={row}
+                  paused={paused.find((one) => one.id === row.id) ?? null}
+                />
+                <PluginElsewhere
                   row={row}
                   paused={paused.find((one) => one.id === row.id) ?? null}
                 />

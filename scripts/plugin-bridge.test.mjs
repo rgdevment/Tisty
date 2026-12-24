@@ -6,7 +6,6 @@ import { patienceFor } from "../templates/plugin/sdk/patience.ts";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 
 const HELLO = {
-  tisty: 1,
   kind: "hello",
   api: "1.0",
   page: "view",
@@ -63,10 +62,9 @@ test("the page of a document cannot say hello in Tisty's place", async () => {
   assert.equal(await greets(bridge, top), true);
 });
 
-test("a hello of another version, with no look or with no port is no hello", async () => {
+test("a message of another kind, with no look or with no port is no hello", async () => {
   const bridge = await bridgeIn(top);
   const { port1, port2 } = new MessageChannel();
-  heard({ data: { ...HELLO, tisty: 2 }, source: top, ports: [port2] });
   heard({ data: { ...HELLO, kind: "bye" }, source: top, ports: [port2] });
   heard({ data: { ...HELLO, look: undefined }, source: top, ports: [port2] });
   heard({ data: HELLO, source: top, ports: [] });
