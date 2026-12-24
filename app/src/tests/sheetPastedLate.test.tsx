@@ -151,6 +151,7 @@ describe("a paste answered after the sheet moved to another document", () => {
     const intoNext: string[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -176,6 +177,7 @@ describe("a paste answered after the sheet moved to another document", () => {
     const told: unknown[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -201,6 +203,7 @@ describe("a paste answered after the sheet moved to another document", () => {
     const failed: unknown[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -223,7 +226,13 @@ describe("a paste answered after the sheet moved to another document", () => {
   it("lands no dropped file in the next document", async () => {
     const intoNext: string[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
-      <Sheet file={file} value={value} label={file} onWrite={(text) => into.push(text)} />
+      <Sheet
+        onAside={() => {}}
+        file={file}
+        value={value}
+        label={file}
+        onWrite={(text) => into.push(text)}
+      />
     );
     const view = render(sheet("compras.md", BODY, []));
     await writable(view.container);
@@ -245,6 +254,7 @@ describe("a paste answered while its page takes its file", () => {
     const writes: string[] = [];
     const sheet = (file: string) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         fileNow={() => "t_one-0001"}
         seat={seat}
@@ -275,6 +285,7 @@ describe("a paste answered while its page takes its file", () => {
     const intoSecond: string[] = [];
     const sheet = (key: string, file: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         key={key}
         file={file}
         seat={seat}
@@ -303,6 +314,7 @@ describe("a paste answered while its page takes its file", () => {
     const intoSecond: string[] = [];
     const sheet = (key: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         key={key}
         file="unwritten:one"
         seat={seat}
@@ -329,6 +341,7 @@ describe("a paste answered while its page takes its file", () => {
     const intoSecond: string[] = [];
     const sheet = (key: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         key={key}
         file="unwritten:one"
         seat={seat}
@@ -354,6 +367,7 @@ describe("a file dropped on a page that turns read-only while it is read", () =>
     const writes: string[] = [];
     const sheet = (reading: boolean) => (
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={BODY}
         label="Compras"
@@ -379,6 +393,7 @@ describe("a paste answered after the page turned to Markdown", () => {
     const writes: string[] = [];
     const sheet = (markdown: boolean) => (
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={BODY}
         label="Compras"

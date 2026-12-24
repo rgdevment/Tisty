@@ -27,6 +27,7 @@ const opened = (name: string) => {
   document.body.innerHTML = html;
   let text = body;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -209,6 +210,7 @@ describe("a caret laid where the page draws nothing to write in", () => {
       '<article class="page"><dl class="front" data-at="0-18"></dl><h1 data-at="19-26"><span data-src="21-25">Pan.</span></h1></article>';
     let text = "---\ntags: [a]\n---\n\n# Pan.\n";
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;
@@ -296,6 +298,7 @@ const placedOpen = (body: string, html: string) => {
   document.body.innerHTML = `<article class="page">${html}</article>`;
   let text = body;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -698,6 +701,7 @@ describe("inline code mended, what does nothing", () => {
     let now = BODY;
     document.body.innerHTML = `<article class="page">${HTML}</article>`;
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => now,
       write: (next) => {
         now = next;

@@ -67,6 +67,7 @@ const onPage = (seen: string[]) => {
   wired(document, () => reach);
   let text = "";
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
