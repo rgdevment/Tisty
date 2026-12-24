@@ -258,7 +258,7 @@ function Chosen({ entry, busy, onBack, onInstall, onKeyword, trouble }: ChosenPr
       >
         ← {t("explorerBack")}
       </button>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-baseline gap-2">
         <h3 className="text-[13px] font-semibold">{entry.name}</h3>
         <PluginMark official={entry.official} from="listed" />
       </div>

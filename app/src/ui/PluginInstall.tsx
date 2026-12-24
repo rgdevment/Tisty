@@ -262,7 +262,7 @@ export default function PluginInstall({
         onClose={onClose}
         foot={foot}
       >
-        <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-faint">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-faint">
           <span className="[overflow-wrap:anywhere]">
             {[
               fill("pluginVersion", card.version),
