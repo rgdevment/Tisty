@@ -13,12 +13,9 @@ built_from_its_tree() {
   grep -q "^version = \"$release\"\$" "$tree/Cargo.toml" \
     || { echo "::error::could not stamp $release into its tree"; exit 1; }
   rm -f "$shared_by_every_build/earlier" "$shared_by_every_build/earlier.exe"
-  local fixed="$tree/app/src-tauri/officials.json" keys=crates/tisty-plugin/keys
-  if [ -f "$fixed" ] && [ "$(tr -d '[:space:]' < "$fixed")" != "{}" ]; then
-    # With today's list of keys: the one the release carries may have run out.
-    cp "$keys/list.json" "$keys/roots.json" "$tree/$keys/"
-    env -u GH_TOKEN RUSTFLAGS="" cargo run --manifest-path "$tree/Cargo.toml" -p tisty-officials \
-      --target-dir earlier/target
+  if [ -f "$tree/app/src-tauri/officials.json" ]; then
+    # The store and the sync are what meet here: an official it fixed, maybe taken back since, is not brought for them.
+    printf 'fn main() {\n    tisty_flags::emit();\n}\n' > "$tree/crates/tisty-cli/build.rs"
   fi
   # A newer compiler's warnings in a release's own tree are not this build's to fix.
   env -u GH_TOKEN RUSTFLAGS="" cargo build --manifest-path "$tree/Cargo.toml" -p tisty-cli \
