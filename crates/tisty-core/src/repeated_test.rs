@@ -278,16 +278,30 @@ impl Rounds {
     fn new() -> Self {
         let room = room();
         let aside = room.paths.docs().join("..").join("aside");
+        for (agent, host) in [("dev_mine", "dev_person"), ("dev_theirs", "dev_other")] {
+            let host = vec![Op::DeviceHost {
+                d: id(agent),
+                of: id(host),
+                p: None,
+            }];
+            room.write(agent, None, host);
+        }
         Self { room, aside }
     }
 
-    fn flushes(&self, before: impl FnOnce(&Room), during: impl FnOnce(&Room)) -> u64 {
-        let store = self.room.paths.store().to_path_buf();
-        let seen = crate::cache::fingerprint(&store);
-        let told = self.room.state();
-        before(&self.room);
+    fn round(&self, state: &State) -> Offering<'_> {
+        Offering::of_a_round(
+            Some(&self.aside),
+            &self.room.paths.store(),
+            "dev_person",
+            state,
+        )
+    }
+
+    fn flushes(&self, during: impl FnOnce(&Room)) -> u64 {
+        let state = self.room.state();
         let _ = crate::counting::flushes_from_now();
-        let round = Offering::of_a_round(Some(&self.aside), &store, seen, &told);
+        let round = self.round(&state);
         let begun = crate::counting::flushes_from_now();
         during(&self.room);
         let _ = crate::counting::flushes_from_now();
@@ -296,85 +310,115 @@ impl Rounds {
     }
 
     fn quiet(&self) -> u64 {
-        self.flushes(|_| {}, |_| {})
+        self.flushes(|_| {})
     }
 
-    fn until(&self) -> Option<u64> {
-        offered(&self.aside)
+    fn makes(&self) -> TaskId {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        self.room.made("dev_mine", "board", PAGE)
     }
+
+    fn covers(&self, task: TaskId) -> bool {
+        offered(&self.aside) >= Some(task.timestamp_ms())
+    }
+}
+
+fn plain(title: &str) -> Vec<Op> {
+    let id = ulid::Ulid::generate();
+    let d = TaskAdd::new(title, "a0");
+    vec![Op::TaskAdd { id, d }]
 }
 
 #[test]
 fn a_round_writes_only_for_a_task_of_a_plugin_that_what_is_kept_would_leave_out() {
     let rounds = Rounds::new();
     assert_eq!(rounds.quiet(), 1, "nothing was kept yet");
-    let first = rounds.until();
+    let first = offered(&rounds.aside);
     assert_eq!(rounds.quiet(), 0);
 
-    let plain = ulid::Ulid::generate();
-    let add = |id| Op::TaskAdd {
-        id,
-        d: TaskAdd::new("Buy bread", "a0"),
-    };
-    rounds.room.write("dev_person", None, vec![add(plain)]);
-    assert_eq!(rounds.quiet(), 0, "no plugin made it");
-    assert_eq!(rounds.until(), first);
-
     std::thread::sleep(std::time::Duration::from_millis(5));
-    let mine = rounds.room.made("dev_mine", "board", PAGE);
+    rounds.room.write("dev_person", None, plain("Buy bread"));
+    rounds.room.write("dev_mine", None, plain("Read the mail"));
+    rounds.room.made("dev_theirs", "board", PAGE);
+    assert_eq!(rounds.quiet(), 0, "no plugin made one here");
+    assert_eq!(offered(&rounds.aside), first);
+
+    let mine = rounds.makes();
+    rounds.room.write("dev_mine", None, plain("Call back"));
     assert_eq!(rounds.quiet(), 1);
-    assert!(rounds.until() >= Some(mine.timestamp_ms()));
+    assert!(rounds.covers(mine));
     assert_eq!(rounds.quiet(), 0, "it counts already");
+}
+
+#[test]
+fn a_task_the_state_read_before_does_not_hold_counts_as_it_begins() {
+    let rounds = Rounds::new();
+    rounds.quiet();
+    let read_before = rounds.room.state();
+    let mine = rounds.makes();
+    let round = rounds.round(&read_before);
+    assert!(rounds.covers(mine), "it is said before anything leaves");
+    drop(round);
 }
 
 #[test]
 fn a_task_written_while_a_round_runs_counts_as_gone_out() {
     let rounds = Rounds::new();
     rounds.quiet();
-    let makes = |room: &Room| {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        room.made("dev_mine", "board", PAGE);
-    };
-    for (what, flushes) in [
-        (
-            "after what is there was read",
-            rounds.flushes(makes, |_| {}),
-        ),
-        ("while it sends", rounds.flushes(|_| {}, makes)),
-    ] {
-        assert_eq!(flushes, 1, "{what}");
-        let newest = newest_of_a_plugin(&rounds.room.state());
-        assert!(rounds.until() >= Some(newest), "{what}");
-    }
+    let state = rounds.room.state();
+    let round = rounds.round(&state);
+    let mine = rounds.makes();
+    assert!(!rounds.covers(mine));
+    drop(round);
+    assert!(rounds.covers(mine));
 }
 
 #[test]
 fn a_task_dated_ahead_counts_once_it_goes_out_and_is_not_written_again_each_round() {
     let rounds = Rounds::new();
     rounds.quiet();
+    std::thread::sleep(std::time::Duration::from_millis(5));
     let ahead = ulid::Ulid::from_parts(now() + 3_600_000, 7);
-    let mut d = TaskAdd::new("Review the change", "a0");
-    d.source = Some(PAGE.into());
+    let d = TaskAdd::new("Review the change", "a0");
     let add = vec![Op::TaskAdd { id: ahead, d }];
     rounds.room.write("dev_mine", Some("board"), add);
 
     assert_eq!(rounds.quiet(), 1);
-    assert_eq!(rounds.until(), Some(ahead.timestamp_ms()));
+    assert!(rounds.covers(ahead));
     assert_eq!(rounds.quiet(), 0);
 }
 
 #[test]
-fn a_store_that_could_not_be_looked_at_counts_as_changed() {
+fn a_log_that_cannot_be_read_back_far_enough_is_said_again_once() {
     let rounds = Rounds::new();
     rounds.quiet();
-    let store = rounds.room.paths.store().to_path_buf();
-    let _ = crate::counting::flushes_from_now();
-    let told = rounds.room.state();
-    drop(Offering::of_a_round(
-        Some(&rounds.aside),
-        &store,
-        String::new(),
-        &told,
-    ));
-    assert_eq!(crate::counting::flushes_from_now(), 1);
+    let mine = rounds.makes();
+    let long = "a word ".repeat(READ_BACK as usize / 7 / 4);
+    for _ in 0..5 {
+        rounds.room.write("dev_mine", None, plain(&long));
+    }
+    assert_eq!(rounds.quiet(), 1, "what lies further back is not known");
+    assert!(rounds.covers(mine));
+    assert_eq!(rounds.quiet(), 0);
+    rounds.room.write("dev_mine", None, plain(&long.repeat(5)));
+    assert_eq!(rounds.quiet(), 0, "one line as long as that is read whole");
+
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let active = rounds
+        .room
+        .paths
+        .store()
+        .join("dev_mine")
+        .join("active.tisty");
+    let mut whole = std::fs::read(&active).unwrap();
+    whole.extend(b"{\"v\":1,\"ts\":");
+    std::fs::write(&active, whole).unwrap();
+    let before = offered(&rounds.aside);
+    drop(rounds.round(&State::replay(&[])));
+    assert_eq!(
+        offered(&rounds.aside),
+        before,
+        "no assistant of this computer is known"
+    );
+    assert!(left_out(&rounds.room.paths.store().join("dev_mine"), before.unwrap()).is_some());
 }

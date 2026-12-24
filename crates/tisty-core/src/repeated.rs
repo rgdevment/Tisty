@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::io::{BufRead, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 
 use crate::agent::from_a_plugin;
 use crate::event::{DeviceId, Event};
@@ -24,69 +25,118 @@ fn offered(aside: &Path) -> Option<u64> {
 #[must_use]
 pub struct Offering<'a> {
     aside: Option<&'a Path>,
-    seen: Option<(&'a Path, String)>,
+    round: Option<Vec<PathBuf>>,
 }
 
 impl<'a> Offering<'a> {
     pub fn begins(aside: Option<&'a Path>) -> Self {
-        let it = Self { aside, seen: None };
-        it.said(0);
+        let it = Self { aside, round: None };
+        it.said_if_needed();
         it
     }
 
     /// The same for a round, which comes every few minutes: it writes only when what is kept would leave a task out.
-    /// `seen` is the store's fingerprint from before `told` was read, so a line that came later shows at the end.
-    pub fn of_a_round(
-        aside: Option<&'a Path>,
-        store: &'a Path,
-        seen: String,
-        told: &State,
-    ) -> Self {
-        let newest = newest_of_a_plugin(told);
-        let kept = aside.and_then(offered).is_some_and(|until| newest <= until);
+    pub fn of_a_round(aside: Option<&'a Path>, store: &Path, device: &str, state: &State) -> Self {
+        // Another computer's assistants are its own to answer for, and its clock may run ahead.
+        let ours = |who: &&DeviceId| {
+            let host = state.hosts.get(*who);
+            host.is_none_or(|host| host.0.eq_ignore_ascii_case(device))
+        };
+        let folders = state.assistants.iter().filter(ours);
         let it = Self {
             aside,
-            seen: Some((store, seen)),
+            round: Some(folders.map(|who| store.join(&who.0)).collect()),
         };
-        if !kept {
-            it.said(newest);
-        }
+        it.said_if_needed();
         it
     }
 
-    // A clock set back never makes what already left look new, and with nothing written nothing is known to have stayed.
-    fn said(&self, newest: u64) {
+    fn said_if_needed(&self) {
         let Some(aside) = self.aside else {
             return;
         };
-        let at = aside.join(OFFERED);
-        let until = now().max(newest).max(offered(aside).unwrap_or_default());
-        let kept = std::fs::create_dir_all(aside).is_ok()
-            && crate::store::write_atomic(&at, until.to_string().as_bytes()).is_ok();
-        if !kept {
-            let _ = std::fs::remove_file(&at);
+        let left_out = match (&self.round, offered(aside)) {
+            (Some(folders), Some(until)) => folders
+                .iter()
+                .filter_map(|folder| left_out(folder, until))
+                .max(),
+            _ => Some(0),
+        };
+        if let Some(newest) = left_out {
+            said(aside, newest);
         }
     }
 }
 
 impl Drop for Offering<'_> {
     fn drop(&mut self) {
-        let as_it_was = self.seen.as_ref().is_some_and(|(store, seen)| {
-            !seen.is_empty() && crate::cache::fingerprint(store) == *seen
-        });
-        if !as_it_was {
-            self.said(0);
-        }
+        self.said_if_needed();
     }
 }
 
-// Whatever its page, since a later Tisty may read as one what this one does not.
-fn newest_of_a_plugin(state: &State) -> u64 {
-    let of_a_plugin = |task: &&Task| task.created_via.as_deref().is_some_and(from_a_plugin);
-    let all = state.tasks.values().filter(of_a_plugin);
-    all.map(|task| task.id.timestamp_ms())
-        .max()
-        .unwrap_or_default()
+// A clock set back never makes what already left look new, and with nothing written nothing is known to have stayed.
+fn said(aside: &Path, newest: u64) {
+    let at = aside.join(OFFERED);
+    let until = now().max(newest).max(offered(aside).unwrap_or_default());
+    let kept = std::fs::create_dir_all(aside).is_ok()
+        && crate::store::write_atomic(&at, until.to_string().as_bytes()).is_ok();
+    if !kept {
+        let _ = std::fs::remove_file(&at);
+    }
+}
+
+// More than this since the last time it was said is cheaper to say again than to read every round.
+const READ_BACK: u64 = 64 * 1024;
+
+// The newest task of a plugin past `until`, or 0 where that could not be told: either way it has to be said again. Read
+// from the log itself, since a cached state may lack a line that came as the window wrote its own.
+fn left_out(folder: &Path, until: u64) -> Option<u64> {
+    let segments = match crate::store::segments_in(folder) {
+        Ok(segments) => segments,
+        Err(crate::Error::Io(why)) if why.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => return Some(0),
+    };
+    let mut newest = None;
+    let mut to_read = READ_BACK;
+    for segment in segments.iter().rev() {
+        let Ok((events, whole, read)) = tail_of(segment, to_read) else {
+            return newest.or(Some(0));
+        };
+        for event in events.iter().rev() {
+            // A line is stamped no earlier than the task it adds, nor than the line before it.
+            let at = u64::try_from(event.timestamp.as_millisecond()).unwrap_or_default();
+            if at <= until {
+                return newest;
+            }
+            if let Op::TaskAdd { id, .. } = &event.op
+                && event.via.as_deref().is_some_and(from_a_plugin)
+            {
+                newest = newest.max(Some(id.timestamp_ms()));
+            }
+        }
+        if !whole {
+            return newest.or(Some(0));
+        }
+        to_read = to_read.saturating_sub(read);
+    }
+    newest
+}
+
+fn tail_of(segment: &Path, at_most: u64) -> crate::Result<(Vec<Event>, bool, u64)> {
+    let mut file = std::fs::File::open(segment)?;
+    let long = file.seek(SeekFrom::End(0))?;
+    let back = long.saturating_sub(at_most);
+    let mut cut = Vec::new();
+    if back > 0 {
+        file.seek(SeekFrom::Start(back))?;
+        std::io::BufReader::new(file).read_until(b'\n', &mut cut)?;
+    }
+    let from = back + cut.len() as u64;
+    // One line longer than all that is read back: the whole segment then, or every round would say it again.
+    if back == 0 || from >= long {
+        return Ok((crate::store::read_tail(segment, 0)?, true, long));
+    }
+    Ok((crate::store::read_tail(segment, from)?, false, long - back))
 }
 
 fn of_one_page(state: &State) -> impl Iterator<Item = Vec<&Task>> {
