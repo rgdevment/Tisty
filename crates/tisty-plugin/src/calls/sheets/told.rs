@@ -35,6 +35,11 @@ pub struct SheetResize {
     pub height: f64,
 }
 
+impl Call for SheetChanged {
+    const NAME: &'static str = "sheet.changed";
+    type Value = ();
+}
+
 impl Call for SheetHold {
     const NAME: &'static str = "sheet.hold";
     type Value = ();
