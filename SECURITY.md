@@ -331,7 +331,10 @@ earlier release does not receive them. Always use the
   takes its place. All of it
   comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
   and a signature to 32 KiB, each within thirty seconds, and a package to the
-  size the directory gives, 2 MiB at most, within ten minutes. A package has to
+  size the directory gives, 2 MiB at most, within ten minutes. What plugins say
+  of themselves at length comes in a file of its own, to 8 MiB, read only while
+  it matches the size and SHA-256 the signed directory gives and shown as plain
+  text; without it the directory works the same. A package has to
   match that size and its SHA-256 before it is unpacked, and then it is judged
   like any other: its own signature, its manifest and what it asks for. One you
   install from a folder or a `.zip` of your own carries no such backing: nobody

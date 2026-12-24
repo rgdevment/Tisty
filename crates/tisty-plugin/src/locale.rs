@@ -109,6 +109,24 @@ pub struct SaidSetting {
 
 pub type Locales = BTreeMap<String, Said>;
 
+/// The words a plugin is found by in this language, or else in English, or as its manifest has them.
+pub fn keywords<'a>(locales: &'a Locales, first: &'a [String], tongue: &str) -> &'a [String] {
+    [tongue, FALLBACK]
+        .into_iter()
+        .filter_map(|one| locales.get(one))
+        .map(|one| one.keywords.as_slice())
+        .find(|all| !all.is_empty())
+        .unwrap_or(first)
+}
+
+/// What a plugin says of itself at length, in this language, or else in English, or as its manifest has it.
+pub fn about<'a>(locales: &'a Locales, first: Option<&'a str>, tongue: &str) -> Option<&'a str> {
+    [tongue, FALLBACK]
+        .into_iter()
+        .find_map(|one| locales.get(one)?.about.as_deref())
+        .or(first)
+}
+
 pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
     [tongue, FALLBACK]
         .into_iter()

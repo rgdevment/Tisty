@@ -254,9 +254,47 @@ describe("Settings > Plugins", () => {
 
     await userEvent.click(fold);
     expect(plugin("acme.n5")).toBeTruthy();
-    await userEvent.type(screen.getByRole("searchbox"), "number 11");
+    await userEvent.click(fold);
     expect(document.querySelector('[data-plugin="acme.n5"]')).toBeNull();
-    expect(plugin("acme.n11")).toBeTruthy();
+  });
+
+  it("searches and filters the installed ones when there are many, the ones turned off too", async () => {
+    const says = (categories: string[]) => ({
+      description: "",
+      author: "Ana",
+      icon: null,
+      categories,
+    });
+    const many = Array.from({ length: 12 }, (_, at) =>
+      row({
+        id: `acme.n${at}`,
+        name: `Number ${at}`,
+        turnedOff: at > 1,
+        says: says(at === 7 ? ["writing"] : ["planning"]),
+      }),
+    );
+    await mount(listing(many));
+    const shown = () =>
+      Array.from(document.querySelectorAll("[data-plugin]"), (one) =>
+        one.getAttribute("data-plugin"),
+      );
+    const search = await screen.findByRole("searchbox", { name: t("pluginsFind") });
+
+    await userEvent.type(search, "number 11");
+    expect(shown()).toEqual(["acme.n11"]);
+    await userEvent.clear(search);
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsEveryCategory") }));
+    await userEvent.click(screen.getByRole("menuitem", { name: t("pluginCategoryWriting") }));
+    expect(shown()).toEqual(["acme.n7"]);
+    await userEvent.type(search, "zzz");
+    expect(screen.getByText(t("explorerNone"))).toBeTruthy();
+  });
+
+  it("has nothing to search with while the installed ones are few", async () => {
+    await mount(listing([row()]));
+
+    expect(await screen.findByText("Tidy Helper")).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("asks for the window of the plugin the person configures", async () => {

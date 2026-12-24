@@ -2,8 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card, Looked, Shelf, Shelved } from "../api/pluginKeeping";
-import { adopt, fill, t } from "../locales";
-import { matching, refusedAs } from "../plugins/keeping";
+import { adopt, fill, t, type Word } from "../locales";
+import { refusedAs } from "../plugins/keeping";
 import PluginExplorer from "../ui/PluginExplorer";
 
 const ipc = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ const ipc = vi.hoisted(() => ({
   refresh: null as unknown,
   refusal: null as unknown,
   install: null as unknown,
+  about: null as string | null,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -21,6 +22,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "directory_refresh") {
       return ipc.refusal ? Promise.reject(ipc.refusal) : Promise.resolve(ipc.refresh);
     }
+    if (cmd === "directory_about") return Promise.resolve(ipc.about);
     if (cmd === "directory_install" || cmd === "plugin_look_own")
       return Promise.resolve(ipc.install);
     return Promise.resolve(null);
@@ -32,7 +34,11 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
   name: "Kanban Board",
   version: "1.0.0",
   description: "Columns for your tasks",
-  tags: ["boards", "Productividad"],
+  on: "2026-12-10",
+  author: "Ana Rojas",
+  categories: ["planning"],
+  keywords: ["boards", "Productividad"],
+  also: [],
   official: false,
   permissions: [
     { id: "store.own", required: true, class: "minimal" },
@@ -80,53 +86,27 @@ beforeEach(() => {
   ipc.refresh = null;
   ipc.refusal = null;
   ipc.install = null;
-});
-
-describe("matching", () => {
-  const all = [
-    entry(),
-    entry({ id: "mood", name: "Mood", description: null, tags: ["Árbol", "diary"] }),
-  ];
-
-  it("returns everything for a blank search", () => {
-    expect(matching(all, "   ")).toEqual(all);
-  });
-
-  it("ignores case", () => {
-    expect(matching(all, "KANBAN").map((one) => one.id)).toEqual(["kanban-board"]);
-  });
-
-  it("ignores accents on either side", () => {
-    expect(matching(all, "arbol").map((one) => one.id)).toEqual(["mood"]);
-    expect(matching(all, "productividad").map((one) => one.id)).toEqual(["kanban-board"]);
-  });
-
-  it("looks in the description and the tags", () => {
-    expect(matching(all, "columns").map((one) => one.id)).toEqual(["kanban-board"]);
-    expect(matching(all, "diary").map((one) => one.id)).toEqual(["mood"]);
-  });
-
-  it("needs every word to appear somewhere", () => {
-    expect(matching(all, "kanban boards").map((one) => one.id)).toEqual(["kanban-board"]);
-    expect(matching(all, "kanban diary")).toEqual([]);
-  });
+  ipc.about = null;
 });
 
 describe("The plugin explorer", () => {
-  it("lists each entry with its tags and marks what is installed", async () => {
+  it("lists each entry with who makes it and marks what is installed", async () => {
     await mount(
-      shelf([entry({ installed: "0.9.0" }), entry({ id: "mood", name: "Mood", tags: [] })]),
+      shelf([
+        entry({ installed: "0.9.0" }),
+        entry({ id: "mood", name: "Mood", author: "Leo Paz" }),
+      ]),
     );
 
     expect(await screen.findByText("Kanban Board")).toBeTruthy();
-    expect(screen.getByText("boards")).toBeTruthy();
+    expect(screen.getByText(fill("pluginBy", "Leo Paz"))).toBeTruthy();
     expect(screen.getByText(fill("explorerInstalledAt", "0.9.0"))).toBeTruthy();
     expect(screen.getAllByText(/^Installed/)).toHaveLength(1);
     expect(screen.getByText("Mood")).toBeTruthy();
   });
 
   it("filters the list as the person searches", async () => {
-    await mount(shelf([entry(), entry({ id: "mood", name: "Mood", tags: [] })]));
+    await mount(shelf([entry(), entry({ id: "mood", name: "Mood" })]));
     await screen.findByText("Mood");
 
     await userEvent.type(screen.getByRole("searchbox"), "mood");
@@ -135,9 +115,59 @@ describe("The plugin explorer", () => {
     expect(screen.getByText("Mood")).toBeTruthy();
   });
 
+  it("holds the list to one category and puts it in another order, from one button", async () => {
+    await mount(
+      shelf([
+        entry(),
+        entry({ id: "mood", name: "Mood", categories: ["personal"], on: "2026-12-20" }),
+        entry({ id: "atlas", name: "Atlas", categories: [], on: "2026-12-15" }),
+      ]),
+    );
+    const names = () =>
+      Array.from(document.querySelectorAll("[data-entry]"), (one) =>
+        one.getAttribute("data-entry"),
+      );
+    const sift = (category: Word, order: Word) =>
+      screen.getByRole("button", { name: fill("pluginsSiftNamed", t(category), t(order)) });
+    await screen.findByText("Mood");
+    expect(names()).toEqual(["atlas", "kanban-board", "mood"]);
+
+    await userEvent.click(sift("pluginsEveryCategory", "pluginsByName"));
+    expect(screen.queryByRole("menuitem", { name: t("pluginCategoryWriting") })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: t("pluginsByRecent") }));
+    expect(names()).toEqual(["mood", "atlas", "kanban-board"]);
+
+    await userEvent.click(sift("pluginsEveryCategory", "pluginsByRecent"));
+    await userEvent.click(screen.getByRole("menuitem", { name: t("pluginCategoryPersonal") }));
+    expect(names()).toEqual(["mood"]);
+    expect(sift("pluginCategoryPersonal", "pluginsByRecent")).toBeTruthy();
+  });
+
+  it("shows what one says at length as plain text, and finds others by a keyword of it", async () => {
+    ipc.about = "First line.\n<b>Not bold</b> [link](https://example.com)";
+    await mount(shelf([entry(), entry({ id: "mood", name: "Mood", keywords: ["feelings"] })]));
+
+    await choose("Kanban Board");
+    const about = await waitFor(() => {
+      const found = document.querySelector("[data-about]");
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
+    expect(about.textContent).toBe(ipc.about);
+    expect(about.children).toHaveLength(0);
+    expect(called("directory_about")[0].args).toEqual({ id: "kanban-board" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: fill("explorerFindKeyword", "boards") }),
+    );
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("boards");
+    expect(screen.getByText("Kanban Board")).toBeTruthy();
+    expect(screen.queryByText("Mood")).toBeNull();
+  });
+
   it("offers Tisty's own before there is any directory, installed from the copy that came with it", async () => {
     ipc.install = card;
-    const own = entry({ id: "ideas", name: "Ideas", tags: [], official: true });
+    const own = entry({ id: "ideas", name: "Ideas", keywords: [], on: null, official: true });
     const { onCard } = await mount(shelf([own], "noDirectory"));
 
     expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();

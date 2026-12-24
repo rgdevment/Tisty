@@ -1159,6 +1159,7 @@ fn a_plugin_the_directory_withdrew_stays_out_until_turned_on_again() {
     let directory = tisty_plugin::directory::Directory {
         issued: 5,
         entries: Vec::new(),
+        abouts: None,
         withdrawn: vec![tisty_plugin::directory::Withdrawn {
             id: "kanban-board".to_owned(),
             versions: vec!["*".to_owned()],

@@ -66,7 +66,10 @@ pub fn entry(id: &str) -> Entry {
         id: id.to_owned(),
         name: "Kanban".to_owned(),
         description: Some("A board for tasks".to_owned()),
-        tags: vec!["board".to_owned()],
+        author: "Ana".to_owned(),
+        categories: vec!["planning".to_owned()],
+        keywords: vec!["board".to_owned()],
+        locales: BTreeMap::new(),
         versions: vec![release("1.0.0")],
     }
 }
@@ -74,6 +77,7 @@ pub fn entry(id: &str) -> Entry {
 pub fn release(version: &str) -> Release {
     Release {
         version: version.to_owned(),
+        on: "2026-12-24".to_owned(),
         api: "1.0.0".to_owned(),
         tisty: ">=1.0.0".to_owned(),
         platforms: ["windows", "macos", "linux"].map(str::to_owned).to_vec(),
@@ -93,6 +97,7 @@ pub fn directory(issued: u64) -> Directory {
         issued,
         entries: vec![entry("kanban-board")],
         withdrawn: Vec::new(),
+        abouts: None,
     }
 }
 
