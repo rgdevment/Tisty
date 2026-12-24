@@ -10,11 +10,13 @@ import {
 import { fill, t, type Word } from "../locales";
 import { CLASS_WORD, canOf, matching, refusedAs, troubleOf } from "../plugins/keeping";
 import Modal from "./Modal";
+import { Note } from "./RowNotes";
 import { mild, off, strong } from "./Rows";
 
 interface Props {
   onClose: () => void;
   onCard: (card: Card) => void;
+  onPaused: () => void;
 }
 
 const STANDING: Partial<Record<Shelf["standing"], Word>> = {
@@ -34,7 +36,7 @@ const TONE: Record<Shelved["permissions"][number]["class"], string> = {
   critical: "text-urgent",
 };
 
-export default function PluginExplorer({ onClose, onCard }: Props) {
+export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [asked, setAsked] = useState("");
   const [chosen, setChosen] = useState<Shelved | null>(null);
@@ -63,6 +65,7 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
       .then((next) => {
         setShelf(next);
         setRefreshed(REFRESHED[next.standing]);
+        if (next.paused?.length) onPaused();
       })
       .catch((problem) => setTrouble(troubleOf(problem)))
       .finally(() => setBusy(false));
@@ -120,6 +123,13 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
           <p role="status" className="mt-4 text-[13px] text-faint empty:hidden">
             {said && t(said)}
           </p>
+          {shelf?.paused?.length ? (
+            <div role="alert" className="mt-4">
+              <Note kind="warn" title={fill("explorerPaused", shelf.paused.join(" · "))}>
+                {t("explorerPausedWhy")}
+              </Note>
+            </div>
+          ) : null}
           {shelf?.standing === "ready" && shelf.community && found.length === 0 && (
             <p className="mt-4 text-[13px] text-faint">{t("explorerNone")}</p>
           )}

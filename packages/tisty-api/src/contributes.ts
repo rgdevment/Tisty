@@ -230,6 +230,8 @@ export interface OpenPlugin {
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
   readonly drawsMermaid?: boolean;
+  // Its page out of sight may close while nobody uses it, as its manifest says.
+  readonly sleeps?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.

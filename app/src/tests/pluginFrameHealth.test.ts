@@ -12,6 +12,7 @@ vi.mock("../featureFlags", () => ({ PLUGINS: true }));
 
 import { pluginFailed, pluginsHear } from "../api/plugins";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
+import { PING_EVERY_MS, PING_METHOD, PING_WITHIN_MS, stopAll } from "../plugins/health";
 import { setOpen } from "../plugins/host";
 import { ACTED, KEYS_SAID, PRESSED, STEPPED, TURNED } from "../plugins/keyed";
 
@@ -26,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const one of mounted.splice(0)) one.stop();
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -95,6 +97,40 @@ describe("a frame's faults, told to Rust", () => {
 
     await vi.waitFor(() => expect(hidden.one.bridge.stopped).toBe(true));
     expect(other.one.bridge.stopped).toBe(false);
+  });
+});
+
+describe("a ping still waiting for its answer", () => {
+  async function pinged(id: string) {
+    vi.useFakeTimers();
+    const { one, port } = frameOf(id);
+    const asked: string[] = [];
+    port.onmessage = (event) => asked.push(String(event.data));
+    port.postMessage('{"jsonrpc":"2.0","id":999,"result":null}');
+    await vi.waitFor(() => expect(one.bridge.heard).toBe(true));
+    await vi.advanceTimersByTimeAsync(PING_EVERY_MS);
+    await vi.waitFor(() =>
+      expect(asked.some((text) => text.includes(`"method":"${PING_METHOD}"`))).toBe(true),
+    );
+    return one;
+  }
+
+  it("counts as silence when nothing comes back", async () => {
+    await pinged("kanban-board");
+
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS);
+
+    expect(told).toHaveBeenCalledWith("kanban-board", "silent");
+  });
+
+  it("counts nothing once the plugin is let go", async () => {
+    const one = await pinged("kanban-board");
+
+    stopAll("kanban-board");
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS);
+
+    expect(one.bridge.stopped).toBe(true);
+    expect(told).not.toHaveBeenCalled();
   });
 });
 

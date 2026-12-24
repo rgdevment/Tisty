@@ -12,8 +12,8 @@ export interface Board {
   notes: Note[];
 }
 
-const OPENER = /^\s*>\s*\[!idea\](.*)$/i;
-const FENCE = /^[>\s]*(```|~~~)/;
+const OPENER = /^\s*>\s*\[!idea\](.*)$/is;
+const FENCE = /^[> \t]*(```|~~~)/;
 const QUOTED = /^\s*>/;
 
 export const COLOURS = IDEA_HUES;

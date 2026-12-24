@@ -11,7 +11,8 @@ const { schemeOrigin } = platform.abilities;
 const HAS_PLACES = schemeOrigin("any", "place") !== schemeOrigin("any");
 
 let partedAt: number | null = null;
-let moves = 0;
+// Each window counts from a number of its own: at the same one, it would open in the process another left hung.
+let moves = Date.now() % 2 ** 31;
 const moved = new Map<string, number>();
 
 /** Whether Rust judged it one of Tisty's own, by who it came from and never by its name alone. */

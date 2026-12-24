@@ -57,6 +57,9 @@ export const writesIn = (docs: readonly string[]): Promise<unknown> | undefined 
 
 export const stillWriting = (): boolean => under.size > 0;
 
+export const writesOf = (plugin: string): boolean =>
+  [...under].some((one) => one.plugin === plugin);
+
 /** From here on, a write refused and never made good counts as one the person would lose. */
 export function followsLosses(): () => string[] {
   const mine = new Map<string, string>();

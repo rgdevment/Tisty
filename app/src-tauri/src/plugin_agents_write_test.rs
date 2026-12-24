@@ -1133,6 +1133,33 @@ fn a_yes_that_comes_after_its_plugin_is_removed_writes_nothing() {
 }
 
 #[test]
+fn taking_agents_away_leaves_what_it_wrote_outside_and_tisty_goes_on_keeping_it_up() {
+    let mut room = rules_room();
+    let file = global_rule(&mut room);
+    let lab = lab("agents", room);
+    let was = lab.home();
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, true)).unwrap();
+    lab.yes(&asked).unwrap();
+    let wrote = changed(&was, &lab.home());
+    assert!(!wrote.is_empty());
+    let before = lab.all();
+    let paths = held(&lab.lent.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &lab.record);
+
+    let gone = paths.plugins().join(tisty_plugin::record::REMOVED);
+    assert!(gone.join("agents").exists());
+    assert_eq!(lab.all(), before);
+
+    lab.pending_edit(&file, "Spanish.", "Spanish always.");
+    let mut ledger = lab.ledger();
+    agents_sync::round_now(&held(&lab.lent.session), &lab.lent.homes, &mut ledger);
+    let kept_up = changed(&before.0, &lab.home());
+    assert!(!kept_up.is_empty());
+    assert!(kept_up.keys().all(|at| wrote.contains_key(at)));
+}
+
+#[test]
 fn a_yes_waiting_for_its_turn_when_its_plugin_is_taken_away_writes_nothing() {
     let lab = nothing_brought("write-in-flight");
     let asked = lab

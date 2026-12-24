@@ -55,12 +55,26 @@ pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
 
 // Tauri counts any registered scheme as the app itself, so a window that left the app's own pages could reach every command.
 pub fn stays_home(url: &url::Url, label: &str, dev: Option<&url::Url>) -> bool {
+    use crate::platform::{Current, PluginFrames};
+    at_home(url, label, dev, Current.frames_ask_the_window())
+}
+
+fn at_home(url: &url::Url, label: &str, dev: Option<&url::Url>, frames_ask: bool) -> bool {
     let host = url.host_str().unwrap_or_default();
     match url.scheme() {
         "http" | "https" if host == "tauri.localhost" => true,
         "tauri" => host == "localhost",
         "file" => label.starts_with("paper-"),
-        "about" => url.as_str() == "about:blank",
+        "about" => {
+            url.as_str() == "about:blank"
+                || (frames_ask && url.path() == "srcdoc" && url.query().is_none())
+        }
+        // What the page's own words made, such as the PDF it previews: the address names the page that made it.
+        "blob" => {
+            frames_ask
+                && url::Url::parse(url.path())
+                    .is_ok_and(|made_by| made_by.has_host() && at_home(&made_by, label, dev, false))
+        }
         _ => cfg!(debug_assertions) && dev.is_some_and(|dev| dev.origin() == url.origin()),
     }
 }

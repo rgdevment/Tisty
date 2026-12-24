@@ -1,5 +1,5 @@
 import type { Lacks, Refusal } from "tisty-api";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../locales";
 import {
   type Bridge,
@@ -785,4 +785,116 @@ describe("a method that waits on the person", () => {
     bridge.stop();
     expect(heard).toHaveBeenCalledOnce();
   });
+});
+
+describe("when a page was last used", () => {
+  let now = 0;
+
+  beforeEach(() => {
+    now = 1_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+  });
+  afterEach(() => {
+    vi.mocked(performance.now).mockRestore();
+  });
+
+  const slow = (over: Partial<Methods[string]> = {}) => {
+    let answer: () => void = () => {};
+    const run = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          answer = done;
+        }),
+    );
+    const methods: Methods = { slow: { permission: "read", run, ...over } };
+    return { methods, run, answer: () => answer() };
+  };
+
+  it.each([
+    ["a plain one", {}],
+    ["one that waits on the person", { patient: true as const }],
+  ])("is now while a call of the page is unanswered, then stays: %s", async (_which, over) => {
+    const asked = slow(over);
+    const { bridge, say, settled } = connect(asked.methods);
+    expect(bridge.usedAt).toBe(1_000);
+
+    say({ id: 1, method: "slow" });
+    await vi.waitFor(() => expect(asked.run).toHaveBeenCalled());
+    now = 5_000;
+    expect(bridge.usedAt).toBe(5_000);
+    now = 9_000;
+    expect(bridge.usedAt).toBe(9_000);
+    asked.answer();
+    await settled();
+    now = 20_000;
+
+    expect(bridge.usedAt).toBe(9_000);
+  });
+
+  it("is now while a call waits its turn behind another page", async () => {
+    const asked = slow({ line: "usedAt" });
+    const ahead = connect(asked.methods);
+    ahead.say({ id: 1, method: "slow" });
+    await vi.waitFor(() => expect(asked.run).toHaveBeenCalledTimes(1));
+    const next = slow({ line: "usedAt" });
+    const { bridge, say, settled } = connect(next.methods);
+
+    now = 5_000;
+    say({ id: 1, method: "slow" });
+    await vi.waitFor(() => expect(bridge.usedAt).toBe(5_000));
+    now = 9_000;
+    expect(bridge.usedAt).toBe(9_000);
+    expect(next.run).not.toHaveBeenCalled();
+
+    asked.answer();
+    await vi.waitFor(() => expect(next.run).toHaveBeenCalled());
+    next.answer();
+    await settled();
+    now = 20_000;
+    expect(bridge.usedAt).toBe(9_000);
+  });
+
+  it("is now while work goes on after the page was told it took too long", async () => {
+    const asked = slow();
+    const { bridge, say, settled } = connect(asked.methods, { timeoutMs: 20 });
+    say({ id: 1, method: "slow" });
+    await settled();
+
+    now = 5_000;
+    expect(bridge.usedAt).toBe(5_000);
+    asked.answer();
+    await nap(10);
+    now = 20_000;
+
+    expect(bridge.usedAt).toBe(5_000);
+  });
+
+  it.each([
+    ["a method there is not", "gone"],
+    ["a method it was not granted", "echo"],
+  ])("moves with a call that was refused, for %s", async (_which, method) => {
+    const { bridge, call } = connect(echo, {}, []);
+    now = 7_000;
+
+    await call(1, method);
+    now = 20_000;
+
+    expect(bridge.usedAt).toBe(7_000);
+  });
+
+  it.each(["ping", "look.changed"])(
+    "does not move when Tisty calls the page: %s",
+    async (method) => {
+      const { bridge, plugin, seen, settled } = connect(echo);
+      now = 5_000;
+
+      const asked = bridge.call(method, {});
+      await settled();
+      expect(bridge.usedAt).toBe(1_000);
+      plugin.postMessage(rpc({ id: seen[0]?.id, result: null }));
+      await asked;
+
+      expect(bridge.usedAt).toBe(1_000);
+    },
+  );
 });

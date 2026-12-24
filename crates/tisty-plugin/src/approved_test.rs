@@ -163,3 +163,33 @@ fn a_plugin_let_in_is_backed_or_shut_and_one_that_is_not_is_absent() {
     std::fs::write(tmp.path().join(HEALTH), marks.written()).unwrap();
     assert_eq!(how(tmp.path(), true, true), "absent");
 }
+
+#[test]
+fn one_the_directory_withdrew_is_not_let_in_until_the_person_turns_it_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+    let directory = crate::directory::Directory {
+        issued: 5,
+        entries: Vec::new(),
+        withdrawn: vec![crate::directory::Withdrawn {
+            id: "kanban-board".to_owned(),
+            versions: vec!["*".to_owned()],
+            reason: crate::directory::Reason::Security,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: "2026-12-21".to_owned(),
+        }],
+    };
+    let mut marks = Marks::default();
+    assert!(marks.withdraw(&installed, &directory));
+    let how_with = |marks: &Marks| {
+        std::fs::write(tmp.path().join(HEALTH), marks.written()).unwrap();
+        how(tmp.path(), true, true)
+    };
+
+    assert_eq!(how_with(&marks), "shut");
+    assert!(let_in(tmp.path(), "kanban-board", SERVED, true, |_, _| true).is_none());
+    marks.stop("kanban-board", crate::health::Fault::Silent);
+    assert_eq!(how_with(&marks), "shut");
+    assert!(marks.turn_on("kanban-board"));
+    assert_eq!(how_with(&marks), "backed");
+}

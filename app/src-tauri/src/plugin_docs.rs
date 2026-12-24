@@ -546,7 +546,8 @@ fn one_entry(body: &str, heading: &str, text: Option<&str>) -> Result<Idea, Faul
     named.dedup();
     let several = named.len() > 1;
     if several {
-        named.retain(|one| Some(one.text.as_str()) == text.map(str::trim));
+        let asked = text.map(|said| said.trim_matches(tisty_markdown::is_blank));
+        named.retain(|one| Some(one.text.as_str()) == asked);
         named.truncate(1);
     }
     let one = named.pop().ok_or(match several {

@@ -18,7 +18,13 @@ const parcel: Parcel = { doc: "a.md", title: "A", text: "hello" };
 
 function providerSaying(reply: unknown, id = "sender-plugin") {
   const call = vi.fn(async (_method: string, _args?: unknown) => reply);
-  const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+  const bridge: Bridge = {
+    call,
+    stop: vi.fn(),
+    stopped: false,
+    heard: true,
+    usedAt: Number.NEGATIVE_INFINITY,
+  };
   const provider: Provider = { id, bridge };
   return { provider, call };
 }

@@ -63,6 +63,7 @@ fn it_goes_on_backing_once_the_key_was_changed_or_ran_out() {
         until: 1,
         community: Some(SAMPLES.next.clone()),
         revoked: Vec::new(),
+        packages: Vec::new(),
     };
 
     assert!(holds(
@@ -244,4 +245,21 @@ fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
     assert!(judge.backs(&listed, &kanban));
     assert!(!judge.backs(&raised, &kanban));
     assert!(judge.keys.get().is_some());
+}
+
+#[test]
+fn a_package_taken_back_is_backed_no_more_and_another_of_the_same_key_goes_on() {
+    let kept = backing("list", "listed");
+    let taking = |print: String| Keys {
+        packages: vec![print],
+        ..list("list")
+    };
+
+    assert!(!holds(
+        Provenance::Listed,
+        Some(&kept),
+        &taking(kanban().print())
+    ));
+    let another = package("kanban-board", "1.0.1", b"x").print();
+    assert!(holds(Provenance::Listed, Some(&kept), &taking(another)));
 }

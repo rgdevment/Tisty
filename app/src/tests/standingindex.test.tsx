@@ -198,6 +198,19 @@ describe("the index beside a page", () => {
     expect(marked()).toEqual(["Dos"]);
   });
 
+  it("marks a heading picked with the keyboard", async () => {
+    const { page } = onShow();
+    index(heads(page));
+
+    row("Tres").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(marked()).toEqual(["Tres"]);
+
+    row("Dos").focus();
+    await userEvent.keyboard(" ");
+    expect(marked()).toEqual(["Dos"]);
+  });
+
   it("never marks a link to another page", () => {
     const { page } = onShow();
     index(heads(page));

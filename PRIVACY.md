@@ -1402,8 +1402,9 @@ the ones that will come, and for Tisty's own.
   closes, with what it started. A script can still leave something running if it
   means to, such as a scheduled task or, on a Mac, a program it sets apart, and
   on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
-  it wrote to its error output, which may name your user's folder, and learns
-  whether this computer has a program for that kind of script.
+  it wrote to its error output, which may name your user's folder, or nothing of
+  it when Tisty knows a password or key in there, and learns whether this
+  computer has a program for that kind of script.
 - **What changed in your agents' files.** With `agents.resolve`, a plugin reads
   what those files, and the copies Tisty keeps of them, say outside Tisty, only
   for the documents of AGENTS it may read, and never one with a password or key
@@ -1499,7 +1500,10 @@ the ones that will come, and for Tisty's own.
   - **Update the directory** reads
     `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
-    of keys that may sign plugins, so nothing more is asked for it.
+    of keys that may sign plugins, so nothing more is asked for it. It says
+    which versions were withdrawn too: Tisty compares them with what you have
+    installed on this computer alone, and pauses one withdrawn for security or
+    for breaking the terms until you choose.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,

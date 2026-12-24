@@ -10,6 +10,7 @@ import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
+import { plainToSee } from "./unseen";
 import WholeScript from "./WholeScript";
 
 const TITLE = {
@@ -73,7 +74,7 @@ function warningsOf(asked: HookAsked, now: Date): string[] {
       fill("agentHookShortOnEveryTool", String(SHORT_ON_EVERY_TOOL)),
     needs && fill("agentHookNoInterpreter", needs),
     ...asked.warns.map((one) => t(WARNS[one])),
-    twice.length > 0 && fill("agentHookBringTwice", twice.join(", ")),
+    twice.length > 0 && fill("agentHookBringTwice", plainToSee(twice.join(", "))),
   ].filter((said): said is string => typeof said === "string");
 }
 
@@ -121,7 +122,7 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
   if (left) return <LeftUndone places={left} why={t("pluginAgentsLeftWhy")} onClose={no} />;
   return (
     <Modal
-      title={fill(TITLE[asked.does], asked.plugin, asked.name)}
+      title={fill(TITLE[asked.does], asked.plugin, plainToSee(asked.name))}
       wide={asked.script === null ? true : "page"}
       uncalled
       onClose={no}

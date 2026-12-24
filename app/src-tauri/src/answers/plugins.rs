@@ -135,8 +135,16 @@ pub struct Row {
     about: Option<String>,
     failed: bool,
     stopped: bool,
+    withdrawn: Option<Withdrawn>,
     granted: Vec<Asked>,
     off: Vec<Asked>,
+}
+
+/// What the directory said when it withdrew the version installed.
+#[derive(Serialize)]
+pub struct Withdrawn {
+    reason: tisty_plugin::directory::Reason,
+    why: String,
 }
 
 /// Two starts in a row failed, so community plugins wait; the one being loaded then goes by its name.
@@ -213,6 +221,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         }
         Refused::Seal(SealFault::Expired) => ("sealExpired", None),
         Refused::Seal(SealFault::Revoked) => ("sealRevoked", None),
+        Refused::Seal(SealFault::TakenBack) => ("sealTakenBack", None),
         Refused::Seal(_) => ("seal", None),
         Refused::OverCeiling { id, .. } => ("overCeiling", Some(id.clone())),
         Refused::NotYet(id) => ("notYet", Some(id.clone())),
@@ -317,7 +326,7 @@ fn records_at(cache: &Path) -> PathBuf {
     cache.join(RECORDS)
 }
 
-fn installed(cache: &Path) -> Vec<Installed> {
+pub(crate) fn installed(cache: &Path) -> Vec<Installed> {
     let Ok(entries) = std::fs::read_dir(records_at(cache)) else {
         return Vec::new();
     };
@@ -945,6 +954,10 @@ fn row_of(
         about,
         failed: launches.failed(&record.id),
         stopped: health.stopped(&record.id).is_some(),
+        withdrawn: health.withdrawn(record).map(|one| Withdrawn {
+            reason: one.reason,
+            why: one.why.clone(),
+        }),
         granted: record.granted.iter().map(granted).collect(),
         off: record
             .off()

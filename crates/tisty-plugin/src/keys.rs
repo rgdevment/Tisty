@@ -3,6 +3,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::package::is_sha256;
 use crate::sealed::{Broken, Key, Sealed, worded};
 
 const KEYS: &str = "tisty.plugin.keys.v1";
@@ -24,6 +25,9 @@ pub struct Keys {
     pub community: Option<Key>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub revoked: Vec<Key>,
+    /// Packages taken back one by one, by their print, while the key that sealed them goes on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packages: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,11 +65,17 @@ pub fn opened(sealed: &Sealed, roots: &Roots) -> Result<Keys, Fault> {
 
 fn well_formed(keys: &Keys, roots: &Roots) -> bool {
     let mut seen = BTreeSet::new();
-    [&roots.main, &roots.spare]
+    let mut prints = BTreeSet::new();
+    let packages = keys
+        .packages
+        .iter()
+        .all(|print| is_sha256(print) && prints.insert(print));
+    let signers = [&roots.main, &roots.spare]
         .into_iter()
         .chain(&keys.community)
         .chain(&keys.revoked)
-        .all(|key| key.bare().is_some_and(|one| seen.insert(one)))
+        .all(|key| key.bare().is_some_and(|one| seen.insert(one)));
+    packages && signers
 }
 
 pub fn newer(held: Option<&Keys>, offered: &Sealed, roots: &Roots) -> Result<Option<Keys>, Fault> {
@@ -106,6 +116,10 @@ impl Keys {
         self.revoked
             .iter()
             .any(|one| one.print().as_deref() == Some(print))
+    }
+
+    pub fn has_taken_back(&self, package: &str) -> bool {
+        self.packages.iter().any(|one| one == package)
     }
 }
 

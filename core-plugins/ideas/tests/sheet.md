@@ -53,3 +53,23 @@ goes on without the mark
 
 > [!IDEA] 2026-12-07 12:00 · magenta
 > ñandú, canción y 🚀
+
+> [!IDEA] 2026-12-08 08:00 · teal
+> before a line separator
+
+> [!IDEA] 2026-12-08 08:01 · coral said aside
+> after a line separator
+
+> [!IDEA] 2026-12-08 09:00 · lime
+> before a space that opens no fence
+
+ ```
+
+> [!IDEA] 2026-12-08 09:01 · green
+> after a space that opens no fence
+
+> [!IDEA] 2026-12-08 10:00 · blue
+> before a byte order mark
+
+﻿> [!IDEA] 2026-12-08 10:01 · pink
+﻿> after a byte order mark

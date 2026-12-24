@@ -24,7 +24,7 @@ export function held(id: string, stop: () => void): () => void {
   };
 }
 
-function stopAll(id: string) {
+export function stopAll(id: string): void {
   for (const stop of [...(frames.get(id) ?? [])]) stop();
   movesOut(id);
 }
@@ -68,7 +68,7 @@ export function worked(id: string): void {
 // What counts against a plugin from a call of Tisty's: only a frame that talks to Tisty is expected to answer,
 // and a wait far past its limit means the computer slept with the timer, so no frame could have answered.
 export function counted(
-  bridge: Bridge,
+  bridge: Pick<Bridge, "stopped" | "heard">,
   error: unknown,
   asked: number,
   withinMs: number,

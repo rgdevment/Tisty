@@ -410,6 +410,23 @@ describe("a plugin's own window", () => {
     expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
   });
 
+  it.each([
+    ["security", "pluginWithdrawnSecurity"],
+    ["terms", "pluginWithdrawnTerms"],
+  ] as const)(
+    "says why the directory withdrew one for %s and lets it be turned on",
+    async (reason, word) => {
+      await mount(row({ withdrawn: { reason, why: "It sent your titles away." } }));
+
+      const paused = plugin("acme.tidy");
+      expect(paused.getByRole("status").textContent).toBe(
+        `${t("pluginPaused")} · ${fill(word, "It sent your titles away.")}`,
+      );
+      await userEvent.click(paused.getByRole("button", { name: t("pluginTurnOn") }));
+      await waitFor(() => expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" }));
+    },
+  );
+
   it("shows no stopped status or turn on button for a plugin that runs", async () => {
     await mount(row({ stopped: false }));
 

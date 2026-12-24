@@ -80,6 +80,9 @@ const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { n
 const yesOf = (marked: number) =>
   screen.getByRole("button", { name: fill("pluginTogetherYes", String(marked)) });
 
+const whyOf = (one: Element) =>
+  document.getElementById(one.getAttribute("aria-describedby") ?? "")?.textContent;
+
 const settle = () => act(() => new Promise((done) => setTimeout(done, SETTLES_MS + 50)));
 
 async function answer(name: string) {
@@ -545,6 +548,47 @@ describe("a plugin proposes several files in one question", () => {
       answer: "done",
       items: [ended(1, "done"), ended(2, "unfit"), ended(3, "done")],
     });
+  });
+
+  it("waits for every folded change still marked to be opened once", async () => {
+    render(<PluginAsking />);
+    const long = (n: number) =>
+      among(n, { lines: Array.from({ length: 800 }, () => ({ side: "file", text: `of ${n}` })) });
+    call.mockResolvedValue(together(long(1), long(2), long(3)));
+    const answered = propose(wishes(1, 2, 3));
+    await screen.findByRole("dialog");
+    await settle();
+    const show = () => screen.getAllByRole("button", { name: fill("pluginTogetherShow", "800") });
+
+    expect(show()).toHaveLength(2);
+    expect((yesOf(3) as HTMLButtonElement).disabled).toBe(true);
+    expect(whyOf(yesOf(3))).toBe(t("pluginTogetherUnseen"));
+
+    await userEvent.click(show()[0]);
+    expect((yesOf(3) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getAllByRole("checkbox")[2]);
+    expect((yesOf(2) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(screen.getAllByRole("checkbox")[2]);
+    await userEvent.click(show()[0]);
+    expect((yesOf(3) as HTMLButtonElement).disabled).toBe(false);
+    expect(whyOf(yesOf(3))).toBe(t("pluginTogetherSeen"));
+
+    await userEvent.click(screen.getAllByRole("button", { name: t("pluginTogetherHide") })[2]);
+    await userEvent.click(yesOf(3));
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+  });
+
+  it("says nothing of folded changes when all of them are open", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(together(among(1), among(2)));
+    const answered = propose(wishes(1, 2));
+    await screen.findByRole("dialog");
+    await settle();
+
+    expect(screen.queryByText(t("pluginTogetherUnseen"))).toBeNull();
+    expect(screen.queryByText(t("pluginTogetherSeen"))).toBeNull();
+    await userEvent.click(yesOf(2));
+    await answered;
   });
 
   it("answers one change with one item, asked the way a lone file is", async () => {
