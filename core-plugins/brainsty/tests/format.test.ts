@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { counted, dayOf, NODES, numbered, TIES, weigh } from "../src/words/format.ts";
+import { counted, dayOf, NODES, numbered, TIES, WORDS, weigh } from "../src/words/format.ts";
 import { adopt } from "./act.ts";
 
 afterEach(() => adopt("en"));
@@ -34,6 +34,7 @@ describe("the numbers and days the view says", () => {
     expect([counted(1, NODES), counted(0, NODES)]).toEqual(["1 nodo", "0 nodos"]);
     adopt("fr");
     expect(counted(0, TIES)).toBe("0 lien");
+    expect([counted(1, WORDS), counted(2, WORDS)]).toEqual(["1 mot", "2 mots"]);
   });
 
   it("tells the year of a day only when it is not this one", () => {

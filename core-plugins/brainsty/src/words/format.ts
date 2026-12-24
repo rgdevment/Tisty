@@ -15,12 +15,15 @@ const days = () => {
   return cached;
 };
 
-/** «1 node», «2 nodes»: how many there are, with the word that goes with the number. */
-export const counted = (many: number, [one, more]: readonly [Word, Word]): string => {
-  const isOne = new Intl.PluralRules(language()).select(many) === "one";
-  return fill(isOne ? one : more, numbered(many));
-};
+/** The word that goes with a number: the first with one, the other with the rest. */
+export const wordFor = (many: number, [one, more]: readonly [Word, Word]): Word =>
+  new Intl.PluralRules(language()).select(many) === "one" ? one : more;
+
+/** «1 node», «2 nodes»: how many there are, with its word. */
+export const counted = (many: number, words: readonly [Word, Word]): string =>
+  fill(wordFor(many, words), numbered(many));
 export const NODES = ["brainstyNode", "brainstyNodes"] as const;
+export const WORDS = ["brainstyWord", "brainstyWords"] as const;
 export const TIES = ["brainstyTie", "brainstyTies"] as const;
 
 export const numbered = (many: number): string => new Intl.NumberFormat(language()).format(many);

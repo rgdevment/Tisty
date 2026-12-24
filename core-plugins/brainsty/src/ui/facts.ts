@@ -1,7 +1,7 @@
 import type { StepsCount } from "tisty-api";
 import type { Card, Neuron } from "../core/network.ts";
 import { standingOf } from "../core/standing.ts";
-import { dayOf, numbered, weigh } from "../words/format.ts";
+import { counted, dayOf, numbered, WORDS, weigh } from "../words/format.ts";
 import { fill, t } from "../words/index.ts";
 
 export type Fact = [label: string, value: string];
@@ -14,7 +14,7 @@ const onDay = (iso: string): string => dayOf(`${iso}T00:00:00`);
 const sizeOf = (card: Card): string | null => {
   if (card.bytes === null) return null;
   return card.words
-    ? fill("brainstyFactWords", weigh(card.bytes), numbered(card.words))
+    ? fill("brainstyFactWords", weigh(card.bytes), counted(card.words, WORDS))
     : weigh(card.bytes);
 };
 

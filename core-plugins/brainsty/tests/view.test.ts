@@ -453,7 +453,7 @@ describe("the card of a picked node", () => {
     expect(preview.textContent).toContain("#home");
     expect(preview.textContent).toContain("Plans");
     expect(preview.textContent).toContain("tisty://doc/notes");
-    expect(region(t("brainstyTiesTitle"), preview)?.textContent).toContain(t("brainstyTies_cite"));
+    expect(region(t("brainstyTiesTitle"), preview)?.textContent).toContain("1 cite");
     expect(asked("links.getCard")).toEqual([{ id: "notes.md" }]);
     expect(sigma.lit.at(-1)).toEqual([0, 1]);
 

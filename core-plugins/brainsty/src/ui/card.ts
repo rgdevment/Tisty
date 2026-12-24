@@ -3,7 +3,7 @@ import { pictured } from "../core/files.ts";
 import { type Alike, wordsSaid } from "../core/guessing.ts";
 import type { Card, FileFacts, Near, Neuron, Tie } from "../core/network.ts";
 import { remembered } from "../core/remembered.ts";
-import { counted, numbered, TIES } from "../words/format.ts";
+import { counted, numbered, TIES, wordFor } from "../words/format.ts";
 import { fill, hole, t } from "../words/index.ts";
 import { CARDED, type Fact, factsOf } from "./facts.ts";
 import { fileActions, fileFactsOf, fileLooks } from "./file-card.ts";
@@ -72,7 +72,13 @@ const tieList = (tied: Picked["tied"]): HTMLElement =>
     "p",
     { className: "ties" },
     ...tied.map(([tie, many]) =>
-      made("span", {}, made("span", {}, numbered(many)), " ", t(`brainstyTies_${tie}`)),
+      made(
+        "span",
+        {},
+        made("span", {}, numbered(many)),
+        " ",
+        t(wordFor(many, [`brainstyTied_${tie}`, `brainstyTies_${tie}`])),
+      ),
     ),
   );
 
