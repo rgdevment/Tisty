@@ -38,6 +38,10 @@ has reviewed it; `npm run check` tells you which of yours are.
   `locales/` says it.
 - `src/index.ts`: the page that runs behind the window, never shown, and hears the
   commands.
+  With `"sleeps": true` in the manifest, Tisty closes it a minute after its last
+  call, to free its memory, and opens it again when it is needed. What it holds
+  only in memory is lost then, a timer or a draft included: save what must last
+  with `store.set`, and read what you need each time it opens.
 - `src/view.ts`: the view. Each `src/*.html` is a page.
 - `src/bridge.ts`: how a page talks to Tisty. You should not need to change it.
 - `locales/`: the name, the titles and the reasons of your permissions, as Tisty

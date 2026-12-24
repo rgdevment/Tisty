@@ -2684,6 +2684,8 @@ export interface OpenPlugin {
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
   readonly drawsMermaid?: boolean;
+  // Its page out of sight may close while nobody uses it, as its manifest says.
+  readonly sleeps?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
@@ -2809,6 +2811,11 @@ export interface PluginManifest {
   // What it carries beyond those, which asks for the `libraries.bundled` permission as required.
   readonly bundles?: readonly BundledLibrary[];
   readonly linked?: readonly string[];
+  // Tisty may close `index.html`, the page out of sight, a minute after its last call, and opens it again for a command or
+  // an event it hears. One that hears, or has `trees`, opens too for another language, permission or setting of its own.
+  // What it holds only in memory is lost: a timer, a draft it did not save. It never closes with a call unanswered.
+  // Not with `share.provider`; left out, the page stays open.
+  readonly sleeps?: boolean;
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
   readonly documents?: readonly object[];

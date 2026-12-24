@@ -50,8 +50,8 @@ vi.mock("../plugins/frame", async (original) => {
 import { pluginCaptured, pluginFailed } from "../api/plugins";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { setOpen } from "../plugins/host";
-import { IDLE_MS, OPENING_MS } from "../plugins/onDemand";
-import PluginHost, { inTheBack } from "../plugins/PluginHost";
+import { IDLE_MS, inTheBack, OPENING_MS } from "../plugins/onDemand";
+import PluginHost from "../plugins/PluginHost";
 
 const note = { id: "note", title: "Note", icon: "pencil", hint: "Say it", to: "the notebook" };
 

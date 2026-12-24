@@ -6,6 +6,7 @@ import { type Found, sow, type Task } from "../core";
 import { seeing, useDesk } from "../desk";
 import { jumps } from "../jumping";
 import { t } from "../locales";
+import { wakeCommands } from "../plugins/onDemand";
 import { tipUsed } from "../tipCalls";
 import { docReach, pageReach } from "./editorReach";
 import { covered, findNow } from "./finding";
@@ -61,6 +62,7 @@ function Opened({
 }) {
   useEffect(() => {
     tipUsed("palette").catch(() => {});
+    wakeCommands();
   }, []);
   const desk = useDesk();
   const { chosen, choose, papers, data, hands, here, setHere, opening, openDoc, board } = desk;

@@ -4,6 +4,7 @@ import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
 import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
+import { wake } from "./onDemand";
 import { holderOf } from "./sheets";
 
 type Context = Omit<CommandAsked, "command">;
@@ -93,12 +94,14 @@ export const withBars = (
 ) => {
   latest += 1;
   const mine = latest;
-  if (barOf(openPlugins(), where).length === 0) return open([]);
+  const theirs = barOf(openPlugins(), where);
+  if (theirs.length === 0) return open([]);
+  for (const { plugin } of theirs) wake(plugin.id);
   void seenSoon(where, id)
     .then((seen) => barChoices(where, seen, context, failWith))
     .catch((): Choice[] => [])
-    .then((theirs) => {
-      if (mine === latest) open(theirs);
+    .then((choices) => {
+      if (mine === latest) open(choices);
     });
 };
 
