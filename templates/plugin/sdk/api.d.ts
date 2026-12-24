@@ -3410,8 +3410,9 @@ export interface TistyMethods {
    * document or the diary. It is written there first and taken off here next, so it may be in both
    * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
    * Through an official plugin it stays the person's own word; through any other it is told as the
-   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
-   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
+   * plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a
+   * tag or a list in them becomes the task's. Permission `docs.write` (medium). Part of it needs
+   * `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**

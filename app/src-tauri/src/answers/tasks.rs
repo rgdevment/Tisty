@@ -402,12 +402,12 @@ pub struct Carried {
 }
 
 #[cfg(tisty_flag = "plugins")]
-pub(crate) fn from_an_idea(
-    session: &mut Session,
+pub(crate) fn planned_from_an_idea(
+    state: &tisty_core::State,
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
-) -> Answer<crate::plugin_docs::Made> {
+) -> Answer<tisty_core::api::tasks::capture::Plan> {
     let now = jiff::ZonedDateTime::now();
     let mut draft: tisty_core::api::tasks::capture::Draft =
         tisty_nl::parse(text, &now, spoken).into();
@@ -417,7 +417,17 @@ pub(crate) fn from_an_idea(
     if let Some(spec) = &draft.deadline {
         ahead(spec, &now, "pastDeadline")?;
     }
-    let plan = tisty_core::api::tasks::capture::plan(&session.state, draft)?;
+    Ok(tisty_core::api::tasks::capture::plan(state, draft)?)
+}
+
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn from_an_idea(
+    session: &mut Session,
+    text: &str,
+    spoken: &str,
+    list: Option<tisty_core::model::ListId>,
+) -> Answer<crate::plugin_docs::Made> {
+    let plan = planned_from_an_idea(&session.state, text, spoken, list)?;
     session.commit_all(plan.ops)?;
     let made = session.state.tasks.get(&plan.task);
     Ok(crate::plugin_docs::Made {

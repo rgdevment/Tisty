@@ -14902,7 +14902,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a tag or a list in them becomes the task's.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -15054,7 +15054,7 @@
         "locked": "One of the two documents, or what holds it, is locked or archived.",
         "missing": "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
         "too-big": "The other document would pass 500 KB.",
-        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
+        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, one of the two waits for the person to keep a shorter version, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4

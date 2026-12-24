@@ -754,6 +754,7 @@
   "saving": "Guardando…",
   "docKeptNow": "Guardado",
   "noSuchDoc": "Ese documento no está aquí",
+  "compactionUnjudged": "Un asistente resumió este documento y falta tu respuesta. Ábrelo, elige Conservar o Deshacer e inténtalo de nuevo.",
   "docComingHere": "Trayendo este documento desde la carpeta compartida",
   "docComing": "Ese documento todavía se está trayendo. La carpeta compartida lo tiene y este equipo aún no — inténtalo en un momento",
   "noListsYet": "Ninguna lista todavía",
