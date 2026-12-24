@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { adopt, fill, t } from "../locales";
 import { type Method, openBridge } from "../plugins/bridge";
 import { refusalOf, refused } from "../plugins/methods";
-import { nameless, wordsOf } from "../plugins/saying";
+import { nameless, notWritten, wordsOf } from "../plugins/saying";
 
 const EVERY = [
   "unknown",
@@ -51,6 +51,15 @@ afterEach(() => {
 });
 
 describe("the words a refusal leaves with", () => {
+  it.each(["en", "es", "fr"])("promise no retry that nobody makes, in %s", (locale) => {
+    adopt(locale);
+    const held = { code: "documentHeldOpen" };
+    expect(notWritten(held)).toBe(t("pluginSaidHeld"));
+    expect(wordsOf("busy", undefined, held)).toBe(t("pluginSaidHeld"));
+    expect(t("pluginSaidHeld")).not.toBe(t("documentHeldOpen"));
+    expect(notWritten({ code: "documentMoved" })).not.toBe(t("pluginSaidHeld"));
+  });
+
   it.each(["en", "es", "fr"])("has its own for every one, in %s", (locale) => {
     adopt(locale);
     const all = EVERY.map((code) => wordsOf(code));
