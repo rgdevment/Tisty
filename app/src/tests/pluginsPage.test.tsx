@@ -593,7 +593,7 @@ describe("Settings > Plugins", () => {
 
       await waitFor(() => expect(plugin("acme.tidy")).toBeTruthy());
       expect(screen.queryByRole("switch", { name: t("pluginsCommunity") })).toBeNull();
-      expect(document.querySelector('[data-setting="pluginsAdd"]')).toBeNull();
+      expect(document.querySelector("[data-adding]")).toBeNull();
       for (const word of ["pluginsExplore", "pluginsInstallZip", "pluginsInstall"] as const)
         expect(screen.queryByRole("button", { name: t(word) })).toBeNull();
     } finally {
