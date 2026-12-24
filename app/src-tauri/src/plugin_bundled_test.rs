@@ -37,7 +37,7 @@ fn the_carried_copy_installs_once_and_opens_from_the_cache() {
     let opened = listed(cache.path());
     assert_eq!(opened.len(), 1);
     assert_eq!(opened[0].1.id, "brainsty");
-    assert_eq!(opened[0].1.contributes.views[0].entry, "index.html");
+    assert_eq!(opened[0].1.contributes.views[0].entry, "view.html");
     assert!(shows_locked(cache.path()));
 }
 
@@ -116,9 +116,9 @@ fn a_removed_copy_is_not_brought_back() {
 #[test]
 fn a_carried_copy_that_is_not_the_one_tisty_was_built_with_is_refused() {
     let change: [fn(&Path); 3] = [
-        |copy| std::fs::write(copy.join("index.html"), "<p>other</p>").unwrap(),
+        |copy| std::fs::write(copy.join("view.html"), "<p>other</p>").unwrap(),
         |copy| std::fs::write(copy.join("more.js"), "1").unwrap(),
-        |copy| std::fs::remove_file(copy.join("index.css")).unwrap(),
+        |copy| std::fs::remove_file(copy.join("view.css")).unwrap(),
     ];
     for change in change {
         let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
@@ -311,7 +311,7 @@ fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_
     };
     let was = whole(&copy);
     let damages: [fn(&Path); 2] = [
-        |copy| std::fs::remove_file(copy.join("index.css")).unwrap(),
+        |copy| std::fs::remove_file(copy.join("view.css")).unwrap(),
         |copy| std::fs::write(copy.join("review.json"), b"{}").unwrap(),
     ];
 
