@@ -232,7 +232,7 @@ describe("the card of another plugin over an agent's document while Agents is of
     render(docs());
 
     expect(await screen.findByText(fill("pluginSheetBy", "Board"))).toBeTruthy();
-    expect(document.querySelector("[data-card] iframe")).not.toBeNull();
+    await waitFor(() => expect(document.querySelector("[data-card] iframe")).not.toBeNull());
     expect(screen.getByRole("region", proposal)).toBeTruthy();
   });
 
@@ -253,7 +253,7 @@ describe("the card of another plugin over an agent's document while Agents is of
     render(docs());
 
     expect(await screen.findByText(fill("pluginSheetBy", "Board"))).toBeTruthy();
-    expect(document.querySelector("[data-card] iframe")).not.toBeNull();
+    await waitFor(() => expect(document.querySelector("[data-card] iframe")).not.toBeNull());
     expect(screen.queryByRole("region", proposal)).toBeNull();
     expect(screen.queryByText(t("agentProposalsOff"))).toBeNull();
   });
