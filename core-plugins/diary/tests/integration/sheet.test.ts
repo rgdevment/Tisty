@@ -18,7 +18,7 @@ test("what is written is added to the diary, and the person stays when today is 
   await send.click();
   await frame.locator("textarea:placeholder-shown").waitFor();
   assert.deepEqual(
-    mine.calls.filter(({ method }) => method !== "sheet.resize"),
+    mine.calls.filter(({ method }) => !/^(?:sheet\.resize|store\.)/.test(method)),
     [{ method: "docs.addEntry", args: { kind: "diary", text: "It rained" }, refused: null }],
   );
 });

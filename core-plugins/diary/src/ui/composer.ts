@@ -1,5 +1,6 @@
 import { made, name, say } from "../../sdk/draw.ts";
 import { modKey } from "../../sdk/keys.ts";
+import type { Draft } from "../core/draft.ts";
 import { type Entry, leftAfter, NOTE_AT_MOST, onOneLine } from "../core/entry.ts";
 import type { Words } from "../words/index.ts";
 import { noteIcon, sendIcon } from "./icons.ts";
@@ -7,11 +8,21 @@ import { noteIcon, sendIcon } from "./icons.ts";
 export interface Composer {
   readonly box: HTMLElement;
   setWords(words: Words): void;
+  /** What is written and not sent, without the words on their way to the day. */
+  draft(): Draft;
+  show(draft: Draft): void;
+  isSending(): boolean;
+  /** Says why the draft is not kept, or takes it back when there is nothing to say. */
+  setNotKept(why: string): void;
 }
 
 interface Actions {
   /** Keeps an entry, and gives back why it could not, or null when it is kept. */
   keep(entry: Entry): Promise<string | null>;
+  /** Told at each change of what is written. */
+  typed(): void;
+  /** Told as an entry goes, and again once it is known what became of it. */
+  sent(): void;
 }
 
 function parts() {
@@ -28,11 +39,14 @@ function parts() {
 const isComposed = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
 /** The place to write today: empty, written, being kept, or not kept and saying why. */
-export function composer(first: Words, { keep }: Actions): Composer {
+export function composer(first: Words, { keep, typed, sent: told }: Actions): Composer {
   const { box, text, stick, send, trouble } = parts();
   let words = first;
   let note = false;
   let keeping = false;
+  let going = "";
+  let whyNot = "";
+  let notKept = "";
   let before = { whole: "", flat: "" };
 
   const draw = () => {
@@ -43,6 +57,8 @@ export function composer(first: Words, { keep }: Actions): Composer {
     name(send, words.keep);
     stick.ariaDisabled = String(keeping);
     send.disabled = keeping || !text.value.trim();
+    say(trouble, whyNot || notKept);
+    trouble.hidden = !(whyNot || notKept);
   };
 
   const writeNote = (on: boolean) => {
@@ -54,6 +70,7 @@ export function composer(first: Words, { keep }: Actions): Composer {
       text.value = before.flat;
     } else if (text.value === before.flat) text.value = before.whole;
     draw();
+    typed();
     text.focus();
   };
 
@@ -61,22 +78,29 @@ export function composer(first: Words, { keep }: Actions): Composer {
     const sent = text.value;
     if (!sent.trim() || keeping) return;
     keeping = true;
-    trouble.hidden = true;
+    going = sent;
+    whyNot = "";
     draw();
-    const whyNot = await keep({ text: sent.trim(), note });
-    if (whyNot === null) {
+    const kept = keep({ text: sent.trim(), note });
+    told();
+    const said = await kept;
+    if (said === null) {
       text.value = leftAfter(sent, text.value);
       note = false;
     }
-    say(trouble, whyNot ?? "");
-    trouble.hidden = whyNot === null;
+    whyNot = said ?? "";
     keeping = false;
+    going = "";
     draw();
+    told();
   };
 
   send.addEventListener("click", () => void keepIt());
   stick.addEventListener("click", () => writeNote(!note));
-  text.addEventListener("input", draw);
+  text.addEventListener("input", () => {
+    draw();
+    typed();
+  });
   text.addEventListener("keydown", (event) => {
     if (isComposed(event)) return;
     if (event.key === "Escape" && note) writeNote(false);
@@ -90,6 +114,21 @@ export function composer(first: Words, { keep }: Actions): Composer {
     box,
     setWords(next) {
       words = next;
+      draw();
+    },
+    draft() {
+      const left = keeping ? leftAfter(going, text.value) : text.value;
+      return left.trim() ? { text: left, note: note && !keeping } : null;
+    },
+    show(draft) {
+      text.value = draft?.text ?? "";
+      note = draft?.note ?? false;
+      before = { whole: text.value, flat: text.value };
+      draw();
+    },
+    isSending: () => keeping,
+    setNotKept(why) {
+      notKept = why;
       draw();
     },
   };

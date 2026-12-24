@@ -10,6 +10,10 @@ Tisty keeps the days, draws them, dates what you write and decides who reads
 them: the plugin only hands over your words. It reaches the diary and nothing
 else, and never the network. It brings no libraries.
 
+What you write and do not send stays on this computer, in the plugin's own
+place, until you send it or empty the box. There is one draft for the whole
+diary; it is never synced, and it goes with the plugin when you remove it.
+
 ## What is where
 
 Read `manifest.json` first: what the plugin is, what it adds to Tisty and each
@@ -44,7 +48,13 @@ The quick capture goes by `src/index.ts` and `src/handlers/keep-capture.ts`, and
 Tisty shows the reason when it was not kept.
 
 The box is always in one of four states: empty, written, being kept, or not kept
-and saying why. It reads nothing, so there is no loading to show.
+and saying why. All it reads is its own draft, never your days.
+
+`src/api/drafts.ts` keeps the draft: after a pause in the typing, when you go
+elsewhere, and when Tisty is about to let the page go. Sending an entry takes it
+off the draft at once, and it comes back if Tisty says no. Another page of the
+diary finds the draft when you turn to it; if both were written at once, the box
+shows the two.
 
 ## Work on it
 
