@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onTold, tellWindows } from "./api/events";
-import { pluginCapture, pluginCaptures } from "./api/plugins";
+import { pluginCapture, pluginCaptures, pluginsRun } from "./api/plugins";
 import { capture } from "./capturing";
 import { copied, type Priority, type Snapshot, shortcut, snapshot } from "./core";
 import { every, turnOf } from "./examples";
@@ -33,6 +33,12 @@ const invited = (): string => (winksNow() ? t("taskWink") : turnOf(every(), Math
 
 type Mode = "task" | ModeKey;
 
+const runsHere = (): Promise<boolean> =>
+  pluginsRun().then(
+    (runs) => runs !== false,
+    () => true,
+  );
+
 const turned = (modes: readonly Mode[], was: Mode, back: boolean): Mode =>
   modes[(modes.indexOf(was) + (back ? modes.length - 1 : 1)) % modes.length] ?? "task";
 
@@ -57,7 +63,10 @@ export default function Quick() {
   const [chosen, setMode] = useState<Mode>("task");
   const [added, setAdded] = useState<readonly CaptureMode[]>([]);
   const held = useStored(unkept);
-  const known = withOfficials(added, useAllWent());
+  const [run, setRun] = useState(true);
+  const went = useAllWent();
+  // Where no plugin runs nothing could take the words, so only a task is offered.
+  const known = run ? withOfficials(added, went) : [];
   const plugged = withUnkept(known, held);
   const modes: readonly Mode[] = ["task", ...plugged.map((one) => one.key)];
   const modesNow = useRef(modes);
@@ -107,8 +116,11 @@ export default function Quick() {
         })
         .catch((e) => setError(saidPlainly(e)))
         // After the language is known, so each mode is said in it.
-        .then(() => Promise.all([pluginCaptures(), seeWent()]))
-        .then(([open]) => setAdded(modesOf(open)))
+        .then(() => Promise.all([pluginCaptures(), runsHere(), seeWent()]))
+        .then(([open, runs]) => {
+          setRun(runs);
+          setAdded(modesOf(open));
+        })
         .catch(() => setAdded([]));
 
     const stop = window.onFocusChanged(({ payload: focused }) => {
@@ -172,7 +184,7 @@ export default function Quick() {
     if (!text.trim()) return Promise.reject({ code: "untitled" });
     const began = roundNow.current;
     const here = () => roundNow.current === began && modeNow.current === to.key;
-    holdWords(to, text);
+    holdWords(to, text, true);
     setHanding((was) => new Set(was).add(to.key));
     const open = wanted ? openedFor(to).then(setAdded) : Promise.resolve();
     return open
@@ -185,6 +197,7 @@ export default function Quick() {
           if (shown) finished.current(text.trim());
         },
         (problem) => {
+          if ((problem as Partial<Refusal>)?.code !== "captureSlow") holdWords(to, text);
           if (here()) setError(whyNotKept(problem, to));
         },
       )
@@ -251,7 +264,7 @@ export default function Quick() {
           start={held[plugin.key]?.text}
           onTyped={(text) => {
             if (!held[plugin.key]) return;
-            if (text) holdWords(plugin, text);
+            if (text) holdWords(plugin, text, held[plugin.key].sent);
             else letWordsGo(plugin.key);
           }}
           onKeep={(text) => {
@@ -282,7 +295,9 @@ export default function Quick() {
       )}
       {error && !orphan && <p className="pt-1 text-[11.5px] text-urgent">{error}</p>}
       {!error && unsaved && !orphan && (
-        <p className="pt-1 text-[11.5px] text-soft">{t("captureHeld")}</p>
+        <p className="pt-1 text-[11.5px] text-soft">
+          {t(held[unsaved.key].sent ? "captureSlow" : "captureHeld")}
+        </p>
       )}
       {orphan && (
         <Unsaved key={orphan.key} text={held[orphan.key].text} error={error} onError={setError} />

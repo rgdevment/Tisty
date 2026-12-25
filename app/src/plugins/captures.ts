@@ -132,6 +132,8 @@ export const modesOf = (
 export interface Unkept {
   readonly text: string;
   readonly mode: CaptureMode;
+  /** Handed to its plugin with no word since, so it may be written already. */
+  readonly sent?: boolean;
 }
 
 const sound = (key: string, one: unknown): one is Unkept => {
@@ -151,8 +153,8 @@ export const unkept = stored<Readonly<Record<string, Unkept>>>("tisty.captures",
   ),
 );
 
-export const holdWords = (mode: CaptureMode, text: string): void => {
-  unkept.put({ ...unkept.current(), [mode.key]: { text, mode } });
+export const holdWords = (mode: CaptureMode, text: string, sent = false): void => {
+  unkept.put({ ...unkept.current(), [mode.key]: { text, mode, sent } });
 };
 
 export const letWordsGo = (key: ModeKey): void => {

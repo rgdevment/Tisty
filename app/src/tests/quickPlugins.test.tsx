@@ -16,6 +16,7 @@ const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   locale: "en",
   went: [] as string[],
+  run: true,
   modes: [] as unknown[] | Promise<unknown[]> | "fail",
   // What `plugin_capture` does: answer at once, or wait to be settled by hand.
   capture: "ok" as "ok" | "wait" | { rejects: unknown },
@@ -47,6 +48,8 @@ vi.mock("@tauri-apps/api/core", () => ({
         });
       case "officials_went":
         return Promise.resolve(ipc.went);
+      case "plugins_run":
+        return Promise.resolve(ipc.run);
       case "plugin_captures":
         return ipc.modes === "fail" ? Promise.reject(new Error("no")) : Promise.resolve(ipc.modes);
       case "plugin_capture": {
@@ -137,6 +140,7 @@ const official = () => ({
 beforeEach(() => {
   tellWent([]);
   ipc.went = [];
+  ipc.run = true;
   ipc.calls = [];
   ipc.locale = "en";
   ipc.modes = [community(), official()];
@@ -343,6 +347,18 @@ describe("keeping words in a plugin's mode", () => {
 
     expect(await screen.findByText(fill("captureSaid", "Notebook: The book is full"))).toBeTruthy();
     expect(sent("note_trouble")).toEqual([]);
+  });
+
+  it("says the words may be kept, and not that they were not, once the plugin never answered", async () => {
+    ipc.capture = { rejects: { code: "captureSlow" } };
+    await userEvent.type(await inJot(), "maybe there{Enter}");
+    await screen.findByText(t("captureSlow"));
+
+    act(() => win.focus?.({ payload: true }));
+
+    await waitFor(() => expect(screen.getByText(t("captureSlow"))).toBeTruthy());
+    expect(screen.queryByText(t("captureHeld"))).toBeNull();
+    expect(heldNow()["plugin:notebook/note"]).toMatchObject({ text: "maybe there", sent: true });
   });
 
   it("notes down a refusal of Tisty's own, as it does for the rest", async () => {
@@ -693,6 +709,16 @@ describe("a mode whose official the person turned off or removed", () => {
     ipc.modes = [ideas];
     act(() => win.focus?.({ payload: true }));
     await waitFor(() => expect(names()).toEqual(["Task", "Idea", "Diary"]));
+  });
+
+  it("goes too where no plugin runs on this computer", async () => {
+    ipc.modes = [];
+    ipc.run = false;
+    render(<Quick />);
+    await waitFor(() => expect(names()).toEqual(["Task"]));
+
+    door("idea");
+    expect(pressed()).toEqual(["Task"]);
   });
 
   it("lands on a task when its own keys are pressed, and those keys put it away again", async () => {

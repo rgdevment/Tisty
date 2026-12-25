@@ -122,7 +122,7 @@ describe("the words not yet kept", () => {
 
   it("are held with their mode and let go by key", () => {
     holdWords(mode, "hello");
-    expect(unkept.current()[mode.key]).toEqual({ text: "hello", mode });
+    expect(unkept.current()[mode.key]).toEqual({ text: "hello", mode, sent: false });
     expect(JSON.parse(localStorage.getItem("tisty.captures") ?? "{}")[mode.key].text).toBe("hello");
 
     letWordsGo(mode.key);
