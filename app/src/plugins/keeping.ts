@@ -36,6 +36,21 @@ export const FROM_WORD: Record<Provenance, Word> = {
   reviewedToChangeTisty: "pluginFromReviewedToChangeTisty",
 };
 
+interface Made {
+  official: boolean;
+  author: string;
+  account?: string | null;
+}
+
+/** Who made it: the account it was published from, and beside it the name its author gives, which nobody checked. */
+export const madeBy = ({ official, author, account }: Made): string => {
+  if (official) return fill("pluginBy", author);
+  const goesBy = fill("pluginGoesBy", author);
+  if (!account) return capital(goesBy);
+  const same = account.toLowerCase() === author.toLowerCase();
+  return [fill("pluginBy", account), ...(same ? [] : [goesBy])].join(" · ");
+};
+
 const HEARD: Record<string, Word> = {
   tasks: "pluginHearTasks",
   docs: "pluginHearDocs",

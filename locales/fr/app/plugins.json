@@ -27,6 +27,7 @@
   "pluginUnverified": "Non vérifiée",
   "pluginUnverifiedWhy": "Elle ne vient pas de l'annuaire de Tisty et personne n'a vérifié qui l'a créée. Utilise-la seulement si tu fais confiance à son auteur.",
   "pluginBy": "De {{name}}",
+  "pluginGoesBy": "se présente comme {{name}}",
   "pluginFromHere": "Tu l'as installée depuis cet ordinateur.",
   "pluginFromLoose": "Personne n'a vérifié cette extension.",
   "pluginInstallUnverified": "Tisty ne l'a pas vérifiée. Installe-la seulement si tu fais confiance à son auteur.",

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { Ahead, PausedUpdate, Row } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
-import { isOn, mayTurn, shutFor } from "../plugins/keeping";
+import { isOn, madeBy, mayTurn, shutFor } from "../plugins/keeping";
 import { filedUnder, installedFor, NOTHING_SOUGHT, whyOf } from "../plugins/sifting";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
@@ -66,7 +66,7 @@ const saidBy = (row: Row): string => {
   const from =
     row.provenance === "loose"
       ? t("pluginFromHere")
-      : row.says && `${fill("pluginBy", row.says.author).replace(/\.$/, "")}.`;
+      : row.says && `${madeBy({ ...row, ...row.says }).replace(/\.$/, "")}.`;
   return [whyOf(row), row.official ? null : from].filter(Boolean).join(" ");
 };
 

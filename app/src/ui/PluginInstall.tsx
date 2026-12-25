@@ -14,6 +14,7 @@ import {
   FROM_WORD,
   firstPick,
   kept,
+  madeBy,
   mayLeave,
   mustPick,
   reachSaid,
@@ -264,11 +265,9 @@ export default function PluginInstall({
       >
         <p className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-faint">
           <span className="[overflow-wrap:anywhere]">
-            {[
-              fill("pluginVersion", card.version),
-              ...(loose ? [] : [fill("pluginBy", card.author)]),
-              card.id,
-            ].join(" · ")}
+            {[fill("pluginVersion", card.version), ...(loose ? [] : [madeBy(card)]), card.id].join(
+              " · ",
+            )}
           </span>
           <PluginMark official={card.official} from={card.provenance} />
         </p>

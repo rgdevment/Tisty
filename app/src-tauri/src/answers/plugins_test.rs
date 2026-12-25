@@ -932,11 +932,40 @@ fn a_row_tells_what_its_package_says_and_nothing_once_the_package_is_another() {
     let (cache, file) = linked_cache();
     let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
 
-    let said = says_of(cache.path(), &record, "es").unwrap();
+    let said = says_of(cache.path(), &record, None, "es").unwrap();
     assert_eq!((&*said.description, &*said.author), ("A board.", "Ana"));
 
     record.print = "another".to_owned();
-    assert_eq!(says_of(cache.path(), &record, "es"), None);
+    assert_eq!(says_of(cache.path(), &record, None, "es"), None);
+}
+
+#[test]
+fn a_row_tells_whose_it_is_from_the_signed_list_alone_and_never_for_one_from_a_file() {
+    use tisty_plugin::directory::Directory;
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let listed = |id: &str| -> Directory {
+        let entry =
+            serde_json::json!({ "id": id, "name": "Board", "author": "ana-gh", "versions": [] });
+        serde_json::from_value(
+            serde_json::json!({ "issued": 1, "entries": [entry], "withdrawn": [] }),
+        )
+        .unwrap()
+    };
+    let whose = |record: &Installed, list: Option<&Directory>| {
+        let said = says_of(cache.path(), record, list, "es").unwrap();
+        (said.author, said.account)
+    };
+
+    assert_eq!(
+        whose(&record, Some(&listed(ID))),
+        ("Ana".to_owned(), Some("ana-gh".to_owned()))
+    );
+    assert_eq!(whose(&record, Some(&listed("another"))).1, None);
+    assert_eq!(whose(&record, None).1, None);
+
+    record.provenance = Provenance::Loose;
+    assert_eq!(whose(&record, Some(&listed(ID))).1, None);
 }
 
 #[test]
@@ -959,7 +988,7 @@ fn a_row_tells_what_it_is_filed_under_and_found_by_in_the_language_of_the_person
     record.print = tisty_plugin::approved::laid(&package).unwrap().print();
 
     for (tongue, word) in [("es", "tablero"), ("en", "board")] {
-        let said = says_of(cache.path(), &record, tongue).unwrap();
+        let said = says_of(cache.path(), &record, None, tongue).unwrap();
         assert_eq!(said.categories, ["planning"]);
         assert_eq!(said.keywords, [word]);
     }

@@ -625,6 +625,26 @@ fn a_package_installs_as_its_seal_says() {
 }
 
 #[test]
+fn a_card_from_the_directory_tells_the_account_beside_the_name_its_author_wrote() {
+    let mut entry = entry_named("kanban-board");
+    entry.author = "ana-gh".to_owned();
+    let directory = directory_of(vec![entry]);
+    let told = |list: Option<&Directory>| {
+        let card = said(&with_its_account(installed_with("listed").0, list));
+        (card["author"].clone(), card["account"].clone())
+    };
+
+    assert_eq!(told(Some(&directory)), ("Ana".into(), "ana-gh".into()));
+    assert_eq!(told(Some(&directory_of(vec![]))).1, serde_json::Value::Null);
+    assert_eq!(told(None).1, serde_json::Value::Null);
+
+    let (own, _) = own_with("brainsty", "own", "naming-officials", true);
+    let list = directory_of(vec![entry_named("brainsty")]);
+    let card = said(&with_its_account(own, Some(&list)));
+    assert_eq!(card["account"], serde_json::Value::Null);
+}
+
+#[test]
 fn a_seal_that_holds_lets_nothing_in_while_community_plugins_are_off() {
     for seal in ["listed", "reviewed"] {
         let (looked, judged) = installed_as(seal, false, |_, _| ());

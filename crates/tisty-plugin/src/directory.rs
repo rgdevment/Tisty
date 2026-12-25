@@ -61,6 +61,12 @@ impl Directory {
             .find(|one| one.id == id && one.reaches(version) && one.reason.pauses())
     }
 
+    /// The account a plugin was published from, which its author cannot write as they please.
+    pub fn account_of(&self, id: &str) -> Option<String> {
+        let entry = self.entries.iter().find(|one| one.id == id)?;
+        Some(entry.author.clone())
+    }
+
     /// The newest version this Tisty can open, and what kept a newer one back.
     pub fn offer<'a>(&'a self, entry: &'a Entry, here: &Here) -> Option<Offer<'a>> {
         let mut all: Vec<_> = entry
