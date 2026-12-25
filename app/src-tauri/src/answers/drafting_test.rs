@@ -73,6 +73,25 @@ fn only_a_task_key_with_a_plain_id_names_a_task_file() {
     assert!(!at.exists());
 }
 
+// A folder in the draft's place refuses it on every system, as a scanner holding the file does on Windows.
+#[test]
+fn a_draft_whose_place_is_taken_for_a_moment_is_written_once_it_is_free() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("drafts");
+    let taken = at.join("doc-hevp3wf9-0001.json");
+    std::fs::create_dir_all(&taken).unwrap();
+    let freed = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        std::fs::remove_dir(taken).unwrap();
+    });
+
+    let wrote = kept_in(&at, &draft("hevp3wf9-0001", "después", 2));
+
+    freed.join().unwrap();
+    wrote.unwrap();
+    assert_eq!(all_in(&at), vec![draft("hevp3wf9-0001", "después", 2)]);
+}
+
 #[test]
 fn no_folder_yet_means_no_drafts() {
     let tmp = tempfile::tempdir().unwrap();
@@ -245,6 +264,33 @@ fn a_line_the_process_died_in_the_middle_of_ends_the_reading_and_keeps_what_came
     std::fs::write(&file, bytes).unwrap();
 
     assert_eq!(all_in(&at)[0].words, "hola mundo");
+}
+
+#[test]
+fn a_draft_cut_at_any_byte_after_its_first_line_keeps_every_whole_change_before_the_cut() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("drafts");
+    kept_in(&at, &draft("hevp3wf9-0001", "hola", 1)).unwrap();
+    let file = at.join("doc-hevp3wf9-0001.json");
+    let first = std::fs::read(&file).unwrap().len();
+    let keys = [edit(2, 4, 4, "ñ"), edit(3, 5, 5, "😀"), edit(4, 7, 7, "!")];
+    edited_in(&at, "hevp3wf9-0001", &keys).unwrap();
+    let whole = std::fs::read(&file).unwrap();
+
+    for cut in first..=whole.len() {
+        std::fs::write(&file, &whole[..cut]).unwrap();
+        let words = all_in(&at).remove(0).words;
+        let ended = whole[first..cut]
+            .iter()
+            .filter(|one| **one == b'\n')
+            .count();
+        let expected = ["hola", "holañ", "holañ😀", "holañ😀!"];
+        // A line is whole a byte before its end, which only the last one can be cut at.
+        assert!(
+            words == expected[ended] || expected.get(ended + 1) == Some(&words.as_str()),
+            "cut at {cut}: {words}"
+        );
+    }
 }
 
 #[test]
