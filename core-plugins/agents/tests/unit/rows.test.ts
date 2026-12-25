@@ -195,6 +195,35 @@ describe("the hooks of the sidebar", () => {
     );
   });
 
+  it("is never green while an assistant that is here does not run it", () => {
+    const [there] = hookLook().places;
+    assert.ok(there);
+    for (const state of [
+      "would-override",
+      "apart",
+      "unread",
+      "puzzling",
+      "linked",
+      "missing",
+      "astray",
+    ] as const) {
+      const amiss = { ...there, agent: "factory", name: "Factory Droid", state };
+      assert.equal(hookState(seenHook({ places: [amiss] })), "hook-failed", state);
+      assert.equal(hookState(seenHook({ places: [there, amiss] })), "hook-failed", state);
+    }
+  });
+
+  it("says it does not run here when none of its assistants is, and stays green when only some are not", () => {
+    const [there] = hookLook().places;
+    assert.ok(there);
+    for (const state of ["not-installed", "no-moment"] as const) {
+      const absent = { ...there, agent: "cursor", name: "Cursor", state };
+      assert.equal(hookState(seenHook({ places: [absent] })), "hook-off", state);
+      assert.equal(hookState(seenHook({ places: [there, absent] })), "hook-on", state);
+    }
+    assert.equal(hookState(seenHook({ places: [] })), "hook-off", "Tisty finds none of them");
+  });
+
   it("says it waits while here or in a distro it is not registered", () => {
     assert.equal(hookState(seenHook({ state: "waiting" })), "hook-waits");
     assert.equal(hookState(seenHook({ state: "changed" })), "hook-waits");

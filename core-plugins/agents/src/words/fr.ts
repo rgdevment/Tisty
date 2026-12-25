@@ -39,6 +39,8 @@ export const fr: Words = {
   agentSkillApplied: "Appliquée",
   agentSkillLeave: "La retirer de cet ordinateur",
   agentHookRegistered: "Enregistré",
+  agentHookDistroRegistered: "Enregistré, non vérifié",
+  agentHookRegisteredBut: "Enregistré, sauf dans {{name}}",
   agentHookWaiting: "Pas enregistré ici",
   agentHookChanged:
     "Modifié depuis que tu l'as enregistré : cet ordinateur exécute la version enregistrée jusqu'à ce que tu enregistres celle-ci",
@@ -51,7 +53,8 @@ export const fr: Words = {
   agentHookAgentOk: "Enregistré, exécute ce Tisty",
   agentHookAgentMissing: "Absent de son fichier",
   agentHookAgentAstray: "Exécute un autre Tisty",
-  agentHookAgentApart: "Écrit à ta façon : laissé tel quel",
+  agentHookAgentApart:
+    "Quelqu'un a modifié son entrée à la main. Pour retrouver celle de Tisty, supprime-la de ce fichier et appuie sur Enregistrer",
   hooksShadowSettings:
     "Ton ~/.factory/settings.json contient tes propres hooks dans {{name}}, que ceux de Tisty écraseraient : déplace-les dans ~/.factory/hooks.json ou recrée-les avec /hooks dans Droid, puis réessaie.",
   hooksShadowLegacy:

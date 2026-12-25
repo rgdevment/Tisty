@@ -1,7 +1,7 @@
 import type { HookEntry, HookLook, HookPlace } from "tisty-api";
 import { each, made, place } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
-import { asks, type Distro, registrable, runs } from "../core/hook-rules.ts";
+import { asks, type Distro, missedBy, registrable, runs } from "../core/hook-rules.ts";
 import { latest } from "../core/latest.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech } from "../words/index.ts";
@@ -11,7 +11,7 @@ import { hookNotes, hookScore } from "./hook-score.ts";
 import { hookTry } from "./hook-try.ts";
 import { button, fact, line, readOnly, sometimes } from "./parts.ts";
 import { syncsOf } from "./saying/facts.ts";
-import { DISTRO_WORD, STATE_WORD, standsSaid, warningsOf } from "./saying/hooks.ts";
+import { DISTRO_WORD, seatSaid, standsSaid, warningsOf } from "./saying/hooks.ts";
 import { placeSaid } from "./saying/places.ts";
 
 function placed(one: HookPlace, words: Speech): HTMLElement {
@@ -24,6 +24,21 @@ function placed(one: HookPlace, words: Speech): HTMLElement {
     ...(one.path ? [made("code", {}, placeSaid(one.path))] : []),
     ...(byHand ? [made("small", { className: "amber" }, words.t("agentGroupHooksCodex"))] : []),
   );
+}
+
+/** Why some assistant does not run it, told before anybody asks. */
+function missedPlaces() {
+  const label = made("dt", { className: "unseen" });
+  const places = made("ul");
+  const one = made("div", { className: "checked" }, label, made("dd", {}, places));
+  return (all: readonly HookPlace[], words: Speech): HTMLElement => {
+    readOnly(label, [words.t("agentHookVerify")]);
+    readOnly(
+      places,
+      all.map((at) => placed(at, words)),
+    );
+    return one;
+  };
 }
 
 function checked(distro: Distro | undefined, tools: With) {
@@ -57,6 +72,7 @@ interface Seat {
   readonly label: string;
   readonly value: string;
   readonly look: HookLook;
+  readonly missed: readonly HookPlace[];
   readonly registers: boolean;
   readonly leaves: boolean;
 }
@@ -87,13 +103,21 @@ function seat(distro: Distro | undefined, tools: With) {
     const draw = checked(distro, tools);
     return ([look, now]) => draw(look, now);
   });
+  const misses = missedPlaces();
   return (one: Seat, now: Now): readonly (HTMLElement | null)[] => {
     const { rights, busy, words } = now;
     const shown = fold.open ? (distro ? there : one.look) : null;
     return [
       told(
-        { label: one.label, value: one.value, opened: shown !== null },
-        rights.hooks && one.registers
+        {
+          label: one.label,
+          value:
+            distro && shown?.state === "registered"
+              ? seatSaid(shown, missedBy(shown), words)
+              : one.value,
+          opened: shown !== null || one.missed.length > 0,
+        },
+        rights.hooks && (one.registers || (shown && asks(shown)))
           ? register.draw({ label: words.t("agentHookRegister"), disabled: busy })
           : null,
         verify.draw({ label: words.t("agentHookVerify"), expanded: fold.open !== null }),
@@ -102,6 +126,7 @@ function seat(distro: Distro | undefined, tools: With) {
           : null,
       ),
       check(shown && [shown, now]),
+      !shown && one.missed.length > 0 ? misses(one.missed, words) : null,
     ];
   };
 }
@@ -154,6 +179,7 @@ export function hookFacts(tools: With) {
             label: now.words.fill("agentHookInDistro", name),
             value: now.words.t(DISTRO_WORD[state]),
             look,
+            missed: [],
             registers: state !== "registered",
             leaves: state !== "waiting",
           },
@@ -173,10 +199,12 @@ export function hookFacts(tools: With) {
     const { t } = words;
     if (!hook) return [alone({ label: t("agentHookSeatHere"), value: syncsOf(doc, words) })];
     const { look } = hook;
+    const missed = missedBy(look);
     const seated: Seat = {
       label: t("agentHookSeatHere"),
-      value: registrable(look.state) ? t(STATE_WORD[look.state]) : syncsOf(doc, words),
+      value: registrable(look.state) ? seatSaid(look, missed, words) : syncsOf(doc, words),
       look,
+      missed,
       registers: asks(look),
       leaves: runs(look.state),
     };

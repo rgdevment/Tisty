@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "categories": ["agents", "developers"],

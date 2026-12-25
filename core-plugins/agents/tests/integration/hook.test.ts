@@ -57,6 +57,25 @@ describe("a hook", () => {
     );
   });
 
+  it("registers again in a distro once its check shows an assistant that does not run it", async (t) => {
+    const [seat] = hookLook().places;
+    assert.ok(seat);
+    const places = [{ ...seat, state: "apart" as const }];
+    const distros = [{ ...ubuntu, state: "registered" as const }];
+    const hooked = hookLook({ state: "registered", places, distros });
+    const { mine, frame, press } = await card(t, { shown, hooked });
+    const registers = () => frame.getByRole("button", { name: "Register", exact: true }).count();
+    await becomes(registers, 1);
+    await says(frame, "Registered, not checked");
+    await press("Verify", 1);
+    await becomes(async () => (await text(frame)).includes("Registered, not checked"), false);
+    await becomes(registers, 2);
+    await press("Register", 1);
+    assert.deepEqual(asked(mine), [
+      { method: "agents.setHook", args: { id: DOC, on: true, distro: "{u}" } },
+    ]);
+  });
+
   it("verifies here and in a distro, and says when nothing can run it", async (t) => {
     const hooked = hookLook({ needs: "py", distros: [ubuntu] });
     const { mine, frame, press } = await card(t, { shown, hooked });
@@ -89,6 +108,72 @@ describe("a hook", () => {
     );
     await says(frame, "Cursor · Not installed here");
   });
+
+  it("says why an assistant does not run it without being asked, and not that it is registered", async (t) => {
+    const [seat] = hookLook().places;
+    assert.ok(seat);
+    const droid = {
+      ...seat,
+      agent: "factory",
+      name: "Factory Droid",
+      path: "{home}/.factory/hooks.json",
+      state: "would-override" as const,
+      wouldOverride: { why: "emptied" as const, event: "PreToolUse" },
+    };
+    const why = "Factory Droid · Your ~/.factory/hooks.json leaves PreToolUse as an empty list";
+    const alone = await card(t, {
+      shown,
+      hooked: hookLook({ state: "registered", places: [droid] }),
+    });
+    await says(alone.frame, "Not registered here");
+    await says(alone.frame, why);
+
+    await alone.press("Register");
+    assert.deepEqual(sent(alone.mine, "agents.setHook"), [{ id: DOC, on: true }]);
+
+    const none = await card(t, { shown, hooked: hookLook({ state: "registered", places: [] }) });
+    await says(none.frame, "Not registered here");
+
+    const both = await card(t, {
+      shown,
+      hooked: hookLook({ state: "registered", places: [seat, droid] }),
+    });
+    await says(both.frame, "Registered, except in Factory Droid");
+    await says(both.frame, why);
+    assert.ok(!(await text(both.frame)).includes("Registered, runs this Tisty"));
+    await both.press("Verify");
+    await becomes(async () => (await text(both.frame)).split(why).length - 1, 1);
+  });
+
+  for (const [language, said] of [
+    ["en", "Registered, except in "],
+    ["es", "Registrado, menos en "],
+    ["fr", "Enregistré, sauf dans "],
+  ] as const)
+    it(`names every assistant that does not run it, however long its name, in ${language}`, async (t) => {
+      const [seat] = hookLook().places;
+      assert.ok(seat);
+      const names = ["work", "a-home-with-quite-a-long-name-of-its-own", "third"].map(
+        (home) => `GitHub Copilot CLI · copilot@${home}`,
+      );
+      for (const missed of [["Factory Droid"], names]) {
+        const places = missed.map((name) => ({
+          ...seat,
+          agent: name,
+          name,
+          state: "unread" as const,
+        }));
+        const hooked = hookLook({ state: "registered", places: [seat, ...places] });
+        const { frame } = await card(t, { shown, hooked }, { language });
+        await says(frame, said + missed.join(", "));
+        const spills = () =>
+          frame.evaluate(() => {
+            const { scrollWidth, clientWidth } = document.documentElement;
+            return scrollWidth > clientWidth;
+          });
+        await becomes(spills, false);
+      }
+    });
 
   it("says first that the door is closed, and what a Droid hook would override", async (t) => {
     const [seat] = hookLook().places;

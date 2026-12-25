@@ -10,7 +10,7 @@ import type {
   TreeRow,
 } from "tisty-api";
 import { ASSISTANTS, assistantNamed } from "./assistants.ts";
-import { mends, registrable } from "./hook-rules.ts";
+import { mends, missedBy, registrable, runsNowhere } from "./hook-rules.ts";
 import { heads, skillsIn } from "./skill-folders.ts";
 
 export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
@@ -123,6 +123,8 @@ export const hookState = ({ hook, look, meter }: SeenHook): string => {
   if (mends(look) || seats.some((one) => one.state === "changed" && !one.kept))
     return "hook-failed";
   if (seats.some((one) => one.state !== "registered")) return "hook-waits";
+  if (look.distros.length === 0 && runsNowhere(look)) return "hook-off";
+  if (!runsNowhere(look) && missedBy(look).length > 0) return "hook-failed";
   return meter?.warning ? "hook-warns" : "hook-on";
 };
 

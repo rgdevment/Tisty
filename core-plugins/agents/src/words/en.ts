@@ -37,6 +37,8 @@ export const en = {
   agentSkillApplied: "Applied",
   agentSkillLeave: "Take it out of this computer",
   agentHookRegistered: "Registered",
+  agentHookDistroRegistered: "Registered, not checked",
+  agentHookRegisteredBut: "Registered, except in {{name}}",
   agentHookWaiting: "Not registered here",
   agentHookChanged:
     "Changed since you registered it: this computer runs the version you registered until you register this one",
@@ -49,7 +51,8 @@ export const en = {
   agentHookAgentOk: "Registered, runs this Tisty",
   agentHookAgentMissing: "Not in its file",
   agentHookAgentAstray: "Runs another Tisty",
-  agentHookAgentApart: "Written your own way: left as it is",
+  agentHookAgentApart:
+    "Someone changed its entry by hand. To have Tisty's back, delete it from that file and press Register",
   hooksShadowSettings:
     "Your ~/.factory/settings.json has hooks of your own at {{name}}, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
   hooksShadowLegacy:
