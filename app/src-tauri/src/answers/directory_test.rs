@@ -415,6 +415,10 @@ fn the_long_texts_kept_are_read_only_while_they_are_the_ones_the_directory_names
     std::fs::write(&at, bytes).unwrap();
     let kept = abouts_kept(cache.path(), &named).unwrap();
     assert_eq!(kept.of("kanban-board", "es"), Some("Columns."));
+    let told = |id: &str, community| abouts_for(id, community, cache.path(), &named).is_some();
+    assert!(told("kanban-board", true));
+    assert!(!told("kanban-board", false));
+    assert!(told("diary", false));
 
     std::fs::write(&at, br#"{"kanban-board":{"about":"Changed."}}"#).unwrap();
     assert!(abouts_kept(cache.path(), &named).is_none());
@@ -1008,4 +1012,81 @@ fn own_about(resources: &Path) -> String {
     let (manifest, locales) = crate::plugin_bundled::carried(resources, "brainsty").unwrap();
     let said = locale::about(&locales, manifest.about.as_deref(), "en");
     said.unwrap().to_owned()
+}
+
+#[test]
+fn with_the_community_off_one_of_another_is_refused_before_anything_of_it_is_fetched() {
+    let entries = ["kanban-board", "brainsty"].map(entry_named).to_vec();
+    let browsing = Browsing::default();
+    kept(&browsing, Some(directory_of(entries)));
+    let asked = |id: &str, community| match picked(&browsing, id, community) {
+        Ok(Ok(release)) => release.version,
+        Ok(Err(refused)) => said(&refused)["code"].as_str().unwrap().to_owned(),
+        Err(why) => why.code.to_owned(),
+    };
+
+    assert_eq!(asked("kanban-board", false), "communityOff");
+    assert_eq!(asked("not-in-the-list", false), "communityOff");
+    assert_eq!(asked("BRAINSTY", false), "communityOff");
+    assert_eq!(asked("brainsty", false), "1.0.0");
+    assert_eq!(asked("diary", false), "lookAgain");
+    assert_eq!(asked("kanban-board", true), "1.0.0");
+}
+
+#[test]
+fn a_package_of_another_under_the_entry_of_one_of_tistys_own_never_goes_in() {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+    let bytes = package("kanban-board", "1.0.0");
+    for (seal, list) in [("listed", "list"), ("reviewed", "naming-officials")] {
+        let (looked, judged) = installing(
+            "brainsty",
+            &release_for(&bytes),
+            &bytes,
+            &samples.seal(seal),
+            &samples.keyring_of(list, home.path()),
+            false,
+            home.path(),
+        );
+        assert_eq!(said(&looked)["code"], "notThatOne", "{seal}");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn an_address_with_nothing_there_is_told_apart_from_having_no_network() {
+    use reqwest::StatusCode;
+    assert!(absent(StatusCode::NOT_FOUND));
+    assert!(absent(StatusCode::GONE));
+    for other in [
+        StatusCode::OK,
+        StatusCode::FORBIDDEN,
+        StatusCode::BAD_GATEWAY,
+    ] {
+        assert!(!absent(other), "{other}");
+    }
+}
+
+#[test]
+fn a_list_not_published_yet_is_an_answer_and_no_network_is_a_refusal() {
+    assert!(published::<()>(Err(ABSENT)).unwrap().is_none());
+    assert!(published(Ok(())).unwrap().is_some());
+    assert_eq!(published::<()>(Err("offline")).unwrap_err().code, "offline");
+}
+
+#[test]
+fn a_community_plugin_the_list_withdrew_is_named_only_with_the_community_on() {
+    let cache = tempfile::tempdir().unwrap();
+    laid_here(cache.path(), "0.9.0", "Ana");
+    installed_own(cache.path(), "brainsty", "0.9.0");
+    let all = crate::answers::plugins::installed(cache.path());
+    let told = |community| {
+        let mut ids: Vec<_> = told_of(&all, community)
+            .map(|one| one.id.as_str())
+            .collect();
+        ids.sort_unstable();
+        ids
+    };
+
+    assert_eq!(told(false), ["brainsty"]);
+    assert_eq!(told(true), ["brainsty", "kanban-board"]);
 }

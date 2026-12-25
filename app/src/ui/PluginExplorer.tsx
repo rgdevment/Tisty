@@ -34,6 +34,7 @@ const STANDING: Partial<Record<Shelf["standing"], Word>> = {
 const REFRESHED: Partial<Record<Shelf["standing"], Word>> = {
   ready: "explorerRefreshed",
   noDirectory: "explorerStillNoDirectory",
+  unpublished: "pluginsUnpublished",
 };
 
 const TONE: Record<Shelved["permissions"][number]["class"], string> = {

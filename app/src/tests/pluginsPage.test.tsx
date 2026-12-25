@@ -23,6 +23,7 @@ const ipc = vi.hoisted(() => ({
   open: [] as unknown,
   ahead: [] as unknown,
   delivered: null as unknown,
+  renewed: null as unknown,
   updating: null as unknown,
   heard: new Map<string, () => void>(),
 }));
@@ -38,6 +39,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 const flags = vi.hoisted(() => ({ community: true }));
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
   get COMMUNITY_PLUGINS() {
     return flags.community;
   },
@@ -53,6 +55,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "plugins_open") return Promise.resolve(ipc.open);
     if (cmd === "plugins_ahead") return Promise.resolve(ipc.ahead);
     if (cmd === "directory_install") return Promise.resolve(ipc.delivered);
+    if (cmd === "directory_refresh")
+      return ipc.renewed instanceof Function ? ipc.renewed() : Promise.resolve(ipc.renewed);
     if (cmd === "plugin_update" && ipc.updating) return Promise.reject(ipc.updating);
     return Promise.resolve(null);
   },
@@ -611,6 +615,11 @@ describe("Settings > Plugins", () => {
     expect(called("plugin_look")).toEqual([]);
   });
 
+  it("offers to look for newer versions only where the community is closed", async () => {
+    await mount(listing([row()]));
+    expect(screen.queryByRole("button", { name: t("pluginsRenew") })).toBeNull();
+  });
+
   it("lists what is installed, with no switch and nothing to add, in a build that takes no community plugins", async () => {
     flags.community = false;
     try {
@@ -741,6 +750,129 @@ describe("Settings > Plugins, in the spoken language", () => {
 
     expect(plugin("acme.tidy").getByText("Tidy Helper")).toBeTruthy();
     expect(plugin("acme.tidy").queryByText("Ordenador")).toBeNull();
+  });
+});
+
+describe("where the community is closed in this build", () => {
+  const own = (over: Partial<Row> = {}) =>
+    row({
+      id: "ideas",
+      name: "Ideas",
+      official: true,
+      provenance: "reviewedToChangeTisty",
+      ...over,
+    });
+  const shelf = (over = {}) => ({
+    standing: "ready",
+    community: false,
+    issued: 1,
+    entries: [],
+    paused: [],
+    ...over,
+  });
+  const renew = () => userEvent.click(screen.getByRole("button", { name: t("pluginsRenew") }));
+
+  beforeEach(() => {
+    flags.community = false;
+    ipc.renewed = shelf();
+  });
+  afterEach(() => {
+    flags.community = true;
+  });
+
+  it("asks the network for newer versions only once the person presses, and says which there are", async () => {
+    const { tell } = await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+    expect(called("directory_refresh")).toEqual([]);
+    expect(called("directory_open")).toEqual([]);
+
+    ipc.ahead = [{ id: "ideas", version: "0.2.0", asks: false }];
+    await renew();
+
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "pluginsAdd",
+        text: fill("pluginsNewer", "Ideas"),
+      }),
+    );
+    expect(called("directory_refresh")).toHaveLength(1);
+    expect(await plugin("ideas").findByText(fill("pluginAhead", "0.2.0"))).toBeTruthy();
+    ipc.delivered = { kind: "refused", code: "seal", about: null };
+    await userEvent.click(
+      plugin("ideas").getByRole("button", { name: fill("pluginUpdateNamed", "Ideas") }),
+    );
+    expect(called("directory_install")[0].args).toEqual({ id: "ideas" });
+  });
+
+  it.each([
+    ["ready", "pluginsUpToDate"],
+    ["unpublished", "pluginsUnpublished"],
+    ["noDirectory", "pluginsUnpublished"],
+  ] as const)(
+    "with nothing newer and a list that is %s, says so and no trouble",
+    async (standing, word) => {
+      ipc.renewed = shelf({ standing });
+      const { tell, fail } = await mount(listing([own()], false));
+      await screen.findByRole("button", { name: t("pluginsRenew") });
+
+      await renew();
+
+      await waitFor(() => expect(tell).toHaveBeenCalledWith({ card: "pluginsAdd", text: t(word) }));
+      expect(fail).not.toHaveBeenCalled();
+    },
+  );
+
+  it("says it could not be reached with no network, and leaves the button to try again", async () => {
+    ipc.renewed = () => Promise.reject({ code: "offline" });
+    const { tell, fail } = await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+
+    await renew();
+
+    await waitFor(() =>
+      expect(fail).toHaveBeenCalledWith({ card: "pluginsAdd", text: refusedAs("offline") }),
+    );
+    expect(tell).not.toHaveBeenCalled();
+    const button = screen.getByRole("button", { name: t("pluginsRenew") }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
+  it("says it is looking for as long as it takes", async () => {
+    let arrive = () => {};
+    ipc.renewed = () =>
+      new Promise((done) => {
+        arrive = () => done(shelf());
+      });
+    await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+
+    await renew();
+
+    const button = await screen.findByRole("button", { name: t("lookingNow") });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await act(async () => arrive());
+    expect(await screen.findByRole("button", { name: t("pluginsRenew") })).toBeTruthy();
+  });
+
+  it("names the one the list withdrew, and opens the rest again", async () => {
+    ipc.renewed = shelf({ paused: ["Ideas"] });
+    const { tell } = await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+
+    await renew();
+
+    await waitFor(() => expect(tell).toHaveBeenCalled());
+    expect(tell.mock.calls[0][0].text).toContain(fill("explorerPaused", "Ideas"));
+    expect(called("plugins_open").length).toBeGreaterThan(0);
+  });
+
+  it("never speaks of the community, and offers no other way in", async () => {
+    await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+
+    for (const word of ["pluginsExplore", "pluginsInstallZip", "pluginsInstall"] as const)
+      expect(screen.queryByRole("button", { name: t(word) })).toBeNull();
+    expect(document.body.textContent?.toLowerCase()).not.toContain("community");
   });
 });
 

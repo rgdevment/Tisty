@@ -23,6 +23,7 @@ agents_plugin = true
 # Off until the five take the place of what Tisty does without them today; community plugins need `community_plugins` too.
 plugins = false
 
-# Plugins other people make: the switch that lets them in, exploring and installing them, the directory and its keys, and their themes. It needs `plugins`.
+# Plugins other people make: the switch that lets them in, exploring and installing them, and their themes. It needs `plugins`.
+# With it off, the person can still look in the signed directory for newer versions of the five official ones, and of nothing else.
 # Off because installing a plugin is not offered yet, as SECURITY.md says; on a Mac one that never yields still stops the window.
 community_plugins = false
