@@ -39,6 +39,19 @@ describe("a file changed outside Tisty", () => {
     await becomes(() => frame.locator("pre").textContent(), "the whole file");
   });
 
+  it("says which other copies bringing it in reaches, and which wait", async (t) => {
+    const copy = (name: string, kind: "synced" | "outside") =>
+      outside({
+        name,
+        path: `{home}/${name}`,
+        state: kind === "synced" ? { kind } : { kind, mine: true, gone: false },
+      });
+    const places = [outside(), copy("Codex", "synced"), copy("Copilot", "outside")];
+    const { frame } = await card(t, { shown: doc({ places }), lines: changed });
+    await says(frame, "Tisty then writes it to the other copies too: Codex.");
+    await says(frame, "Copilot also changed outside: it stays as it is until you choose.");
+  });
+
   it("goes on showing the whole file when how it differs arrives after it", async (t) => {
     let arrive = () => {};
     const pending = new Promise<{ items: AgentLine[]; more: boolean }>((done) => {

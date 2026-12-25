@@ -38,7 +38,7 @@ function unled({ act }: With) {
 function body(tools: With) {
   const rows = facts(tools);
   const trouble = made("p", { className: "trouble", role: "alert" });
-  const hookUnread = unread("trouble", tools.act.retry);
+  const partUnread = unread("trouble", tools.act.retry);
   const fronted = made("p", { className: "fronted" });
   const held = made("div");
   const leads = each(
@@ -74,9 +74,9 @@ function body(tools: With) {
     place(one, [
       rows(now, goesOn),
       why ? trouble : null,
-      now.hookUnread
-        ? hookUnread(
-            { what: words.t("agentHookUnread"), why: now.hookUnread },
+      now.partUnread
+        ? partUnread(
+            { what: words.t(now.partUnread.what), why: now.partUnread.why },
             now.busy,
             words.t("retry"),
           )

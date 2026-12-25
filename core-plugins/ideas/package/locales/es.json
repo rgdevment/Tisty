@@ -2,7 +2,7 @@
   "name": "Ideas",
   "description": "Ideas sueltas en una sola hoja: anótalas, ordénalas y convierte cada una en tarea o llévala a su documento.",
   "keywords": ["notas", "lluvia de ideas", "captura", "muro"],
-  "about": "Un muro para ideas sueltas: anota cada una como una nota corta, ordénalas y quita las que ya no sirven.\n\nCuando una idea crece, conviértela en tarea, o llévala a un documento o al diario de hoy, y abre el lugar donde quedó. Desde la captura rápida, el modo Idea deja una sin abrir el muro.\n\nSi lo apagas, tus ideas se quedan en su documento, como Markdown. Nunca se conecta a internet.",
+  "about": "Un muro para ideas sueltas: anota cada una como una nota corta, ordénalas y quita las que ya no sirven.\n\nCuando una idea crece, conviértela en tarea, o llévala a un documento o a un día del diario, y abre el lugar donde quedó. Desde la captura rápida, el modo Idea deja una sin abrir el muro.\n\nSi lo apagas, tus ideas se quedan en su documento, como Markdown. Nunca se conecta a internet.",
   "captures": {
     "idea": {
       "title": "Idea",
@@ -14,7 +14,8 @@
     "ui.sheets-others": "Mostrar tus ideas como notas en un muro.",
     "docs.read": "Abrir tus ideas y nombrar los documentos a los que puedes anexar una.",
     "docs.write": "Guardar lo que cambias en Ideas y anexar una idea al documento que elijas.",
-    "docs.write kind:diary": "Llevar una idea a la página de hoy de tu diario.",
+    "docs.write kind:diary": "Llevar una idea a la página de tu diario que elijas.",
+    "docs.locked": "Mostrar tus ideas en el muro, solo para leer, si bloqueas o archivas su documento.",
     "tasks.write": "Convertir una idea en tarea.",
     "tasks.read": "Nombrar y abrir la tarea a la que se movió una idea. Lee solo esa, nunca tu lista.",
     "ui.open": "Abrir la tarea o el documento al que se movió una idea.",

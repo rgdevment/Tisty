@@ -1794,7 +1794,7 @@ export interface DocsMoveEntryArgs {
   readonly text?: string;
   /**
    * The id of the document it goes to, which kind doc always asks for, or of the list a task goes
-   * in. The diary takes none.
+   * in. For the diary, the day it goes to, as 2026-12-21, or nothing for today.
    */
   readonly to?: string;
 }
@@ -3428,13 +3428,13 @@ export interface TistyMethods {
    */
   "docs.unflag": { args: DocsUnflagArgs; value: DocWritten };
   /**
-   * Moves an entry from a document written by entries, such as the ideas, to a task, another
-   * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
-   * Through a plugin that comes with Tisty it stays the person's own word; through any other it is
-   * told as the plugin's. In a task, its words are read as Tisty reads the ones a person captures:
-   * a date, a tag or the name of a list there is becomes the task's. Permission `docs.write`
-   * (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
+   * Moves an entry from a document written by entries, such as the ideas, or shown as notes, to a
+   * task, another document or the diary. It is written there first and taken off here next, so it
+   * may be in both places, never in none: removed says which. A task also needs tasks.write, and is
+   * the person's. Through a plugin that comes with Tisty it stays the person's own word; through
+   * any other it is told as the plugin's. In a task, its words are read as Tisty reads the ones a
+   * person captures: a date, a tag or the name of a list there is becomes the task's. Permission
+   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**

@@ -19,6 +19,7 @@ import {
   outside,
   quiet,
   radio,
+  readOf,
   says,
   sent,
   skillDoc,
@@ -27,6 +28,7 @@ import {
 
 const FAILED = "What Tisty says of failed, in the language of the person.";
 const HOOK_UNREAD = "How this hook stands could not be read.";
+const WORDS_UNREAD = "The words of this document could not be read.";
 const PLAN_UNREAD = "Which files would change could not be read, so it cannot be saved yet.";
 const TIMES = 3;
 
@@ -52,6 +54,22 @@ describe("a first reading that fails", () => {
       assert.equal(sent(mine, "agents.get").length, before + 1);
       assert.ok((await count(frame, "dl")) > 0);
     });
+});
+
+describe("a document whose words cannot be read", () => {
+  it("shows the rest, says so with the reason, and reads again", async (t) => {
+    let broken = true;
+    const answers = (world: World) => ({
+      "docs.get": () => (broken ? failed() : readOf(world.body)),
+    });
+    const { frame, press } = await card(t, { shown: skillDoc() }, { answers });
+    assert.deepEqual(await alerts(frame), [`${WORDS_UNREAD}${FAILED}Try again`]);
+    assert.ok((await count(frame, "dl")) > 0);
+
+    broken = false;
+    await press("Try again");
+    await becomes(() => alerts(frame), []);
+  });
 });
 
 describe("a hook of which it cannot be read how it stands", () => {

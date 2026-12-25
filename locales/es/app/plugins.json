@@ -374,6 +374,8 @@
   "pluginHookBrings": "Una copia entra en Agentes, solo para este equipo. El archivo del agente queda como está, y la copia no corre hasta que se registra.",
   "pluginHookLeaves": "Lo quita de:",
   "pluginHookReturns": "Devuelve lo que Tisty había quitado de:",
+  "pluginHookTaken": "Tisty había quitado esto de:",
+  "pluginHookPutBackAsk": "¿Quieres que lo vuelva a poner? Si no, esos agentes ya no correrán su propio script.",
   "pluginAgentsQuitsTitle": "{{name}} quiere quitar «{{other}}» de este equipo",
   "pluginAgentsQuits": "Sus copias sin cambios se eliminan de aquí, con un respaldo. La skill se queda en Tisty y en tus otros equipos, y puedes aplicarla aquí otra vez.",
   "pluginAgentsLeftChanged": "Cambiaron desde que Tisty los escribió, así que se quedan:",

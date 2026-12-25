@@ -274,7 +274,9 @@ export function facts(tools: With) {
     say(raw, doc.own.raw ?? "");
     place(one, [
       ...(isSkill ? asSkill(now) : asFiles(now)),
-      format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
+      body === null
+        ? null
+        : format({ label: words.t("agentFileFormat"), value: formatOf(doc, body, words) }),
       wroteAt ? wrote({ label: words.t("agentFileWrote"), value: stamped(words, wroteAt) }) : null,
       isHook ? null : syncs({ label: words.t("agentFileSyncs"), value: syncsOf(doc, words) }),
       ...own(doc.own.fields),

@@ -261,6 +261,9 @@ export const es: Words = {
   agentOutsideWhere:
     "{{name}} ya no dice lo mismo que este documento. Elige cuál conservar: lo que dejes queda en el historial.",
   agentBring: "Traer el cambio",
+  agentBringAlso:
+    "Después Tisty lo escribe también en las demás copias: {{name}}. Lo que tienen ahora queda como copia.",
+  agentBringWaits: "{{name}} también cambió por fuera: queda como está hasta que elijas.",
   agentBringCut:
     "Este archivo es demasiado largo para mostrar cada línea, así que no se puede traer desde aquí. Míralo con Ver el archivo.",
   agentOutsideLines: "Líneas distintas: {{name}}",
@@ -356,9 +359,11 @@ export const es: Words = {
   agentOriginalScript:
     "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   agentCopyFirst: "el original, antes de Tisty",
-  whySecret: "Tisty no lo muestra aquí: puede tener un secreto.",
+  whySecret:
+    "Puede tener un secreto, así que no se muestra aquí. Tisty te lo enseña entero cuando eliges qué hacer con él.",
   agentDiffCut: "Solo se comparan las primeras 2.000 líneas.",
   retry: "Reintentar",
   agentHookUnread: "No se pudo leer cómo está este hook.",
+  agentWordsUnread: "No se pudieron leer las palabras de este documento.",
   skillPlanUnread: "No se pudo leer qué archivos cambiarían, así que todavía no se puede guardar.",
 };

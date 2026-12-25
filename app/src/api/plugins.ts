@@ -104,8 +104,11 @@ export interface AgentsWritten {
 export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWritten> =>
   invoke("plugin_agents_write", { id, ticket });
 
-export const pluginAgentsHook = (id: string, ticket: string): Promise<AgentsWritten> =>
-  invoke("plugin_agents_hook", { id, ticket });
+export const pluginAgentsHook = (
+  id: string,
+  ticket: string,
+  back: boolean,
+): Promise<AgentsWritten> => invoke("plugin_agents_hook", { id, ticket, back });
 
 // What the person saved in the form a plugin opened.
 export type FormSaved =

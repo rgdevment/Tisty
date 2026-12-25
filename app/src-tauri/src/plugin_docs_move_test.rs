@@ -258,6 +258,64 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
 }
 
 #[test]
+fn an_idea_moved_to_another_day_of_the_diary_arrives_under_that_day() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let said = room.diary(&shower(), "today's").unwrap().said;
+    let page = room.doc_of(&said["id"]);
+    let day = crate::today().first_of_month();
+
+    let written = room
+        .shift(&shower(), &sheet, SECOND, "diary", Some(day.to_string()))
+        .unwrap();
+
+    assert_eq!(written.said["id"], json!(page.file));
+    let body = room.body(&page);
+    let cuts = tisty_core::diary_day::cuts(&body);
+    let cut = cuts.iter().find(|one| one.day == day.day()).unwrap();
+    let under: Vec<&str> = body.lines().collect();
+    let under = under[cut.heading..cut.end].join("\n");
+    assert!(under.contains("Second idea"), "{body}");
+    assert_eq!(room.body(&sheet), LEFT);
+}
+
+#[test]
+fn an_idea_moves_only_to_a_day_up_to_today_whose_month_has_a_page() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let who = shower();
+    let today = crate::today();
+    let tomorrow = today.tomorrow().unwrap().to_string();
+
+    for said in [tomorrow, format!("{today}T10:00:00"), "yesterday".into()] {
+        room.stays(&who, &sheet, "diary", Some(said), Refused::Invalid);
+    }
+    room.stays(
+        &who,
+        &sheet,
+        "diary",
+        Some("2001-02-03".into()),
+        Refused::Missing,
+    );
+}
+
+#[test]
+fn a_document_shown_as_notes_gives_up_an_idea_as_the_sheet_does() {
+    for kind in ["task", "diary"] {
+        let room = seated();
+        let notes = room.sheet(&SHEET.replace("brainstorm: on\n", ""));
+
+        room.shift(&shower(), &notes, SECOND, kind, None).unwrap();
+
+        assert_eq!(
+            room.body(&notes),
+            LEFT.replace("brainstorm: on\n", ""),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
 fn an_official_that_does_not_show_the_ideas_is_told_as_any_other_plugin() {
     let mut who = shower();
     who.granted.retain(|one| one.id != "ui.sheets-others");

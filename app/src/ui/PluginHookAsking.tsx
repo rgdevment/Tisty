@@ -2,7 +2,7 @@ import { useId, useRef } from "react";
 import { stamped } from "../format";
 import { EVENT_WORD, triggerSaid } from "../hookWords";
 import { fill, t } from "../locales";
-import type { HookAsked, HookIdle } from "../plugins/asking";
+import { type HookAsked, type HookIdle, LEAVES_OUT } from "../plugins/asking";
 import { useMinute } from "../today";
 import { SHORT_ON_EVERY_TOOL, shortOnEveryTool } from "../userHooks";
 import { type Asking, LeftUndone, Trouble, useAnswer } from "./AskingParts";
@@ -79,10 +79,16 @@ function warningsOf(asked: HookAsked, now: Date): string[] {
   ].filter((said): said is string => typeof said === "string");
 }
 
+// Taken out, it is the person who says whether each agent gets again the entry of its own that Tisty had taken.
+const mayReturn = ({ does, files }: HookAsked): boolean =>
+  does === "unregisters" && files.some((one) => one.does === "returns");
+
 function Files({ asked }: Readonly<{ asked: HookAsked }>) {
+  const asks = mayReturn(asked);
   return (
     <>
-      {FILES.map(([does, word]) => {
+      {FILES.map(([does, said]) => {
+        const word = asks && does === "returns" ? "pluginHookTaken" : said;
         const all = asked.files.filter((one) => one.does === does);
         if (all.length === 0) return null;
         return (
@@ -120,6 +126,7 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
   const seen = useSeenToEnd(end, asked);
   // What will run is read to its last line first; the rest only shows what it says.
   const runs = asked.does === "registers";
+  const returns = mayReturn(asked);
   if (left) return <LeftUndone places={left} why={t("pluginAgentsLeftWhy")} onClose={no} />;
   return (
     <Modal
@@ -152,6 +159,7 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
           </p>
         ))}
         <Files asked={asked} />
+        {returns && <p className="mt-2 text-[12.5px] text-ink">{t("pluginHookPutBackAsk")}</p>}
         {asked.idle.length > 0 && (
           <ul className="mt-3 text-[12.5px] text-soft">
             {asked.idle.map((one) => (
@@ -176,10 +184,20 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
         </p>
       )}
       <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginWriteNo")}
         </button>
+        {returns && (
+          <button
+            type="button"
+            className={mild}
+            disabled={!ready}
+            onClick={() => yes([LEAVES_OUT])}
+          >
+            {t("agentHookOriginalPutBackNo")}
+          </button>
+        )}
         <button
           type="button"
           className={strong}
@@ -187,7 +205,7 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
           aria-describedby={runs ? why : undefined}
           onClick={() => yes([])}
         >
-          {t(YES[asked.does])}
+          {t(returns ? "agentHookOriginalPutBackYes" : YES[asked.does])}
         </button>
       </div>
     </Modal>

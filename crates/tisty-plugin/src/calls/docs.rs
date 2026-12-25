@@ -206,7 +206,7 @@ pub struct DocsMoveEntry {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none."
+            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. For the diary, the day it goes to, as 2026-12-21, or nothing for today."
         )
     )]
     pub to: Maybe<Text<LONGEST_DOC_ID>>,

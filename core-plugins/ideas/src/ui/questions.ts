@@ -7,6 +7,7 @@ import { type Docs, filing } from "./filing.ts";
 export interface Answers {
   toDoc(note: Note, doc: DocCard, title: string): void;
   toToday(note: Note): void;
+  toDay(note: Note, day: string): void;
   /** The documents are needed: somebody is about to choose one. */
   wantsDocs(): void;
   dropAllMarked(notes: readonly Note[]): void;
@@ -35,12 +36,16 @@ export function questions(answers: Answers, changed: () => void) {
       filed?.update(docs, words);
       asked?.update(gone, words);
     },
-    file(note: Note, sheet: string) {
-      const mine = filing(note.text, sheet, {
+    file(note: Note, sheet: string, today: string) {
+      const mine = filing(note.text, sheet, today, {
         close: closeFiling,
         toToday: () => {
           closeFiling();
           answers.toToday(note);
+        },
+        toDay: (day) => {
+          closeFiling();
+          answers.toDay(note, day);
         },
         toDoc: (doc, name) => {
           closeFiling();

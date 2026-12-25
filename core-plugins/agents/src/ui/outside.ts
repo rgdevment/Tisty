@@ -2,7 +2,7 @@ import type { AgentHand, AgentPlace, AgentWrote } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Compared } from "../core/card.ts";
 import { latest } from "../core/latest.ts";
-import { reachesOthers } from "../core/places.ts";
+import { reachesOthers, reachOf } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
 import type { Speech, Word } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
@@ -109,6 +109,7 @@ export function outside({ path }: AgentPlace, tools: With) {
     const differ = found.lines.filter((each) => each.side !== "same").length;
     const bring = rights.choose ? bringWord(now) : null;
     const isPartial = found.cut && reachesOthers(doc);
+    const reach = bring && !isPartial ? reachOf(doc, path) : null;
     const wrote = doc.wrote ? inTisty(doc.wrote, words) : null;
     const file = inFile(now, words);
     say(title, t(titleOf(now)));
@@ -118,6 +119,8 @@ export function outside({ path }: AgentPlace, tools: With) {
         ? [made("ul", {}, ...[wrote, file].flatMap((side) => (side ? [made("li", {}, side)] : [])))]
         : []),
       ...(differ > 0 ? [line(fill("agentOutsideLines", String(differ)))] : []),
+      ...(reach?.also ? [line(fill("agentBringAlso", reach.also))] : []),
+      ...(reach?.waits ? [line(fill("agentBringWaits", reach.waits))] : []),
       ...(found.cut ? [line(t(bring && isPartial ? "agentBringCut" : "agentDiffCut"))] : []),
     ]);
     place(buttons, [

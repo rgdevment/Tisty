@@ -190,16 +190,17 @@ pub fn register(
     Ok(left)
 }
 
-/// Takes it out of the agents, putting their own entries back, and tells the files that still hold it.
+/// Takes it out of the agents, putting their own entries back if the person wants, and tells the files that still hold it.
 pub fn unregister(
     session: &Session,
     file: &str,
     distro: Option<&str>,
+    back: bool,
     at: Option<&Place>,
 ) -> Answer<Vec<String>> {
     let (ledger, wsl) = ledger_at(session, distro)?;
     let was = ledger.hook_yes(file).cloned();
-    unregistered(session, file, distro, true, at)?;
+    unregistered(session, file, distro, back, at)?;
     let Some(was) = was else {
         return Ok(Vec::new());
     };

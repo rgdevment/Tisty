@@ -3,6 +3,7 @@ use std::sync::Mutex;
 
 use serde_json::Value;
 use tisty_core::State;
+use tisty_core::api::documents::diary;
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
 use tisty_core::api::documents::kinds::{self, Mode, Rewrite};
 use tisty_core::api::documents::places::Making;
@@ -13,6 +14,7 @@ use tisty_core::api::tasks::assistant_notes;
 use tisty_core::api::tasks::herald::Happening;
 use tisty_core::event::Idea;
 use tisty_core::model::{Kept, TaskId};
+use tisty_markdown::front;
 use tisty_plugin::bridge::{Kind, Method, Seen, Target, reaches};
 use tisty_plugin::calls::docs::{
     DocWritten, DocsAddEntry, DocsAppend, DocsCreate, DocsMoveEntry, DocsUnflag, DocsUpdate,
@@ -134,6 +136,21 @@ struct Asked<'a> {
     stopped: &'a dyn Fn() -> bool,
 }
 
+// What the person writes on a wall of notes is theirs, whether it is the sheet of ideas or a document seen as one.
+fn shown_as<'a>(class: &'a str, body: &str) -> &'a str {
+    match class == policy::DOC && front::noted(body) {
+        true => policy::IDEAS,
+        false => class,
+    }
+}
+
+// Told in full, as the sheet of a day names it: "2026-12" or a time with it is no day.
+fn day_said(said: &str) -> Option<jiff::civil::Date> {
+    said.parse()
+        .ok()
+        .filter(|day: &jiff::civil::Date| day.to_string() == said)
+}
+
 fn body(said: &str) -> Result<&str, Fault> {
     if said.len() as u64 > BODY_AT_MOST {
         return Err(Refused::TooBig.into());
@@ -168,7 +185,7 @@ impl Asked<'_> {
     ) -> Result<Written, Fault> {
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         let change = self.judged(&now, id, Ideas::AsTheyAre, make)?;
-        let persons = self.persons(change.class);
+        let persons = self.persons(shown_as(change.class, &change.was));
         self.put(&mut now, alone, change, persons)
     }
 
@@ -201,9 +218,9 @@ impl Asked<'_> {
         if declared.is_some_and(|one| one.write.rewrite == Rewrite::No) {
             return Err(Refused::Unfit.into());
         }
-        if agents::claimed(&was)
-            || agents::claimed(&will)
-            || !class_kept(&was, &will, declared.is_some() || ideas == Ideas::Arriving)
+        let as_notes = front::noted(&was) && front::noted(&will);
+        let holds_ideas = declared.is_some() || as_notes || ideas == Ideas::Arriving;
+        if agents::claimed(&was) || agents::claimed(&will) || !class_kept(&was, &will, holds_ideas)
         {
             return Err(Refused::Unfit.into());
         }
@@ -260,8 +277,15 @@ impl Asked<'_> {
 
     fn moved(&self, asked: &DocsMoveEntry) -> Result<Written, Fault> {
         let to = asked.to.0.as_ref().map(|to| to.as_str());
+        let today = crate::today();
+        let day = match (asked.kind, to) {
+            (EntryGoes::Diary, Some(day)) => day_said(day)
+                .filter(|day| *day <= today)
+                .ok_or_else(|| Fault::invalid("to"))?,
+            _ => today,
+        };
         match (asked.kind, to) {
-            (EntryGoes::Doc, None) | (EntryGoes::Diary, Some(_)) => {
+            (EntryGoes::Doc, None) => {
                 return Err(Fault::invalid("to"));
             }
             (EntryGoes::Doc, Some(to)) if to == asked.doc.as_str() => {
@@ -287,10 +311,10 @@ impl Asked<'_> {
         let entry = entry.ok_or(Refused::Failed)?;
         let by_entries =
             kinds::declared(leaving.class).is_some_and(|one| one.write.mode == Mode::AppendEntries);
-        if !by_entries {
+        if !by_entries && !front::noted(&leaving.was) {
             return Err(Refused::Unfit.into());
         }
-        let persons = self.persons(leaving.class);
+        let persons = self.persons(shown_as(leaving.class, &leaving.was));
         let arrived = match (asked.kind, to) {
             (EntryGoes::Task, list) => {
                 drop(alone);
@@ -307,7 +331,7 @@ impl Asked<'_> {
                 }
                 self.put(&mut now, alone, change, persons)
             }
-            (EntryGoes::Diary, _) => self.to_the_diary(&mut now, alone, &entry, persons),
+            (EntryGoes::Diary, _) => self.to_the_diary(&mut now, alone, &entry, day, persons),
         }?;
         let root = now.paths.docs();
         let left =
@@ -350,20 +374,27 @@ impl Asked<'_> {
         now: &mut Session,
         alone: docs::Alone,
         entry: &Idea,
+        day: jiff::civil::Date,
         persons: bool,
     ) -> Result<Written, Fault> {
         if !class_reached(&now.state, self.record, policy::DIARY) {
             return Err(Refused::Missing.into());
         }
         let root = now.paths.docs();
-        let today = crate::today();
+        // Today's page is made when there is none; another day's is the person's to begin.
+        let begun = diary::book_of(&root, &now.state, day.year())
+            .and_then(|book| diary::page_of(&now.state, book.id, day.month()))
+            .is_some();
+        if day != crate::today() && !begun {
+            return Err(Refused::Missing.into());
+        }
         let (page, was) = self.signing(now, persons, |now| -> Result<_, Fault> {
-            let page = crate::answers::diary::opening(now, &alone, today)
+            let page = crate::answers::diary::opening(now, &alone, day)
                 .map_err(refused)?
                 .page;
             kept_inside(now, &page)?;
             let was = docs::read(&root, &page).unwrap_or_default();
-            crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
+            crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, day)
                 .map_err(refused)?;
             Ok((page, was))
         })?;
@@ -392,7 +423,7 @@ impl Asked<'_> {
         if (self.stopped)() {
             return Err(Refused::Cancelled.into());
         }
-        let persons = self.persons(class);
+        let persons = self.persons(shown_as(class, &whole));
         let lift = |now: &mut Session| crate::answers::brainstorming::unflagging(now, &file, idea);
         self.signing(&mut now, persons, lift).map_err(refused)?;
         written(&file, &whole, &whole, !persons)

@@ -15,6 +15,7 @@ export interface Docs {
 interface Actions {
   toDoc(doc: DocCard, title: string): void;
   toToday(): void;
+  toDay(day: string): void;
   close(): void;
 }
 
@@ -35,16 +36,26 @@ function row() {
   };
 }
 
-export function filing(idea: string, sheet: string, actions: Actions) {
+/** Asks which day of the diary, up to today. */
+function dayAsked(today: string, answer: (day: string) => void) {
+  const day = made("input", { type: "date", max: today, value: today, required: true });
+  const send = button("", () => day.reportValidity() && answer(day.value));
+  const line = made("div", { className: "day" }, day, send);
+  return { line, day, send };
+}
+
+export function filing(idea: string, sheet: string, today: string, actions: Actions) {
   const { box, title } = dialog(actions.close);
   // Of kind text: in one of kind search, Escape empties it before it closes the question.
   const query = searchField({ type: "text" });
   const list = made("ul", { className: "found" });
   const none = made("li", { className: "none" });
+  const asked = dayAsked(today, actions.toDay);
   const cancel = button("", actions.close);
   box.append(
     made("p", { className: "idea" }, idea),
     query,
+    asked.line,
     list,
     made("div", { className: "answers" }, cancel),
   );
@@ -53,24 +64,32 @@ export function filing(idea: string, sheet: string, actions: Actions) {
   let places: readonly Place[] = [];
   const rows = each((one: Place) => one.id, row);
 
+  const askDay = () => {
+    asked.line.hidden = false;
+    asked.day.focus();
+  };
   const search = () => {
     if (!words || !known) return;
     const { docs, docsFailed } = known;
-    const asked = folded(query.value.trim());
+    const wanted = folded(query.value.trim());
     const others = (docs ?? []).filter((one) => one.id !== sheet);
-    const found = docsFound(others, asked, words.untitled).map(({ doc, title, under }) => ({
+    const found = docsFound(others, wanted, words.untitled).map(({ doc, title, under }) => ({
       id: doc.id,
       title,
       under,
       press: () => actions.toDoc(doc, title),
     }));
-    const { today, diary } = words;
-    const day = { id: "today", title: today, under: diary, press: actions.toToday };
-    places = folded(today).includes(asked) ? [day, ...found] : found;
+    const { today, otherDay, diary } = words;
+    const days: readonly Place[] = [
+      { id: "today", title: today, under: diary, press: actions.toToday },
+      { id: "day", title: otherDay, under: diary, press: askDay },
+    ];
+    places = [...days.filter(({ title }) => folded(title).includes(wanted)), ...found];
     if (docs) say(none, words.noDoc);
     else say(none, docsFailed ? words.docsUnread : words.docsLoading);
     place(list, [...rows(places), found.length === 0 ? none : null]);
   };
+  asked.line.hidden = true;
   query.addEventListener("input", search);
   query.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || isComposed(event) || !query.value.trim()) return;
@@ -89,6 +108,8 @@ export function filing(idea: string, sheet: string, actions: Actions) {
       say(cancel, said.cancel);
       query.placeholder = said.find;
       query.setAttribute("aria-label", said.find);
+      asked.day.setAttribute("aria-label", said.whichDay);
+      say(asked.send, said.fileThere);
       search();
     },
   };

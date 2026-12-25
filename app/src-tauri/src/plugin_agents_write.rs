@@ -30,6 +30,7 @@ use crate::answers::agents_homes::Rooms;
 use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::papers::writable;
 use crate::plugin_bridge::proposed::{Looked, asked_in_part, asked_whole};
+use crate::plugin_bridge::why::because;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, folders_up, json as said};
 use crate::wiring::agents::{self as places, Homes, Stance};
 use crate::{Refusal, Session, held};
@@ -346,23 +347,23 @@ impl<'a> Desk<'a> {
         }
     }
 
-    fn worked_out(&self, wish: Wish) -> Result<Option<Change>, Refused> {
+    fn worked_out(&self, wish: Wish) -> Result<Option<Change>, Fault> {
         if !self.ledger.consented() {
-            return Err(Refused::AgentsOff);
+            return Err(Refused::AgentsOff.into());
         }
-        match wish.clone() {
-            Wish::Here { file, here } => self.choice(wish, &file, here),
-            Wish::Lead => self.lead(wish),
-            Wish::Rule { to } => self.made(wish, &to).map(Some),
-            Wish::Copy { file, to } => self.copy(wish, &file, &to).map(Some),
+        Ok(match wish.clone() {
+            Wish::Here { file, here } => self.choice(wish, &file, here)?,
+            Wish::Lead => self.lead(wish)?,
+            Wish::Rule { to } => Some(self.made(wish, &to)?),
+            Wish::Copy { file, to } => Some(self.copy(wish, &file, &to)?),
             Wish::Skill {
                 name,
                 about,
                 to,
                 everyone,
-            } => self.skill(wish, &name, &about, &to, everyone).map(Some),
-            Wish::Move { file, to } => self.moved(wish, &file, &to),
-        }
+            } => Some(self.skill(wish, &name, &about, &to, everyone)?),
+            Wish::Move { file, to } => self.moved(wish, &file, &to)?,
+        })
     }
 
     fn choice(&self, wish: Wish, file: &str, here: bool) -> Result<Option<Change>, Refused> {
@@ -475,17 +476,17 @@ impl<'a> Desk<'a> {
         })
     }
 
-    fn copy(&self, wish: Wish, file: &str, to: &str) -> Result<Change, Refused> {
+    fn copy(&self, wish: Wish, file: &str, to: &str) -> Result<Change, Fault> {
         self.carried(file)?;
         if !self.gate.seen(file).is_some_and(stands_here) {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
         let level = self.rules_of(to)?;
         let copying =
             copying(self.session, self.homes, file, to).map_err(|why| match why.code {
-                "agentNoPlace" => Refused::Missing,
-                "cannotWrite" => Refused::Failed,
-                _ => Refused::Unfit,
+                "agentNoPlace" => Refused::Missing.into(),
+                "cannotWrite" => Refused::Failed.into(),
+                _ => because(Refused::Unfit, why),
             })?;
         let drafts = match &copying.into {
             Some(into) => {
@@ -859,7 +860,9 @@ fn done(
 ) -> Result<Written, Refused> {
     let failed = |_: Refusal| Refused::Failed;
     agents_sync::joined_here(session).map_err(failed)?;
-    let now = Desk::over(session, record, homes, here).worked_out(shown.wish.clone())?;
+    let now = Desk::over(session, record, homes, here)
+        .worked_out(shown.wish.clone())
+        .map_err(|fault| fault.why)?;
     if now.as_ref() != Some(shown) {
         return Err(Refused::Changed);
     }

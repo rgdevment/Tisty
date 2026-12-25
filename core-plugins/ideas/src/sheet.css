@@ -589,6 +589,22 @@ input {
   font: inherit;
 }
 
+.day {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.day[hidden] {
+  display: none;
+}
+
+.day button {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
 .found,
 .listed {
   max-height: 288px;

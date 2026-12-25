@@ -97,11 +97,11 @@ describe("what Tisty refuses on the card", () => {
       assert.equal(await count(frame, "dl"), 0);
     });
 
-  it("says only why when its words are denied", async (t) => {
+  it("says why when its words are denied, and shows the rest", async (t) => {
     const { mine, frame } = await card(t, {}, { answers: { "docs.get": no } });
     await refused(mine, "docs.get");
     await says(frame, DENIED);
-    assert.equal(await count(frame, "dl"), 0);
+    assert.ok((await count(frame, "dl")) > 0);
   });
 
   it("says nothing of how a hook runs without agents.hooks", async (t) => {

@@ -1,12 +1,12 @@
 {
   "id": "ideas",
   "name": "Ideas",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "api": "1.0.0",
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "categories": ["writing", "planning"],
   "keywords": ["notes", "brainstorm", "capture", "wall"],
-  "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or in today's diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never connects to the internet.",
+  "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or on a day of your diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgment-dev"
@@ -36,7 +36,12 @@
       "id": "docs.write",
       "required": true,
       "kind": "diary",
-      "why": "Carry an idea to today's page of your diary."
+      "why": "Carry an idea to the page of your diary you choose."
+    },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show your ideas on the wall, to read only, when you lock or archive their document."
     },
     {
       "id": "tasks.write",

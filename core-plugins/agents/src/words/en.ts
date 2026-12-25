@@ -260,6 +260,9 @@ export const en = {
   agentOutsideWhere:
     "{{name}} no longer says what this document says. Choose which to keep: whatever you leave stays in the history.",
   agentBring: "Bring the change in",
+  agentBringAlso:
+    "Tisty then writes it to the other copies too: {{name}}. What they hold now is kept as a copy.",
+  agentBringWaits: "{{name}} also changed outside: it stays as it is until you choose.",
   agentBringCut:
     "This file is too long to show every line, so it can't be brought in from here. Look at it with See the file.",
   agentOutsideLines: "Lines that differ: {{name}}",
@@ -354,9 +357,11 @@ export const en = {
   agentOriginalScript:
     "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   agentCopyFirst: "the original, before Tisty",
-  whySecret: "Tisty does not show it here: it may hold a secret.",
+  whySecret:
+    "It may hold a secret, so it is not shown here. Tisty shows it to you whole when you choose what to do with it.",
   agentDiffCut: "Only the first 2,000 lines are compared.",
   retry: "Try again",
   agentHookUnread: "How this hook stands could not be read.",
+  agentWordsUnread: "The words of this document could not be read.",
   skillPlanUnread: "Which files would change could not be read, so it cannot be saved yet.",
 };

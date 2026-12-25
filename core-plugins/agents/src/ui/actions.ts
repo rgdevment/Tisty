@@ -2,7 +2,7 @@ import type { AgentWhom, HookEntry, HookLook, HookTried } from "tisty-api";
 import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
 import type { Distro } from "../core/hook-rules.ts";
-import type { Speech } from "../words/index.ts";
+import type { Speech, Word } from "../words/index.ts";
 import type { Folding } from "./folding.ts";
 
 /**
@@ -40,8 +40,8 @@ export interface With {
 export interface Now {
   readonly read: CardRead;
   readonly rights: Rights;
-  /** Why it is not known how the hook stands, or null. */
-  readonly hookUnread: string | null;
+  /** A part of the card that could not be read, and why, or null. */
+  readonly partUnread: { readonly what: Word; readonly why: string } | null;
   readonly busy: boolean;
   /** How each file that moved outside differs, by its path, once it is compared. */
   compared(path: string): Asked<Compared> | null;

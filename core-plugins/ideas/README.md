@@ -5,8 +5,10 @@ with the installer, turned on; turn it off and the sheet stays where it is, as
 Markdown.
 
 - Write, sort and remove notes, or mark off what an assistant says is old.
-- Turn an idea into a task, or file it in a document or in today's diary, and
+- Turn an idea into a task, or file it in a document or on a day of the diary, and
   open where it went.
+- Read the wall of a locked or archived sheet, and of any document whose front
+  matter says `view: notes`.
 - In the quick capture it adds the Idea mode.
 
 Tisty keeps the sheet, holds an idea to 140 characters and carries it to where
