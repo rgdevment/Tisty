@@ -2,7 +2,7 @@ import type { PluginView } from "tisty-api";
 import { pluginViewKey, useHidden } from "../hiding";
 import Glyph from "../ui/Glyph";
 import type { Chosen } from "../views";
-import { BRAIN_PLUGIN, type Shown, useHosted, viewNames } from "./host";
+import { aboutOf, BRAIN_PLUGIN, type Shown, useHosted, viewNames } from "./host";
 import { countSaid, itemOf, shownViewsOf, useItems } from "./items";
 
 type At = { x: number; y: number };
@@ -47,6 +47,7 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
         const open = () => onChoose({ named: "plugin", plugin: plugin.id, view: item.id });
         const count = countSaid(itemOf(plugin.id, "view", item.id, items)?.count);
         const said = [...viewNames(shown), count].filter(Boolean).join(" · ");
+        const told = [said, aboutOf(plugin)].filter(Boolean).join("\n");
         return rail ? (
           <button
             key={`${plugin.id}:${item.id}`}
@@ -55,7 +56,7 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
             {...menu}
             aria-label={said}
             aria-current={on ? "page" : undefined}
-            title={said}
+            title={told}
             className={`grid size-9 shrink-0 place-items-center rounded-[10px] transition-colors duration-150 hover:bg-hover ${
               on ? "bg-active text-accent" : "text-soft hover:text-ink"
             }`}
@@ -69,7 +70,7 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
             onClick={open}
             {...menu}
             aria-current={on ? "page" : undefined}
-            title={said}
+            title={told}
             className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] font-semibold transition-colors duration-150 hover:bg-hover hover:text-ink ${
               on ? "bg-active text-ink" : "text-faint"
             }`}

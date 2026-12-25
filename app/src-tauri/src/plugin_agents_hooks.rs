@@ -199,7 +199,7 @@ fn answered(
                 Err(blank) => {
                     let mut session = held(session);
                     session.reload().map_err(|_| Refused::Failed)?;
-                    return Ok(super::form::asked(&session, record, blank)?);
+                    return super::form::asked(&session, record, blank);
                 }
             };
             let mut session = held(session);

@@ -295,6 +295,37 @@ describe("saves", () => {
 
 const lastCanvas = () => engine.canvases[engine.canvases.length - 1];
 
+describe("an SVG with words in foreignObject", () => {
+  it("is refused as SVG, since the words would be lost, and saved as PNG", async () => {
+    const text = `<svg ${NS} width="10" height="10"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">Sur</div></foreignObject></svg>`;
+    const refused = await run({ name: "a", kind: "svg", text }).catch((error) => error);
+    expect(refused).toMatchObject({ code: "unfit", reason: { code: "svgLosesWords" } });
+    expect(save).not.toHaveBeenCalled();
+    await run({ name: "a", kind: "png", text });
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("is refused as SVG when the element is written with a prefix", async () => {
+    const text = `<svg:svg xmlns:svg="http://www.w3.org/2000/svg" width="10" height="10"><svg:foreignObject><div xmlns="http://www.w3.org/1999/xhtml">Sur</div></svg:foreignObject></svg:svg>`;
+    const refused = await run({ name: "a", kind: "svg", text }).catch((error) => error);
+    expect(refused).toMatchObject({ code: "unfit", reason: { code: "svgLosesWords" } });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("is not taken for losing nothing when it cannot be read", async () => {
+    const text = `<svg ${NS} width="10" height="10"><foreignObject><div>Sur<br></div></foreignObject></svg>`;
+    const refused = await run({ name: "a", kind: "svg", text }).catch((error) => error);
+    expect(refused).toMatchObject({ code: "invalid" });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("is saved as SVG when the words are written beside it too", async () => {
+    const text = `<svg ${NS} width="10" height="10"><switch><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">Sur</div></foreignObject><text>Sur</text></switch></svg>`;
+    await run({ name: "a", kind: "svg", text });
+    expect(save).toHaveBeenCalledOnce();
+  });
+});
+
 describe("painted", () => {
   const paint = (wide: number, tall: number, type: "image/png" | "image/jpeg" = "image/png") => {
     engine.size = { wide, tall };

@@ -489,6 +489,7 @@ describe("the dialog of a change to Agents", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain(fill("pluginAgentsCopies", t("pluginAgentsAll")));
+    expect(dialog.textContent).toContain(t("agentCopyAgainNote"));
   });
 
   it("shows how the rule copied into changes, beside the files", async () => {

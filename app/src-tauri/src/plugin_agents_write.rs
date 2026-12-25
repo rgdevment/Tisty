@@ -184,7 +184,7 @@ pub fn answered(
     if let Some(blank) = blank {
         let ledger = Ledger::open(session.paths.data(), here);
         return match ledger.consented() {
-            true => Ok(super::form::asked(&session, record, blank)?),
+            true => super::form::asked(&session, record, blank),
             false => Err(Refused::AgentsOff.into()),
         };
     }
@@ -518,7 +518,7 @@ impl<'a> Desk<'a> {
         about: &str,
         to: &str,
         everyone: bool,
-    ) -> Result<Change, Refused> {
+    ) -> Result<Change, Fault> {
         let level = self.rules_of(to)?;
         let seed = seeded(self.session, name, about, to, everyone)?;
         let drafts = Drafts::over(self.session);
@@ -534,7 +534,7 @@ impl<'a> Desk<'a> {
         let of_it = |one: &&Aside| one.files.iter().any(|file| file == UNMADE);
         let mut places = one.aside.iter().filter(of_it);
         if places.any(|one| one.why == Left::Asks) {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
         let untouched = self.untouched(&one, &[UNMADE]);
         let mut change = self.over_files(wish, Some(name.to_owned()), level, one)?;
@@ -555,16 +555,16 @@ impl<'a> Desk<'a> {
         Ok((into, rooms.ops))
     }
 
-    fn moved(&self, wish: Wish, file: &str, to: &str) -> Result<Option<Change>, Refused> {
+    fn moved(&self, wish: Wish, file: &str, to: &str) -> Result<Option<Change>, Fault> {
         let card = self.carried(file)?;
         if card.kind != Kind::Skill {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
         self.awake(&card.level)?;
         let level = self.rules_of(to)?;
         let one = agent_skills::moving(self.session, file, to).map_err(|why| match why.code {
-            "agentSkillTaken" => Refused::Unfit,
-            _ => Refused::Invalid,
+            "agentSkillTaken" => because(Refused::Unfit, why),
+            _ => Refused::Invalid.into(),
         })?;
         let Some(one) = one else {
             return Ok(None);
@@ -774,27 +774,27 @@ pub(super) fn seeded(
     about: &str,
     to: &str,
     everyone: bool,
-) -> Result<String, Refused> {
+) -> Result<String, Fault> {
     let one_line = !about.contains(['\n', '\r']) && about.chars().count() <= LONGEST_ABOUT;
     if !one_line || !agent_skills::name_fits(name) {
-        return Err(Refused::Invalid);
+        return Err(Refused::Invalid.into());
     }
     if own(name) {
-        return Err(Refused::Unfit);
+        return Err(Refused::Unfit.into());
     }
     if tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
-        return Err(Refused::For(Cause::Secret));
+        return Err(Refused::For(Cause::Secret).into());
     }
     let me = session.store.device();
     let seed = agent_skills::seeded(session, name, about, to, (!everyone).then_some(me));
     let seed = seed.map_err(|why| match why.code {
-        "agentSkillTaken" => Refused::Unfit,
-        "cannotWrite" => Refused::Failed,
-        _ => Refused::Invalid,
+        "agentSkillTaken" => because(Refused::Unfit, why),
+        "cannotWrite" => Refused::Failed.into(),
+        _ => Refused::Invalid.into(),
     })?;
     match everyone {
         true => Ok(seed),
-        false => agents::meant_for(&seed, Some(me)).ok_or(Refused::Invalid),
+        false => agents::meant_for(&seed, Some(me)).ok_or_else(|| Refused::Invalid.into()),
     }
 }
 

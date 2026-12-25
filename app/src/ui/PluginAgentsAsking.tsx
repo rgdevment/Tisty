@@ -178,6 +178,9 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
         {asked.everywhere && ` ${t("pluginAgentsEverywhere")}`}
         {asked.does === "starts" && !asked.everywhere && ` ${t("skillNewHere")}`}
       </p>
+      {asked.does === "copies" && (
+        <p className="mt-1.5 text-[11.5px] text-soft">{t("agentCopyAgainNote")}</p>
+      )}
       <div className="max-h-[60vh] overflow-auto">
         <Named why={t("pluginAgentsLoses")} all={asked.loses} />
         {LEFT_FOR.map(([why, word]) => (

@@ -251,6 +251,34 @@ fn a_skill_is_unfit_under_tistys_names_or_one_taken_in_agents() {
 }
 
 #[test]
+fn a_name_already_taken_is_said_with_it_when_a_skill_is_made_or_moved() {
+    let mut room = brought();
+    doc_here(&mut room, "claude", Kind::Skill, "x/SKILL.md", "Mine.\n");
+    let other = doc_here(&mut room, "codex", Kind::Skill, "x/SKILL.md", "Body.\n");
+    let lab = lab("skill-taken", room);
+
+    for (method, args) in [
+        (Method::AgentsCreateSkill, new_skill("x", ABOUT, GLOBAL)),
+        (Method::AgentsMoveSkill, moved(&other, "claude")),
+    ] {
+        let said = answered(
+            &lab.lent.session,
+            &lab.record,
+            &lab.lent.homes,
+            HERE,
+            method,
+            &args,
+        );
+        let reason = said.unwrap_err().reason.unwrap();
+        assert_eq!(
+            (reason.code, reason.name.as_deref()),
+            ("agentSkillTaken", Some("x")),
+            "{args}"
+        );
+    }
+}
+
+#[test]
 fn a_skill_whose_about_holds_a_secret_is_unfit() {
     let lab = lab("skill-secret", brought());
     let token = ["ghp", "_", "1234567890abcdefghij", "klmnopqrstuvwx"].concat();

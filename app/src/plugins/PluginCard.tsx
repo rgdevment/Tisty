@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CardChangedArgs, CardThing, PluginCardAhead } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
+import { onFocused } from "../api/events";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
 import { fill } from "../locales";
@@ -247,7 +248,13 @@ export default function PluginCard(props: Props) {
       tell(bridge.current, told.current);
     };
     window.addEventListener(AGENTS_CHANGED, again);
-    return () => window.removeEventListener(AGENTS_CHANGED, again);
+    // What an assistant used, or ran, changes with no event of Tisty's. The window's own focus, and not the page's,
+    // which also comes each time it moves out of the card.
+    const back = onFocused(again);
+    return () => {
+      window.removeEventListener(AGENTS_CHANGED, again);
+      void back.then((off) => off()).catch(() => undefined);
+    };
   }, []);
 
   if (!owner) return null;
