@@ -129,6 +129,7 @@ describe("a block its plugin draws as a picture", () => {
     [
       "the diary",
       <DiaryView
+        above={null}
         key="diary"
         file="a3f1-0011"
         body="words"

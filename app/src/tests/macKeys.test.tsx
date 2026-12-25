@@ -797,19 +797,6 @@ describe("a key to a line's edge on a Mac, after the system has moved the caret"
 });
 
 describe("Cmd as the command key on a Mac, where Control is the text's", () => {
-  it("keeps today's words with Cmd and Enter, not with Control and Enter", async () => {
-    on(MAC);
-    const { default: DiaryComposer } = await import("../ui/DiaryComposer");
-    const before = vi.fn(() => Promise.resolve());
-    render(<DiaryComposer onBefore={before} onWritten={() => {}} onError={() => {}} />);
-    const box = screen.getByRole("textbox");
-    fireEvent.change(box, { target: { value: "Paseo" } });
-    keyOn(box, "Enter", { ctrlKey: true });
-    expect(before).not.toHaveBeenCalled();
-    keyOn(box, "Enter", { metaKey: true });
-    expect(before).toHaveBeenCalledOnce();
-  });
-
   it("completes the focused task with Cmd and Enter, and says so", async () => {
     on(MAC);
     const { default: TaskList } = await import("../ui/TaskList");
@@ -1423,24 +1410,5 @@ describe("moving blocks on a Mac", () => {
     expect(done).not.toHaveBeenCalled();
     keyOn(input, "ArrowUp", { altKey: true, ctrlKey: true });
     expect(done).toHaveBeenCalledWith("Spotify", "up");
-  });
-
-  it("leaves Option with an arrow to an idea's words, and moves the idea with Control and Option", async () => {
-    on(MAC);
-    const { default: Notes } = await import("../ui/Notes");
-    const onWrite = vi.fn();
-    const body =
-      "---\nview: notes\n---\n\n# Ideas\n\n> [!IDEA] 2026-11-10 18:40\n> primera\n\n> [!IDEA] 2026-11-11 09:12\n> segunda\n";
-    render(<Notes title="Ideas" body={body} reading={false} onWrite={onWrite} />);
-    const words = screen.getAllByRole("textbox")[0];
-    expect(words.getAttribute("aria-keyshortcuts")).toBe(
-      "Control+Alt+ArrowUp Control+Alt+ArrowDown",
-    );
-    for (const key of ["ArrowRight", "ArrowLeft", "ArrowDown"])
-      expect(keyOn(words, key, { altKey: true }).defaultPrevented, key).toBe(false);
-    expect(onWrite).not.toHaveBeenCalled();
-    keyOn(words, "ArrowRight", { altKey: true, ctrlKey: true });
-    const moved: string = onWrite.mock.calls[0][0];
-    expect(moved.indexOf("segunda")).toBeLessThan(moved.indexOf("primera"));
   });
 });

@@ -684,25 +684,6 @@ fn a_weave_that_retitles_a_page_renames_its_book_line_quickly_with_the_same_witn
 }
 
 #[test]
-fn an_idea_filed_in_a_document_is_quick_and_frees_the_session_while_another_holds_the_lock() {
-    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
-        |s| vec![filed(s, "# Recetas\n\nPan.\n")],
-        |m, ids| {
-            through(m, |s, alone| {
-                super::super::brainstorming::filing(
-                    s,
-                    alone,
-                    &ids[0],
-                    "probar integral",
-                    "2026-11-12 09:40 · yellow",
-                )
-            })
-        },
-        |s, ids| assert!(on_the_disk(s, &ids[0]).contains("> probar integral")),
-    );
-}
-
-#[test]
 fn a_jotted_idea_is_quick_and_frees_the_session_while_another_holds_the_lock() {
     an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
         |_| Vec::new(),

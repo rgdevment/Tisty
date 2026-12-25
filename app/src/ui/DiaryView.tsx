@@ -15,7 +15,6 @@ import {
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { sure } from "../sure";
-import DiaryComposer from "./DiaryComposer";
 import DiaryHead from "./DiaryHead";
 import Page from "./Page";
 import { useRestrips } from "./useRestrips";
@@ -27,7 +26,8 @@ interface Props {
   book?: string;
   fresh: number;
   writable: boolean;
-  above?: React.ReactNode;
+  /** The box to write in, which is its plugin's, or why it is not here. */
+  above: React.ReactNode;
   onDoc: (file: string) => void;
   onTask: (id: string) => void;
   onBefore: () => Promise<unknown>;
@@ -209,9 +209,7 @@ export default function DiaryView(props: Readonly<Props>) {
           asks={PLUGINS && kept?.asks}
           onTurn={turn}
         />
-        {props.above ?? (
-          <DiaryComposer onBefore={props.onBefore} onWritten={props.onWritten} onError={onError} />
-        )}
+        {props.above}
       </div>
       {paged && (
         <Page

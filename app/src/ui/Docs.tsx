@@ -38,15 +38,7 @@ import {
 import { freshFence } from "../diagrams";
 import type { Today } from "../diary";
 import { draftTyped, keepDraftsOf } from "../drafts";
-import {
-  brainstormIn,
-  notedIn,
-  withDesign,
-  withField,
-  withLandscape,
-  withPaper,
-  withSheets,
-} from "../front";
+import { notedIn, withDesign, withField, withLandscape, withPaper, withSheets } from "../front";
 import { setAsideToo } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
 import { asideRoom, docFrom } from "../layout";
@@ -56,10 +48,12 @@ import { ownSince } from "../ownWrites";
 import { filed, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
 import { type Creating, openedIn } from "../plugins/creating";
+import PluginAway from "../plugins/PluginAway";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { type AsksBars, withBars } from "../plugins/pluginChoices";
 import { useSheetHere } from "../plugins/sheets";
 import { useWent } from "../plugins/went";
+import { standsIn, useWhereabouts } from "../plugins/whereabouts";
 import { writesIn } from "../plugins/writing";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
@@ -82,7 +76,6 @@ import { Focused, useFocusMode } from "./Focusing";
 import KeptAside from "./KeptAside";
 import LastWords from "./LastWords";
 import { PageMore, type Viewing } from "./liveSheet";
-import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
 import Picking, { type Picked } from "./Picking";
 import { ProposalLeft } from "./ProposalAsk";
@@ -188,7 +181,6 @@ export default function Docs({
   const [Diary, setDiary] = useState<LoadedDiary | null>(null);
   const [unopened, setUnopened] = useState<string | null>(null);
   const [body, setBody] = useState("");
-  const [inEditor, setInEditor] = useState<string | null>(null);
   const [packed, setPacked] = useState(0);
   const shaped = useRef("");
   const typed = useRef(0);
@@ -537,14 +529,15 @@ export default function Docs({
   const stays = own?.diary && sheetHere.before?.layout === "days" ? sheetHere.before : null;
   const shows = sheetHere.plain ? null : (sheetHere.mounted ?? stays);
   const ownSheet = shows?.layout === "own";
-  // Without their plugin the diary and the ideas are documents like any other.
-  const diaryWent = useWent("diary");
-  const ideasWent = useWent("ideas");
-  const inDiary = Boolean(own?.diary) && !diaryWent && !sheetHere.plain && !ownSheet;
+  // Turned off or removed, their plugin leaves the diary and the ideas as documents like any other.
+  const diaryAt = useWhereabouts("diary");
+  const ideasAt = useWhereabouts("ideas");
+  const byDays = shows?.layout === "days" || sheetHere.waiting || standsIn(diaryAt);
+  const inDiary = Boolean(own?.diary) && !sheetHere.plain && !ownSheet && byDays;
   const agentsWent = useWent("agents");
   const carded = useAgentDoc(open?.file ?? null, body);
   const agent = agentsWent ? uncarded(carded) : carded;
-  const { reader, still } = useStill(open?.file, bolted, inDiary || ownSheet, agent);
+  const { reader, still } = useStill(open?.file, bolted, inDiary, agent);
   const facts = useDocFacts(open?.file, saved);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
   const ofAgent = carded.held || carded.doc !== null;
@@ -695,10 +688,9 @@ export default function Docs({
   const next = at < 0 ? undefined : inOrder[at + 1];
 
   const noted = Boolean(open) && notedIn(body);
-  const brainstorm = noted && brainstormIn(body);
-  const asNotes = brainstorm ? !ideasWent : inEditor !== open?.file;
-  const onNotes = noted && !sheetHere.plain && !ownSheet && asNotes;
-  const staged = onNotes || inDiary || ownSheet;
+  const notesAt = noted && !sheetHere.plain && !shows ? ideasAt : "open";
+  const opensNotes = notesAt === "opening";
+  const staged = inDiary || ownSheet || opensNotes;
   const unsure = sheetHere.waiting && !stays && (inDiary || noted);
   const focused = useFocusMode(Boolean(open) && !staged);
   const laid = useMemo(() => laidIn(body), [body]);
@@ -799,7 +791,7 @@ export default function Docs({
   const cardPage = { locked: bolted, flush, held, reread, onError };
   const agentCard = cardFor(agent, own, cardPage);
   // No other view of a document has room for its card, so there the proposal stands over it alone.
-  const proposedOver = ownSheet || onNotes ? cardFor(carded, own, cardPage) : null;
+  const proposedOver = ownSheet || opensNotes ? cardFor(carded, own, cardPage) : null;
   const leftHere = agentsWent && carded.doc ? cardFor(carded, own, cardPage) : null;
   const wall = { maxWidth: `${across}px` };
   const sheetOf = useMemo(
@@ -1034,22 +1026,16 @@ export default function Docs({
               data-keeps-writing=""
               className="absolute top-2 left-full z-10 ml-3"
             />
-            {sheetHere.mounted && !(diaryWent && sheetHere.mounted.layout === "days") && (
+            {sheetHere.mounted && (
               <SheetBorder
                 plugin={sheetHere.mounted.plugin}
                 plain={sheetHere.plain}
                 onTurn={turnSheet}
               />
             )}
-            {noted && !staged && !brainstorm && !sheetHere.mounted && (
-              <div className="flex justify-end pb-1">
-                <button
-                  type="button"
-                  onClick={() => setInEditor(null)}
-                  className="rounded-md px-2 py-1 text-[12.5px] text-accent hover:bg-hover"
-                >
-                  {t("notesAsNotes")}
-                </button>
+            {notesAt === "shut" && (
+              <div className="px-4 pb-2">
+                <PluginAway plugin="ideas" at="shut" rest={t("ideasAsMarkdown")} />
               </div>
             )}
             {proposedOver && (
@@ -1063,24 +1049,12 @@ export default function Docs({
                 file={open.file}
                 mounted={shows}
                 body={body}
+                reading={reader}
+                saved={saved}
                 onFailed={sheetFailed}
               />
-            ) : onNotes ? (
-              <div className="scroller min-h-0 flex-1 overflow-y-auto">
-                <Notes
-                  title={called || t("untitledDoc")}
-                  body={body}
-                  reading={still}
-                  onWrite={wrote}
-                  onEditor={brainstorm ? undefined : () => setInEditor(open.file)}
-                  known={known}
-                  own={open.file}
-                  onError={onError}
-                  onDoc={onDoc}
-                  onTask={onSeeTask ?? onTask}
-                  onMarks={() => onKept({ id: open.id, title: called })}
-                />
-              </div>
+            ) : opensNotes ? (
+              <PluginAway plugin="ideas" at="opening" />
             ) : inDiary ? (
               Diary && (
                 <Diary
@@ -1091,13 +1065,15 @@ export default function Docs({
                   fresh={fresh}
                   writable={!bolted}
                   above={
-                    shows && (
+                    shows ? (
                       <PluginSheet
                         file={open.file}
                         mounted={shows}
                         body={body}
                         onFailed={sheetFailed}
                       />
+                    ) : (
+                      <PluginAway plugin="diary" at={diaryAt} rest={t("diaryStillReads")} />
                     )
                   }
                   onDoc={(file) => onDoc?.(file)}
@@ -1399,7 +1375,7 @@ export default function Docs({
         )}
       </div>
       {open && <Focused body={body} page={pageNow} />}
-      {open && <Reader doc={open.file} on={reader} page={pageNow} />}
+      {open && <Reader doc={open.file} on={reader} page={pageNow} stays={ownSheet} />}
       {open && <QuietBar page={pageNow} still={reader} />}
       {pdf.view}
 

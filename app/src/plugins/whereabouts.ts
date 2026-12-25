@@ -38,6 +38,9 @@ export const whereaboutsOf = (
   return loaded ? "shut" : "opening";
 };
 
+/** Whether what it would draw waits for it, and Tisty says so in its place. */
+export const standsIn = (at: Whereabouts): boolean => at === "opening" || at === "shut";
+
 export const useWhereabouts = (id: Official): Whereabouts => {
   const hosted = useHosted();
   return whereaboutsOf(id, hosted, useWent(id));

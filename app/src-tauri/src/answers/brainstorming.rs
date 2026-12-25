@@ -13,23 +13,6 @@ pub struct Jotted {
     pub made: bool,
 }
 
-#[tauri::command(async)]
-pub fn jot(
-    session: tauri::State<'_, Mutex<Session>>,
-    idea: String,
-    title: String,
-) -> Answer<Jotted> {
-    let (mut now, alone) = super::papers::held_alone(&session)?;
-    jotting(
-        &mut now,
-        alone,
-        &idea,
-        &title,
-        jiff::ZonedDateTime::now().datetime(),
-        brainstorm::roll(),
-    )
-}
-
 // Ideas stands in the library before any idea is written, so opening it is what makes the sheet.
 #[tauri::command(async)]
 pub fn brainstorm_begun(
@@ -79,20 +62,6 @@ pub fn pinned(session: &mut Session) -> Option<Pinned> {
     })
 }
 
-#[tauri::command(async)]
-pub fn idea_unflag(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    heading: String,
-    text: String,
-) -> Answer<()> {
-    unflagging(
-        &mut held(&session),
-        &file,
-        tisty_core::event::Idea { heading, text },
-    )
-}
-
 pub fn unflagging(session: &mut Session, file: &str, idea: tisty_core::event::Idea) -> Answer<()> {
     let Some(kept) = session.state.docs.values().find(|one| one.file == file) else {
         return Err(Refusal::of("noSuchDoc"));
@@ -102,45 +71,6 @@ pub fn unflagging(session: &mut Session, file: &str, idea: tisty_core::event::Id
     }
     let id = kept.id;
     session.commit(Op::IdeaUnflag { id, idea })?;
-    Ok(())
-}
-
-#[tauri::command(async)]
-pub fn idea_to_doc(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    idea: String,
-    heading: String,
-) -> Answer<()> {
-    let (mut now, alone) = super::papers::held_alone(&session)?;
-    filing(&mut now, alone, &file, &idea, &heading)
-}
-
-pub fn filing(
-    session: &mut Session,
-    alone: docs::Alone,
-    file: &str,
-    idea: &str,
-    heading: &str,
-) -> Answer<()> {
-    if idea.trim().is_empty() {
-        return Err(Refusal::of("untitled"));
-    }
-    if !session.state.docs.values().any(|one| one.file == file) {
-        return Err(Refusal::of("noSuchDoc"));
-    }
-    super::papers::writable(&session.state, file)?;
-    let whole = docs::append(
-        &alone,
-        &session.writer(),
-        file,
-        &brainstorm::filed(idea, heading),
-    )
-    .map_err(super::papers::unwritten)?;
-    drop(alone);
-    session.corpus.forget(file);
-    let hand = signing(&session.state);
-    session.retell(file, &whole, hand);
     Ok(())
 }
 

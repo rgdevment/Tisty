@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
-import { fill, t } from "../locales";
+import { fill } from "../locales";
 import Docs from "../ui/Docs";
 
 const sheet = vi.hoisted(() => ({
@@ -70,20 +70,8 @@ it("shows the document as any other when the plugin that drew it stops, and says
 });
 
 const NOTES = "---\nview: notes\n---\n\n# Board\n\n> [!IDEA] one\n> x";
-const ownNotes = () => screen.queryByRole("button", { name: t("notesAsNotes") });
 
-it("offers no way back to the notes of Tisty while a plugin draws them, as its border has its own", async () => {
-  sheet.body = NOTES;
-  render(<Docs open="one" known={[one]} onKept={() => {}} onError={() => {}} />);
-  await screen.findByLabelText("sheet");
-
-  act(() => sheet.fails("Scribe"));
-
-  await screen.findByLabelText("editor");
-  expect(ownNotes()).toBeNull();
-});
-
-it("draws no notes of its own until it is known whether a plugin draws them", async () => {
+it("draws nothing of a document kept as notes until it is known whether a plugin draws it", async () => {
   sheet.body = NOTES;
   sheet.waits = true;
   render(<Docs open="one" known={[one]} onKept={() => {}} onError={() => {}} />);
@@ -92,6 +80,5 @@ it("draws no notes of its own until it is known whether a plugin draws them", as
     await new Promise((done) => setTimeout(done, 200));
   });
 
-  expect(screen.queryByRole("button", { name: t("notesAsText") })).toBeNull();
   expect(screen.queryByLabelText("editor")).toBeNull();
 });

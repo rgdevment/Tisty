@@ -330,6 +330,7 @@ const view = (writable = true) => {
   const onError = vi.fn();
   const shown = (file: string, open = writable) => (
     <DiaryView
+      above={null}
       file={file}
       body={"# Noviembre\n\n## Lunes 16\n\nLluvia.\n"}
       title="Noviembre"

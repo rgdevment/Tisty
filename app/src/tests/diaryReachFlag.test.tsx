@@ -89,6 +89,7 @@ describe("the diary's own header behind the plugins flag", () => {
     const { default: DiaryView } = await import("../ui/DiaryView");
     render(
       <DiaryView
+        above={null}
         file="p-1"
         body={"# November\n"}
         title="November"

@@ -6,8 +6,8 @@ export const PLUGINS = {
   agents:
     /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|UserHooks|userHooks|BringHooks|NewHookAsk|HomeSkills|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
   diagrams: /^(diagrams\.ts$|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
-  ideas: /^(brainstorm\.ts$|notes\.ts$|ui\/(Notes|FileIdea|IdeaMark)\.tsx$)/,
-  diary: /^(diary\.ts$|ui\/(DiaryComposer|DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
+  ideas: /^brainstorm\.ts$/,
+  diary: /^(diary\.ts$|ui\/(DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
 };
 
 // What each plugin keeps in a package of its own: its files name it, and no one else does.
@@ -21,9 +21,6 @@ export const ENTRIES = new Set([
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
 const PAST_API = {
-  "ui/FileIdea.tsx": 1,
-  "ui/IdeaMark.tsx": 1,
-  "ui/Notes.tsx": 1,
 };
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
@@ -33,7 +30,7 @@ const INSIDE_A_PLUGIN = {
   "desk.tsx": 2,
   "docMenus.ts": 1,
   "ui/AgentGroupRows.tsx": 1,
-  "ui/Docs.tsx": 8,
+  "ui/Docs.tsx": 7,
   "ui/Earlier.tsx": 1,
   "ui/EarlierCopies.tsx": 1,
   "ui/FileChoice.tsx": 1,
