@@ -1669,7 +1669,7 @@ function Left({ doc, locked, on }: { doc: AgentDoc; locked: boolean; on: Hands }
     locked,
     ...on,
   };
-  return <ProposalLeft card={card} />;
+  return <ProposalLeft card={card} went />;
 }
 
 describe("a proposal left waiting while Agents is off", () => {

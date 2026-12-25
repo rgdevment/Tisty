@@ -28,14 +28,14 @@ export default function ProposalAsk({
   );
 }
 
-/** What an assistant proposed before the person turned Agents off, which is still theirs to approve or discard. */
-export function ProposalLeft({ card }: { card: CardProps }) {
+/** What an assistant proposed, where no card of the document is drawn: it is still the person's to approve or discard. */
+export function ProposalLeft({ card, went }: { card: CardProps; went: boolean }) {
   const hands = useProposal(card);
   const { doc } = card;
   if (!doc.proposal) return null;
   return (
-    <div>
-      <p className="px-3.5 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>
+    <div className="proposal-left">
+      {went && <p className="px-3.5 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>}
       {doc.here === "notAgreed" && (
         <HereNote
           here={doc.here}

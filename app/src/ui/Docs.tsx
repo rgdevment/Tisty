@@ -799,6 +799,8 @@ export default function Docs({
   );
   const cardPage = { locked: bolted, flush, held, reread, onError };
   const agentCard = cardFor(agent, own, cardPage);
+  // No other view of a document has room for its card, so there the proposal stands over it alone.
+  const proposedOver = ownSheet || onNotes ? cardFor(carded, own, cardPage) : null;
   const leftHere = agentsWent && carded.doc ? cardFor(carded, own, cardPage) : null;
   const wall = { maxWidth: `${across}px` };
   const sheetOf = useMemo(
@@ -1052,6 +1054,11 @@ export default function Docs({
                 </button>
               </div>
             )}
+            {proposedOver && (
+              <div className="lent-above">
+                <ProposalLeft card={proposedOver} went={agentsWent} />
+              </div>
+            )}
             {unsure ? null : shows && ownSheet ? (
               <PluginSheet
                 key={open.file}
@@ -1167,7 +1174,7 @@ export default function Docs({
                       <>
                         {placed}
                         <div className="lent-above">
-                          <ProposalLeft card={leftHere} />
+                          <ProposalLeft card={leftHere} went />
                           <AgentCardLent card={leftHere} shelf={shelf} />
                         </div>
                       </>
