@@ -183,6 +183,14 @@ export const rewritten = (folder) =>
     ? touched(join(folder, "sdk")).map((one) => `${one}. What is yours goes in src/: take it there, and npm run update -- --anyway brings back the files of Tisty`)
     : [];
 
+/// Tisty asks for a copy of the manifest with the same bytes, and there every line ends with LF.
+export function endedApart(folder) {
+  const { stdout } = spawnSync("git", ["ls-files", "--eol", "--", "manifest.json"], { cwd: folder, encoding: "utf8" });
+  return /^i\/(?:crlf|mixed)\s/.test(stdout ?? "")
+    ? ['git keeps manifest.json with the line endings of Windows, and Tisty would refuse its copy, which ends each line with LF: put "* text=auto eol=lf" in .gitattributes, run git add --renormalize . and commit it before you tag the version']
+    : [];
+}
+
 export async function checked(folder, { judge = null, official = false } = {}) {
   const failed = [];
   const unchecked = [];
@@ -199,7 +207,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const id = String(manifest.id);
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
   step("its licence is whole", lacking(folder, manifest));
-  warned.push(...untold(folder, String(manifest.version)));
+  warned.push(...untold(folder, String(manifest.version)), ...endedApart(folder));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
   step("sdk/ is as Tisty left it", rewritten(folder));
   step("it takes only what package.json names, under licences that fit, and declares what it bundles", [
