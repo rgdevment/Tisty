@@ -700,7 +700,7 @@ export default function Docs({
   const asNotes = brainstorm ? !ideasWent : inEditor !== open?.file;
   const onNotes = noted && !sheetHere.plain && !ownSheet && asNotes;
   const staged = onNotes || inDiary || ownSheet;
-  const unsure = sheetHere.waiting && !stays && (inDiary || brainstorm);
+  const unsure = sheetHere.waiting && !stays && (inDiary || noted);
   const focused = useFocusMode(Boolean(open) && !staged);
   const laid = useMemo(() => laidIn(body), [body]);
   const design = above ? (aboveWears ?? "tisty") : laid.design;
@@ -1041,7 +1041,7 @@ export default function Docs({
                 onTurn={turnSheet}
               />
             )}
-            {noted && !staged && !brainstorm && (
+            {noted && !staged && !brainstorm && !sheetHere.mounted && (
               <div className="flex justify-end pb-1">
                 <button
                   type="button"
