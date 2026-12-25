@@ -102,7 +102,7 @@ jobs:
           echo "every workflow parses"
 
       # Parsing says nothing of a needs that names a job that is gone, or of input expanded into a shell.
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         if: >-
           needs.changes.outputs.workflows == 'true'
           || github.event_name == 'schedule'
@@ -280,7 +280,7 @@ jobs:
           shared-key: ${{ runner.os == 'Linux' && 'crates-on-linux' || format('workspace-{0}', runner.os) }}
           save-if: false
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: nextest
 
