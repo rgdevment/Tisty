@@ -94,5 +94,6 @@ export const installedFor = (rows: readonly Row[], sought: Sought): Row[] =>
       whyOf(row),
       row.says?.description,
       row.says?.author,
+      row.says?.account,
     ],
   ).map(({ row }) => row);

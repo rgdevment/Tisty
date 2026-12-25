@@ -161,7 +161,12 @@ describe("Settings > Plugins", () => {
   });
 
   it("draws one list by name, Tisty's own among the others, each with its switch and its menu", async () => {
-    const says = { description: "Keeps the board tidy.", author: "Ana Rojas", icon: "kanban" };
+    const says = {
+      description: "Keeps the board tidy.",
+      author: "Ana Rojas",
+      account: "ana-gh",
+      icon: "kanban",
+    };
     await mount(
       listing([
         row({ says }),
@@ -198,7 +203,8 @@ describe("Settings > Plugins", () => {
       expect(mark.title).toBe(t(why));
       expect(mark.querySelector("svg")).toBeTruthy();
     }
-    expect(plugin("acme.signed").getByText("Keeps the board tidy. By Ana Rojas.")).toBeTruthy();
+    const whose = "Keeps the board tidy. By ana-gh · goes by Ana Rojas.";
+    expect(plugin("acme.signed").getByText(whose)).toBeTruthy();
     expect(plugin("ideas").getByText(t("welcomePluginIdeasWhy"))).toBeTruthy();
     expect(screen.getByText(fill("pluginsCount", "3", "3"))).toBeTruthy();
   });

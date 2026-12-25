@@ -516,6 +516,7 @@ describe("the install dialog", () => {
     mount(
       card({
         provenance: "listed",
+        account: "ana-gh",
         required: [net, run],
         optional: [],
         withheld: [],
@@ -527,7 +528,8 @@ describe("the install dialog", () => {
     expect(screen.queryByText(t("pluginUnverified"))).toBeNull();
     expect(screen.queryByText(t("pluginInstallUnverified"))).toBeNull();
     expect(screen.getByText(t("pluginFromListed"))).toBeTruthy();
-    expect(screen.getByText("Version 1.2.0 · By Ana Rojas · acme.tidy")).toBeTruthy();
+    const whose = "Version 1.2.0 · By ana-gh · goes by Ana Rojas · acme.tidy";
+    expect(screen.getByText(whose)).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(t("pluginInstallGives"));
     await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGive") }));

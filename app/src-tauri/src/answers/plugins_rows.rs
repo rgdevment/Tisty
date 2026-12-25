@@ -3,11 +3,13 @@ use std::path::Path;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved::{self, is_turned_off};
+use tisty_plugin::directory::Directory;
 use tisty_plugin::locale::{FALLBACK, Locales, keywords, read};
 use tisty_plugin::record::{Installed, Standing};
 
 use super::asked::{Asked, granted, offered};
 use super::{UNBACKED, code, provenance_name};
+use crate::answers::directory::by_an_account;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,6 +37,8 @@ pub struct Row {
 pub struct Says {
     pub(super) description: String,
     pub(super) author: String,
+    /// Whose it is in the signed directory, when it came from there.
+    pub(super) account: Option<String>,
     pub(super) icon: Option<String>,
     pub(super) categories: Vec<String>,
     pub(super) keywords: Vec<String>,
@@ -123,7 +127,12 @@ pub(super) fn row_of(
     }
 }
 
-pub(super) fn says_of(cache: &Path, record: &Installed, tongue: &str) -> Option<Says> {
+pub(super) fn says_of(
+    cache: &Path,
+    record: &Installed,
+    directory: Option<&Directory>,
+    tongue: &str,
+) -> Option<Says> {
     let (manifest, package) = approved::package(cache, record)?;
     let locales = read(&manifest, &package).unwrap_or_default();
     let said = [tongue, FALLBACK]
@@ -138,6 +147,9 @@ pub(super) fn says_of(cache: &Path, record: &Installed, tongue: &str) -> Option<
     Some(Says {
         description: said.unwrap_or(manifest.description),
         author: manifest.author.name,
+        account: directory
+            .filter(|_| by_an_account(record))
+            .and_then(|one| one.account_of(&record.id)),
         icon,
         categories: manifest.categories,
         keywords,

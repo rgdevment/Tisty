@@ -27,6 +27,7 @@
   "pluginUnverified": "Unverified",
   "pluginUnverifiedWhy": "It does not come from Tisty's directory, and nobody checked who made it. Use it only if you trust its author.",
   "pluginBy": "By {{name}}",
+  "pluginGoesBy": "goes by {{name}}",
   "pluginFromHere": "You installed it from this computer.",
   "pluginFromLoose": "Nobody reviewed this plugin.",
   "pluginInstallUnverified": "Tisty did not review it. Install it only if you trust its author.",

@@ -84,7 +84,10 @@ pub struct Card {
     pub name: String,
     pub version: String,
     pub description: String,
+    /// What its author wrote as their own name, which nobody checked.
     pub author: String,
+    /// Whose it is in the signed directory, when it came from there.
+    pub account: Option<String>,
     pub provenance: &'static str,
     pub official: bool,
     pub required: Vec<Asked>,
@@ -473,6 +476,7 @@ fn card_of(admission: &Admission) -> Card {
         version: manifest.version.to_string(),
         description: manifest.description.clone(),
         author: manifest.author.name.clone(),
+        account: None,
         provenance: provenance_name(admission.provenance()),
         official,
         required: admission.required().map(asked).collect(),
@@ -968,14 +972,18 @@ pub fn plugins_listed(
     let safe = launches.safe();
     let health = crate::plugin_health::marks(&cache);
     let backs = backs_at(&cache);
-    let mut plugins: Vec<Row> = installed(&cache)
+    let all = installed(&cache);
+    let directory = super::directory::for_accounts(&cache, &all);
+    let mut plugins: Vec<Row> = all
         .into_iter()
         .filter_map(|record| {
             let waits = |id: &str| waits_for_an_answer(&app, &cache, id);
             let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
             Some(Row {
                 name: name_of(&app, &session, &record),
-                says: backed.then(|| says_of(&cache, &record, tongue)).flatten(),
+                says: backed
+                    .then(|| says_of(&cache, &record, directory.as_ref(), tongue))
+                    .flatten(),
                 ..row_of(
                     &cache,
                     &record,

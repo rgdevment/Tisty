@@ -43,7 +43,10 @@ export interface Card {
   name: string;
   version: string;
   description: string;
+  /** What its author wrote as their own name, which nobody checked. */
   author: string;
+  /** Whose it is in the signed directory, when it came from there. */
+  account?: string | null;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
@@ -95,6 +98,8 @@ export interface Row {
   says?: {
     description: string;
     author: string;
+    /** Whose it is in the signed directory, when it came from there. */
+    account?: string | null;
     icon: string | null;
     categories?: string[];
     keywords?: string[];

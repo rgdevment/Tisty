@@ -19,7 +19,7 @@ use tisty_plugin::runs::Here;
 use tisty_plugin::trust::SEAL_AT_MOST;
 use tisty_plugin::update;
 
-use super::plugins::{Looked, Looking, LookingAt, judged_from};
+use super::plugins::{Card, Looked, Looking, LookingAt, judged_from};
 use crate::plugin_bridge::Approved;
 use crate::plugin_bundled::OFFICIALS;
 use crate::plugin_frame::Live;
@@ -339,6 +339,29 @@ fn cached_by(cache: &Path, keyring: &Keyring) -> Option<Directory> {
     let bytes = std::fs::read(cache.join(CACHED)).ok()?;
     let (directory, _) = read(&bytes, &keyring.held()).directory.ok()?;
     Some(directory)
+}
+
+// Tisty's own need none, and one from a file has nobody to vouch for its author.
+pub fn by_an_account(record: &Installed) -> bool {
+    !record.is_official() && update::from_the_index(record)
+}
+
+/// The directory on this computer, read only when one of these came from it.
+pub fn for_accounts(cache: &Path, all: &[Installed]) -> Option<Directory> {
+    all.iter()
+        .any(by_an_account)
+        .then(|| cached(cache))
+        .flatten()
+}
+
+fn with_its_account(looked: Looked, directory: Option<&Directory>) -> Looked {
+    match looked {
+        Looked::Card(card) if !card.official => {
+            let account = directory.and_then(|one| one.account_of(&card.id));
+            Looked::Card(Box::new(Card { account, ..*card }))
+        }
+        other => other,
+    }
 }
 
 const fn fault_code(fault: &Fault) -> &'static str {
@@ -717,7 +740,11 @@ pub async fn directory_install(
     })
     .await?;
     looking.hold(judged);
-    Ok(looked)
+    let directory = browsing
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    Ok(with_its_account(looked, directory.as_ref()))
 }
 
 #[cfg(test)]
