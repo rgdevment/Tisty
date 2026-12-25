@@ -193,7 +193,7 @@ describe("a page inside the page of a document, when a process ends and the engi
     const over = fell([]);
     await vi.waitFor(() => expect(pings()).toHaveLength(1));
     expect(told).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS);
     await over;
 
     expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
@@ -205,7 +205,7 @@ describe("a page inside the page of a document, when a process ends and the engi
 
     const over = fell([]);
     await vi.waitFor(() => expect(pings()).toHaveLength(1));
-    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS / 2);
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS - 1_000);
     answers();
     await over;
 
@@ -226,7 +226,7 @@ describe("a page inside the page of a document, when a process ends and the engi
     await talking("kanban-board", on);
 
     const over = Promise.all([fell([]), fell([])]);
-    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS);
     await over;
 
     expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
@@ -254,7 +254,7 @@ describe("a page inside the page of a document, when a process ends and the engi
     const { one, pings } = await talking("kanban-board", document);
 
     await fell([]);
-    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await vi.advanceTimersByTimeAsync(PING_WITHIN_MS);
 
     expect(pings()).toEqual([]);
     expect(told).not.toHaveBeenCalled();

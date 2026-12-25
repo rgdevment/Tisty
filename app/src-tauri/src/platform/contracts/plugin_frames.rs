@@ -24,8 +24,8 @@ pub trait PluginFrames {
         lost: Box<dyn Fn()>,
     ) -> Result<(), String>;
     /// Says that the process of a frame ended as soon as the engine knows, with the addresses it names of those opened at
-    /// the scheme: one inside the page of another frame may go unnamed. Where a frame runs on the window's own thread
-    /// there is nothing to say: the window ends with it.
+    /// the scheme. With none, a process of some page is gone and nobody says whose, which a page that closed leaves too.
+    /// Where a frame runs on the window's own thread there is nothing to say: the window ends with it.
     fn frames_fall(
         &self,
         _: &tauri::webview::PlatformWebview,

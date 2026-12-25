@@ -14,7 +14,7 @@ pub const FAILURES_BEFORE_STOP: u8 = 3;
 // Beside the records: what stopped and why, and which officials wait for the person's answer to a new version.
 pub const HEALTH: &str = "addon-health.json";
 // Each window that showed a process says that it ended, some only once a page they ask has not answered.
-const ONE_FALL: Duration = Duration::from_secs(5);
+const ONE_FALL: Duration = Duration::from_secs(13);
 
 // What a plugin fails at is what it stops doing; anything Tisty refuses it is not its failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

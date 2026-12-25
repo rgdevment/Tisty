@@ -1,15 +1,17 @@
 #![allow(unsafe_code)]
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
+use std::rc::Rc;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED, ICoreWebView2_4,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2_4, ICoreWebView2Environment8,
     ICoreWebView2Frame, ICoreWebView2Frame2, ICoreWebView2ProcessFailedEventArgs,
     ICoreWebView2ProcessFailedEventArgs2,
 };
 use webview2_com::{
     FrameCreatedEventHandler, FrameNavigationStartingEventHandler, ProcessFailedEventHandler,
-    take_pwstr,
+    ProcessInfosChangedEventHandler, take_pwstr,
 };
 use windows::core::{Interface, PWSTR};
 
@@ -75,29 +77,74 @@ fn hears_falls(
     served: String,
     fell: Box<dyn Fn(Vec<String>)>,
 ) -> windows::core::Result<()> {
+    let fell: Rc<dyn Fn(Vec<String>)> = fell.into();
+    let unnamed = fell.clone();
     let ended = ProcessFailedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else {
             return Ok(());
         };
-        if let Some(mut addresses) = fallen(&args)? {
-            addresses.retain(|one| one.starts_with(&served));
+        let mut addresses = fallen(&args)?;
+        addresses.retain(|one| one.starts_with(&served));
+        if !addresses.is_empty() {
             fell(addresses);
         }
         Ok(())
     }));
     unsafe {
         let core = webview.controller().CoreWebView2()?;
-        core.add_ProcessFailed(&ended, &mut 0)
+        core.add_ProcessFailed(&ended, &mut 0)?;
+    }
+    // A process that held only frames inside the page of another ends without a ProcessFailed.
+    let was = RefCell::new(Vec::new());
+    let changed = ProcessInfosChangedEventHandler::create(Box::new(move |made, _| {
+        let Some(made) = made else {
+            return Ok(());
+        };
+        if lost_one(&mut was.borrow_mut(), renderers(&made.cast()?)?) {
+            unnamed(Vec::new());
+        }
+        Ok(())
+    }));
+    unsafe {
+        let made: ICoreWebView2Environment8 = webview.environment().cast()?;
+        made.add_ProcessInfosChanged(&changed, &mut 0)
     }
 }
 
-fn fallen(
-    args: &ICoreWebView2ProcessFailedEventArgs,
-) -> windows::core::Result<Option<Vec<String>>> {
+fn renderers(made: &ICoreWebView2Environment8) -> windows::core::Result<Vec<i32>> {
+    let mut ids = Vec::new();
+    unsafe {
+        let all = made.GetProcessInfos()?;
+        let mut count = 0;
+        all.Count(&mut count)?;
+        for at in 0..count {
+            let one = all.GetValueAtIndex(at)?;
+            let (mut kind, mut id) = (Default::default(), 0);
+            one.Kind(&mut kind)?;
+            one.ProcessId(&mut id)?;
+            if kind == COREWEBVIEW2_PROCESS_KIND_RENDERER {
+                ids.push(id);
+            }
+        }
+    }
+    Ok(ids)
+}
+
+// While a window closes the list may come empty for a moment, though the others still run.
+fn lost_one(was: &mut Vec<i32>, now: Vec<i32>) -> bool {
+    if now.is_empty() {
+        return false;
+    }
+    let lost = was.iter().any(|id| !now.contains(id));
+    *was = now;
+    lost
+}
+
+fn fallen(args: &ICoreWebView2ProcessFailedEventArgs) -> windows::core::Result<Vec<String>> {
     let mut kind = Default::default();
     unsafe { args.ProcessFailedKind(&mut kind)? };
     if kind != COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     let mut addresses = Vec::new();
     let mut more = Default::default();
@@ -112,7 +159,7 @@ fn fallen(
             frames.MoveNext(&mut more)?;
         }
     }
-    Ok(Some(addresses))
+    Ok(addresses)
 }
 
 // What follows the path is the page's own to change, and may hold anything.

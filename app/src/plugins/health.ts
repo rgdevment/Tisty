@@ -97,11 +97,13 @@ export async function fell(addresses: readonly string[]): Promise<void> {
   const origins = new Set(addresses.map(originOf));
   const unsure = ({ page }: Held) =>
     origins.size ? origins.has(originOf(page.address)) : page.nested;
+  // With nobody named it may be a page that only closed, and no busy one is to lose its work for that.
+  const withinMs = origins.size ? FELL_WITHIN_MS : PING_WITHIN_MS;
   await Promise.all([
     ended(named),
     ...here.map(async (pages) => {
       const asked = pages.filter((one) => !named.includes(one) && unsure(one));
-      const quiet = await Promise.all(asked.map(({ page }) => silent(page)));
+      const quiet = await Promise.all(asked.map(({ page }) => silent(page, withinMs)));
       await ended(asked.filter((_, at) => quiet[at]));
     }),
   ]);
@@ -116,15 +118,15 @@ async function ended(pages: readonly Held[]): Promise<void> {
   await Promise.all([...alone].map((id) => failed(id, "fallen")));
 }
 
-async function silent(page: Page): Promise<boolean> {
+async function silent(page: Page, withinMs: number): Promise<boolean> {
   const { bridge } = page;
   if (!bridge?.heard) return false;
   doubted.add(page);
   const asked = Date.now();
   try {
-    await bridge.call(PING_METHOD, null, FELL_WITHIN_MS);
+    await bridge.call(PING_METHOD, null, withinMs);
   } catch (error) {
-    if (counted(bridge, error, asked, FELL_WITHIN_MS) === "silent") return true;
+    if (counted(bridge, error, asked, withinMs) === "silent") return true;
   }
   doubted.delete(page);
   return false;

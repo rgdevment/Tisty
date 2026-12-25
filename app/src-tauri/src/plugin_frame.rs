@@ -328,15 +328,16 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
         }
         let fell = Box::new(move |addresses: Vec<String>| {
             let places: Vec<_> = addresses.iter().map(|one| place_of(one)).collect();
-            witness::warn(
-                channel::WINDOW,
-                "the process of a page ended",
-                &[
-                    ("in", Fact::Plain(shown.clone())),
-                    ("named", Fact::Count(places.len())),
-                    ("at", Fact::Plain(places.join(","))),
-                ],
-            );
+            if !places.is_empty() {
+                witness::warn(
+                    channel::WINDOW,
+                    "the process of a page ended",
+                    &[
+                        ("in", Fact::Plain(shown.clone())),
+                        ("at", Fact::Plain(places.join(","))),
+                    ],
+                );
+            }
             let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
         });
         if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {
