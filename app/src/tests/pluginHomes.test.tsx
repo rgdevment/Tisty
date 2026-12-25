@@ -331,6 +331,25 @@ describe("when the process of a page ends", () => {
     expect(frame.pluginAddress("agents")).toMatch(movedTo("agents"));
   });
 
+  it("asks a page inside a document only when the engine names none, or one of its own origin", async () => {
+    const { host, health } = await on("windows");
+    host.setOpen(listed());
+    const call = vi.fn(async () => null);
+    const bridge = { heard: true, stopped: false, usedAt: 0, call, stop: vi.fn() };
+    const address = `${alone("kanban")}/kanban/block.html`;
+    health.held("kanban", () => {}, { address, shared: false, nested: true, bridge });
+
+    await health.fell([`${alone("agents")}/agents/index.html`]);
+    expect(call).not.toHaveBeenCalled();
+
+    await health.fell([`${alone("kanban")}/kanban/index.html`]);
+    expect(call).toHaveBeenCalledTimes(1);
+
+    await health.fell([]);
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(ipc.failed).not.toHaveBeenCalled();
+  });
+
   it("knows one that moved out, and says nothing of a page that ended in another window", async () => {
     const { host, health, frame } = await on("windows");
     host.setOpen(listed());

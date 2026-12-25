@@ -95,7 +95,8 @@ export async function fell(addresses: readonly string[]): Promise<void> {
   for (const { page } of named) doubted.add(page);
   // A page may write any path as its own, though never another origin.
   const origins = new Set(addresses.map(originOf));
-  const unsure = ({ page }: Held) => page.nested || origins.has(originOf(page.address));
+  const unsure = ({ page }: Held) =>
+    origins.size ? origins.has(originOf(page.address)) : page.nested;
   await Promise.all([
     ended(named),
     ...here.map(async (pages) => {

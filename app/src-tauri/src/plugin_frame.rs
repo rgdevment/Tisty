@@ -309,6 +309,7 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
     use crate::to_window::ToWindow;
     use tauri::Manager;
+    use tisty_core::witness::{self, Fact, channel};
     let (hears, shown) = (webview.app_handle().clone(), webview.label().to_owned());
     let (app, window) = (webview.app_handle().clone(), webview.label().to_owned());
     let says = move |holds: bool| {
@@ -327,11 +328,23 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
         }
         let fell = Box::new(move |addresses: Vec<String>| {
             let places: Vec<_> = addresses.iter().map(|one| place_of(one)).collect();
-            log::warn!("the process of a page ended in the window {shown}, naming {places:?}");
+            witness::warn(
+                channel::WINDOW,
+                "the process of a page ended",
+                &[
+                    ("in", Fact::Plain(shown.clone())),
+                    ("named", Fact::Count(places.len())),
+                    ("at", Fact::Plain(places.join(","))),
+                ],
+            );
             let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
         });
         if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {
-            log::warn!("a plugin whose page ends will be noticed late: {why}");
+            witness::warn(
+                channel::WINDOW,
+                "a page whose process ends will be noticed late",
+                &[("why", Fact::Why(why))],
+            );
         }
     });
     if let Err(why) = asked {
