@@ -7,7 +7,7 @@ import { drawingsForWord, drawnKey, sized } from "../ui/wordDrawings";
 // These hold what Tisty does with a diagram it draws, whoever is open.
 vi.mock("../plugins/handed", async (whole) => ({
   ...(await whole<typeof import("../plugins/handed")>()),
-  tistyDrawsIn: () => true,
+  tistyDraws: () => true,
 }));
 
 const figure = (source: string) =>

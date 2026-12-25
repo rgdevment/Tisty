@@ -1,54 +1,9 @@
-import mermaid from "mermaid";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { readClasses } from "../src/classes";
-import { readFlow } from "../src/flow";
-import { kindOf } from "../src/framing";
-import { readMind } from "../src/mindmap";
-import { readSchema } from "../src/schema";
-import {
-  fenced,
-  fencesOf,
-  firstWords,
-  freshFence,
-  STARTS,
-  type Start,
-  startOf,
-  titleOf,
-} from "../src/starting";
+import { describe, expect, it, vi } from "vitest";
+import { fenced, fencesOf, firstWords, freshFence, titleOf } from "../src/starting";
 
 // `⏎` is a line break, so a whole document fits on its line.
 const unfolded = (said: string) => said.replace(/⏎/g, "\n");
 const lines = (table: string) => table.split("\n").filter((line) => line.trim());
-
-const valid = async (source: string) =>
-  Boolean(await mermaid.parse(source, { suppressErrors: true }));
-
-const READERS: Partial<Record<Start, (source: string) => unknown>> = {
-  mindmap: readMind,
-  erDiagram: readSchema,
-  flowchart: readFlow,
-  classDiagram: readClasses,
-};
-
-beforeAll(() => {
-  mermaid.initialize({ startOnLoad: false });
-});
-
-describe("the example a new diagram begins with", () => {
-  it("is valid Mermaid of its kind in every language, and the window can edit it", async () => {
-    for (const language of ["en", "es"]) {
-      for (const kind of STARTS) {
-        const source = startOf(kind, language);
-        const said = `${language} ${kind}`;
-        expect(source.endsWith("\n"), said).toBe(true);
-        expect(await valid(source), said).toBe(true);
-        const written = ["other", "bars", "pie", "gantt"].includes(kind);
-        expect(kindOf(source), said).toBe(written ? "other" : kind);
-        if (READERS[kind]) expect(READERS[kind]?.(source), said).not.toBeNull();
-      }
-    }
-  });
-});
 
 // One per line: a document → where each diagram block starts, in bytes, and what it says.
 // `diagrams_test.rs` checks the core against the same table.

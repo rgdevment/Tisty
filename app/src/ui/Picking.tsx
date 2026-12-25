@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Asked } from "tisty-editor/edit";
 import { known } from "tisty-editor/read";
 import type { Filed } from "../core";
-import { fenced, nameOf, STARTS, type Start, startOf } from "../diagrams";
-import { locale, t, type Word } from "../locales";
+import { fenced } from "../diagrams";
+import { t, type Word } from "../locales";
 import { spawned } from "../making";
 import { docCard, taskCard } from "../markdown";
 import { type Creating, createAsked, startedAs } from "../plugins/creating";
@@ -66,7 +66,7 @@ export default function Picking({
   onLost: (doc: Filed) => boolean;
   onError: (problem: unknown) => void;
   onDone: () => void;
-  onDrawn?: (source: string, write: () => boolean, create?: Creating) => void;
+  onDrawn?: (source: string, write: () => boolean, create: Creating) => void;
 }) {
   const [create] = useState(() => createAsked(picked.kind));
   const { kind, at, put } = picked;
@@ -86,9 +86,9 @@ export default function Picking({
   };
   const making = useRef(false);
   const rows = useRef<HTMLDivElement>(null);
-  const starting = kind === "diagram" || kind.startsWith("create:");
+  const starting = create !== undefined;
   const drawing = starting && !finding;
-  const starts = create?.item.starts ?? STARTS.map((id) => ({ id, title: nameOf(id, locale()) }));
+  const starts = create?.item.starts ?? [];
   useEffect(() => {
     if (!drawing) return;
     const came = document.activeElement as HTMLElement | null;
@@ -201,17 +201,17 @@ export default function Picking({
             onError={onError}
           />
         )}
-        {finding && (
+        {create && finding && (
           <DiagramFinder
             create={create}
-            onPick={(source) => landed(fenced(source, create?.item.language), "choiceLost")}
+            onPick={(source) => landed(fenced(source, create.item.language), "choiceLost")}
             onError={onError}
           />
         )}
-        {drawing && (
+        {create && drawing && (
           <div
             role="menu"
-            aria-label={create?.item.title ?? t("newDiagram")}
+            aria-label={create.item.title}
             className="flex flex-col"
             ref={rows}
             onKeyDown={walked}
@@ -228,10 +228,6 @@ export default function Picking({
                     if (onDrawn) onDrawn(source, write, create);
                     else write();
                   };
-                  if (!create) {
-                    const source = startOf(one.id as Start, locale());
-                    return lay(source, fenced(source));
-                  }
                   if (making.current) return;
                   making.current = true;
                   startedAs(create, one.id)

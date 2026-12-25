@@ -65,7 +65,6 @@ pub enum Shown {
         place: Option<tisty_markdown::diagrams::Place>,
         code: bool,
     },
-    Diagram(crate::diagramming::Drawn),
     #[cfg(tisty_flag = "plugins")]
     Block(Fenced),
     #[cfg(tisty_flag = "plugins")]
@@ -98,10 +97,6 @@ pub enum Showing {
         from: Option<Paper>,
         code: bool,
         writable: bool,
-    },
-    Diagram {
-        paper: Paper,
-        source: String,
     },
     #[cfg(tisty_flag = "plugins")]
     Block(Box<plugin_window::BlockShown>),
@@ -720,7 +715,6 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
     let title = match &shown {
         Shown::File(at) => named(at),
         Shown::Doc(paper) => paper.title.clone(),
-        Shown::Diagram(drawn) => drawn.paper.title.clone(),
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => fenced.paper.title.clone(),
         #[cfg(tisty_flag = "plugins")]
@@ -861,8 +855,10 @@ fn is_unsaved(views: &Views, label: &str) -> bool {
     views.unsaved.lock().is_ok_and(|held| held.contains(label))
 }
 
-pub(crate) fn first_unsaved(views: &Views) -> Option<String> {
-    views.unsaved.lock().ok()?.iter().next().cloned()
+pub(crate) fn brought<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
 }
 
 fn session_of(app: &AppHandle) -> Answer<tauri::State<'_, Mutex<Session>>> {
@@ -905,10 +901,6 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
             code,
             writable: place.is_some(),
         },
-        Shown::Diagram(drawn) => Showing::Diagram {
-            paper: drawn.paper,
-            source: drawn.was,
-        },
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
         #[cfg(tisty_flag = "plugins")]
@@ -944,7 +936,6 @@ pub fn view_facts(
         Shown::File(at) => crate::answers::papers::outside_facts(&at),
         Shown::Doc(paper) if paper.id.is_empty() => Err(Refusal::of("noSuchDoc")),
         Shown::Doc(paper) => crate::answers::papers::doc_facts(session, paper.file),
-        Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
         #[cfg(tisty_flag = "plugins")]

@@ -26,7 +26,6 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
-import { useTistyDrawsMermaid } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { tellWent } from "../plugins/went";
 import Page from "../ui/Page";
@@ -47,22 +46,18 @@ const official = {
 const draw = async (body: string) =>
   `<figure class="diagram" data-at="0-9"><pre><code class="language-mermaid">${body}</code></pre></figure>`;
 
-const opened = vi.fn();
-function Shown() {
-  const own = useTistyDrawsMermaid();
-  return (
-    <Page
-      file="a"
-      body="gantt"
-      draw={draw}
-      label="x"
-      zoom={1}
-      onDoc={() => {}}
-      onLanguage={() => {}}
-      onDiagram={own ? opened : undefined}
-    />
-  );
-}
+const shown = (tistys: boolean) => (
+  <Page
+    file="a"
+    body="gantt"
+    draw={draw}
+    label="x"
+    zoom={1}
+    tistys={tistys}
+    onDoc={() => {}}
+    onLanguage={() => {}}
+  />
+);
 
 const loaded = async (container: HTMLElement) => {
   const frame = await waitFor(() => {
@@ -83,33 +78,42 @@ afterEach(() => {
   setOpen(null);
 });
 
-it("changes hands on the page in view, with the buttons of whoever draws it and nobody else's", async () => {
-  const page = await loaded(render(<Shown />).container);
-  const seen = () => {
-    const figure = page.querySelector("figure");
-    return {
-      kind: figure?.className,
-      drawn: figure?.querySelector("svg text")?.textContent ?? null,
-      opens: page.querySelectorAll(".diagram-bar").length,
-      language: page.querySelectorAll(".code-lang").length,
-    };
+const seenOn = (page: Document) => {
+  const figure = page.querySelector("figure");
+  return {
+    kind: figure?.className,
+    drawn: figure?.querySelector("svg text")?.textContent ?? null,
+    language: page.querySelectorAll(".code-lang").length,
   };
-  const CODE = { kind: "code", drawn: null, opens: 0, language: 1 };
-  const TISTYS = { kind: "diagram drawn", drawn: "gantt", opens: 1, language: 0 };
-  expect(seen()).toEqual(CODE);
+};
+const CODE = { kind: "code", drawn: null, language: 1 };
+
+it("changes hands on the page in view: its plugin draws it, and without it the page shows its words", async () => {
+  const page = await loaded(render(shown(false)).container);
+  expect(seenOn(page)).toEqual(CODE);
 
   act(() => setOpen([]));
-  await waitFor(() => expect(seen()).toEqual(TISTYS));
+  expect(seenOn(page)).toEqual(CODE);
 
   act(() => setOpen([official]));
-  expect(seen()).toMatchObject({ kind: "plugin-block", opens: 0, language: 0 });
+  expect(seenOn(page)).toMatchObject({ kind: "plugin-block", language: 0 });
 
   act(() => setOpen([]));
-  await waitFor(() => expect(seen()).toEqual(TISTYS));
+  await waitFor(() => expect(seenOn(page)).toEqual(CODE));
 
   act(() => {
     tellWent(["diagrams"]);
     setOpen([]);
   });
-  expect(seen()).toEqual(CODE);
+  expect(seenOn(page)).toEqual(CODE);
+});
+
+it("is drawn by Tisty in its help, with the plugin turned off too", async () => {
+  tellWent(["diagrams"]);
+  setOpen([]);
+  const page = await loaded(render(shown(true)).container);
+
+  await waitFor(() =>
+    expect(seenOn(page)).toEqual({ kind: "diagram drawn", drawn: "gantt", language: 0 }),
+  );
 });

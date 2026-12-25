@@ -4,8 +4,8 @@ use tauri::{AppHandle, Manager};
 use tisty_markdown::diagrams::{self, Held, Place, Seek, Unwritten};
 
 use crate::answers::papers::{unwritten, writable};
-use crate::diagramming::brought;
 use crate::to_window::ToWindow;
+use crate::viewing::brought;
 use crate::viewing::{self, Paper, Shown, Views};
 use crate::{Answer, Refusal, Session, held, signing};
 use tisty_core::api::documents::docs;

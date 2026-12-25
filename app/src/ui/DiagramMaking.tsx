@@ -1,8 +1,7 @@
 import { useId, useState } from "react";
 import type { PluginCreate } from "tisty-api";
-import { nameOf, STARTS } from "tisty-diagrams/read";
 import { useAttended } from "../attended";
-import { locale, t } from "../locales";
+import { t } from "../locales";
 import Modal from "./Modal";
 
 // The name follows the kind until the person types one, so a quick diagram is named for what it is.
@@ -11,12 +10,11 @@ export default function DiagramMaking({
   onMake,
   onClose,
 }: Readonly<{
-  create?: PluginCreate;
+  create: PluginCreate;
   onMake: (name: string, kind: string) => void;
   onClose: () => void;
 }>) {
-  const starts =
-    create?.starts ?? STARTS.map((id) => ({ id, title: nameOf(id, locale()) as string }));
+  const { starts } = create;
   const first = starts.find((one) => one.id === "flowchart") ?? starts[0];
   const [kind, setKind] = useState(first.id);
   const [name, setName] = useState(first.title);
@@ -24,14 +22,14 @@ export default function DiagramMaking({
   const held = useAttended<HTMLInputElement>();
   const group = useId();
 
-  const called = t(create ? "pluginCreateName" : "diagramName");
+  const called = t("pluginCreateName");
   const done = () => {
     const wanted = name.trim();
     if (wanted) onMake(wanted, kind);
   };
 
   return (
-    <Modal title={create?.title ?? t("newDiagram")} onClose={onClose}>
+    <Modal title={create.title} onClose={onClose}>
       <input
         ref={held}
         onFocus={(e) => e.target.select()}

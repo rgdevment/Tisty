@@ -107,16 +107,16 @@ fn closing_a_window_that_already_asks_to_quit_still_quits() {
 }
 
 #[test]
-fn first_unsaved_names_a_window_that_holds_words_and_none_once_they_are_let_go() {
+fn a_window_holds_words_from_when_it_says_so_until_they_are_let_go() {
     let views = Views::default();
-    assert_eq!(viewing::first_unsaved(&views), None);
     show(&views, "block-1", fenced("charts-one"));
+    assert!(!viewing::is_unsaved(&views, "block-1"));
     viewing::mark_unsaved(&views, "block-1", true);
-    assert_eq!(viewing::first_unsaved(&views).as_deref(), Some("block-1"));
+    assert!(viewing::is_unsaved(&views, "block-1"));
 
     let_go(&views, "block-1");
 
-    assert_eq!(viewing::first_unsaved(&views), None);
+    assert!(!viewing::is_unsaved(&views, "block-1"));
 }
 
 #[test]

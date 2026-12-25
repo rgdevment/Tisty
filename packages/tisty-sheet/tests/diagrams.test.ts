@@ -371,13 +371,6 @@ describe("the sheet's style for a diagram", () => {
     }
   });
 
-  it("gives the bar a strip of its own only over a drawing without a margin", () => {
-    expect(rule("figure.diagram:has(> .diagram-bar)", plain)).toMatch(/padding-top:\s*32px/);
-    expect(rule("figure.diagram:has(> .diagram-sheet > svg[data-margined])", plain)).toMatch(
-      /padding-top:\s*0/,
-    );
-  });
-
   it("lets only a drawing that stands on the document's page reach into its margin", () => {
     expect(source("lively.css")).toMatch(
       /html\.lively:not\(\.tall\):not\(\.sheeted\):not\(\.agent\)\s+\.page\s+> :is\(figure\.diagram, figure\.plugin-block\)\.drawn\[style\*="--drawing-wide"\] \{\s+margin-inline:/,

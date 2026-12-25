@@ -74,7 +74,6 @@ export interface Told {
   carrying: Afoot;
   chime: unknown;
   closing: null;
-  diagramLeaving: null;
   blockLeaving: number;
   door: { door: string; again: boolean };
   ending: number;

@@ -48,8 +48,6 @@ export type Went =
   | { kind: "section"; at: [number, number] }
   | { kind: "cut"; at: [number, number] }
   | { kind: "picture"; nth: number }
-  | { kind: "diagram"; at: [number, number] }
-  | { kind: "diagramExport"; at: [number, number] }
   | TableWent
   | DayWent
   | null;
@@ -194,12 +192,6 @@ const pressedIn = (asked: HTMLElement): Went => {
   const task = taskPressed(asked);
   if (task !== undefined) return task;
   if (asked.dataset.asked === "table") return tablePressed(asked);
-  // A diagram inside a quote or a list is named by its own place, not by the block around it.
-  const diagram = asked.dataset.asked;
-  if (diagram === "diagram" || diagram === "diagramExport") {
-    const at = placeOf(asked.closest<HTMLElement>("figure.diagram[data-at]"));
-    return at ? { kind: diagram, at } : null;
-  }
   if (asked.dataset.asked === "part") {
     const step = placeOf(asked.closest<HTMLElement>("li.task[data-at]"));
     return step ? { kind: "part", at: step } : null;

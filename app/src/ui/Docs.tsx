@@ -38,7 +38,6 @@ import {
 import { freshFence } from "../diagrams";
 import type { Today } from "../diary";
 import { draftTyped, keepDraftsOf } from "../drafts";
-import { viewDiagram } from "../drawing";
 import {
   brainstormIn,
   notedIn,
@@ -863,7 +862,7 @@ export default function Docs({
         .join(" / ")
     : "";
   // A diagram just written waits for its save, so the diagram window finds it on disk.
-  const drawNew = (source: string, write: () => boolean, create?: Creating) => {
+  const drawNew = (source: string, write: () => boolean, create: Creating) => {
     const file = open?.file;
     if (!file) return;
     const pending = held.current?.id === file ? held.current.body : undefined;
@@ -873,11 +872,10 @@ export default function Docs({
     (flush() ?? busy(file) ?? Promise.resolve())
       .then(() => {
         const now = lastRead.current.get(file)?.text ?? "";
-        const fresh = freshFence(before, now, source, create?.item.language);
+        const fresh = freshFence(before, now, source, create.item.language);
         if (!fresh) return;
         const paper = { id: "", file, title: called, place };
-        if (create) return openedIn(create, paper, fresh.fence.at, fresh.nth, source);
-        return viewDiagram(paper, fresh.fence.at, fresh.nth, source);
+        return openedIn(create, paper, fresh.fence.at, fresh.nth, source);
       })
       .catch((e) => onError(saidPlainly(e)));
   };

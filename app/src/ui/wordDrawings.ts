@@ -3,7 +3,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
-import { meantDrawn, tistyDrawsIn } from "../plugins/handed";
+import { meantDrawn, tistyDraws } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import {
   type BlockSource,
@@ -104,7 +104,7 @@ export const drawingsForWord = async (
   }: Ways = {},
 ): Promise<Drawings> => {
   const out: Drawing[] = [];
-  const own = tistyDrawsIn(file);
+  const own = tistyDraws(file);
   let notDrawn = 0;
   const seen = new Set<string>();
   const fenced: BlockSource[] = [];

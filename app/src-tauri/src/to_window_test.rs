@@ -13,7 +13,6 @@ fn unit_words() -> Vec<(ToWindow, &'static str)> {
         (ToWindow::AgentsTurned, "agentsTurned"),
         (ToWindow::Calendar, "calendar"),
         (ToWindow::Closing, "closing"),
-        (ToWindow::DiagramLeaving, "diagramLeaving"),
         (ToWindow::Help, "help"),
         (ToWindow::Keeping, "keeping"),
         (ToWindow::PastePlainly, "paste-plainly"),
@@ -293,7 +292,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 50);
+    assert_eq!(here.len(), 49);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

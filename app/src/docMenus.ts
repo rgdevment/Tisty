@@ -39,7 +39,6 @@ import { measureChoice, widens } from "./measureMenu";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { agentsWork } from "./plugins/agentsWork";
 import { askedAs, type Creating } from "./plugins/creating";
-import { tistyDrawsMermaid } from "./plugins/handed";
 import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
 import { hasWent } from "./plugins/went";
 import { plainly } from "./refusal";
@@ -52,7 +51,6 @@ export interface Hands {
   papers: Papers;
   showing: string | null;
   newDoc: (folder?: string, pageOf?: string) => void;
-  newDiagram: (folder?: string) => void;
   newFrom: (create: Creating, folder?: string) => void;
   bringIn: (folder?: string) => void;
   makeFolderIn: (folder?: string) => void;
@@ -95,28 +93,14 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
 
 const creates = (h: Hands, folder?: string): Choice[] => {
   const all = createsOf(openPlugins());
-  const own =
-    !tistyDrawsMermaid() || all.some(isTistysDiagram)
-      ? []
-      : [
-          {
-            key: "newDiagram",
-            icon: "+",
-            label: t("newDiagram"),
-            onPick: () => h.newDiagram(folder),
-          },
-        ];
-  return [
-    ...own,
-    ...all.map((one) => ({
-      key: askedAs(one),
-      icon: "+",
-      label: one.item.title,
-      hint: isTistysDiagram(one) ? undefined : one.plugin.name,
-      mark: isTistysDiagram(one) ? undefined : one.plugin.name,
-      onPick: () => h.newFrom(one, folder),
-    })),
-  ];
+  return all.map((one) => ({
+    key: askedAs(one),
+    icon: "+",
+    label: one.item.title,
+    hint: isTistysDiagram(one) ? undefined : one.plugin.name,
+    mark: isTistysDiagram(one) ? undefined : one.plugin.name,
+    onPick: () => h.newFrom(one, folder),
+  }));
 };
 
 const moreToMake = (h: Hands, folder?: string, off: string | null = null): Choice =>

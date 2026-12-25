@@ -13,12 +13,12 @@ use tisty_plugin::fences;
 use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
-use crate::diagramming::brought;
 use crate::plugin_bridge::Approved;
 use crate::plugin_bundled::backs_at;
 use crate::plugin_lending::opens_window;
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
+use crate::viewing::brought;
 use crate::viewing::known_block::{is_doubtful, known_again};
 use crate::viewing::{self, Fenced, Paper, Shown, Views, plugin_unsaved};
 use crate::{Answer, Refusal, Session, held};

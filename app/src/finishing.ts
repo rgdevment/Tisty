@@ -3,7 +3,7 @@ import { finishingAnswered, finishingAsked, type Unfinished } from "./api/app";
 import type { OpenPlugin } from "./api/pluginOpened";
 import { pluginsInForce } from "./api/plugins";
 import { PLUGINS } from "./featureFlags";
-import { meantDrawn, tistyDrawsIn } from "./plugins/handed";
+import { meantDrawn } from "./plugins/handed";
 import { lentAmong } from "./plugins/lending";
 import {
   type BlockSource,
@@ -20,23 +20,20 @@ type Fenced = (block: BlockSource) => Looks | undefined;
 type InForce = {
   readonly plugins: readonly OpenPlugin[];
   readonly went: readonly Official[];
-  /** Whether Tisty leaves the diagrams as their code, for a plugin to draw. */
-  readonly asWords: boolean;
 };
 
 const inForce = async (): Promise<InForce> => {
-  if (!PLUGINS) return { plugins: [], went: [], asWords: false };
+  if (!PLUGINS) return { plugins: [], went: [] };
   const [plugins, went] = await Promise.all([pluginsInForce().catch(() => null), askWent()]);
-  const known = { plugins: plugins ?? [], loaded: plugins !== null };
-  return { plugins: known.plugins, went, asWords: !tistyDrawsIn(undefined, known, went) };
+  return { plugins: plugins ?? [], went };
 };
 
 const fencedBy = async (
   asked: readonly Unfinished[],
-  { plugins, went, asWords }: InForce,
+  { plugins, went }: InForce,
 ): Promise<(at: number) => Fenced> => {
   const pages = asked.map(({ html, lent = [] }) => ({
-    fences: fencesIn(new DOMParser().parseFromString(html, "text/html"), asWords),
+    fences: fencesIn(new DOMParser().parseFromString(html, "text/html"), true),
     drawers: drawersOf(lentAmong(plugins, lent)),
     lent: lentAmong(plugins, lent),
   }));
@@ -60,11 +57,10 @@ const fencedBy = async (
 export const finishWhatIsAsked = async (): Promise<void> => {
   try {
     const asked = await finishingAsked();
-    const force = await inForce();
-    const fenced = await fencedBy(asked, force);
+    const fenced = await fencedBy(asked, await inForce());
     const answers = [];
     for (const [at, { name, html }] of asked.entries())
-      answers.push({ name, ...(await finished(html, undefined, fenced(at), force.asWords)) });
+      answers.push({ name, ...(await finished(html, undefined, fenced(at), true)) });
     await finishingAnswered(answers);
   } catch {
     await finishingAnswered(null);

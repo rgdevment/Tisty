@@ -48,7 +48,6 @@ export const asCode = (within: ParentNode) => {
     figure.classList.remove("diagram", "drawn", "unreadable");
     figure.classList.add("code");
     leftAsCode.add(figure);
-    for (const bar of figure.querySelectorAll(":scope > .diagram-bar")) bar.remove();
   }
 };
 
@@ -245,7 +244,7 @@ const placed = (figure: Element, svg: string, dark: boolean) => {
   placings += 1;
   // One drawing placed twice would share its markers' names, and a line reaches the first in the page, even a hidden one.
   sheet.innerHTML = svg.replace(/tisty-diagram-\d+/g, `$&-${placings}`);
-  figure.replaceChildren(sheet, ...figure.querySelectorAll(":scope > .diagram-bar"));
+  figure.replaceChildren(sheet);
   widthSaid(figure, sheet.querySelector<SVGElement>(":scope > svg[data-margined]"));
   figure.classList.add("drawn");
   figure.classList.remove("unreadable");

@@ -18,14 +18,12 @@ import {
   type Papers,
   taskPageImport,
 } from "./core";
-import type { Start } from "./diagrams";
-import { viewDiagram } from "./drawing";
 import { dropLater } from "./dropLater";
 import { folderDropAsked, folderDropped } from "./folderDropping";
 import { asideForgotten } from "./keptAside";
 import { leftBehind } from "./leftBehind";
 import { fill, t } from "./locales";
-import { drafted, draftedBy, placeOf } from "./making";
+import { draftedBy, placeOf } from "./making";
 import { type Creating, openedIn } from "./plugins/creating";
 import { guideFiles } from "./plugins/handed";
 import { LENDING_CHANGED } from "./plugins/lending";
@@ -95,18 +93,6 @@ export function usePapers({
         papersChanged();
         setChosen({ named: "docs", doc: made.id });
         if (!pageOf) lookForAStar();
-      })
-      .catch((e) => setError(saidPlainly(e)));
-
-  const newDiagram = (name: string, kind: Start, into?: string) =>
-    drafted(name, kind, into)
-      .then((made) => {
-        papersChanged();
-        setChosen({ named: "docs", doc: made.id });
-        lookForAStar();
-        const place = placeOf(papers.folders, made.folder);
-        const paper = { id: "", file: made.id, title: made.title, place };
-        return viewDiagram(paper, made.at, 0, made.source);
       })
       .catch((e) => setError(saidPlainly(e)));
 
@@ -456,7 +442,6 @@ export function usePapers({
     lookPapers,
     papersChanged,
     newDoc,
-    newDiagram,
     newFromPlugin,
     bringIn,
     dropFolder,

@@ -359,7 +359,7 @@ describe("making a document from a plugin's start", () => {
 
   it("says the create's folder for one just made and not yet listed", () => {
     expect(placeOf([], "new-folder", "Charts")).toBe("Charts");
-    expect(placeOf([], "new-folder")).toBe(t("diagramsFolder"));
+    expect(placeOf([], "new-folder")).toBe("");
   });
 });
 

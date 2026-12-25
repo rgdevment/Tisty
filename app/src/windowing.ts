@@ -79,7 +79,7 @@ export function useWindow() {
   // Where the new folder goes: a folder's id, or null for the top of the library.
   const [makingFolder, setMakingFolder] = useState<{ into: string | null } | null>(null);
   // Where a diagram being named will be made: a folder, or none for the diagrams' own.
-  const [makingDiagram, setMakingDiagram] = useState<{ into?: string; create?: Creating } | null>(
+  const [makingDiagram, setMakingDiagram] = useState<{ into?: string; create: Creating } | null>(
     null,
   );
   const [renaming, setRenaming] = useState<Folded | null>(null);
@@ -106,7 +106,6 @@ export function useWindow() {
     lookPapers,
     papersChanged,
     newDoc,
-    newDiagram,
     newFromPlugin,
     bringIn,
     dropFolder,
@@ -299,7 +298,6 @@ export function useWindow() {
     lookPapers,
     papersChanged,
     newDoc,
-    newDiagram,
     newFromPlugin,
     bringIn,
     dropFolder,

@@ -1,45 +1,6 @@
 import { type DiagramKind, headerAt } from "./framing";
 import { dictionaryOf, sayIn, type Word } from "./words";
 
-export type Start =
-  | "mindmap"
-  | "erDiagram"
-  | "flowchart"
-  | "classDiagram"
-  | "bars"
-  | "pie"
-  | "gantt"
-  | "other";
-
-export const STARTS: readonly Start[] = [
-  "mindmap",
-  "erDiagram",
-  "flowchart",
-  "classDiagram",
-  "bars",
-  "pie",
-  "gantt",
-  "other",
-];
-
-const WORDS: Record<Start, { name: Word; source: Word }> = {
-  mindmap: { name: "diagramMindmap", source: "diagramStartMindmap" },
-  erDiagram: { name: "diagramSchema", source: "diagramStartSchema" },
-  flowchart: { name: "diagramFlow", source: "diagramStartFlow" },
-  classDiagram: { name: "diagramClasses", source: "diagramStartClasses" },
-  bars: { name: "diagramKindBars", source: "diagramStartBars" },
-  pie: { name: "diagramKindPie", source: "diagramStartPie" },
-  gantt: { name: "diagramKindGantt", source: "diagramStartGantt" },
-  other: { name: "diagramKindOther", source: "diagramStartOther" },
-};
-
-export const nameOf = (kind: Start, locale: string): string =>
-  sayIn(dictionaryOf(locale))(WORDS[kind].name);
-
-// An empty block would draw nothing to edit.
-export const startOf = (kind: Start, locale: string): string =>
-  sayIn(dictionaryOf(locale))(WORDS[kind].source);
-
 // A copied diagram may hold backticks of its own, so its fence is longer than any run inside.
 export const fenced = (source: string, language = "mermaid"): string => {
   const longest = Math.max(2, ...(source.match(/`+/g) ?? []).map((run) => run.length));

@@ -144,6 +144,7 @@ pub(crate) fn holds_back<R: Runtime>(app: &AppHandle<R>, label: &str, leaving: L
     true
 }
 
+/// Quitting waits while a window holds what is not saved, and that window asks first.
 pub(crate) fn any_holds_back<R: Runtime>(app: &AppHandle<R>) -> bool {
     let labels: Vec<String> = match app.state::<Views>().shown.lock() {
         Ok(shown) => shown.keys().cloned().collect(),
@@ -209,7 +210,7 @@ fn asks_first<R: Runtime>(
         let_go(&views, label);
         return false;
     };
-    crate::diagramming::brought(&window);
+    viewing::brought(&window);
     if !asking(&views, label, leaving) {
         return true;
     }

@@ -1,11 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import diagrams from "../../../core-plugins/diagrams/manifest.json";
-import type { OpenPlugin } from "../api/pluginOpened";
 import type { Filed } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { focused, focusTo } from "../focusing";
@@ -16,9 +13,7 @@ import { setOpen } from "../plugins/host";
 import { tellWent } from "../plugins/went";
 import { cut, leftUnsaved, PATIENCE, type SaveTurn, settled, unansweredWords } from "../saving";
 import Docs from "../ui/Docs";
-
-// The studio says its own words; these tests read them as it does, in English.
-const say = sayIn(dictionaryOf("en"));
+import { diagramsOpen } from "./diagramsOpen";
 
 const store = vi.hoisted(() => ({
   bodies: {} as Record<string, string>,
@@ -45,7 +40,6 @@ const store = vi.hoisted(() => ({
   refuse: null as { code: string; name: string } | null,
   picked: null as string[] | null,
   asking: null as Asking | null,
-  viewed: [] as Record<string, unknown>[],
   blocked: [] as Record<string, unknown>[],
   started: [] as Record<string, unknown>[],
   captured: [] as Record<string, unknown>[],
@@ -135,9 +129,6 @@ vi.mock("@tauri-apps/api/core", async () => ({
           });
         case "plugin_block":
           store.blocked.push(args?.asked as Record<string, unknown>);
-          return Promise.resolve(null);
-        case "view_diagram":
-          store.viewed.push(args ?? {});
           return Promise.resolve(null);
         case "capture_known":
           return Promise.resolve({ lists: [], tags: [] });
@@ -1631,62 +1622,12 @@ describe("a diagram made from the / menu", () => {
   beforeEach(() => {
     store.bodies = { "a3f1-0001": "# Compras\n\nleche" };
     store.writes = [];
-    store.viewed = [];
     store.asking = null;
     store.refuse = null;
     store.coming = false;
     store.clash = false;
     store.delays = [];
   });
-
-  it.skipIf(PLUGINS)(
-    "writes the example, saves it and opens the diagram window on that block",
-    async () => {
-      render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
-      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
-      const editor = screen.getByLabelText("editor") as HTMLTextAreaElement;
-      const put = (text: string) => {
-        fireEvent.change(editor, { target: { value: `${editor.value}\n\n${text}` } });
-        return true;
-      };
-
-      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, put, false, "Notas "));
-      await userEvent.click(await screen.findByRole("menuitem", { name: say("diagramFlow") }));
-
-      const source = say("diagramStartFlow");
-      await waitFor(() => expect(store.viewed).toHaveLength(1));
-      expect(store.bodies["a3f1-0001"]).toBe(
-        `# Compras\n\nleche\n\n\`\`\`mermaid\n${source}\`\`\``,
-      );
-      expect(store.viewed[0]).toMatchObject({
-        paper: { file: "a3f1-0001", title: "Compras" },
-        at: 18,
-        nth: 0,
-        source,
-      });
-    },
-  );
-
-  it.skipIf(PLUGINS)(
-    "asks for a title before a diagram becomes a document's first thing",
-    async () => {
-      const errors: string[] = [];
-      render(
-        <Docs
-          open="a3f1-0001"
-          known={known}
-          onKept={() => {}}
-          onError={(said) => errors.push(String(said))}
-        />,
-      );
-      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
-
-      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => true, true, ""));
-
-      expect(errors).toEqual([t("diagramNeedsTitle")]);
-      expect(screen.queryByRole("menuitem")).toBeNull();
-    },
-  );
 
   it("opens a new task's field where it was asked, naming the document and the words above", async () => {
     const errors: string[] = [];
@@ -1715,31 +1656,13 @@ describe("a diagram made from the / menu", () => {
     expect(store.captured[0]?.born).toEqual({ doc: "a3f1-0001", before: "# Compras\n\nleche " });
   });
 
-  it.skipIf(PLUGINS)("opens nothing when the block it was meant for is gone", async () => {
-    render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
-
-    act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => false, false, "Notas "));
-    await userEvent.click(await screen.findByRole("menuitem", { name: say("diagramMindmap") }));
-    await settled();
-
-    expect(store.writes).toEqual([]);
-    expect(store.viewed).toEqual([]);
-  });
-
   describe("with the diagrams plugin open", () => {
-    const official = {
-      id: diagrams.id,
-      name: diagrams.name,
-      granted: diagrams.permissions.map((one) => one.id),
-      contributes: { commands: [], views: [], ...diagrams.contributes },
-    } as unknown as OpenPlugin;
     const item = (name: string) => screen.findByRole("menuitem", { name });
 
     beforeEach(() => {
       store.blocked = [];
       store.started = [];
-      setOpen([official]);
+      setOpen([diagramsOpen]);
     });
     afterEach(() => setOpen(null));
 
@@ -1771,7 +1694,6 @@ describe("a diagram made from the / menu", () => {
           nth: 0,
           source: "flowchart\n",
         });
-        expect(store.viewed).toEqual([]);
       },
     );
 
@@ -1806,7 +1728,6 @@ describe("a diagram made from the / menu", () => {
 
       expect(store.writes).toEqual([]);
       expect(store.blocked).toEqual([]);
-      expect(store.viewed).toEqual([]);
     });
   });
 });

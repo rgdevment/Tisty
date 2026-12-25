@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { nameOf, STARTS, startOf } from "tisty-diagrams/read";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import { t } from "../locales";
+import { setOpen } from "../plugins/host";
 import Picking, { type Picked } from "../ui/Picking";
+import { diagramsOpen, newDiagram } from "./diagramsOpen";
 
 const made = vi.hoisted(() => ({
   asked: [] as [string, string | undefined, string | undefined][],
@@ -22,6 +23,14 @@ vi.mock("../making", () => ({
       else born();
     });
   },
+}));
+
+vi.mock("../api/plugins", async (real) => ({
+  ...(await real<typeof import("../api/plugins")>()),
+  pluginStart: async (_plugin: string, _create: string, start: string) => ({
+    source: `${start}\n`,
+    fence: `\`\`\`mermaid\n${start}\n\`\`\``,
+  }),
 }));
 
 vi.mock("../ui/Glyphs", () => ({
@@ -217,6 +226,9 @@ describe("a document's card whose place is gone when it comes", () => {
 });
 
 describe("a new diagram asked for from the / menu", () => {
+  beforeEach(() => setOpen([diagramsOpen]));
+  afterEach(() => setOpen(null));
+
   const drawn = (onDrawn?: (source: string, write: () => boolean) => void) => {
     const put = vi.fn((_: string) => true);
     render(
@@ -243,25 +255,13 @@ describe("a new diagram asked for from the / menu", () => {
     });
 
     expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([
-      ...STARTS.map((one) => nameOf(one, "en")),
+      ...newDiagram.item.starts.map((one) => one.title),
       t("diagramExisting"),
     ]);
-    await userEvent.click(screen.getByRole("menuitem", { name: nameOf("classDiagram", "en") }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Class diagram" }));
 
-    expect(heard).toEqual([startOf("classDiagram", "en")]);
-    expect(put).toHaveBeenCalledWith(`\`\`\`mermaid\n${startOf("classDiagram", "en")}\`\`\``);
-  });
-
-  it.each([
-    ["bars", "Bar chart", "xychart-beta"],
-    ["pie", "Pie chart", "pie title"],
-    ["gantt", "Gantt", "gantt\n"],
-  ] as const)("offers the %s chart with its own template", async (kind, name, header) => {
-    const put = drawn();
-    await userEvent.click(screen.getByRole("menuitem", { name }));
-
-    expect(startOf(kind, "en").startsWith(header)).toBe(true);
-    expect(put).toHaveBeenCalledWith(`\`\`\`mermaid\n${startOf(kind, "en")}\`\`\``);
+    await waitFor(() => expect(heard).toEqual(["classes\n"]));
+    expect(put).toHaveBeenCalledWith("```mermaid\nclasses\n```");
   });
 
   it("focuses the first start and walks the menu with the arrows", async () => {
@@ -308,8 +308,15 @@ describe("a new diagram asked for from the / menu", () => {
 
   it("only writes the block where nothing opens the window", async () => {
     const put = drawn();
-    await userEvent.click(screen.getByRole("menuitem", { name: nameOf("mindmap", "en") }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Mind map" }));
 
-    expect(put).toHaveBeenCalledWith(`\`\`\`mermaid\n${startOf("mindmap", "en")}\`\`\``);
+    await waitFor(() => expect(put).toHaveBeenCalledWith("```mermaid\nmindmap\n```"));
+  });
+
+  it("offers nothing to start from once its plugin is closed", () => {
+    setOpen([]);
+    drawn();
+
+    expect(screen.queryByRole("menuitem")).toBeNull();
   });
 });

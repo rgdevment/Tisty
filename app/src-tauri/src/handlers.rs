@@ -649,13 +649,7 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         viewing::view_doc,
         viewing::doc_address,
         viewing::view_task,
-        diagramming::view_diagram,
-        diagramming::diagram_save,
-        diagramming::diagram_again,
-        diagramming::diagram_order,
         diagramming::diagrams_everywhere,
-        diagramming::diagram_unsaved,
-        diagramming::diagram_leave,
         viewing::view_go,
         answers::shelves::sow,
         answers::shelves::folder_file

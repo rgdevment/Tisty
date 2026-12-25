@@ -60,7 +60,6 @@ pub(crate) enum ToWindow {
     Carrying(Afoot),
     Chime(&'static str),
     Closing,
-    DiagramLeaving,
     Door {
         door: String,
         again: bool,
@@ -140,7 +139,6 @@ impl ToWindow {
             Self::Carrying(_) => "carrying",
             Self::Chime(_) => "chime",
             Self::Closing => "closing",
-            Self::DiagramLeaving => "diagramLeaving",
             Self::Door { .. } => "door",
             Self::Ending(_) => "ending",
             Self::Freeing(_) => "freeing",

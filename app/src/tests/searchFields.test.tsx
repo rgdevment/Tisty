@@ -26,7 +26,7 @@ describe("a search field is left as typed", () => {
   it("spreads searchField on every search input and overrides none of it", () => {
     const found = searchInputs();
 
-    expect(found.length).toBeGreaterThanOrEqual(17);
+    expect(found.length).toBeGreaterThanOrEqual(16);
     expect(
       found
         .filter(({ tag }) => !tag.includes("{...searchField}") || OVERRIDES.test(tag))

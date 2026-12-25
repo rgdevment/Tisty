@@ -195,7 +195,7 @@ test("core-plugins/biome.json lets a plugin take tisty-api and its own files, an
 });
 
 test("the files of Diagrams, Ideas and the Diary belong to each", () => {
-  for (const path of ["diagrams.ts", "drawing.ts", "ui/drawing/Diagramming.tsx", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
+  for (const path of ["diagrams.ts", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
     assert.equal(pluginOf(path), "diagrams", path);
   for (const path of ["brainstorm.ts", "notes.ts", "ui/Notes.tsx", "ui/FileIdea.tsx", "ui/IdeaMark.tsx"])
     assert.equal(pluginOf(path), "ideas", path);
@@ -208,13 +208,13 @@ test("the files of Diagrams, Ideas and the Diary belong to each", () => {
 test("only Diagrams names its own package, however it is imported", () => {
   for (const code of [
     `import { fenced } from "tisty-diagrams/read";`,
-    `const studio = await import("tisty-diagrams/studio");`,
+    `const studio = await import("tisty-diagrams/read");`,
     `type Studio = typeof import("tisty-diagrams");`,
     `export { modKey } from "tisty-diagrams/macKeys";`,
   ]) {
     assert.equal(packagesIn(code, "refusal.ts"), 1, code);
     assert.equal(packagesIn(code, "ui/Notes.tsx"), 1, code);
-    assert.equal(packagesIn(code, "ui/drawing/Diagramming.tsx"), 0, code);
+    assert.equal(packagesIn(code, "ui/DiagramFinder.tsx"), 0, code);
     assert.equal(packagesIn(code, "diagrams.ts"), 0, code);
   }
   assert.equal(packagesIn(`import { x } from "tisty-diagrams-more";`, "refusal.ts"), 0);
@@ -252,9 +252,9 @@ test("app/biome.json refuses the package of Diagrams past its files, and an offi
     `import { fenced } from "tisty-diagrams/read";`,
     `import { diaryFileIdea } from "../diary";`,
     `import { IDEA_AT_MOST } from "../notes";`,
-    `import { viewDiagram } from "../drawing";`,
+    `import { fencesOf } from "../diagrams";`,
     `import { jot } from "../api/documents";`,
-    `export const all: unknown[] = [fenced, diaryFileIdea, IDEA_AT_MOST, viewDiagram, jot];`,
+    `export const all: unknown[] = [fenced, diaryFileIdea, IDEA_AT_MOST, fencesOf, jot];`,
   ];
   try {
     copyFileSync(fileURLToPath(new URL("../biome.json", import.meta.url)), join(room, "biome.json"));

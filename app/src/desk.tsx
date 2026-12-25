@@ -144,7 +144,6 @@ export function deskOf(state: State, data: Snapshot) {
     papers,
     showing,
     newDoc,
-    newDiagram: (folder) => setMakingDiagram({ into: folder }),
     newFrom: (create, folder) => setMakingDiagram({ into: folder, create }),
     bringIn,
     makeFolderIn: (folder) => setMakingFolder({ into: folder ?? null }),

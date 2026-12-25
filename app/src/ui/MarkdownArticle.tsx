@@ -92,6 +92,7 @@ export default function MarkdownArticle({
       draw={drawGuide}
       label={topic.heading ?? t("helpMarkdown")}
       cardsShown={EXAMPLES}
+      tistys
       onDoc={() => undefined}
       onHere={onHere}
       onOutline={onOutline}

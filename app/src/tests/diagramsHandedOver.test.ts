@@ -28,7 +28,7 @@ vi.mock("../featureFlags", async (whole) => ({
 }));
 
 import { holdsPluginBlock, pluginBlocks, pluginBlocksAgain } from "../plugins/blocks";
-import { drawsMermaid, guideFiles } from "../plugins/handed";
+import { guideFiles } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { tellWent } from "../plugins/went";
 import { type Reaching, worn } from "../ui/dressing";
@@ -93,7 +93,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(await read(1)).toMatchObject({ language: "mmd", source: "pie title Gastos" });
   });
 
-  it("is drawn by the engine alone, with no button on it", async () => {
+  it("of Tisty's own guide is drawn by the engine alone, with no button on it", async () => {
     const page = pageWith(TWO);
     expect(pluginBlocks(page, [])).toEqual([]);
     await drawnByTisty();
@@ -102,7 +102,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(document.querySelector("button, iframe")).toBeNull();
   });
 
-  it("goes back to Tisty when the plugin is closed, and to the plugin when it opens again", async () => {
+  it("of Tisty's own guide goes back to Tisty when the plugin is closed, and to the plugin when it opens again", async () => {
     const page = pageWith(TWO);
     pluginBlocks(page, [official]);
     expect(pluginBlocksAgain(page, [])).toEqual([]);
@@ -174,7 +174,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     ]);
   });
 
-  it("never shows Tisty's drawing while the plugins are still on their way", async () => {
+  it("waits as code while the plugins are still on their way", async () => {
     const page = pageWith(TWO);
     worn(page, () => true);
     await settled();
@@ -219,7 +219,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     setOpen([]);
     const draw = vi.fn();
 
-    const { html, notDrawn } = await finished(TWO, draw, undefined, !drawsMermaid());
+    const { html, notDrawn } = await finished(TWO, draw, undefined, true);
 
     expect(draw).not.toHaveBeenCalled();
     expect(notDrawn).toBe(0);
@@ -245,13 +245,26 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(drawings).toEqual({ drawings: [], notDrawn: 0 });
   });
 
-  it("is drawn by Tisty on the page and in Word where its plugin stopped or cannot run", async () => {
+  it("is its own words, never an empty box, where its plugin stopped or cannot run", async () => {
     setOpen([]);
     worn(pageWith(TWO), () => true);
-    await vi.waitFor(() => expect(figures()).toEqual(DRAWN));
+    await settled();
 
-    const draw = vi.fn(async () => null);
-    await drawingsForWord(["x"], { drawn: async () => TWO, draw, pictures: undefined });
-    expect(draw).toHaveBeenCalledTimes(2);
+    expect(asWritten()).toEqual(CODE);
+    expect(document.querySelector("svg")).toBeNull();
+  });
+
+  it("counts as not drawn in Word where its plugin stopped or cannot run", async () => {
+    setOpen([]);
+    const draw = vi.fn();
+
+    const drawings = await drawingsForWord(["x"], {
+      drawn: async () => TWO,
+      draw,
+      pictures: undefined,
+    });
+
+    expect(draw).not.toHaveBeenCalled();
+    expect(drawings).toEqual({ drawings: [], notDrawn: 2 });
   });
 });

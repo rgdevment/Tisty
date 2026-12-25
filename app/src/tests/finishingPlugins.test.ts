@@ -168,7 +168,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers[0].html).toContain("a=1");
   });
 
-  it("draws a shared diagram unless the person turned its plugin off or the plugins cannot be read", async () => {
+  it("draws a shared diagram only while its plugin is open", async () => {
     const asked = [
       {
         name: "a",
@@ -199,7 +199,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     const kinds = (held.answered as Answer[][]).map(
       ([one]) => /<figure class="(\w+)">/.exec(one.html)?.[1],
     );
-    expect(kinds).toEqual(["diagram", "diagram", "code", "code"]);
+    expect(kinds).toEqual(["diagram", "code", "code", "code"]);
   });
 
   it("answers null when what is asked cannot be read", async () => {

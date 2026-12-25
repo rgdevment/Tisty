@@ -1385,7 +1385,7 @@ pub fn plugins_community(
     Ok(closed)
 }
 
-/// The person picks which of their plugins draws the mermaid fences, or none for Tisty to draw them.
+/// The person picks which of their plugins draws the mermaid fences, or none to leave them to Diagrams.
 #[tauri::command(async)]
 pub fn plugin_draws_mermaid(
     id: Option<String>,

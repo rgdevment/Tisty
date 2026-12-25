@@ -9,7 +9,6 @@ import { handOf } from "../plugins/gesture";
 import { inert } from "../plugins/inert";
 import { painted } from "../plugins/painting";
 import { namedAfter, SAVE_METHOD, saves } from "../plugins/saving";
-import { fileName } from "../ui/drawing/exporting";
 
 const save = vi.mocked(pluginSave);
 
@@ -653,20 +652,20 @@ describe("namedAfter", () => {
   });
 
   it.each([
-    ["Doc", 0],
-    ["Doc", 1],
-    ["Doc", 4],
-    ["", 0],
-    ["", 3],
-    ["///", 0],
-    ["///", 2],
-    ["a/b: c", 1],
-    ['"Plan" <v2> | final?', 0],
-    ["  padded  ", 2],
-    ["tab\there", 0],
-    ["línea ñandú 日本", 1],
-  ])("is the name the native drawings take: %j, the %i-th", (title, nth) => {
-    expect(namedAfter(title, nth)).toBe(fileName(title, nth));
+    ["Doc", 0, "Doc"],
+    ["Doc", 1, "Doc-2"],
+    ["Doc", 4, "Doc-5"],
+    ["", 0, t("untitledDoc")],
+    ["", 3, `${t("untitledDoc")}-4`],
+    ["///", 0, t("untitledDoc")],
+    ["///", 2, `${t("untitledDoc")}-3`],
+    ["a/b: c", 1, "ab c-2"],
+    ['"Plan" <v2> | final?', 0, "Plan v2  final"],
+    ["  padded  ", 2, "padded-3"],
+    ["tab\there", 0, "tabhere"],
+    ["línea ñandú 日本", 1, "línea ñandú 日本-2"],
+  ])("is the title with what no file takes left out: %j, the %i-th", (title, nth, name) => {
+    expect(namedAfter(title, nth)).toBe(name);
   });
 
   it("keeps the whole name within 120 characters, the count after the title included", () => {

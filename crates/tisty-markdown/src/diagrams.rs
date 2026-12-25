@@ -183,10 +183,6 @@ pub struct Place {
 }
 
 // Another diagram that merely says the same is never taken for this one: a copy is not a move.
-pub fn still(text: &str, place: Place, was: &str) -> Option<(Place, Diagram)> {
-    still_in(text, Held::Diagram, place, was)
-}
-
 pub fn still_in(text: &str, held: Held, place: Place, was: &str) -> Option<(Place, Diagram)> {
     still_sought(text, Seek::Held(held), place, was)
 }
@@ -212,27 +208,6 @@ pub fn still_sought(text: &str, seek: Seek, place: Place, was: &str) -> Option<(
         },
         chosen,
     ))
-}
-
-// Blocks written above since a window opened move its diagram; the one alone in saying the same is still it.
-pub fn order_of(text: &str, place: Place, was: &str) -> usize {
-    let was = was.replace('\r', "");
-    let found = diagrams(text);
-    let alike: Vec<usize> = found
-        .iter()
-        .enumerate()
-        .filter(|(_, one)| one.source == was)
-        .map(|(nth, _)| nth)
-        .collect();
-    found
-        .iter()
-        .position(|one| one.at.start == place.at && one.source == was)
-        .or_else(|| (alike.len() == 1).then(|| alike[0]))
-        .unwrap_or(place.nth)
-}
-
-pub fn redrawn(text: &str, place: Place, was: &str, now: &str) -> Option<(String, Place)> {
-    redrawn_in(text, Held::Diagram, place, was, now).ok()
 }
 
 pub fn redrawn_in(
@@ -265,11 +240,7 @@ pub fn redrawn_sought(
     Ok((body, place))
 }
 
-/// The diagram a window holds as the document says it now, whatever it says.
-pub fn at_place(text: &str, place: Place) -> Option<(Place, String)> {
-    at_place_in(text, Held::Diagram, place)
-}
-
+/// The piece at that place as the document says it now, whatever it says.
 pub fn at_place_in(text: &str, held: Held, place: Place) -> Option<(Place, String)> {
     at_place_sought(text, Seek::Held(held), place)
 }

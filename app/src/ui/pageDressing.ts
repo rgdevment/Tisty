@@ -1,13 +1,12 @@
 import { readAs } from "tisty-editor/read";
 import { staged } from "tisty-sheet";
 import { locale, t } from "../locales";
-import { drawsMermaid } from "../plugins/handed";
 import {
   datedSteps,
-  diagramBars,
   hinted,
   languaged,
   mathBars,
+  ownDiagrams,
   pictures,
   placedCards,
   type Reaching,
@@ -85,8 +84,6 @@ export const wornLaid = (
   const back = laid.map((one) =>
     keptInPlace(one) ? dressedThrough(one, sheet) : dressedAway(one, sheet),
   );
-  if (reach.onDiagram || reach.onDiagramExport)
-    diagramBars(staging, { open: Boolean(reach.onDiagram), out: Boolean(reach.onDiagramExport) });
   if (reach.onPiece) mathBars(staging);
   // Rows are numbered before their cells are drawn, as on the whole page, or each cell names no row.
   if (reach.onTable) tabled(staging, !reach.tablesRead);
@@ -96,7 +93,7 @@ export const wornLaid = (
     locale: locale(),
     live,
     writable: Boolean(reach.onTable) && !reach.tablesRead,
-    diagramsAsCode: !drawsMermaid(reach.file),
+    diagramsAsCode: !ownDiagrams(reach),
     brought: () => {
       held = pictures(staging, live, { more: Boolean(reach.onMore) });
     },

@@ -21,12 +21,13 @@ import { attached, docDrawn, type Paper } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
-import { meantDrawn, tistyDrawsIn } from "../plugins/handed";
+import { meantDrawn, tistyDraws } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import { blockPictures, pages as drawersOf, pictureKey, WEB_ACROSS } from "../plugins/pictures";
 import { named, pictured } from "../previews";
 import { lit } from "./lit";
 import { placeSaid } from "./pagePlaces";
+import { pictureFigure } from "./pictureFigure";
 import type { Stamp } from "./printing";
 import { coverOn, creditOn } from "./stamped";
 import task from "./taskpage.css?raw";
@@ -237,24 +238,7 @@ const blocksDrawn = async (
       left += 1;
       continue;
     }
-    const drawn = page.createElement("figure");
-    drawn.className = figure.className.replace(/\bcode\b/, "plugin-block");
-    const image = page.createElement("img");
-    image.setAttribute(
-      "src",
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(picture.svg)}`,
-    );
-    image.setAttribute("alt", picture.title);
-    const { letters, whole } = picture;
-    const scrolls = highest === undefined && letters !== undefined && !whole;
-    const capped = highest !== undefined && letters === undefined;
-    if (scrolls) drawn.style.overflowX = "auto";
-    image.setAttribute(
-      "style",
-      `display:block;width:${letters === undefined ? "auto" : `${letters}em`};height:auto;max-width:${scrolls ? "none" : "100%"};max-height:${capped ? `${highest}px` : "none"};object-fit:contain;margin:0 auto;padding:0;border:0;border-radius:0;background:none`,
-    );
-    drawn.append(image);
-    figure.replaceWith(drawn);
+    pictureFigure(figure, picture, highest);
   }
   if (highest === undefined && page.querySelector("figure.plugin-block"))
     page.head.insertAdjacentHTML("beforeend", PRINTED_FROM_WEB);
@@ -347,7 +331,7 @@ export const webPage = async (
   const leaf = sheet && sheetFor(sheet.leaf, landscape, "");
   const across = sheet ? writtenAcrossOf(sheet.leaf, landscape) : 0;
   const highest = leaf ? leaf.tall - 2 * leaf.y - NAMED_ROOM : 0;
-  const own = tistyDrawsIn(file);
+  const own = tistyDraws(file);
   if (!own) asCode(page);
   const book = { drawn, lent, own };
   const left = PLUGINS

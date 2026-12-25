@@ -96,7 +96,6 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     makingFolder,
     makingDiagram,
     menu,
-    newDiagram,
     newFromPlugin,
     note,
     openDoc,
@@ -312,13 +311,12 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
 
       {makingDiagram && (
         <DiagramMaking
-          create={makingDiagram.create?.item}
+          create={makingDiagram.create.item}
           onClose={() => setMakingDiagram(null)}
           onMake={(name, kind) => {
             setMakingDiagram(null);
             const { create, into } = makingDiagram;
-            if (create) void newFromPlugin(name, create, kind, into);
-            else void newDiagram(name, kind as Parameters<typeof newDiagram>[1], into);
+            void newFromPlugin(name, create, kind, into);
           }}
         />
       )}

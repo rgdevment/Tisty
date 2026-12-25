@@ -25,7 +25,7 @@ import { BOXES, bytesAt, charsAt, heads, stepLine, steppedTitle } from "tisty-ed
 import { pluginBlock } from "../api/plugins";
 import { copied, copyAttached, type Mend, opened } from "../core";
 import { useDeskActsIfAny } from "../desk";
-import { viewDiagram } from "../drawing";
+import { fencesOf } from "../diagrams";
 import { CATCHES, takesFiles } from "../dropped";
 import { PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
@@ -33,14 +33,14 @@ import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import type { BlockOpener, BlockReach } from "../plugins/blocks";
-import { useTistyDrawsMermaid } from "../plugins/handed";
+import DiagramsAway from "../plugins/DiagramsAway";
+import { tistyDraws } from "../plugins/handed";
 import { named } from "../previews";
 import { handsOver, settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
 import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
 import Dateline from "./Dateline";
-import { exportChoices, fileName } from "./drawing/exporting";
 import { type Anchor, nthAt } from "./dressing";
 import { type PageReach, useSheetReach } from "./editorReach";
 import { reachOf } from "./formatChoices";
@@ -90,7 +90,6 @@ import { carried, firstInSight } from "./sighted";
 import { movedBlock } from "./sticking";
 import { useTables } from "./tableSheet";
 import { feedsFrom } from "./tails";
-import { darkNow } from "./theming";
 import { usePictures } from "./usePictures";
 import { useSheetSeek } from "./useSheetSeek";
 
@@ -146,18 +145,6 @@ export default function Sheet(props: Readonly<Props>) {
         viewPiece(held, paper ? place : undefined, paper, source, code).catch(() => {});
       });
 
-  const diagram = (at: number, nth: number, source: string) => {
-    const named = said.current.file;
-    // A page not written yet has no file the diagram could be saved back into.
-    if (!named || named.startsWith("unwritten:")) return;
-    const paper = {
-      id: "",
-      file: named,
-      title: said.current.label,
-      place: said.current.place ?? "",
-    };
-    viewDiagram(paper, at, nth, source).catch((e) => said.current.onFail?.(e));
-  };
   // Rust finds the fence in the file, so the page's last words are saved before its window opens.
   const block: BlockOpener = (plugin, language, at, nth, source) =>
     void savedAll()
@@ -180,18 +167,6 @@ export default function Sheet(props: Readonly<Props>) {
         title: () => said.current.label,
       }
     : undefined;
-  const diagramOut = (nth: number, source: string, at: { x: number; y: number }) =>
-    setMenu({
-      ...at,
-      label: t("diagramExport"),
-      choices: exportChoices({
-        source,
-        name: () => Promise.resolve(fileName(said.current.label, nth)),
-        dark: darkNow(),
-        said: (text) => said.current.onNote?.(text),
-        failed: (e) => said.current.onFail?.(e),
-      }),
-    });
   const [drawn, setDrawn] = useState(value);
   const open = useRef<Editing | null>(null);
   // Follows the open block through words written around it from outside; false when they reach it.
@@ -252,7 +227,6 @@ export default function Sheet(props: Readonly<Props>) {
   const [arrived, setArrived] = useState(0);
   // A page asked to be drawn anew with the same words is drawn all the same: the page it shows may not match them.
   const [redrawn, setRedrawn] = useState(0);
-  const tistyDraws = useTistyDrawsMermaid();
   const shownFile = useRef<string | null | undefined>(null);
   const shownBody = useRef<string | null>(null);
   // Drawn another way, the same words are drawn again over the page, so the Markdown view waits for that page.
@@ -1232,6 +1206,10 @@ export default function Sheet(props: Readonly<Props>) {
     >
       {finder}
       {above}
+      <DiagramsAway
+        className={`mx-auto mb-3 shrink-0 ${widthOf}`}
+        holds={() => !tistyDraws(props.lentFile || file) && fencesOf(drawn).length > 0}
+      />
       <div
         ref={kept.ref}
         style={{
@@ -1298,9 +1276,7 @@ export default function Sheet(props: Readonly<Props>) {
           onTaskDone={props.onTaskDone && ((id, title) => said.current.onTaskDone?.(id, title))}
           onTaskStep={props.onTaskStep && ((...asked) => said.current.onTaskStep?.(...asked))}
           again={`${arrived}:${redrawn}:${props.again ?? ""}`}
-          onDiagram={reading || fixed || !props.wholeable || !tistyDraws ? undefined : diagram}
           blocks={blocks}
-          onDiagramExport={fixed || !tistyDraws ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}
           onShown={(page, body, failed, drawnWith) => {

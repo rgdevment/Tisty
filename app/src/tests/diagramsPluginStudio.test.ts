@@ -18,21 +18,21 @@ const ROOT = join(import.meta.dirname, "../../..");
 const COPY = join(ROOT, "core-plugins/diagrams/src/ui/studio");
 const OWN = join(ROOT, "packages/tisty-diagrams/src");
 // The plugin has no part of Tisty to ask for the system, the language or another fence; each is held below.
-const APART = ["macKeys.ts", "starting.ts", "words.ts"];
+const APART = ["macKeys.ts", "read.ts", "starting.ts", "words.ts"];
 
 const filesIn = (folder: string) => readdirSync(folder, { recursive: true }).map(String).sort();
 const said = (folder: string, name: string) =>
   readFileSync(join(folder, name), "utf8").replace(/\r\n/g, "\n");
 
-describe("the studio the plugin carries", () => {
-  it("has the files of the studio of Tisty, no more and no less", () => {
-    expect(filesIn(COPY)).toEqual(filesIn(OWN));
+describe("the drawing Tisty keeps for the pages no plugin runs in", () => {
+  it("is part of the studio of the plugin, and nothing else", () => {
+    expect(filesIn(COPY)).toEqual(expect.arrayContaining(filesIn(OWN)));
   });
 
   it.each(filesIn(OWN).filter((name) => !APART.includes(name)))(
-    "says in %s what the studio of Tisty says",
+    "says in %s what the studio of the plugin says",
     (name) => {
-      expect(said(COPY, name)).toBe(said(OWN, name));
+      expect(said(OWN, name)).toBe(said(COPY, name));
     },
   );
 
@@ -60,16 +60,7 @@ const SOURCES = [
   "a\n  ````x\n",
 ];
 
-describe("what a diagram begins with and where one is found", () => {
-  it("offers the same kinds, and begins each with the same words in every language", () => {
-    expect(mine.STARTS).toEqual(own.STARTS);
-    for (const locale of ["en", "es", "fr", "es-CL", "xx"])
-      for (const kind of own.STARTS) {
-        expect(mine.startOf(kind, locale), `${locale} ${kind}`).toBe(own.startOf(kind, locale));
-        expect(mine.nameOf(kind, locale), `${locale} ${kind}`).toBe(own.nameOf(kind, locale));
-      }
-  });
-
+describe("where a diagram is found", () => {
   it("finds the same blocks, and the same one as just written", () => {
     for (const after of TEXTS) {
       expect(mine.fencesOf(after), after).toEqual(own.fencesOf(after));
@@ -89,16 +80,16 @@ describe("what a diagram begins with and where one is found", () => {
 
 describe("the studio's words", () => {
   it.each(["en", "es", "fr", "es-CL", "fr_CA", "EN-us", "xx", "xx-YY", ""])(
-    "are the ones the studio of Tisty says in %j",
+    "are the ones Tisty keeps, in %j",
     (locale) => {
-      expect(dictionaryOf(locale)).toEqual(theirs(locale));
+      expect(dictionaryOf(locale)).toMatchObject(theirs(locale));
     },
   );
 
   it("say each word in its language, and in English for one that has no words", () => {
     const said = (locale: string) => sayIn(dictionaryOf(locale))("classAbstract");
 
-    expect(said("en")).toBe(theirSay(theirs("en"))("classAbstract"));
+    expect(sayIn(dictionaryOf("en"))("diagramFlow")).toBe(theirSay(theirs("en"))("diagramFlow"));
     expect(said("es")).not.toBe(said("en"));
     expect(said("fr")).not.toBe(said("en"));
     expect(said("xx")).toBe(said("en"));
@@ -113,7 +104,7 @@ describe("the studio's words", () => {
 
     const saying = sayIn(dictionaryOf("en"));
     expect(saying(named, "$&")).not.toContain("{{name}}");
-    expect(saying(named, "$&")).toBe(theirSay(theirs("en"))(named, "$&"));
+    expect(saying(named, "$&")).toContain("$&");
     expect(saying(named)).not.toContain("{{name}}");
   });
 });
