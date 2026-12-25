@@ -23,8 +23,7 @@ import HelpSteps from "./HelpSteps";
 import MarkdownArticle from "./MarkdownArticle";
 
 type View =
-  | { kind: "home" }
-  | { kind: "page"; slug: string; heading?: string; anchor?: string | null };
+  { kind: "home" } | { kind: "page"; slug: string; heading?: string; anchor?: string | null };
 
 interface Asked {
   readonly topic?: string;

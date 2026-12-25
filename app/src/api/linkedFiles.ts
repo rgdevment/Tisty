@@ -300,13 +300,7 @@ export const skillPlan = (name: string, from: string | null, to: Whom): Promise<
 export const skillsShort = (): Promise<Short[]> => invoke("agents_skills_short");
 export const skillReaders = (): Promise<SkillReader[]> => invoke("agents_skill_readers");
 export type HookState =
-  | "registered"
-  | "waiting"
-  | "changed"
-  | "notAgreed"
-  | "placedByAgent"
-  | "elsewhere"
-  | "away";
+  "registered" | "waiting" | "changed" | "notAgreed" | "placedByAgent" | "elsewhere" | "away";
 
 export interface AgentHook {
   readonly agent: string;

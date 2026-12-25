@@ -38,9 +38,7 @@ export const AGENTS_HOOKS = ["agents.createHook", "agents.setHook"] as const;
 export const AGENTS_ENTRIES = ["agents.setHookEntry"] as const;
 
 type Method =
-  | (typeof AGENTS_WRITES)[number]
-  | (typeof AGENTS_HOOKS)[number]
-  | (typeof AGENTS_ENTRIES)[number];
+  (typeof AGENTS_WRITES)[number] | (typeof AGENTS_HOOKS)[number] | (typeof AGENTS_ENTRIES)[number];
 type Yes = (id: string, ticket: string, marked: readonly string[]) => Promise<AgentsWritten>;
 type Shown<T> = T extends { readonly plugin: string } ? Omit<T, "plugin"> : never;
 

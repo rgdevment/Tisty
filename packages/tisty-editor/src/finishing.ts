@@ -177,7 +177,8 @@ export const finished = async (
   fenced: Fenced = () => undefined,
   asWords = false,
 ): Promise<Finished> => {
-  const page = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
+  const page = new DOMParser().parseFromString("<!doctype html>", "text/html");
+  page.body.innerHTML = html;
   if (asWords) fencesAsCode(page);
   await coloredAll(page);
   await iconsIn(page);

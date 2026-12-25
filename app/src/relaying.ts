@@ -92,9 +92,7 @@ export const fromElsewhere = (rows: RelayRow[]): boolean =>
   rows.some((one) => one.place.kind !== "here");
 
 export type Reach =
-  | { kind: "connected"; name: string }
-  | { kind: "connectable" }
-  | { kind: "none" };
+  { kind: "connected"; name: string } | { kind: "connectable" } | { kind: "none" };
 
 export const reach = (seen: Wired[] | null): Reach => {
   const wired = seen?.find((one) => one.wired);

@@ -1091,12 +1091,14 @@ test("a page opens as large as Tisty shows it, and a sheet on the document the t
     { kind: "shown/wall", entry: "wall.html", layout: "own" },
   ];
   const blocks = [{ language: "shown", entry: "block.html", window: "window.html" }];
-  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") [document.title, document.body.dataset.near] = [JSON.stringify([data.sheet?.doc, data.sheet?.title]), String(data.near)]; });';
+  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") [document.title, document.body.dataset.near, document.body.dataset.size] = [JSON.stringify([data.sheet?.doc, data.sheet?.title]), String(data.near), JSON.stringify([innerWidth, innerHeight])]; });';
   const { built, told } = packed("shown", { ...view(says), "days.html": page(), "wall.html": page(), "block.html": page(), "window.html": page() }, { views, sheets, blocks });
   const mine = await simulated({ built, told: { ...told, permissions: [{ id: "docs.read" }] } });
   const shown = async (entry, how) => {
     const { frame } = await mine.open(entry, how);
-    return { size: await frame.evaluate(() => [innerWidth, innerHeight]), says: JSON.parse(await frame.title()) };
+    const size = await frame.evaluate(() => [innerWidth, innerHeight]);
+    assert.deepEqual(JSON.parse(await frame.evaluate(() => document.body.dataset.size)), size, `${entry} had its size when Tisty spoke to it`);
+    return { size, says: JSON.parse(await frame.title()) };
   };
   const LARGE = [1040, 676];
   try {
