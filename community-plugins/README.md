@@ -57,6 +57,7 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | The state **Community plugin** says | What to do |
 | :-- | :-- |
 | A moderator has to let its first version run | Wait. Nothing of it is built or checked before |
+| It comes from another repository or account than before | Wait for the label, as in a first version |
 | It is not what a moderator let run | Wait for the label again, or go back to the plugin it was put on |
 | Its description has to show it | Add images or a video under **Evidence** |
 | It is being built and checked | Wait. They go one at a time, from 01:00 to 07:00 in Chile |
@@ -85,7 +86,7 @@ this repository.
   the same repository.
 - **A new version that asks for a permission it did not have**, or for one that
   reaches further, waits for a moderator. So does one from another repository or
-  another account than before.
+  another account than before, which waits for the label too, as a first version.
 - **Proposed by someone who does not own its repository,** as with any of an
   organization, the first version waits for a moderator. The next ones do not when
   the same account proposes them.
@@ -137,9 +138,10 @@ What it holds to:
   result counts only for the repository and the account it was made for.
 - An id Tisty keeps for its own plugins, as `agents` or any that starts with
   `tisty-`, goes in only from a repository of Tisty's account, by its number.
-- A first version waits for the label `plugin: run`. It counts while the last one
-  to put it or take it off is a moderator who put it, and `tisty-plugins` starts
-  nothing without it.
+- A first version waits for the label `plugin: run`, and so does an update from
+  another repository or account than the ones `main` names. It counts while the
+  last one to put it or take it off is a moderator who put it, and `tisty-plugins`
+  starts nothing without it.
 - `let` leaves a comment with the plugin, the repository and the account the label
   was put on, and it holds only for those. To let another one run, take the label
   off and put it again.

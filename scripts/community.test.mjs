@@ -835,6 +835,17 @@ test("a version an automatic check stopped says what to do in a comment, once, a
   assert.equal(stopped({ reviews: [review(MODERATOR, "APPROVED")] }).merged.length, 1);
 });
 
+test("an update from another repository or account waits for the label before anything of it runs, as a first version", () => {
+  for (const other of [{ repositoryId: 8 }, { accountId: SOMEONE }]) {
+    const main = folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, ...other }));
+    for (const events of [[], [labeled(), labeled(MODERATOR, "unlabeled")], [labeled(SOMEONE)]]) assert.match(rounded({ main, events, result: null }).said, /^it comes from another repository or account than before: a moderator has to let it run$/);
+    assert.match(rounded({ main, comments: [allowed(other)], result: null }).said, /not what a moderator let run/);
+    assert.match(rounded({ main, result: null }).said, /being built and checked/);
+  }
+  const same = rounded({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), events: [], result: { owner: "same" } });
+  assert.equal(same.merged.length, 1);
+});
+
 test("after one is stopped, a new commit waits for the label again, in any version", () => {
   const main = folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE }));
   for (const [said, comments] of [
