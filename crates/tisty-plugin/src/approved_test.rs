@@ -188,6 +188,7 @@ fn one_the_directory_withdrew_is_not_let_in_until_the_person_turns_it_on() {
     let directory = crate::directory::Directory {
         issued: 5,
         entries: Vec::new(),
+        abouts: None,
         withdrawn: vec![crate::directory::Withdrawn {
             id: "kanban-board".to_owned(),
             versions: vec!["*".to_owned()],

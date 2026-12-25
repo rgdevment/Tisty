@@ -92,7 +92,13 @@ export interface Row {
   /** The person turned it off, and it stays off until they turn it on. */
   turnedOff?: boolean;
   /** What its package says of it; none when the package is no longer the one approved. */
-  says?: { description: string; author: string; icon: string | null } | null;
+  says?: {
+    description: string;
+    author: string;
+    icon: string | null;
+    categories?: string[];
+    keywords?: string[];
+  } | null;
   /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
   withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];
@@ -200,8 +206,14 @@ export interface Shelved {
   id: string;
   name: string;
   version: string;
+  /** The day that version entered the directory, as `2026-12-24`; none for the ones that come with Tisty. */
+  on: string | null;
   description: string | null;
-  tags: string[];
+  author: string;
+  categories: string[];
+  keywords: string[];
+  /** Its words in English and as first written, that it is found by too. */
+  also: string[];
   official: boolean;
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
@@ -230,6 +242,10 @@ export const directoryRefresh = (): Promise<Shelf> => invoke("directory_refresh"
 
 export const directoryInstall = (id: string): Promise<Looked> =>
   invoke("directory_install", { id });
+
+/** What it says of itself at length, from what this computer already keeps. */
+export const directoryAbout = (id: string): Promise<string | null> =>
+  invoke("directory_about", { id });
 
 export interface Away {
   id: string;

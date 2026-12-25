@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   type Card,
+  directoryAbout,
   directoryInstall,
   directoryOpen,
   directoryRefresh,
@@ -9,9 +10,12 @@ import {
   type Shelved,
 } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
-import { CLASS_WORD, canOf, matching, refusedAs, troubleOf } from "../plugins/keeping";
+import { CLASS_WORD, canOf, refusedAs, troubleOf } from "../plugins/keeping";
+import { filedUnder, NOTHING_SOUGHT, shelvedFor } from "../plugins/sifting";
+import { dateSaid, stamp } from "../spreadDays";
 import Modal from "./Modal";
 import PluginMark from "./PluginMark";
+import PluginSift from "./PluginSift";
 import { Note } from "./RowNotes";
 import { mild, off, strong } from "./Rows";
 import { searchField } from "./searchField";
@@ -41,7 +45,7 @@ const TONE: Record<Shelved["permissions"][number]["class"], string> = {
 
 export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
   const [shelf, setShelf] = useState<Shelf | null>(null);
-  const [asked, setAsked] = useState("");
+  const [sought, setSought] = useState(NOTHING_SOUGHT);
   const [chosen, setChosen] = useState<Shelved | null>(null);
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
@@ -86,7 +90,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
   };
 
   const said = refreshed ?? (shelf && STANDING[shelf.standing]);
-  const found = shelf ? matching(shelf.entries, asked) : [];
+  const found = shelf ? shelvedFor(shelf.entries, sought) : [];
   return (
     <Modal title={t("pluginsExplore")} wide="page" onClose={onClose} closable>
       {chosen ? (
@@ -98,6 +102,11 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
             setTrouble(undefined);
           }}
           onInstall={install}
+          onKeyword={(keyword) => {
+            setChosen(null);
+            setTrouble(undefined);
+            setSought({ ...NOTHING_SOUGHT, asked: keyword });
+          }}
           trouble={trouble}
         />
       ) : (
@@ -107,13 +116,21 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
               {...searchField}
               ref={search}
               type="search"
-              value={asked}
-              onChange={(event) => setAsked(event.target.value)}
+              value={sought.asked}
+              onChange={(event) => setSought({ ...sought, asked: event.target.value })}
               placeholder={t("explorerSearch")}
               aria-label={t("explorerSearch")}
               disabled={!shelf?.entries.length}
               className={`min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px] ${off}`}
             />
+            {shelf?.standing === "ready" && shelf.entries.length > 0 && (
+              <PluginSift
+                sought={sought}
+                onSought={setSought}
+                filed={filedUnder(shelf.entries)}
+                orders
+              />
+            )}
             <button
               ref={renew}
               type="button"
@@ -134,7 +151,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
               </Note>
             </div>
           ) : null}
-          {asked.trim() && found.length === 0 && (
+          {(sought.asked.trim() || sought.category) && found.length === 0 && (
             <p className="mt-4 text-[13px] text-faint">{t("explorerNone")}</p>
           )}
           <Entries entries={found} onChoose={setChosen} />
@@ -157,16 +174,50 @@ function Trouble({ said }: { said?: string }) {
   );
 }
 
-function Tags({ tags }: { tags: string[] }) {
-  if (tags.length === 0) return null;
+interface KeywordsProps {
+  all: string[];
+  onKeyword: (keyword: string) => void;
+}
+
+function Keywords({ all, onKeyword }: KeywordsProps) {
+  if (all.length === 0) return null;
   return (
-    <span className="mt-1.5 flex flex-wrap gap-1">
-      {tags.map((tag) => (
-        <span key={tag} className="rounded-full bg-hover px-2 py-px text-[10.5px] text-soft">
-          {tag}
-        </span>
+    <span className="mt-2.5 flex flex-wrap gap-1">
+      {all.map((one) => (
+        <button
+          key={one}
+          type="button"
+          aria-label={fill("explorerFindKeyword", one)}
+          onClick={() => onKeyword(one)}
+          className="rounded-full bg-hover px-2 py-px text-[10.5px] text-soft hover:text-ink"
+        >
+          {one}
+        </button>
       ))}
     </span>
+  );
+}
+
+// Its author's own words, so they are only ever text.
+function About({ id }: { id: string }) {
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    directoryAbout(id)
+      .then((about) => gone || setSaid(about))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [id]);
+  if (!said) return null;
+  return (
+    <p
+      data-about=""
+      className="mt-2 whitespace-pre-line text-[12.5px] leading-relaxed text-soft [overflow-wrap:anywhere]"
+    >
+      {said}
+    </p>
   );
 }
 
@@ -190,10 +241,11 @@ interface ChosenProps {
   busy: boolean;
   onBack: () => void;
   onInstall: (entry: Shelved) => void;
+  onKeyword: (keyword: string) => void;
   trouble?: string;
 }
 
-function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
+function Chosen({ entry, busy, onBack, onInstall, onKeyword, trouble }: ChosenProps) {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
   return (
@@ -211,10 +263,16 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
         {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
       </div>
       <p className="text-[12.5px] text-faint">
-        {fill("pluginVersion", entry.version)} · {entry.id}
+        {[
+          fill("pluginBy", entry.author),
+          fill("pluginVersion", entry.version),
+          ...(entry.on ? [dateSaid(entry.on, stamp(new Date()))] : []),
+          entry.id,
+        ].join(" · ")}
       </p>
       {entry.description && <p className="mt-2 text-[13px] leading-relaxed">{entry.description}</p>}
-      <Tags tags={entry.tags} />
+      <About id={entry.id} />
+      <Keywords all={entry.keywords} onKeyword={onKeyword} />
       {entry.another !== null && (
         <div className="mt-4">
           <Note kind="warn" title={t("explorerAnother")}>
@@ -300,7 +358,9 @@ function Entries({ entries, onChoose }: EntriesProps) {
                 {entry.description}
               </span>
             )}
-            <Tags tags={entry.tags} />
+            <span className="mt-auto pt-1 text-[11.5px] text-faint">
+              {fill("pluginBy", entry.author)}
+            </span>
           </button>
         </li>
       ))}
