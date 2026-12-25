@@ -46,6 +46,21 @@ describe("the one focus ring", () => {
   });
 });
 
+describe("the ring the kit gives every plugin", () => {
+  const look = readFileSync(above("create-tisty-plugin/template/sdk/look.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const rule = /(?:^|\n)((?::where\()?:focus-visible[^{}]*)\{([^}]*)\}/.exec(look);
+
+  it("is the accent's, out of any layer, and reaches a button", () => {
+    const button = document.createElement("button");
+
+    expect(rule?.[2]).toMatch(/outline: 2px solid var\(--tisty-accent\b/);
+    expect(button.matches(rule?.[1].trim().replace(":focus-visible", "*") ?? "none")).toBe(true);
+  });
+});
+
 describe("whether the focus came from the pointer", () => {
   const root = document.documentElement;
 

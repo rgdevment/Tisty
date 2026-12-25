@@ -35,6 +35,16 @@ describe("finding the diagram blocks of a document", () => {
   });
 });
 
+describe("finding blocks past what the table holds", () => {
+  it("keeps an inner fence of a CRLF tilde block, passes another language and takes no text", () => {
+    expect(fencesOf("~~~~ mermaid\r\nx\r\n~~~\r\ny\r\n~~~~")).toEqual([
+      { at: 0, source: "x\n~~~\ny\n" },
+    ]);
+    expect(fencesOf("```chart\na\n```\n```mermaid\na\n```")).toEqual([{ at: 15, source: "a\n" }]);
+    expect(fencesOf("")).toEqual([]);
+  });
+});
+
 // One per line: the text before → after → which block saying `a` is the new one (-1 for none).
 const FRESH = String.raw`
 # T → # T⏎${"```"}mermaid⏎a⏎${"```"} → 0

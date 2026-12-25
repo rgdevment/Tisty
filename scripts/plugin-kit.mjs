@@ -2,14 +2,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT as LIST, printsOf } from "../templates/plugin/sdk/kit.mjs";
-import { filesIn } from "../templates/plugin/sdk/reading.mjs";
+import { KIT as LIST, printsOf } from "../create-tisty-plugin/template/sdk/kit.mjs";
 import { indexOf, numbersOf, pageOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
-const KIT = join(ROOT, "templates", "plugin", "sdk");
-const OFFICIALS = join(ROOT, "core-plugins");
+const KIT = join(ROOT, "create-tisty-plugin/template", "sdk");
 const IMPORT = /^import type [^;]*? from "\.\/[A-Za-z]+";\n/gm;
 
 /** The types of the API as one file, so a plugin's author needs no package of Tisty's. */
@@ -42,7 +40,7 @@ another value in a list of words. Read what you know and leave the rest.
 import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
-A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/templates/plugin)
+A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/create-tisty-plugin/template)
 already carries these types, and needs no package.
 `;
 
@@ -53,7 +51,7 @@ export function packageOf(types, contract, license) {
     version: JSON.parse(contract).info.version,
     description: "The types of what a Tisty plugin may call, with nothing to run.",
     license,
-    homepage: "https://github.com/rgment-dev/Tisty/tree/main/templates/plugin",
+    homepage: "https://github.com/rgment-dev/Tisty/tree/main/create-tisty-plugin/template",
     repository: { type: "git", url: "git+https://github.com/rgment-dev/Tisty.git", directory: "packages/tisty-api" },
     types: "./index.d.ts",
     exports: { ".": { types: "./index.d.ts" }, "./openrpc.json": "./openrpc.json" },
@@ -68,7 +66,7 @@ export function packageOf(types, contract, license) {
 }
 
 const NOBODYS = "2026 Your name";
-const OF_THE_REPOSITORY = /^(?:package\/|sdk\/|README\.md$)/;
+const OF_THE_REPOSITORY = /^(?:package\/|sdk\/|\.github\/|README\.md$|AGENTS\.md$|\.gitattributes$)/;
 const OF_EVERY_AUTHOR = /^(?:sdk\/|\.github\/|\.gitignore$|CHANGELOG\.md$)/;
 
 function swapped(name, text, pairs) {
@@ -104,11 +102,14 @@ export function startOf(official, template) {
 // npm leaves out a .gitignore, wherever it is.
 const packed = (folder, files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name === ".gitignore" ? "gitignore" : name}`, text]));
 
-/** The package behind `npm create tisty-plugin`: the command, the template as it is now, and the Diary to start from. */
+const OF_THE_DIARY = /^diary\//;
+const OF_THE_TEMPLATE = /^template\//;
+
+/** The package behind `npm create tisty-plugin`: the command, the template as it is now, and the Diary when it is given. */
 export const creatorOf = (template, diary, create) => ({
-  ...packed("plugin", template),
-  ...packed("diary", startOf(diary, template)),
-  ...create,
+  ...packed("template", template),
+  ...(diary ? packed("diary", startOf(diary, template)) : {}),
+  ...Object.fromEntries(Object.entries(create).filter(([name]) => !OF_THE_TEMPLATE.test(name) && (diary || !OF_THE_DIARY.test(name)))),
   LICENSE: template.LICENSE.replace("Your name", "Mario Hidalgo García (rgdevment)"),
 });
 
@@ -123,15 +124,6 @@ function told(what) {
 }
 
 const plain = (at) => readFileSync(at, "utf8").replaceAll("\r\n", "\n");
-
-/// The kit in each plugin of Tisty that has its folder for it, and what lies there that is not of the kit.
-export function copiesOf(kit, root) {
-  const copies = readdirSync(root).map((id) => join(root, id, "sdk")).filter(existsSync);
-  return {
-    files: Object.fromEntries(copies.flatMap((at) => Object.entries(kit).map(([name, text]) => [join(at, name), text]))),
-    spare: copies.flatMap((at) => filesIn(at).filter((name) => !Object.hasOwn(kit, name) && !/(?:^|\/)\./.test(name)).map((name) => join(at, name))),
-  };
-}
 
 function made() {
   const src = join(API, "src");
@@ -148,17 +140,13 @@ function made() {
     "seal.js": readFileSync(join(ROOT, "app/src-tauri/src/plugin_seal.js"), "utf8").replaceAll("\r\n", "\n"),
   };
   kit[LIST] = `${JSON.stringify({ api: contract.info.version, files: printsOf(KIT, kit) }, null, 2)}\n`;
-  const whole = { ...Object.fromEntries(Object.keys(printsOf(KIT)).map((name) => [name, plain(join(KIT, name))])), ...kit };
-  const { files: copies, spare } = copiesOf(whole, OFFICIALS);
-  const wanted = {
+  return {
     [join(API, "contract", "openrpc.json")]: said,
     ...Object.fromEntries(Object.entries(written).map(([name, code]) => [join(src, name), code])),
     [join(API, "patience.ts")]: waitsOf(contract),
     [join(ROOT, "app", "src", "plugins", "api.ts")]: numbersOf(contract),
     ...Object.fromEntries(Object.entries(kit).map(([name, text]) => [join(KIT, name), text])),
-    ...copies,
   };
-  return { wanted, spare };
 }
 
 function writePages(folder) {
@@ -173,7 +161,7 @@ function writePages(folder) {
 }
 
 function writePackage(folder) {
-  const { wanted: kit } = made();
+  const kit = made();
   const { license } = JSON.parse(readFileSync(join(API, "package.json"), "utf8"));
   const files = packageOf(kit[join(KIT, "api.d.ts")], kit[join(API, "contract", "openrpc.json")], license);
   mkdirSync(folder, { recursive: true });
@@ -188,18 +176,20 @@ const tracked = (folder) => {
   return Object.fromEntries(names.map((name) => [name, plain(join(folder, name))]));
 };
 
-function writeCreator(folder) {
-  const files = creatorOf(tracked(dirname(KIT)), tracked(join(OFFICIALS, "diary")), tracked(join(ROOT, "templates", "create")));
+function writeCreator(folder, diary) {
+  if (diary && !existsSync(join(diary, "manifest.json"))) throw new Error(`${diary} is not the folder of the Diary: it has no manifest.json`);
+  const files = creatorOf(tracked(dirname(KIT)), diary && tracked(diary), tracked(join(ROOT, "create-tisty-plugin")));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), text);
   }
-  console.log(`ok create-tisty-plugin ${JSON.parse(files["package.json"]).version} written in ${folder}`);
+  console.log(`ok create-tisty-plugin ${JSON.parse(files["package.json"]).version} written in ${folder}${diary ? "" : ", with the template alone: give the Diary with --diary <the folder of its repository>"}`);
 }
 
 const creatorAt = process.argv.indexOf("--create");
 const pagesAt = process.argv.indexOf("--pages");
 const packageAt = process.argv.indexOf("--package");
+const diaryAt = process.argv.indexOf("--diary");
 if (process.argv[1] === fileURLToPath(import.meta.url) && pagesAt > 0) {
   if (!process.argv[pagesAt + 1]) throw new Error("name the folder for the pages: node scripts/plugin-kit.mjs --pages <folder>");
   writePages(resolve(process.argv[pagesAt + 1]));
@@ -207,24 +197,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && pagesAt > 0) {
   if (!process.argv[packageAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --package <folder>");
   writePackage(resolve(process.argv[packageAt + 1]));
 } else if (process.argv[1] === fileURLToPath(import.meta.url) && creatorAt > 0) {
-  if (!process.argv[creatorAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --create <folder>");
-  writeCreator(resolve(process.argv[creatorAt + 1]));
+  if (!process.argv[creatorAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --create <folder> [--diary <folder>]");
+  if (diaryAt > 0 && !process.argv[diaryAt + 1]) throw new Error("name the folder of the repository of the Diary after --diary");
+  writeCreator(resolve(process.argv[creatorAt + 1]), diaryAt > 0 ? resolve(process.argv[diaryAt + 1]) : undefined);
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { wanted, spare } = made();
+  const wanted = made();
   const behind = Object.entries(wanted).filter(([at, text]) => !existsSync(at) || plain(at) !== text);
   const named = (at) => relative(ROOT, at).replaceAll("\\", "/");
-  for (const at of spare) console.error(`x  ${named(at)} is no file of the kit, which Tisty alone writes: take it out`);
-  if (spare.length > 0) process.exitCode = 1;
   if (!process.argv.includes("--check")) {
     for (const [at, text] of behind) {
       mkdirSync(dirname(at), { recursive: true });
       writeFileSync(at, text);
     }
-    console.log(`ok the contract and the kit of the plugins are up to date${behind.map(([at]) => `, ${named(at)} written anew`).join("")}`);
+    console.log(`ok the contract and the kit of the template are up to date${behind.map(([at]) => `, ${named(at)} written anew`).join("")}`);
   } else if (behind.length > 0) {
     for (const [at] of behind) console.error(`x  ${named(at)} is behind Tisty: run node scripts/plugin-kit.mjs`);
     process.exitCode = 1;
-  } else if (spare.length === 0) {
-    console.log("ok the contract and what the plugins carry of Tisty are what Tisty is now");
+  } else {
+    console.log("ok the contract and what the template carries of Tisty are what Tisty is now");
   }
 }

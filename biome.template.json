@@ -1,0 +1,17 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "extends": ["./app/biome.json"],
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "create-tisty-plugin/template/src/**",
+      "create-tisty-plugin/template/tests/**",
+      "create-tisty-plugin/template/sdk/*.ts",
+      "create-tisty-plugin/template/sdk/*.css",
+      "!create-tisty-plugin/template/sdk/api.d.ts",
+      "!create-tisty-plugin/template/sdk/patience.ts",
+      "create-tisty-plugin/template/locales/*.json",
+      "create-tisty-plugin/template/*.json"
+    ]
+  }
+}

@@ -1,5 +1,4 @@
 // The real window, driven by WebDriver on a store of its own: the person's Tisty is never touched.
-import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import * as real from "./session.mjs";
@@ -11,7 +10,6 @@ let app;
 const byId = (id) => real.byId(app.browser, id);
 const pressed = (id) => real.pressed(app.browser, id);
 const typed = (id, text) => real.typed(app.browser, id, text);
-const shown = () => real.shown(app.browser);
 const seen = (text) => real.seen(app.browser, text);
 const gone = (text) => real.gone(app.browser, text);
 const written = (text) => real.written(app.browser, text);
@@ -91,6 +89,6 @@ describe("the desktop app, as a person uses it", { concurrency: false }, () => {
     await tongue.selectByAttribute("value", "en");
     await seen("Look and window");
     await gone("Aspecto y ventana");
-    assert.match(await shown(), /Language/);
+    await seen("Language");
   });
 });

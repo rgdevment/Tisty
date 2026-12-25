@@ -1,0 +1,44 @@
+{
+  "id": "ideas",
+  "name": "Ideas",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A sample official.",
+  "about": "A sample of one of Tisty's own.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT",
+  "tisty": ">=1.0.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "id": "docs.read",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "ui.capture",
+      "required": true,
+      "why": "A sample asks for it."
+    }
+  ],
+  "contributes": {
+    "captures": [
+      {
+        "id": "idea",
+        "title": "Idea",
+        "icon": "pencil",
+        "hint": "Jot down a loose idea",
+        "to": "Ideas",
+        "most": 140
+      }
+    ]
+  }
+}

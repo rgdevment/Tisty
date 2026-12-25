@@ -88,33 +88,17 @@ fn a_zip_whose_path_climbs_out_is_refused_though_its_sha256_is_the_pinned_one() 
 }
 
 #[test]
-fn a_pinned_official_prints_over_the_one_in_the_folder_and_the_rest_come_from_the_folder() {
-    let (home, plugins) = (fixed(&zip()), tempfile::tempdir().unwrap());
+fn only_what_is_pinned_has_a_print_and_with_nothing_pinned_there_is_none() {
+    let home = fixed(&zip());
     put_brought(home.path(), "brainsty-1.0.0.zip", &zip());
-    let folder = [("brainsty", b"y"), ("agents", b"z")];
-    for (id, app) in folder {
-        let laid = plugins.path().join(id).join("package");
-        std::fs::create_dir_all(&laid).unwrap();
-        let sampled = package(id, "1.0.0", app);
-        std::fs::write(laid.join("manifest.json"), sampled.manifest()).unwrap();
-        std::fs::write(laid.join("app.js"), app).unwrap();
-    }
+    put_brought(home.path(), "agents-1.0.0.zip", &zip());
 
-    let all = prints(plugins.path(), home.path()).unwrap();
-
+    let print = package("brainsty", "1.0.0", b"x").print();
     assert_eq!(
-        all,
-        [
-            (
-                "agents".to_owned(),
-                package("agents", "1.0.0", b"z").print()
-            ),
-            (
-                "brainsty".to_owned(),
-                package("brainsty", "1.0.0", b"x").print()
-            ),
-        ]
+        prints(home.path()).unwrap(),
+        [("brainsty".to_owned(), print)]
     );
+    assert!(prints(home_of("{}").path()).unwrap().is_empty());
 }
 
 #[test]
@@ -212,9 +196,8 @@ mod bringing {
 
         assert_eq!(pins.keys().collect::<Vec<_>>(), ["brainsty"]);
         assert_eq!(brought(home.path()).unwrap()["brainsty"], files());
-        let none = tempfile::tempdir().unwrap();
         assert_eq!(
-            prints(none.path(), home.path()).unwrap(),
+            prints(home.path()).unwrap(),
             [(
                 "brainsty".to_owned(),
                 package("brainsty", "1.0.0", b"x").print()

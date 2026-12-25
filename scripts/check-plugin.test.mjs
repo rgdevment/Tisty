@@ -7,20 +7,20 @@ import { basename, dirname, join } from "node:path";
 import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
-import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
-import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
-import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
-import { changesIn, untold } from "../templates/plugin/sdk/changes.mjs";
-import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
-import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
-import { opened } from "../templates/plugin/sdk/pages.mjs";
-import { misnamed, read, tooEarly, unfiled } from "../templates/plugin/sdk/reading.mjs";
-import { RULES } from "../templates/plugin/sdk/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
-import { besideKinds, idle, oneWay, tested, thin } from "../templates/plugin/sdk/testing.mjs";
-import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
-import { copiesOf, typesIn } from "./plugin-kit.mjs";
+import { disordered } from "../create-tisty-plugin/template/sdk/base.mjs";
+import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../create-tisty-plugin/template/sdk/check.mjs";
+import { covered, mapsOf, ran, ranInNode, tied, together } from "../create-tisty-plugin/template/sdk/coverage.mjs";
+import { dead, formsIn } from "../create-tisty-plugin/template/sdk/forms.mjs";
+import { changesIn, untold } from "../create-tisty-plugin/template/sdk/changes.mjs";
+import { printsOf, touched } from "../create-tisty-plugin/template/sdk/kit.mjs";
+import { noticesOf } from "../create-tisty-plugin/template/sdk/notices.mjs";
+import { opened } from "../create-tisty-plugin/template/sdk/pages.mjs";
+import { misnamed, read, tooEarly, unfiled } from "../create-tisty-plugin/template/sdk/reading.mjs";
+import { RULES } from "../create-tisty-plugin/template/sdk/rules.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../create-tisty-plugin/template/sdk/simulated.mjs";
+import { besideKinds, idle, oneWay, tested, thin } from "../create-tisty-plugin/template/sdk/testing.mjs";
+import { newest, replaced, updated } from "../create-tisty-plugin/template/sdk/update.mjs";
+import { typesIn } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -878,12 +878,12 @@ test("a plugin that asks for a Tisty older than its API is told the first that h
   for (const one of [">=1.61.0", ">=1.61.0-rc.1", ">=1.61", ">=1.61.1", ">=1.100.0", ">=2"]) assert.ok(!early("1.0.0", one), one);
   assert.deepEqual([early("1.1.0", ">=1.62.0"), early("1.0.7", ">=1.62.0"), early("1.1.2", ">=1.63.0")], [true, false, false]);
   assert.match(tooEarly({ api: "1.0.0", tisty: ">=1.60.0" }).join(), /the first that has the API 1\.0\.0 is 1\.61\.0/);
-  const template = JSON.parse(readFileSync(join(ROOT, "templates/plugin/manifest.json"), "utf8"));
+  const template = JSON.parse(readFileSync(join(ROOT, "create-tisty-plugin/template/manifest.json"), "utf8"));
   assert.equal(template.tisty, `>=${RULES.since[RULES.api.split(".", 2).join(".")]}`);
 });
 
 test("the guide names each thing a plugin may add, with a permission Tisty has", () => {
-  const guide = readFileSync(join(ROOT, "templates/plugin/sdk/README.md"), "utf8").replaceAll("\r\n", "\n");
+  const guide = readFileSync(join(ROOT, "create-tisty-plugin/template/sdk/README.md"), "utf8").replaceAll("\r\n", "\n");
   const rows = guide.split("## What it can add\n")[1].split("\n## ")[0].split("\n").filter((one) => one.startsWith("| `") && !one.startsWith("| `contributes`"));
   const words = (text) => [...text.matchAll(/`([^`]+)`/g)].map(([, one]) => one);
   const { contributes } = JSON.parse(readFileSync(join(ROOT, "packages/tisty-api/contract/openrpc.json"), "utf8"))["x-tisty-manifest"].fields.properties;
@@ -902,7 +902,7 @@ test("a block that takes only proposals refuses to be written", async () => {
 test("the build of the template carries what a new document starts from", () => {
   const folder = mkdtempSync(join(ROOT, "node_modules", ".tisty-build-"));
   try {
-    cpSync(join(ROOT, "templates", "plugin"), folder, { recursive: true, filter: (at) => !["node_modules", "package"].includes(basename(at)) });
+    cpSync(join(ROOT, "create-tisty-plugin/template"), folder, { recursive: true, filter: (at) => !["node_modules", "package"].includes(basename(at)) });
     write(folder, { "starts/first.mmd": "a\n" });
     const ran = spawnSync(process.execPath, ["build.mjs"], { cwd: folder, encoding: "utf8" });
     assert.equal(ran.status, 0, ran.stderr);
@@ -1045,7 +1045,7 @@ window.takeSecond = () => {
 };`;
 
 test("a page tells the focus that place took from the one the person took", async () => {
-  const draw = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/draw.ts", import.meta.url), "utf8"));
+  const draw = stripTypeScriptTypes(readFileSync(new URL("../create-tisty-plugin/template/sdk/draw.ts", import.meta.url), "utf8"));
   const { built, told } = packed("leaves", { ...view(), "view.html": page(`<script type="module" src="./leaves.js"></script>`), "draw.js": draw, "leaves.js": LEAVES });
   const mine = await simulated({ built, told });
   try {
@@ -1059,7 +1059,7 @@ test("a page tells the focus that place took from the one the person took", asyn
 });
 
 test("a field to look for something asks to be left as it is written, and takes what any field does", async () => {
-  const draw = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/draw.ts", import.meta.url), "utf8"));
+  const draw = stripTypeScriptTypes(readFileSync(new URL("../create-tisty-plugin/template/sdk/draw.ts", import.meta.url), "utf8"));
   const asks = 'import { searchField } from "./draw.js";\ndocument.body.append(searchField({ placeholder: "Find", value: "pan" }));';
   const { built, told } = packed("looks for", { ...view(), "view.html": page(`<script type="module" src="./asks.js"></script>`), "draw.js": draw, "asks.js": asks });
   const mine = await simulated({ built, told });
@@ -1448,7 +1448,7 @@ test("the notices carry every text a library's licence comes in, and nothing tha
 });
 
 test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {
-  const code = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/keys.ts", import.meta.url), "utf8"));
+  const code = stripTypeScriptTypes(readFileSync(new URL("../create-tisty-plugin/template/sdk/keys.ts", import.meta.url), "utf8"));
   const { isComposed, letterOf } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
   const pressed = (key, code, altKey = false) => letterOf({ key, code, altKey });
   assert.deepEqual([pressed("S", "KeyS"), pressed("q", "KeyA"), pressed("ы", "KeyS")], ["s", "q", "s"]);
@@ -1553,21 +1553,6 @@ test("in sdk/ only a file may be named .DS_Store, and a link is never Tisty's", 
   assert.deepEqual(touched(kit), ["sdk/.DS_Store is not Tisty's", "sdk/more is not Tisty's"]);
 });
 
-test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
-  const root = write(join(scratch, "officials"), {
-    "biome.json": "{}",
-    "diary/sdk/bridge.ts": "old",
-    "diary/sdk/own.ts": "",
-    "diary/sdk/.DS_Store": "",
-    "ideas/manifest.json": "{}",
-  });
-  const at = (name) => join(root, "diary", "sdk", name);
-  assert.deepEqual(copiesOf({ "bridge.ts": "new", "line.ts": "line" }, root), {
-    files: { [at("bridge.ts")]: "new", [at("line.ts")]: "line" },
-    spare: [at("own.ts")],
-  });
-});
-
 test("the kit follows the newest version published with its major, and none while there is none", () => {
   const refs = ["1.2.0", "1.10.1", "1.10.0", "2.0.0"].map((one) => `abc\trefs/tags/plugin-api-v${one}`).join("\n");
   assert.equal(newest(refs, 1), "plugin-api-v1.10.1");
@@ -1582,8 +1567,8 @@ const inGit = (at, ...args) => {
 
 const publishedKit = (name, files) => {
   const tisty = join(scratch, name);
-  const kit = join(tisty, "templates/plugin/sdk");
-  kitIn(`${name}/templates/plugin/sdk`, files);
+  const kit = join(tisty, "create-tisty-plugin/template/sdk");
+  kitIn(`${name}/create-tisty-plugin/template/sdk`, files);
   inGit(tisty, "init", "--quiet", "--initial-branch", "main");
   inGit(tisty, "config", "uploadpack.allowFilter", "true");
   const publish = (tag) => {
@@ -1683,7 +1668,7 @@ test("run from a hook of git, update asks nothing of the author's repository", (
   publish("plugin-api-v1.1.0");
   const author = join(scratch, "author");
   write(author, { "src/index.ts": "" });
-  cpSync(fileURLToPath(new URL("../templates/plugin/sdk", import.meta.url)), join(author, "sdk"), { recursive: true });
+  cpSync(fileURLToPath(new URL("../create-tisty-plugin/template/sdk", import.meta.url)), join(author, "sdk"), { recursive: true });
   inGit(author, "init", "--quiet");
   const env = { ...process.env, GIT_DIR: join(author, ".git"), GIT_INDEX_FILE: join(author, ".git", "index") };
   const said = spawnSync(process.execPath, [join(author, "sdk", "update.mjs"), "--check", "--from", from], { cwd: author, encoding: "utf8", env });

@@ -206,7 +206,7 @@ test("the workflow the template ships is parsed and linted as this repository's 
   const runs = Object.values(workflow("rules.yml").jobs)
     .flatMap((job) => job.steps ?? [])
     .flatMap((step) => (step.run ?? "").split("\n"));
-  const theirs = "templates/plugin/.github";
+  const theirs = "create-tisty-plugin/template/.github";
   const parsing = runs.filter((line) => line.includes("for one in .github/workflows/"));
   const linting = runs.filter((line) => /actionlint"/.test(line) && !line.includes("tar "));
   const judging = runs.filter((line) => /zizmor .*--min-severity/.test(line));

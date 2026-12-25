@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
@@ -13,11 +13,6 @@ const host = process.env.TAURI_DEV_HOST;
 
 const app = dirname(fileURLToPath(import.meta.url));
 const repository = dirname(app);
-const officials = join(repository, "core-plugins");
-// Those on the template's base carry its kit, whose check runs their tests in Node, on the package it built.
-const onTheBase = (existsSync(officials) ? readdirSync(officials) : []).filter((id) =>
-  existsSync(join(officials, id, "sdk")),
-);
 // Found by walking up, so a copy of the app in a mutation sandbox still reads the repository's languages.
 const locales = (function up(from: string): string {
   const here = join(from, "locales");
@@ -95,8 +90,6 @@ const lightViewer: Plugin = {
 export default defineConfig(async () => ({
   resolve: {
     alias: { "@locales": locales },
-    // The check of a plugin leaves a React of its own beside it, and a test that draws its code would run on two.
-    dedupe: ["react", "react-dom", "@xyflow/react"],
   },
   define: defines(flags),
   plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, fromShared(), sharedLibraries()],
@@ -112,16 +105,8 @@ export default defineConfig(async () => ({
   test: {
     environment: "jsdom",
     setupFiles: "./src/tests/setup.ts",
-    include: [
-      "src/**/*.test.ts?(x)",
-      "../packages/*/tests/**/*.test.ts?(x)",
-      "../core-plugins/*/tests/**/*.test.ts?(x)",
-    ],
-    exclude: [
-      "../packages/tisty-light-viewer/**",
-      "**/node_modules/**",
-      ...onTheBase.map((id) => `../core-plugins/${id}/tests/{unit,integration,e2e}/**`),
-    ],
+    include: ["src/**/*.test.ts?(x)", "../packages/*/tests/**/*.test.ts?(x)"],
+    exclude: ["../packages/tisty-light-viewer/**", "**/node_modules/**"],
     env: { TZ: "UTC" },
     testTimeout: 30000,
     coverage: {

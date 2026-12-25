@@ -20,7 +20,7 @@ env:
 
 jobs:
   plugins:
-    name: what the official plugins and the template carry has no known vulnerability
+    name: what the plugin template carries has no known vulnerability
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -34,8 +34,7 @@ jobs:
         with:
           scan-args: |-
             --recursive
-            ./core-plugins
-            ./templates/plugin
+            ./create-tisty-plugin/template
 
   moved:
     name: the crates an advisory names move past it

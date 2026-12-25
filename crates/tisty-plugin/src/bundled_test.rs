@@ -296,23 +296,35 @@ fn who_turned_off_the_diary_opening_pages_finds_it_off_after_an_update() {
 #[test]
 fn the_officials_missing_from_a_build_are_named_in_order() {
     assert_eq!(
-        lacking(["ideas", "brainsty"]),
+        lacking(["ideas", "brainsty"], Some("1")),
         ["agents", "diagrams", "diary"]
     );
-    assert_eq!(lacking([]), OFFICIALS);
+    assert_eq!(lacking([], Some("1")), OFFICIALS);
 }
 
 #[test]
 fn no_official_is_missing_when_all_are_there_in_any_order() {
-    assert!(lacking(["ideas", "diary", "diagrams", "brainsty", "agents"]).is_empty());
+    let all = ["ideas", "diary", "diagrams", "brainsty", "agents"];
+
+    assert!(lacking(all, Some("1")).is_empty());
 }
 
 #[test]
 fn a_strange_id_does_not_count_for_any_official() {
     assert_eq!(
-        lacking(["agents", "brainsty", "diagrams", "diary", "kanban"]),
+        lacking(
+            ["agents", "brainsty", "diagrams", "diary", "kanban"],
+            Some("1")
+        ),
         ["ideas"]
     );
+}
+
+#[test]
+fn a_build_not_asked_for_all_of_them_goes_on_without_any() {
+    for asked in [None, Some("")] {
+        assert!(lacking([], asked).is_empty(), "{asked:?}");
+    }
 }
 
 #[test]

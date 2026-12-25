@@ -19,7 +19,7 @@ Thumbs.db
 
 # Built per release, never committed: the CLI rides along with the window.
 app/src-tauri/binaries/
-# Laid down by app/src-tauri/build.rs: the officials this build carries, none without the plugins flag.
+# Laid down by app/src-tauri/build.rs: the officials this build carries.
 app/src-tauri/officials/
 # Brought and checked by `cargo run -p tisty-officials`: the officials app/src-tauri/officials.json fixes.
 app/src-tauri/officials-published/
@@ -45,6 +45,3 @@ packages/tisty-share-web/wasm/
 !contracts/dist/
 contracts/dist/rust/target/
 contracts/dist/rust/Cargo.lock
-
-# Written and removed by the test of core-plugins/biome.json.
-core-plugins/_probe-*/

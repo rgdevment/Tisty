@@ -1,11 +1,12 @@
 import { exec, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 // What someone with no clone of Tisty does: starts a plugin as npm create does it, and checks it there.
+// Given the folder of the Diary's repository, it does the same with a plugin started from it: node scripts/plugin-away.mjs [--diary <folder>]
 const KIT = fileURLToPath(new URL("plugin-kit.mjs", import.meta.url));
 
 // Windows may hand a folder over by its short name, like RUNNER~1, and a tool that asks the disk gets the long one: the template has to build from both.
@@ -16,6 +17,9 @@ function short(path) {
   return existsSync(said) ? said : path;
 }
 
+const at = process.argv.indexOf("--diary");
+if (at > 0 && !process.argv[at + 1]) throw new Error("name the folder of the repository of the Diary after --diary");
+const diary = at > 0 ? resolve(process.argv[at + 1]) : undefined;
 const room = mkdtempSync(join(tmpdir(), "a plugin of mine "));
 const creator = join(room, "creator");
 mkdirSync(join(room, "of mine"));
@@ -27,10 +31,10 @@ function run(what, cwd) {
   return said;
 }
 
-run(`"${process.execPath}" "${KIT}" --create "${creator}"`, room);
+run(`"${process.execPath}" "${KIT}" --create "${creator}"${diary ? ` --diary "${diary}"` : ""}`, room);
 run("npm pack --silent", creator);
 const packed = join(creator, readdirSync(creator).find((name) => name.endsWith(".tgz")) ?? "nothing.tgz");
-const STARTS = { "first-plugin": "", "my-diary": " --from diary" };
+const STARTS = { "first-plugin": "", ...(diary && { "my-diary": " --from diary" }) };
 for (const [id, from] of Object.entries(STARTS)) run(`npm exec --yes --package="${packed}" -- create-tisty-plugin ${id} --author Ana --github ana${from}`, mine);
 
 async function checks(id) {
@@ -46,4 +50,4 @@ if (wrong.length > 0) {
   for (const one of wrong) console.error(`x  ${one}`);
   process.exit(1);
 }
-console.log("ok a plugin just created, from the template or from the Diary, installs, builds and checks in a folder of its own, and says what it could not check");
+console.log(`ok a plugin just created, from the template${diary ? " or from the Diary" : ""}, installs, builds and checks in a folder of its own, and says what it could not check`);

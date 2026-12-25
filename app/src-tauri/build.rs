@@ -3,7 +3,7 @@ mod officials;
 
 use std::path::Path;
 
-use tisty_plugin::bundled::lacking;
+use tisty_plugin::bundled::{ALL_OF_THEM, lacking};
 use tisty_plugin::package::Package;
 use tisty_plugin::published::{self, BROUGHT, PINS};
 
@@ -22,17 +22,19 @@ fn main() {
 
 // Before `tauri_build`, which copies what `tauri.conf.json` names, as the bundler does after it.
 fn officials_staged() {
-    let (plugins, into) = (Path::new("../../core-plugins"), Path::new("officials"));
+    let into = Path::new("officials");
     let brought = published::brought(Path::new(""))
         .unwrap_or_else(|why| panic!("\nan official could not be taken in: {why}\n"));
-    let ids = officials::staged(plugins, &brought, into)
+    let ids = officials::staged(&brought, into)
         .unwrap_or_else(|why| panic!("\nthe officials could not be laid down: {why}\n"));
-    let lacking = lacking(ids.iter().map(String::as_str));
+    let asked = std::env::var(ALL_OF_THEM).ok();
+    let lacking = lacking(ids.iter().map(String::as_str), asked.as_deref());
     assert!(
         lacking.is_empty(),
-        "\nthis build would go out without {}\n",
+        "\nthis build would go out without {}: {PINS} does not fix them\n",
         lacking.join(", ")
     );
+    println!("cargo:rerun-if-env-changed={ALL_OF_THEM}");
     println!("cargo:rerun-if-changed=build/officials.rs");
     println!("cargo:rerun-if-changed={PINS}");
     if !brought.is_empty() {
@@ -46,9 +48,6 @@ fn officials_staged() {
     let out = std::env::var_os("OUT_DIR").expect("cargo says where to write");
     std::fs::write(Path::new(&out).join("officials.rs"), said)
         .unwrap_or_else(|why| panic!("\nthe prints of the officials could not be kept: {why}\n"));
-    for id in ids.iter().filter(|id| !brought.contains_key(*id)) {
-        println!("cargo:rerun-if-changed=../../core-plugins/{id}/package");
-    }
 }
 
 fn print_of(laid: &Path) -> String {

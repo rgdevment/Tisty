@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -179,28 +179,6 @@ export const amissInside = (found, left) => [
     .map(([path, allowed]) => `${path} now reaches into a plugin ${found[path] ?? 0} times: lower its count from ${allowed}`),
 ];
 
-// The plugins of core-plugins/ take tisty-api alone, which core-plugins/biome.json holds; a relative path it cannot judge stays here.
-const plugins = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
-
-export const outsideIn = (code, at, own) =>
-  [...code.matchAll(FROM)]
-    .map(([, from]) => from)
-    .filter((from) => from.startsWith(".") && relative(own, resolve(dirname(at), from)).startsWith(".."));
-
-export const astray = (root = plugins) =>
-  existsSync(root)
-    ? readdirSync(root, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((entry) => {
-          const own = join(root, entry.name);
-          return filesOf(own).flatMap((at) =>
-            outsideIn(readFileSync(at, "utf8"), at, own).map(
-              (from) => `${relative(root, at).split(sep).join("/")} reaches ${from}, outside its own folder`,
-            ),
-          );
-        })
-    : [];
-
 export const found = () =>
   Object.fromEntries(
     filesOf(src)
@@ -211,7 +189,7 @@ export const found = () =>
   );
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const wrong = [...amiss(found(), PAST_API), ...amissInside(leaning(), INSIDE_A_PLUGIN), ...crossing(), ...astray()];
+  const wrong = [...amiss(found(), PAST_API), ...amissInside(leaning(), INSIDE_A_PLUGIN), ...crossing()];
   if (wrong.length > 0) {
     for (const one of wrong) console.error(`x  ${one}`);
     process.exit(1);

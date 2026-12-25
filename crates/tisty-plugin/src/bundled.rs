@@ -1,9 +1,5 @@
-use std::io;
-use std::path::Path as Folder;
-
 use semver::Version;
 
-use crate::approved::laid;
 use crate::install;
 use crate::package::Package;
 use crate::record::{Grant, Installed};
@@ -13,35 +9,25 @@ use crate::{Admission, Refusal, admit, manifest};
 
 pub type Prints<'a> = &'a [(&'a str, &'a str)];
 
-/// The officials every Tisty carries, wherever a build takes each one from.
+/// The officials every Tisty that goes out carries.
 pub const OFFICIALS: [&str; 5] = ["agents", "brainsty", "diagrams", "diary", "ideas"];
 
-/// The officials that are not among these, for a build to stop instead of going out without one.
-pub fn lacking<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
+/// Set by whoever builds a version to go out, which stops without all five; any other build goes on with those it has.
+pub const ALL_OF_THEM: &str = "TISTY_ALL_OFFICIALS";
+
+/// The officials a build may not go on without: none unless it was asked for all of them.
+pub fn lacking<'a>(
+    ids: impl IntoIterator<Item = &'a str>,
+    all_asked: Option<&str>,
+) -> Vec<&'static str> {
+    if all_asked.is_none_or(str::is_empty) {
+        return Vec::new();
+    }
     let found: Vec<&str> = ids.into_iter().collect();
     OFFICIALS
         .into_iter()
         .filter(|id| !found.contains(id))
         .collect()
-}
-
-/// The print of each official a build finds ready, for a build script to compile in.
-pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
-    let mut all = Vec::new();
-    for entry in std::fs::read_dir(plugins)? {
-        let home = entry?.path();
-        let ready = home.join("package");
-        let Some(id) = home.file_name().and_then(|one| one.to_str()) else {
-            continue;
-        };
-        if ready.is_dir() {
-            let package = laid(&ready)
-                .ok_or_else(|| io::Error::other(format!("{} is no plugin", ready.display())))?;
-            all.push((id.to_owned(), package.print()));
-        }
-    }
-    all.sort();
-    Ok(all)
 }
 
 /// What this computer knows of an official before its copy is laid down.

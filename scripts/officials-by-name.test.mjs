@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { OFFICIALS } from "./installer-officials.mjs";
 import { ALLOWED, IDS, decisions, inTree, judged, said } from "./officials-by-name.mjs";
 
 const hits = (text, path = "app/src/a.ts") => decisions([{ path, text }]).map((hit) => hit.line);
@@ -29,10 +29,8 @@ test("asking whether the person turned an official off is not: it gives a plugin
 });
 
 test("it knows every official there is", () => {
-  const all = readdirSync(new URL("../core-plugins", import.meta.url), { withFileTypes: true });
-  const ids = all.filter((one) => one.isDirectory() && one.name !== "node_modules").map((one) => one.name);
-  assert.ok(ids.length > 0);
-  assert.deepEqual(ids.filter((id) => !IDS.includes(id)), []);
+  assert.equal(OFFICIALS.length, 5);
+  assert.deepEqual(OFFICIALS.filter((id) => !IDS.includes(id)), []);
 });
 
 test("a folder, a page or a kind of document with the same word is not", () => {

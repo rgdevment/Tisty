@@ -1,4 +1,4 @@
-//! An official a build takes from a published version, fixed and signed, instead of from this repository.
+//! The officials a build carries: each from its published version, fixed and signed.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -8,7 +8,7 @@ use semver::Version;
 use serde::Deserialize;
 
 use crate::archive::{self, LIMITS};
-use crate::bundled::{OFFICIALS, prints_under};
+use crate::bundled::OFFICIALS;
 use crate::package::{Package, is_sha256, sha256};
 use crate::{Refusal, manifest};
 #[cfg(feature = "officials")]
@@ -75,7 +75,7 @@ impl Pin {
     }
 }
 
-/// The version of each official that lives in a repository of its own; one that is not named comes from this one.
+/// The version of each official a build carries; one that is not named is not carried.
 pub fn pins(home: &Path) -> Result<Pins, Fault> {
     let bytes = std::fs::read(home.join(PINS)).map_err(|why| Fault::Unreadable(why.to_string()))?;
     let pins: Pins =
@@ -138,17 +138,15 @@ pub fn brought(home: &Path) -> Result<BTreeMap<String, Contents>, Fault> {
         .collect()
 }
 
-/// The print of each official a build carries: the one fixed where there is one, and the one under `plugins` for the rest.
-pub fn prints(plugins: &Path, home: &Path) -> Result<Vec<(String, String)>, Fault> {
-    let mut all: BTreeMap<String, String> = prints_under(plugins)?.into_iter().collect();
-    for (id, contents) in brought(home)? {
-        let package = Package::from_contents(contents).map_err(|why| Fault::Refused {
-            id: id.clone(),
-            why,
-        })?;
-        all.insert(id, package.print());
-    }
-    Ok(all.into_iter().collect())
+/// The print of each official a build carries, for a build script to compile in.
+pub fn prints(home: &Path) -> Result<Vec<(String, String)>, Fault> {
+    brought(home)?
+        .into_iter()
+        .map(|(id, contents)| match Package::from_contents(contents) {
+            Ok(package) => Ok((id, package.print())),
+            Err(why) => Err(Fault::Refused { id, why }),
+        })
+        .collect()
 }
 
 // The sha256 fixed in the repository rules; the signature is held to besides it, and only then is the package admitted.

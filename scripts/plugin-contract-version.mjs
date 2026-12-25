@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CONTRACT = "packages/tisty-api/contract/openrpc.json";
-const KIT = "templates/plugin/sdk/kit.json";
+const KIT = "create-tisty-plugin/template/sdk/kit.json";
 const TAG = /refs\/tags\/(plugin-api-v(\d+)\.(\d+)\.(\d+))$/;
 const TEXT = new Set(["description", "title", "examples", "$comment", "x-tisty-since", "x-tisty-deprecated"]);
 const RISKS = ["minimal", "medium", "risky", "critical"];

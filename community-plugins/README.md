@@ -10,8 +10,9 @@ commit of its author's repository to build.
 
 ## Make one
 
-**[The template](../templates/plugin/)** is a small plugin that works, to copy and
-make yours. Its [guide](../templates/plugin/sdk/README.md) says what a plugin can
+**[The template](../create-tisty-plugin/template/)** is a small plugin that
+works, to copy and make yours. Its
+[guide](../create-tisty-plugin/template/sdk/README.md) says what a plugin can
 add, how it talks to Tisty and how to test it. You do not need Tisty's code.
 
 ## Propose yours, or a new version
@@ -82,7 +83,8 @@ From the second version on, `CHANGELOG.md` needs a section with its number, as
 `## 1.1.0`, and a line for each new permission, each new site it talks to and
 each thing it does in another way. It is read from the commit you propose and not
 from the pull request, and
-[the guide](../templates/plugin/sdk/README.md#say-what-changes) has an example.
+[the guide](../create-tisty-plugin/template/sdk/README.md#say-what-changes) has
+an example.
 
 One pull request is for one plugin.
 
@@ -226,7 +228,7 @@ What it holds to:
 - `tisty-plugins` can ask for a moderator too, with the reasons in `moderator`,
   in its result. One without that list, or with a reason not known here, waits for
   one.
-- The class of each permission is the one of `templates/plugin/sdk/rules.json`
+- The class of each permission is the one of `create-tisty-plugin/template/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
 - A permission is new when none of the version on `main` covers it, as Tisty
   decides on the computer of a person: the same id, narrowed to the same, and for

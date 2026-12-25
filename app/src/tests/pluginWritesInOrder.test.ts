@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { above } from "./above";
 
@@ -13,8 +13,8 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: ipc.cancel,
 }));
 
-import { isWrite } from "../../../templates/plugin/sdk/line";
-import { patienceFor } from "../../../templates/plugin/sdk/patience";
+import { isWrite } from "../../../create-tisty-plugin/template/sdk/line";
+import { patienceFor } from "../../../create-tisty-plugin/template/sdk/patience";
 import { CALL_TIMEOUT_MS, type Methods, openBridge, TURN_TIMEOUT_MS } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { unsettled } from "../saving";
@@ -224,14 +224,8 @@ describe("what a plugin writes, one call right after another", () => {
       .filter((one) => !("timeoutMs" in one["x-tisty-limits"]))
       .map((one) => one.name);
     expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
-    for (const own of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
-      const folders = above(`core-plugins/${own}`);
-      const at = ["sdk", "src"]
-        .map((folder) => `${folders}/${folder}/bridge.ts`)
-        .find((one) => existsSync(one));
-      const code = readFileSync(at ?? "", "utf8");
-      expect(code, own).toMatch(/patienceFor\(method\)/);
-    }
+    const kit = readFileSync(above("create-tisty-plugin/template/sdk/bridge.ts"), "utf8");
+    expect(kit).toMatch(/patienceFor\(method\)/);
   });
 
   it("has no time limit in the contract for any call whose permission is to write", () => {

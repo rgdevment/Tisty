@@ -67,3 +67,20 @@ describe("the name of a shortcut", () => {
     expect((await import("../src/macKeys")).shortcut("R")).toBe("Ctrl+R");
   });
 });
+
+describe("the key that commands", () => {
+  it("is Control on Windows, and Command alone on a Macintosh", async () => {
+    const held = (metaKey: boolean, ctrlKey: boolean) => ({ metaKey, ctrlKey });
+
+    on(WINDOWS);
+    const windows = (await import("../src/macKeys")).modKey;
+    expect(windows(held(false, true))).toBe(true);
+    expect(windows(held(true, false))).toBe(true);
+    expect(windows(held(false, false))).toBe(false);
+
+    on(MAC);
+    const mac = (await import("../src/macKeys")).modKey;
+    expect(mac(held(false, true))).toBe(false);
+    expect(mac(held(true, false))).toBe(true);
+  });
+});
