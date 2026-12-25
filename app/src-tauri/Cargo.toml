@@ -30,7 +30,7 @@ tisty-plugin.workspace = true
 # Which roots the person or whoever runs this machine said no to: no other crate here lists them.
 schannel = "0.1"
 winreg.workspace = true
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "ApplicationModel",
   "Management_Deployment",
   "Services_Store",
@@ -126,7 +126,7 @@ proptest.workspace = true
 rustls = { version = "0.23", default-features = false, features = ["std", "aws_lc_rs"] }
 
 [target."cfg(windows)".dev-dependencies]
-windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_System_Threading"] }
+windows = { version = "0.101", features = ["Win32_Graphics_Gdi", "Win32_System_Threading"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
