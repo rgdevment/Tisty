@@ -6,7 +6,6 @@ packages:
   - "contracts/dist/typescript"
 overrides:
   "@stryker-mutator/core>minimatch": "^11.0.1"
-  css-what: "^8.1.0"
   markdown-it: "^15.0.3"
   mermaid>katex: "^0.19.1"
   micromark-extension-math>katex: "^0.18.9"
@@ -14,6 +13,7 @@ overrides:
   readdir-glob>minimatch: "^11.0.8"
   smol-toml: "^1.9.0"
   typed-rest-client>qs: "^6.15.2"
+  webdriverio>cheerio: "-"
 allowBuilds:
   edgedriver: false
   fsevents: false
