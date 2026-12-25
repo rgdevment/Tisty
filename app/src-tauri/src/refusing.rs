@@ -90,6 +90,7 @@ const REFUSALS: &[&str] = &[
     "notATaskId",
     "notAListId",
     "notADate",
+    "notAWritableDate",
     "notAPriority",
     "notACadence",
     "pastDeadline",

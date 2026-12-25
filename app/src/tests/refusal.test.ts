@@ -35,6 +35,10 @@ describe("saidPlainly", () => {
     );
   });
 
+  it("says which date was written when it is not one", () => {
+    expect(saidPlainly({ code: "notADate", name: "mañana" })).toBe("mañana is not a date");
+  });
+
   it("uses the bare sentence when there is no name to fill", () => {
     expect(saidPlainly({ code: "untitled" })).toBe("A title is required");
   });
