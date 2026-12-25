@@ -44,7 +44,7 @@ impl Born {
     }
 }
 
-fn born_under(doc: &str, before: &str) -> String {
+pub(crate) fn born_under(doc: &str, before: &str) -> String {
     let heads = tisty_markdown::outline(&tisty_markdown::read(before));
     let anchor = heads.last().map_or("", |head| head.id.as_str());
     format!("{doc}#{anchor}")

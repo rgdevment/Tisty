@@ -231,6 +231,9 @@ export function pluginBlocks(
     const drawn = page.createElement("figure");
     drawn.className = figure.className.replace(/\b(?:code|diagram)\b/, "plugin-block");
     placeCopied(figure, drawn);
+    // A comparison marks the block that left and the one that came: the drawing stands for it, mark and all.
+    const change = figure.getAttribute("data-change");
+    if (change) drawn.dataset.change = change;
     drawn.dataset.language = language;
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);

@@ -324,7 +324,7 @@ impl Asked<'_> {
         let arrived = match (asked.kind, to) {
             (EntryGoes::Task, list) => {
                 drop(alone);
-                self.to_a_task(&mut now, &entry.text, list, persons)
+                self.to_a_task(&mut now, &entry.text, &leaving.file, list, persons)
             }
             (EntryGoes::Doc, to) => {
                 let filed = brainstorm::filed(&entry.text, &entry.heading);
@@ -362,10 +362,11 @@ impl Asked<'_> {
         &self,
         now: &mut Session,
         text: &str,
+        file: &str,
         list: Option<&str>,
         persons: bool,
     ) -> Result<Written, Fault> {
-        let made = crate::plugin_tasks::from_an_entry(now, self.record, text, list, persons)?;
+        let made = crate::plugin_tasks::from_an_entry(now, self.record, text, file, list, persons)?;
         Ok(Written {
             said: Value::Null,
             doc: made.id.to_string(),

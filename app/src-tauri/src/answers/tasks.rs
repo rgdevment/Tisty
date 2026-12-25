@@ -407,6 +407,7 @@ pub(crate) fn planned_from_an_idea(
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
+    born: String,
     makes_lists: bool,
 ) -> Answer<tisty_core::api::tasks::capture::Plan> {
     use tisty_core::api::tasks::capture::{Draft, Filing};
@@ -429,6 +430,7 @@ pub(crate) fn planned_from_an_idea(
     if let Some(spec) = &draft.deadline {
         ahead(spec, &now, "pastDeadline")?;
     }
+    draft.source = Some(born);
     Ok(tisty_core::api::tasks::capture::plan(state, draft)?)
 }
 
@@ -438,8 +440,9 @@ pub(crate) fn from_an_idea(
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
+    born: String,
 ) -> Answer<crate::plugin_docs::Made> {
-    let plan = planned_from_an_idea(&session.state, text, spoken, list, true)?;
+    let plan = planned_from_an_idea(&session.state, text, spoken, list, born, true)?;
     session.commit_all(plan.ops)?;
     let made = session.state.tasks.get(&plan.task);
     Ok(crate::plugin_docs::Made {
