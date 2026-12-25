@@ -57,13 +57,14 @@ test("only officials are fixed", () => {
   assert.deepEqual(fixed().filter((id) => !OFFICIALS.includes(id)), []);
 });
 
-test("a version that goes out is built with the five or not at all, on every system", () => {
+test("a stable version is built with the five or not at all, on every system, and a candidate with those fixed", () => {
   const named = read("crates/tisty-plugin/src/bundled.rs").match(/ALL_OF_THEM: &str = "(\w+)"/)[1];
   const release = read(".github/workflows/release.yml");
   const [everywhere] = release.split(/^jobs:$/m);
-  assert.match(everywhere, new RegExp(`^env:\\n(?:  .*\\n)*  ${named}: "1"$`, "m"));
-  assert.equal(release.split(named).length, 2, "no job may take it back");
-  assert.match(release, /installer-officials\.mjs --all /);
+  const stableAlone = "${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') && '1' || '' }}";
+  assert.ok(everywhere.split(/\r?\n/).includes(`  ${named}: ${stableAlone}`));
+  assert.equal(release.split(`${named}:`).length, 3, "no job may take it back");
+  assert.ok(release.includes(`installer-officials.mjs \${${named}:+--all} `));
   for (const script of ["app/src-tauri/build.rs", "crates/tisty-cli/build.rs"]) {
     const text = read(script);
     assert.match(text, /env::var\(ALL_OF_THEM\)/, script);
