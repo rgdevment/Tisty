@@ -214,6 +214,7 @@ export default function PluginWindow({ id, permission }: Props) {
           card={answering}
           places={places}
           has={kept?.row.granted}
+          waits={kept?.paused != null}
           onClose={() => {
             setAnswering(null);
             void pluginForget().catch(() => {});

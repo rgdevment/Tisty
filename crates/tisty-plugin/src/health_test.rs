@@ -233,7 +233,13 @@ fn another_version_or_another_reason_pauses_nothing_and_tistys_own_may_be_paused
     assert!(!marks.withdraw(&installed("kanban-board", "1.1.0"), &security));
     assert!(!marks.withdraw(&installed("kanban-board", "1.0.0"), &author));
     assert_eq!(marks, Marks::default());
-    assert!(marks.withdraw(&installed("brainsty", "1.0.0"), &own));
+    let brain = Installed {
+        provenance: crate::trust::Provenance::ReviewedToChangeTisty,
+        ..installed("brainsty", "1.0.0")
+    };
+    assert!(brain.is_official());
+    assert!(marks.withdraw(&brain, &own));
+    assert!(marks.turn_on("brainsty") && !marks.keeps_out(&brain));
 }
 
 #[test]

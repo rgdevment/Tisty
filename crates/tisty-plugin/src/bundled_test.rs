@@ -328,3 +328,90 @@ fn the_officials_are_the_ids_kept_for_tisty_without_its_own() {
 
     assert_eq!(kept, officials);
 }
+
+fn from_the_index(version: &str, code: &str) -> Installed {
+    Installed {
+        sealed_by: Some("a".repeat(64)),
+        ..installed(version, code)
+    }
+}
+
+fn settled_over(package: &Package, was: &Installed, opens: bool) -> Settled {
+    let print = package.print();
+    settle_over(package, &[("brainsty", &print)], was, || opens)
+}
+
+#[test]
+fn a_start_never_puts_an_older_copy_over_one_the_index_brought() {
+    let was = from_the_index("2.0.0", "b");
+
+    for copy in [package("1.0.0", "a"), package("2.0.0", "a")] {
+        assert_eq!(settled(&copy, Some(&was), false), Settled::Current);
+        assert_eq!(settled_over(&copy, &was, true), Settled::Current);
+    }
+    let same = package("2.0.0", "b");
+    assert_eq!(settled_over(&same, &was, true), Settled::Current);
+}
+
+#[test]
+fn a_newer_copy_of_the_installer_takes_the_place_of_one_the_index_brought_and_asks_as_ever() {
+    let mut was = from_the_index("1.0.0", "a");
+    was.granted.retain(|one| one.id != "docs.locked");
+
+    let Settled::Updated(record) = settled_over(&package("1.1.0", "b"), &was, true) else {
+        panic!("not updated");
+    };
+
+    assert_eq!(record.version, "1.1.0");
+    assert_eq!(record.sealed_by, None);
+    assert_eq!(granted(&record), ["links.read"]);
+    was.declared.retain(|one| one.id != "docs.locked");
+    let asks = settled_over(&package("1.1.0", "b"), &was, true);
+    assert!(matches!(asks, Settled::Paused(_)), "{asks:?}");
+}
+
+#[test]
+fn one_the_index_brought_that_no_longer_opens_here_gives_way_to_the_copy_of_the_installer() {
+    let mut was = from_the_index("2.0.0", "b");
+    was.granted.retain(|one| one.id != "docs.locked");
+
+    for version in ["1.0.0", "2.0.0"] {
+        let copy = package(version, "a");
+        let Settled::Updated(record) = settled_over(&copy, &was, false) else {
+            panic!("{version} not put back");
+        };
+
+        assert_eq!(record.version, version);
+        assert_eq!(record.print, copy.print());
+        assert_eq!(record.sealed_by, None);
+        assert_eq!(granted(&record), ["links.read"]);
+    }
+}
+
+#[test]
+fn the_copy_that_comes_back_waits_too_for_what_was_never_approved() {
+    let mut was = from_the_index("2.0.0", "b");
+    was.granted.retain(|one| one.id != "docs.locked");
+    was.declared.retain(|one| one.id != "docs.locked");
+
+    let Settled::Paused(paused) = settled_over(&package("1.0.0", "a"), &was, false) else {
+        panic!("let in unasked");
+    };
+
+    assert_eq!(paused.asks.len(), 1);
+    assert_eq!(paused.asks[0].id, "docs.locked");
+}
+
+#[test]
+fn whether_it_opens_is_asked_only_when_an_older_copy_would_take_its_place() {
+    let print = |copy: &Package| copy.print();
+    for (was, copy) in [
+        (from_the_index("1.0.0", "a"), package("1.1.0", "b")),
+        (from_the_index("1.0.0", "a"), package("1.0.0", "a")),
+        (installed("1.0.0", "a"), package("1.0.0", "a")),
+    ] {
+        settle_over(&copy, &[("brainsty", &print(&copy))], &was, || {
+            panic!("asked for {}", was.version)
+        });
+    }
+}

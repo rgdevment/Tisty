@@ -63,6 +63,8 @@ pub struct Shelved {
     /// Its other words, in English and as first written, that it is found by too.
     also: Vec<String>,
     official: bool,
+    /// It installs from the copy the installer carries, with no network.
+    carried: bool,
     permissions: Vec<Shown>,
     installed: Option<String>,
     /// The name of another one here under the same id, which did not come from the directory.
@@ -140,7 +142,8 @@ fn shelved(
         categories: entry.categories.clone(),
         keywords: told.keywords.to_vec(),
         also: entry.also().into_iter().map(str::to_owned).collect(),
-        official: false,
+        official: OFFICIALS.contains(&entry.id.as_str()),
+        carried: false,
         permissions: release
             .permissions
             .iter()
@@ -198,6 +201,7 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
             also: also(&manifest, &locales),
             categories: manifest.categories,
             official: true,
+            carried: true,
             permissions: manifest
                 .permissions
                 .iter()
@@ -216,9 +220,62 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
     OFFICIALS.into_iter().filter_map(one).collect()
 }
 
-fn own_about(resources: &Path, id: &str, tongue: &str) -> Option<String> {
-    let (manifest, locales) = crate::plugin_bundled::carried(resources, id)?;
-    locale::about(&locales, manifest.about.as_deref(), tongue).map(str::to_owned)
+fn offered_version(directory: &Directory, id: &str) -> Option<semver::Version> {
+    let entry = directory.entries.iter().find(|one| one.id == id)?;
+    match directory.offer(entry, &Here::now())? {
+        Offer::Release { release, .. } => semver::Version::parse(&release.version).ok(),
+        Offer::None { .. } => None,
+    }
+}
+
+// One of Tisty's own says it from the version that is shown: the index's when newer than the copy that came with it.
+fn about_of(
+    id: &str,
+    tongue: &str,
+    resources: Option<&Path>,
+    offered: Option<&semver::Version>,
+    long: impl Fn() -> Option<Abouts>,
+) -> Option<String> {
+    let of_index = || long().and_then(|all| all.of(id, tongue).map(str::to_owned));
+    let own = resources
+        .filter(|_| OFFICIALS.contains(&id))
+        .and_then(|resources| crate::plugin_bundled::carried(resources, id));
+    let Some((manifest, locales)) = own else {
+        return of_index();
+    };
+    offered
+        .filter(|version| **version > manifest.version)
+        .and_then(|_| of_index())
+        .or_else(|| locale::about(&locales, manifest.about.as_deref(), tongue).map(str::to_owned))
+}
+
+// One of Tisty's own is offered once: from the index where that one is newer, and always in Tisty's words for it.
+fn merged(own: Vec<Shelved>, mut index: Vec<Shelved>) -> Vec<Shelved> {
+    let version = |one: &Shelved| semver::Version::parse(&one.version).ok();
+    let mut all: Vec<Shelved> = own
+        .into_iter()
+        .map(|own| {
+            let Some(at) = index.iter().position(|one| one.id == own.id) else {
+                return own;
+            };
+            let found = index.remove(at);
+            if !found.opens || version(&found) <= version(&own) {
+                return own;
+            }
+            Shelved {
+                name: own.name,
+                description: own.description,
+                author: own.author,
+                categories: own.categories,
+                keywords: own.keywords,
+                also: own.also,
+                ..found
+            }
+        })
+        .collect();
+    index.sort_by_key(|one| !one.official);
+    all.append(&mut index);
+    all
 }
 
 async fn with_own(
@@ -238,9 +295,8 @@ async fn with_own(
             now.paths.plugins(),
         )
     };
-    let mut entries = elsewhere(move || own(&resources, tongue, &cache)).await?;
-    entries.append(&mut shelf.entries);
-    shelf.entries = entries;
+    let own = elsewhere(move || own(&resources, tongue, &cache)).await?;
+    shelf.entries = merged(own, shelf.entries);
     Ok(shelf)
 }
 
@@ -258,10 +314,10 @@ pub fn shelf(
         community,
         issued: directory.map(|one| one.issued),
         entries: directory
-            .filter(|_| community)
             .map(|one| {
                 one.entries
                     .iter()
+                    .filter(|entry| community || OFFICIALS.contains(&entry.id.as_str()))
                     .filter_map(|entry| shelved(one, entry, &installed, &here, tongue))
                     .collect()
             })
@@ -439,7 +495,7 @@ pub struct Newest {
     asks: Option<bool>,
 }
 
-fn newest(cache: &Path, directory: &Directory, here: &Here) -> Vec<Newest> {
+fn newest(cache: &Path, directory: &Directory, community: bool, here: &Here) -> Vec<Newest> {
     let one = |record: &Installed| {
         let ahead = update::ahead(record, directory, here)?;
         Some(Newest {
@@ -449,7 +505,10 @@ fn newest(cache: &Path, directory: &Directory, here: &Here) -> Vec<Newest> {
         })
     };
     let all = super::plugins::installed(cache);
-    all.iter().filter_map(one).collect()
+    all.iter()
+        .filter(|record| community || record.is_official())
+        .filter_map(one)
+        .collect()
 }
 
 /// Read from the directory already on this computer: nothing is asked of the network.
@@ -462,7 +521,7 @@ pub async fn plugins_ahead(
         let now = held(&session);
         (super::plugins::community_on(&now), now.paths.plugins())
     };
-    if !community {
+    if !COMMUNITY_PLUGINS {
         return Ok(Vec::new());
     }
     let (found, directory) = elsewhere(move || {
@@ -470,12 +529,12 @@ pub async fn plugins_ahead(
         let all = super::plugins::installed(&cache);
         let directory = all
             .iter()
-            .any(update::from_the_index)
+            .any(|one| (community || one.is_official()) && update::from_the_index(one))
             .then(|| cached(&cache))
             .flatten();
         let found = directory
             .as_ref()
-            .map(|one| newest(&cache, one, &Here::now()));
+            .map(|one| newest(&cache, one, community, &Here::now()));
         (found.unwrap_or_default(), directory)
     })
     .await?;
@@ -493,6 +552,7 @@ pub async fn directory_about(
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Option<String>> {
+    use tauri::Manager;
     let (cache, tongue) = {
         let now = held(&session);
         (
@@ -500,24 +560,21 @@ pub async fn directory_about(
             crate::native::lang(now.locale.as_deref()),
         )
     };
-    if OFFICIALS.contains(&id.as_str()) {
-        use tauri::Manager;
-        let Ok(resources) = app.path().resource_dir() else {
-            return Ok(None);
-        };
-        return elsewhere(move || own_about(&resources, &id, tongue)).await;
-    }
-    let named = browsing
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .and_then(|directory| directory.abouts.clone());
-    let Some(named) = named else {
-        return Ok(None);
+    let resources = app.path().resource_dir().ok();
+    let (named, offered) = {
+        let browsed = browsing
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let directory = browsed.as_ref();
+        (
+            directory.and_then(|one| one.abouts.clone()),
+            directory.and_then(|one| offered_version(one, &id)),
+        )
     };
     elsewhere(move || {
-        abouts_kept(&cache, &named).and_then(|all| all.of(&id, tongue).map(str::to_owned))
+        let long = || abouts_kept(&cache, named.as_ref()?);
+        about_of(&id, tongue, resources.as_deref(), offered.as_ref(), long)
     })
     .await
 }
@@ -590,7 +647,7 @@ pub async fn directory_install(
         let now = held(&session);
         (now.config.community_plugins(), now.paths.plugins())
     };
-    if !community {
+    if !community && !OFFICIALS.contains(&id.as_str()) {
         return Ok(spoken("communityOff"));
     }
     let release = browsing

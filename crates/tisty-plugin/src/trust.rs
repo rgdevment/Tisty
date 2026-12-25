@@ -105,32 +105,13 @@ pub fn vouched(
     sealed(&manifest, package, seal, trust).map_err(Refusal::Seal)
 }
 
-/// As `vouched`, for whoever signs or builds in one of Tisty's own, and for no other: a running Tisty refuses a seal over a reserved id.
+/// As `vouched`, for whoever signs one of Tisty's own or builds it in, and for no other plugin.
 #[cfg(feature = "officials")]
 pub fn vouched_own(package: &Package, seal: &[u8], trust: Trust<'_>) -> Result<Vouched, Refusal> {
-    let manifest = manifest::read(package.manifest())?;
-    if !reserved(&manifest.id) {
-        return Err(Refusal::Seal(SealFault::Another));
+    match reserved(&manifest::read(package.manifest())?.id) {
+        true => vouched(package, Some(seal), trust),
+        false => Err(Refusal::Seal(SealFault::Another)),
     }
-    opened(seal)
-        .and_then(|seal| {
-            let keys = trust.keys.ok_or(SealFault::NoKey)?;
-            held_to(
-                &manifest,
-                package,
-                &seal,
-                keys,
-                keys.for_officials(trust.now),
-            )
-        })
-        .map_err(Refusal::Seal)
-}
-
-fn opened(seal: &[u8]) -> Result<Sealed, SealFault> {
-    if seal.len() > SEAL_AT_MOST {
-        return Err(SealFault::Unreadable);
-    }
-    serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)
 }
 
 fn sealed(
@@ -139,33 +120,19 @@ fn sealed(
     seal: &[u8],
     trust: Trust<'_>,
 ) -> Result<Vouched, SealFault> {
-    let seal = opened(seal)?;
-    if reserved(&manifest.id) {
-        return Err(SealFault::Reserved);
+    if seal.len() > SEAL_AT_MOST {
+        return Err(SealFault::Unreadable);
     }
+    let seal: Sealed = serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)?;
     let keys = trust.keys.ok_or(SealFault::NoKey)?;
-    held_to(
-        manifest,
-        package,
-        &seal,
-        keys,
-        keys.for_community(trust.now),
-    )
-}
-
-fn held_to(
-    manifest: &Manifest,
-    package: &Package,
-    seal: &Sealed,
-    keys: &Keys,
-    key: Result<&Key, NoKey>,
-) -> Result<Vouched, SealFault> {
-    let key = key.map_err(|why| match why {
-        NoKey::None => SealFault::NoKey,
-        NoKey::Expired => SealFault::Expired,
-    })?;
-    let provenance = said_by(key, manifest, package, seal).map_err(|why| match why {
-        SealFault::Broken if was_revoked(seal, keys) => SealFault::Revoked,
+    let key = keys
+        .for_id(&manifest.id, trust.now)
+        .map_err(|why| match why {
+            NoKey::None => SealFault::NoKey,
+            NoKey::Expired => SealFault::Expired,
+        })?;
+    let provenance = said_by(key, manifest, package, &seal).map_err(|why| match why {
+        SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
         why => why,
     })?;
     if keys.has_taken_back(&package.print()) {
@@ -177,6 +144,7 @@ fn held_to(
     })
 }
 
+/// What a seal by that key says of the package. Whose key it has to be is for `Keys::key_of` to tell.
 pub(crate) fn said_by(
     key: &Key,
     manifest: &Manifest,
@@ -190,10 +158,13 @@ pub(crate) fn said_by(
     if said != vouching(manifest, package, said.level) {
         return Err(SealFault::Another);
     }
-    Ok(match said.level {
-        Level::Listed => Provenance::Listed,
-        Level::Reviewed => Provenance::Reviewed,
-    })
+    match (said.level, reserved(&manifest.id)) {
+        (Level::Reviewed, true) => Ok(Provenance::ReviewedToChangeTisty),
+        // One of Tisty's own is never listed alone: a person approved it, or it is not Tisty's.
+        (Level::Listed, true) => Err(SealFault::Reserved),
+        (Level::Reviewed, false) => Ok(Provenance::Reviewed),
+        (Level::Listed, false) => Ok(Provenance::Listed),
+    }
 }
 
 fn was_revoked(seal: &Sealed, keys: &Keys) -> bool {

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use tisty_plugin::keys::Keys;
 use tisty_plugin::record::Grant;
 
 use super::*;
@@ -540,7 +541,7 @@ fn a_cache_that_does_not_exist_creates_no_home_folder() {
     assert!(!home.exists());
 }
 
-fn resources_with(carried: PathBuf) -> PathBuf {
+pub(crate) fn resources_with(carried: PathBuf) -> PathBuf {
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::rename(carried, resources.join(CARRIED)).unwrap();
     resources
@@ -720,6 +721,197 @@ fn nothing_is_given_as_paused_when_the_official_is_current() {
     settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
 
     assert!(paused_one(&carried, cache.path(), "brainsty", PRINTS).is_none());
+}
+
+#[test]
+fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_back_when_it_does_not()
+{
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let Settled::Installed(mut newer) =
+        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+    else {
+        panic!("not installed");
+    };
+    let at = cache.path().join(PACKAGES).join("brainsty");
+    let manifest = std::fs::read_to_string(at.join("manifest.json")).unwrap();
+    let ahead = manifest.replacen(
+        &format!("\"version\": \"{}\"", newer.version),
+        "\"version\": \"99.0.0\"",
+        1,
+    );
+    assert_ne!(ahead, manifest);
+    std::fs::write(at.join("manifest.json"), ahead).unwrap();
+    newer.version = "99.0.0".to_owned();
+    newer.print = approved::laid(&at).unwrap().print();
+    newer.sealed_by = Some("a".repeat(64));
+    let record = cache.path().join(RECORDS).join("brainsty.json");
+    std::fs::write(&record, serde_json::to_vec(&newer).unwrap()).unwrap();
+    let settled = |backs: Backs<'_>| {
+        weighed_by(&carried, cache.path(), "brainsty", PRINTS, backs)
+            .unwrap()
+            .settled
+    };
+
+    assert_eq!(settled(&|_, _| true), Settled::Current);
+    assert!(matches!(settled(&|_, _| false), Settled::Updated(_)));
+
+    let done = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+
+    assert!(matches!(done, Settled::Updated(_)), "{done:?}");
+    assert_ne!(
+        record_in(cache.path(), "brainsty").unwrap().version,
+        "99.0.0",
+        "no seal is kept beside it, so nothing backs it"
+    );
+    assert_eq!(ids_open(cache.path()), ["brainsty"]);
+}
+
+// The brainsty 99.0.0 the samples seal, as the index leaves it installed.
+fn from_the_index(cache: &Path, change: impl FnOnce(&mut serde_json::Value)) -> Installed {
+    let samples = crate::plugin_samples::samples();
+    let at = cache.join(PACKAGES).join("brainsty");
+    std::fs::create_dir_all(&at).unwrap();
+    let manifest = r#"{"id":"brainsty","name":"Kanban","version":"99.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[],"contributes":{}}"#;
+    std::fs::write(at.join("manifest.json"), manifest).unwrap();
+    std::fs::write(at.join("app.js"), b"x").unwrap();
+    // All that the copy of the installer asks was answered before, so nothing of it waits.
+    let own = Package::from_contents(copy_of(&resources_with(carried()), "brainsty").unwrap());
+    let asked = tisty_plugin::manifest::read(own.unwrap().manifest()).unwrap();
+    let asked: Vec<Grant> = asked.permissions.iter().map(Grant::of).collect();
+    let mut said = serde_json::json!({
+        "id": "brainsty", "name": "Kanban", "version": "99.0.0", "api": "1.0.0",
+        "print": approved::laid(&at).unwrap().print(),
+        "provenance": tisty_plugin::trust::Provenance::ReviewedToChangeTisty,
+        "sealed_by": samples.officials.print(), "declared": asked, "granted": asked
+    });
+    change(&mut said);
+    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::write(cache.join(RECORDS).join("brainsty.json"), said.to_string()).unwrap();
+    let backing = backing::Backing {
+        keys: samples.signed["naming-officials"].clone(),
+        seal: samples.signed["own-far-ahead"].clone(),
+    };
+    backing::keep(cache, "brainsty", Some(&backing)).unwrap();
+    record_in(cache, "brainsty").unwrap()
+}
+
+fn started(carried: &Path, cache: &Path, prints: Prints<'_>, keys: &Keys) -> Settled {
+    let samples = crate::plugin_samples::samples();
+    let judge = |record: &Installed, package: &Package| {
+        let against = backing::Against {
+            roots: Some(&samples.roots),
+            keys: Some(keys),
+            prints,
+        };
+        let kept = backing::kept(cache, &record.id);
+        backing::backs(record, package, kept.as_ref(), &against)
+    };
+    settle_one_by(carried, cache, "brainsty", prints, &judge).unwrap()
+}
+
+#[test]
+fn a_newer_one_of_the_index_that_holds_outlives_ten_starts_and_another_tisty_installed_over_it() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let was = from_the_index(cache.path(), |_| ());
+    let keys = crate::plugin_samples::samples().list("naming-officials");
+    let files = || approved::laid(&cache.path().join(PACKAGES).join("brainsty")).unwrap();
+
+    for _ in 0..10 {
+        let said = started(&carried, cache.path(), PRINTS, &keys);
+        assert_eq!(said, Settled::Current);
+    }
+    let at = carried.join("brainsty/manifest.json");
+    let mut next: serde_json::Value = serde_json::from_slice(&std::fs::read(&at).unwrap()).unwrap();
+    next["version"] = "98.0.0".into();
+    std::fs::write(&at, next.to_string()).unwrap();
+    let print = approved::laid(&carried.join("brainsty")).unwrap().print();
+    for _ in 0..10 {
+        let said = started(&carried, cache.path(), &[("brainsty", &print)], &keys);
+        assert_eq!(said, Settled::Current);
+    }
+
+    assert_eq!(record_in(cache.path(), "brainsty"), Some(was.clone()));
+    assert_eq!(files().print(), was.print);
+}
+
+#[test]
+fn each_reason_alone_puts_the_copy_of_the_installer_back_and_nothing_else_does() {
+    let samples = crate::plugin_samples::samples();
+    let now = samples.list("naming-officials");
+    let goes_back = |keys: &Keys, change: fn(&mut serde_json::Value), after: fn(&Path)| {
+        let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+        from_the_index(cache.path(), change);
+        after(cache.path());
+        let said = started(&carried, cache.path(), PRINTS, keys);
+        let version = record_in(cache.path(), "brainsty").unwrap().version;
+        assert_eq!(version != "99.0.0", said != Settled::Current, "{said:?}");
+        if said != Settled::Current {
+            assert!(matches!(said, Settled::Updated(_)), "{said:?}");
+            assert_eq!(ids_open(cache.path()), ["brainsty"]);
+        }
+        said != Settled::Current
+    };
+    let seal = |cache: &Path| cache.join(backing::BACKINGS).join("brainsty.json");
+    let print = from_the_index(tempfile::tempdir().unwrap().path(), |_| ()).print;
+    let taken_back = Keys {
+        packages: vec![print],
+        ..now.clone()
+    };
+
+    assert!(!goes_back(&now, |_| (), |_| ()));
+    assert!(
+        goes_back(
+            &now,
+            |_| (),
+            |cache| {
+                backing::keep(cache, "brainsty", None).unwrap();
+            }
+        ),
+        "with no seal"
+    );
+    assert!(
+        goes_back(&samples.list("officials-rotated"), |_| (), |_| ()),
+        "its key was revoked"
+    );
+    assert!(goes_back(&taken_back, |_| (), |_| ()), "it was taken back");
+    assert!(
+        goes_back(&now, |said| said["api"] = "1.99.0".into(), |_| ()),
+        "it is for a later Tisty"
+    );
+
+    let cache = tempfile::tempdir().unwrap();
+    from_the_index(cache.path(), |_| ());
+    std::fs::remove_file(seal(cache.path())).unwrap();
+    std::fs::create_dir(seal(cache.path())).unwrap();
+    assert_eq!(
+        started(&carried(), cache.path(), PRINTS, &now),
+        Settled::Current,
+        "a seal that could not be read says nothing"
+    );
+}
+
+// Only Windows keeps others from reading a locked file; elsewhere it is read and opens the same.
+#[test]
+fn one_whose_files_another_program_holds_for_a_moment_stays() {
+    let cache = tempfile::tempdir().unwrap();
+    let was = from_the_index(cache.path(), |_| ());
+    let now = crate::plugin_samples::samples().list("naming-officials");
+    let file = cache.path().join(PACKAGES).join("brainsty/app.js");
+    let held = std::fs::File::open(&file).unwrap();
+    held.lock().unwrap();
+
+    assert_eq!(
+        started(&carried(), cache.path(), PRINTS, &now),
+        Settled::Current
+    );
+    drop(held);
+    assert_eq!(record_in(cache.path(), "brainsty"), Some(was));
+
+    std::fs::write(&file, b"changed").unwrap();
+    assert!(matches!(
+        started(&carried(), cache.path(), PRINTS, &now),
+        Settled::Updated(_)
+    ));
 }
 
 pub(crate) fn waits(cache: &Path) -> bool {

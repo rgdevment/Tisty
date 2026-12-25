@@ -28,9 +28,8 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     if manifest.id != installed.id {
         return Err(Refusal::OtherPlugin(manifest.id.clone()));
     }
-    // Of its own, a Tisty opens only the copy it was built with, so one that goes back to an older Tisty goes back with it.
     let not_newer = match against(installed, &manifest.version) {
-        Some(Ordering::Less) => !incoming.came_with_tisty(),
+        Some(Ordering::Less) => !goes_back(installed, incoming),
         Some(Ordering::Equal) => true,
         Some(Ordering::Greater) | None => false,
     };
@@ -145,9 +144,9 @@ pub struct Ahead {
     pub asks: Option<bool>,
 }
 
-/// A file of this computer may share the id of one there and be somebody else's.
+/// Whether the one of that id in the index is this same one: a file of this computer may share the id and be somebody else's.
 pub fn from_the_index(installed: &Installed) -> bool {
-    !installed.is_official() && installed.provenance != Provenance::Loose
+    installed.provenance != Provenance::Loose
 }
 
 pub fn ahead(installed: &Installed, directory: &Directory, here: &Here) -> Option<Ahead> {
@@ -179,6 +178,12 @@ fn asks_more(installed: &Installed, release: &Release) -> Option<bool> {
     }
     // The index names no hosts, lists or types, so one that had them may now want others.
     (!narrow).then_some(false)
+}
+
+// Of its own with no seal, a Tisty opens only the copy it was built with, so one that goes back to an older Tisty goes back with it.
+// One with a seal is as good in any Tisty, and nothing older ever takes its place.
+fn goes_back(installed: &Installed, incoming: &Admission) -> bool {
+    incoming.came_with_tisty() && incoming.sealed_by().is_none() && installed.sealed_by.is_none()
 }
 
 fn against(installed: &Installed, version: &Version) -> Option<Ordering> {

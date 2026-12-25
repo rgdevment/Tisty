@@ -3,6 +3,7 @@ use std::sync::Mutex;
 
 use semver::Version;
 use tisty_plugin::approved;
+use tisty_plugin::bundled::giving_way;
 use tisty_plugin::manifest::Permission;
 use tisty_plugin::record::{Grant, Installed};
 use tisty_plugin::update::{Incoming, incoming};
@@ -13,6 +14,7 @@ use super::{
     grants_of, narrowed, record_of, refused, spoken, taken_back, told, typed, warning,
 };
 use crate::plugin_bridge::Approved;
+use crate::plugin_bundled::{backs_at, opens};
 use crate::plugin_frame::Live;
 use crate::plugin_keys::Keyring;
 use crate::viewing::plugin_setup;
@@ -24,7 +26,13 @@ fn weighed(cache: &Path, was: &Installed, admission: &Admission) -> Result<Incom
         true => admission.manifest().author.name.clone(),
         false => approved::author(cache, was).ok_or_else(|| spoken(UNBACKED))?,
     };
-    incoming(was, &by, admission).map_err(|why| {
+    // As at each start: the installer's copy also takes the place of a newer one that no longer opens.
+    let gives_way = admission.came_with_tisty()
+        && admission.sealed_by().is_none()
+        && was.sealed_by.is_some()
+        && !opens(cache, was, &backs_at(cache));
+    let over = gives_way.then(|| giving_way(was));
+    incoming(over.as_ref().unwrap_or(was), &by, admission).map_err(|why| {
         let same =
             Version::parse(&was.version).ok().as_ref() == Some(&admission.manifest().version);
         match why {
