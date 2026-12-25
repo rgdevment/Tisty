@@ -85,7 +85,7 @@ updates:
       # The React compiler is written for Babel 7, and under Babel 8 it skips components without a word.
       - dependency-name: "@babel/core"
         update-types: ["version-update:semver-major"]
-      # Plugins declare mermaid@12, so another major is a library to lend beside it, not an update.
+      # Plugins declare mermaid@13, so another major is a library to lend beside it, not an update.
       - dependency-name: mermaid
         update-types: ["version-update:semver-major"]
     groups:
