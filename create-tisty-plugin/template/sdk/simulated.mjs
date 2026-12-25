@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -516,8 +517,6 @@ export async function eventually(isSo, what) {
   if (!came) throw new Error(`it never came to be that ${what}`);
 }
 
-let told = 0;
-
 export async function tisty(t, { without = [], answers = {}, language = "en", uses = {} } = {}) {
   const built = join(process.cwd(), "package");
   const reading = read(built);
@@ -536,8 +535,8 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
         mkdirSync(seen, { recursive: true });
         const test = relative(process.cwd(), process.argv[1]).replaceAll("\\", "/");
         const calls = mine.calls.map(({ method, refused }) => ({ method, refused }));
-        told += 1;
-        writeFileSync(join(seen, `${process.pid}-${told}.json`), JSON.stringify({ test, opened, calls, scripts: mine.scripts }));
+        // Windows gives the number of a process that ended to another, whose tests would write over these.
+        writeFileSync(join(seen, `${randomUUID()}.json`), JSON.stringify({ test, opened, calls, scripts: mine.scripts }));
       }
     }
   });

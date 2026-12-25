@@ -8,7 +8,7 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../create-tisty-plugin/template/sdk/base.mjs";
-import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../create-tisty-plugin/template/sdk/check.mjs";
+import { atOdds, endedApart, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../create-tisty-plugin/template/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../create-tisty-plugin/template/sdk/coverage.mjs";
 import { dead, formsIn } from "../create-tisty-plugin/template/sdk/forms.mjs";
 import { changesIn, untold } from "../create-tisty-plugin/template/sdk/changes.mjs";
@@ -1437,6 +1437,24 @@ test("hung", (t) => {
   assert.deepEqual(tested(folder, 3000).failed, ["tests/integration/ failed"]);
 });
 
+test("files of tests whose processes took the same number keep each what it saw", () => {
+  const built = packageOf("numbered/package", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, files: { "sheet.html": page(), "view.js": ANSWERS } });
+  const kit = JSON.stringify(new URL("../create-tisty-plugin/template/sdk/simulated.mjs", import.meta.url).href);
+  const opens = `import { test } from "node:test";\nimport { tisty } from ${kit};\ntest("it opens", async (t) => { await (await tisty(t)).open("sheet.html"); });`;
+  const names = ["tests/e2e/four.test.mjs", "tests/integration/one.test.mjs", "tests/integration/two.test.mjs", "tests/unit/three.test.mjs"];
+  const folder = write(dirname(built), { "same.mjs": 'Object.defineProperty(process, "pid", { value: 4242 });', ...Object.fromEntries(names.map((name) => [name, opens])) });
+  const before = process.env.NODE_OPTIONS;
+  process.env.NODE_OPTIONS = `--import=${pathToFileURL(join(folder, "same.mjs")).href}`;
+  try {
+    const { failed, seen } = tested(folder);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(seen.map((one) => one.test).sort(), names);
+  } finally {
+    if (before === undefined) delete process.env.NODE_OPTIONS;
+    else process.env.NODE_OPTIONS = before;
+  }
+});
+
 test("the notices carry every text a library's licence comes in, and nothing that is code or a folder", () => {
   const lock = JSON.stringify({ packages: { "": {}, "node_modules/two": { version: "1.0.0" } } });
   const its = (files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`node_modules/two/${name}`, text]));
@@ -1496,6 +1514,32 @@ test("with no changelog, the tags of its own repository tell a second version", 
   assert.equal(untold(folder, "1.1.0").length, 1);
   const inside = write(join(folder, "inside"), { "manifest.json": "{}" });
   assert.deepEqual(untold(inside, "1.1.0"), []);
+});
+
+test("a manifest git keeps with the line endings of Windows is warned, and what it says to do mends it", () => {
+  const folder = write(join(scratch, "endings"), { "manifest.json": '{\r\n  "id": "one"\r\n}\r\n' });
+  const git = (...args) => {
+    const said = spawnSync("git", ["-c", "core.autocrlf=false", "-c", "user.name=a", "-c", "user.email=a@a", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: folder, encoding: "utf8" });
+    assert.equal(said.status, 0, said.stderr);
+    return said.stdout;
+  };
+  assert.deepEqual(endedApart(folder), []);
+  git("init", "-q");
+  assert.deepEqual(endedApart(folder), []);
+  git("add", ".");
+  git("commit", "-q", "-m", "one");
+  const [said, ...more] = endedApart(folder);
+  assert.match(said, /line endings of Windows.*"\* text=auto eol=lf" in \.gitattributes, run git add --renormalize \./);
+  assert.deepEqual(more, []);
+  write(folder, { ".gitattributes": readFileSync(join(ROOT, "create-tisty-plugin/template/.gitattributes"), "utf8") });
+  git("add", "--renormalize", ".");
+  assert.deepEqual(endedApart(folder), []);
+  assert.equal(git("show", ":manifest.json"), '{\n  "id": "one"\n}\n');
+
+  write(folder, { "manifest.json": '{\n  "id": "two"\r\n}\n' });
+  rmSync(join(folder, ".gitattributes"));
+  git("add", "manifest.json");
+  assert.equal(endedApart(folder).length, 1);
 });
 
 const kitIn = (name, files) => {
