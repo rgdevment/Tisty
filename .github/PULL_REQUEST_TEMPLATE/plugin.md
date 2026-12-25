@@ -33,3 +33,6 @@ plugin working. In the next ones, of what changed. -->
 ## Where you tried it
 
 <!-- Windows, macOS, and the version of Tisty. -->
+
+<!-- The first time, a bot asks you here to accept PLUGIN_TERMS.md. It asks for
+no CLA: your code stays yours. -->

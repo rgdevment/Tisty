@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
+import "./terms-asked.test.mjs";
 import { read as linked } from "./issue-first.mjs";
 import { aboutPlugins, amiss, asksMore, compared, isShown, isTheOneLet, letRun, look, MAY_RUN, mayRun, misplaced, mustBeLetAgain, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 

@@ -9,31 +9,72 @@ on: # zizmor: ignore[dangerous-triggers] the called workflow reads the pull requ
 permissions: {}
 
 jobs:
+  terms:
+    name: which terms the pull request is signed under
+    # Every comment starts this workflow; only one with a phrase that signs gets a runner.
+    if: >-
+      github.event_name == 'pull_request_target'
+      || (github.event.issue.pull_request
+          && (contains(github.event.comment.body, 'I have read the CLA Document and I hereby sign the CLA')
+              || contains(github.event.comment.body, 'I have read the Plugin Creator Terms and I hereby sign them')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      asked: ${{ steps.read.outputs.terms }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/issue-first.mjs
+            scripts/terms-asked.mjs
+          sparse-checkout-cone-mode: false
+      - id: read
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: node scripts/terms-asked.mjs >> "$GITHUB_OUTPUT"
+
   # The ruleset requires this as «Check CLA signature / signature»: a called job is named after both.
   cla:
     name: Check CLA signature
+    needs: terms
+    # A required check that is skipped can count as passed, so without the terms it runs and ends in error.
+    if: ${{ !cancelled() }}
     permissions:
       actions: write
       contents: read
       pull-requests: write
     uses: rgment-dev/cla-signatures/.github/workflows/cla.yml@a5ff1418ee2fd0c22348538513a1c6d3e1a31519
     with:
-      project: tisty
-      document-url: https://github.com/rgment-dev/Tisty/blob/main/CLA.md
-      document-path: CLA.md
+      project: ${{ needs.terms.outputs.asked == 'plugin' && 'tisty-plugins' || needs.terms.outputs.asked == 'cla' && 'tisty' || 'terms-not-read' }}
+      document-url: https://github.com/rgment-dev/Tisty/blob/main/${{ needs.terms.outputs.asked == 'plugin' && 'PLUGIN_TERMS.md' || 'CLA.md' }}
+      document-path: ${{ needs.terms.outputs.asked == 'plugin' && 'PLUGIN_TERMS.md' || 'CLA.md' }}
+      sign-phrase: >-
+        ${{ needs.terms.outputs.asked == 'plugin'
+        && 'I have read the Plugin Creator Terms and I hereby sign them'
+        || 'I have read the CLA Document and I hereby sign the CLA' }}
       not-signed-message: >-
-        Thanks for the pull request. Tisty is released under the AGPL-3.0 and offered under
-        separate commercial terms, which requires a signature from whoever opened it and every
-        author and co-author of its commits before it can be merged. You keep the copyright on
-        your work. To sign, post a comment on this pull request with:
+        ${{ needs.terms.outputs.asked == 'plugin'
+        && 'Thanks for your plugin. It needs no CLA: your code stays yours. Before it can go in, whoever opened this pull request and every author of its commits accepts the Plugin Creator Terms, once for all their plugins. To accept them, post a comment on this pull request with:'
+        || 'Thanks for the pull request. Tisty is released under the AGPL-3.0 and offered under separate commercial terms, which requires a signature from whoever opened it and every author and co-author of its commits before it can be merged. You keep the copyright on your work. To sign, post a comment on this pull request with:' }}
+      all-signed-message: >-
+        ${{ needs.terms.outputs.asked == 'plugin'
+        && 'Everyone here has accepted the Plugin Creator Terms. Thanks!'
+        || 'All contributors have signed the CLA. Thanks!' }}
     secrets:
       signatures-token: ${{ secrets.CLA_SIGNATURES_TOKEN }}
 
   label:
     name: the pull request shows whether its CLA is signed
-    needs: cla
+    needs: [terms, cla]
     if: >-
       !cancelled() && github.event_name == 'pull_request_target'
+      && needs.terms.outputs.asked == 'cla'
       && github.event.pull_request.author_association != 'OWNER'
       && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-24.04

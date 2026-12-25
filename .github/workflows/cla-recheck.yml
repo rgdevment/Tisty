@@ -3,13 +3,13 @@ name: CLA recheck
 on:
   push:
     branches: [main]
-    paths: [CLA.md]
+    paths: [CLA.md, PLUGIN_TERMS.md]
 
 permissions: {}
 
 jobs:
   recheck:
-    name: open pull requests are judged again by the new CLA
+    name: open pull requests are judged again by the new terms
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
