@@ -57,6 +57,10 @@ impl Lent {
         said.map_err(|fault| fault.why)
     }
 
+    pub(super) fn fault(&self, record: &Installed, method: Method, args: Value) -> Fault {
+        answered(&self.session, record, &self.homes, HERE, method, &args).unwrap_err()
+    }
+
     fn said(&self, method: Method, args: Value) -> Value {
         self.ask(&in_agents(), method, args).unwrap()
     }

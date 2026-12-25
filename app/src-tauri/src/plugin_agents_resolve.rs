@@ -208,6 +208,13 @@ fn stuck(why: Refusal) -> Refused {
     }
 }
 
+fn unbrought(why: agents::Refused) -> Refused {
+    match why {
+        agents::Refused::Secret(_) => Refused::For(Cause::Secret),
+        _ => Refused::Unfit,
+    }
+}
+
 // Where they differ, and whether either is longer than the lines compared.
 fn differs(
     session: &Session,
@@ -341,8 +348,7 @@ fn worked_out(
             {
                 return Err(Refused::Unfit);
             }
-            let body = agents::bring(&spot.ledger, &spot.target, spot.piece)
-                .map_err(|_| Refused::Unfit)?;
+            let body = agents::bring(&spot.ledger, &spot.target, spot.piece).map_err(unbrought)?;
             let will = as_brought(&spot.body, &body);
             (spot.body.clone().into_bytes(), will.into_bytes())
         }
