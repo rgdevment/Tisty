@@ -70,6 +70,7 @@ export default function Plugins({ tell, fail }: Props) {
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [working, setWorking] = useState(false);
   const [bringing, setBringing] = useState<string | null>(null);
+  const [renewing, setRenewing] = useState(false);
 
   const look = useCallback(() => {
     pluginsListed()
@@ -153,6 +154,7 @@ export default function Plugins({ tell, fail }: Props) {
   // The only time this page asks the network without a plugin named: when the person presses it.
   const renew = () => {
     setWorking(true);
+    setRenewing(true);
     directoryRefresh()
       .then(async (shelf) => {
         if (shelf.paused?.length) await reopened();
@@ -167,6 +169,7 @@ export default function Plugins({ tell, fail }: Props) {
       .catch((problem) => fail({ card: "pluginsAdd", text: troubleOf(problem) }))
       .finally(() => {
         setWorking(false);
+        setRenewing(false);
         look();
       });
   };
@@ -321,7 +324,9 @@ export default function Plugins({ tell, fail }: Props) {
           onInstall={(from) => void install(from)}
         />
       )}
-      {!COMMUNITY_PLUGINS && listed && <Renewing disabled={working} onRenew={renew} />}
+      {!COMMUNITY_PLUGINS && listed && (
+        <Renewing disabled={working} busy={renewing} onRenew={renew} />
+      )}
       <SettingsBand
         row="pluginsInstalled"
         which="plugins"
@@ -377,16 +382,23 @@ function Missing({ all, working, onInstall }: MissingProps) {
 
 interface RenewingProps {
   readonly disabled: boolean;
+  readonly busy: boolean;
   readonly onRenew: () => void;
 }
 
 // Where the community is closed there is nothing to explore: only newer versions of Tisty's own to look for.
-function Renewing({ disabled, onRenew }: RenewingProps) {
+function Renewing({ disabled, busy, onRenew }: RenewingProps) {
   return (
     <div data-renewing="" className="mt-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <button type="button" onClick={onRenew} disabled={disabled} className={mild}>
-          {t("pluginsRenew")}
+        <button
+          type="button"
+          onClick={onRenew}
+          disabled={disabled}
+          aria-busy={busy}
+          className={mild}
+        >
+          {t(busy ? "lookingNow" : "pluginsRenew")}
         </button>
         <span className="text-[12.5px] text-faint">{t("pluginsRenewWhy")}</span>
       </div>

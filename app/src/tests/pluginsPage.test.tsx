@@ -39,6 +39,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 const flags = vi.hoisted(() => ({ community: true }));
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
   get COMMUNITY_PLUGINS() {
     return flags.community;
   },
@@ -834,6 +835,23 @@ describe("where the community is closed in this build", () => {
     expect(tell).not.toHaveBeenCalled();
     const button = screen.getByRole("button", { name: t("pluginsRenew") }) as HTMLButtonElement;
     await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
+  it("says it is looking for as long as it takes", async () => {
+    let arrive = () => {};
+    ipc.renewed = () =>
+      new Promise((done) => {
+        arrive = () => done(shelf());
+      });
+    await mount(listing([own()], false));
+    await screen.findByRole("button", { name: t("pluginsRenew") });
+
+    await renew();
+
+    const button = await screen.findByRole("button", { name: t("lookingNow") });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await act(async () => arrive());
+    expect(await screen.findByRole("button", { name: t("pluginsRenew") })).toBeTruthy();
   });
 
   it("names the one the list withdrew, and opens the rest again", async () => {
