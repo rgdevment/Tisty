@@ -55,6 +55,7 @@ export interface Along {
 // Every word a window hears, by name, as `app/src-tauri/src/to_window.rs` sends it.
 export interface Told {
   agentsDoor: null;
+  agentsTurned: null;
   bringing: Bringing;
   brought: unknown;
   blockWritten: { via: string; title: string };

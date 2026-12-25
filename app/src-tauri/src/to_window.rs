@@ -28,6 +28,7 @@ pub(crate) struct Saved {
 pub(crate) enum ToWindow {
     /// The person let assistants in Tisty, or shut them out.
     AgentsDoor,
+    AgentsTurned,
     Bringing(Bringing),
     Brought(Option<tisty_session::round::Stuck>),
     #[cfg(tisty_flag = "plugins")]
@@ -107,6 +108,7 @@ impl ToWindow {
     pub(crate) const fn name(&self) -> &'static str {
         match self {
             Self::AgentsDoor => "agentsDoor",
+            Self::AgentsTurned => "agentsTurned",
             Self::Bringing(_) => "bringing",
             Self::Brought(_) => "brought",
             #[cfg(tisty_flag = "plugins")]

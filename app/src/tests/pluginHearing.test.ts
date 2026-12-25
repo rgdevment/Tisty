@@ -97,10 +97,16 @@ describe("hearing the core", () => {
     await nap(20);
     expect(pluginsHear).toHaveBeenLastCalledWith(["tasks", "docs"]);
     for (const [sent] of vi.mocked(pluginsHear).mock.calls) expect(sent).toEqual(["tasks", "docs"]);
-    expect(mocks.subscribed.sort()).toEqual(["agentsDoor", "brain", "brought", "saved"]);
+    expect(mocks.subscribed.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
   });
 
-  it.each(["brought", "agentsDoor"])(
+  it.each(["brought", "agentsDoor", "agentsTurned"])(
     "tells who hears of the sync when Rust says %s",
     async (word) => {
       const hall = hearTheCore();
@@ -224,7 +230,13 @@ describe("hearing the core", () => {
     expect(mocks.unlistened).toEqual([]);
     leaveTwo();
     await nap(20);
-    expect(mocks.unlistened.sort()).toEqual(["agentsDoor", "brain", "brought", "saved"]);
+    expect(mocks.unlistened.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
     expect(pluginsHear).toHaveBeenLastCalledWith([]);
   });
 
@@ -234,8 +246,8 @@ describe("hearing the core", () => {
     await nap(20);
     hall.join("two", plugin(["tasks"]).listener);
     await nap(20);
-    expect(mocks.subscribed).toHaveLength(8);
-    expect(mocks.handlers.size).toBe(4);
+    expect(mocks.subscribed).toHaveLength(10);
+    expect(mocks.handlers.size).toBe(5);
   });
 
   it("unsubscribes when the last plugin is found stopped", async () => {
@@ -246,7 +258,13 @@ describe("hearing the core", () => {
     one.bridge.stop();
     hall.tell("tasks");
     await nap(20);
-    expect(mocks.unlistened.sort()).toEqual(["agentsDoor", "brain", "brought", "saved"]);
+    expect(mocks.unlistened.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
     expect(pluginsHear).toHaveBeenLastCalledWith([]);
   });
 
