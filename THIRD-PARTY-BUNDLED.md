@@ -194,7 +194,7 @@ written once with the crates that carry it.
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (372 crates)
+## In the core (371 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -297,7 +297,7 @@ written once with the crates that carry it.
 | `futures-util` | 0.3.34 | MIT OR Apache-2.0 |
 | `getrandom` | 0.2.17 | MIT OR Apache-2.0 |
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
-| `getrandom` | 0.4.3 | MIT OR Apache-2.0 |
+| `getrandom` | 0.4.4 | MIT OR Apache-2.0 |
 | `ghash` | 0.6.0 | Apache-2.0 OR MIT |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
 | `gimli` | 0.34.0 | MIT OR Apache-2.0 |
@@ -341,8 +341,8 @@ written once with the crates that carry it.
 | `inout` | 0.2.6 | MIT OR Apache-2.0 |
 | `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
-| `jiff` | 1.1.0 | Unlicense OR MIT |
-| `jiff-core` | 1.1.0 | Unlicense OR MIT |
+| `jiff` | 1.1.1 | Unlicense OR MIT |
+| `jiff-core` | 1.1.1 | Unlicense OR MIT |
 | `jiff-tzdb` | 1.0.0 | Unlicense OR MIT |
 | `jiff-tzdb-platform` | 1.0.0 | Unlicense OR MIT |
 | `json-patch` | 5.0.0 | MIT/Apache-2.0 |
@@ -423,12 +423,12 @@ written once with the crates that carry it.
 | `reqwest` | 0.13.5 | MIT OR Apache-2.0 |
 | `rfd` | 0.18.0 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
-| `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
+| `roxmltree` | 0.21.3 | MIT OR Apache-2.0 |
 | `rusqlite` | 0.43.0 | MIT |
 | `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
+| `rustls` | 0.23.49 | Apache-2.0 OR ISC OR MIT |
 | `rustls-native-certs` | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
@@ -436,7 +436,7 @@ written once with the crates that carry it.
 | `ryu` | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | `salsa20` | 0.11.0 | MIT OR Apache-2.0 |
 | `same-file` | 1.0.6 | Unlicense/MIT |
-| `schannel` | 0.1.30 | MIT |
+| `schannel` | 0.1.31 | MIT |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 |
 | `scrypt` | 0.12.0 | MIT OR Apache-2.0 |
 | `security-framework` | 3.7.0 | MIT OR Apache-2.0 |
@@ -458,7 +458,6 @@ written once with the crates that carry it.
 | `slab` | 0.4.12 | MIT |
 | `smallvec` | 1.16.6 | MIT OR Apache-2.0 |
 | `socket2` | 0.6.5 | MIT OR Apache-2.0 |
-| `softbuffer` | 0.4.8 | MIT OR Apache-2.0 |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 |
 | `stable-arena` | 0.3.0 | Apache-2.0 OR MIT |
 | `static_assertions` | 1.1.0 | MIT OR Apache-2.0 |
@@ -473,7 +472,7 @@ written once with the crates that carry it.
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
 | `tao` | 0.38.0 | Apache-2.0 |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 |
-| `tauri` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri` | 2.13.1 | Apache-2.0 OR MIT |
 | `tauri-plugin-barcode-scanner` | 2.5.3 | Apache-2.0 OR MIT |
 | `tauri-plugin-clipboard-manager` | 2.5.0 | Apache-2.0 OR MIT |
 | `tauri-plugin-dialog` | 2.9.0 | Apache-2.0 OR MIT |
@@ -483,9 +482,9 @@ written once with the crates that carry it.
 | `tauri-plugin-opener` | 2.7.3 | Apache-2.0 OR MIT |
 | `tauri-plugin-single-instance` | 2.5.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-updater` | 2.14.1 | Apache-2.0 OR MIT |
-| `tauri-runtime` | 2.13.0 | Apache-2.0 OR MIT |
-| `tauri-runtime-wry` | 2.13.0 | Apache-2.0 OR MIT |
-| `tauri-utils` | 2.11.0 | Apache-2.0 OR MIT |
+| `tauri-runtime` | 2.13.1 | Apache-2.0 OR MIT |
+| `tauri-runtime-wry` | 2.14.0 | Apache-2.0 OR MIT |
+| `tauri-utils` | 2.11.1 | Apache-2.0 OR MIT |
 | `tauri-winrt-notification` | 0.8.1 | MIT OR Apache-2.0 |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 |
 | `tendril` | 0.5.1 | MIT OR Apache-2.0 |
@@ -495,19 +494,19 @@ written once with the crates that carry it.
 | `time-core` | 0.1.9 | MIT OR Apache-2.0 |
 | `tinystr` | 0.8.5 | Unicode-3.0 |
 | `tinyvec` | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
-| `tokio` | 1.54.1 | MIT |
+| `tokio` | 1.54.2 | MIT |
 | `tokio-rustls` | 0.26.6 | MIT OR Apache-2.0 |
 | `tokio-util` | 0.7.20 | MIT |
 | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_datetime` | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| `toml_edit` | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml_edit` | 0.25.22+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_parser` | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_writer` | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
 | `tower` | 0.5.3 | MIT |
 | `tower-http` | 0.6.11 | MIT |
 | `tower-layer` | 0.3.3 | MIT |
 | `tower-service` | 0.3.3 | MIT |
-| `tracing` | 0.1.44 | MIT |
+| `tracing` | 0.1.45 | MIT |
 | `tracing-core` | 0.1.36 | MIT |
 | `tray-icon` | 0.27.0 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
@@ -564,7 +563,7 @@ written once with the crates that carry it.
 | `zeroize` | 1.9.2 | Apache-2.0 OR MIT |
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
-| `zip` | 9.9.0 | MIT |
+| `zip` | 9.10.1 | MIT |
 | `zlib-rs` | 0.6.9 | Zlib |
 | `zmij` | 1.0.23 | MIT |
 | `zopfli` | 0.8.4 | Apache-2.0 |
