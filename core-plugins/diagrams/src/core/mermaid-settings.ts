@@ -65,5 +65,9 @@ export const mermaidSettings = (dark: boolean, font: string) => ({
   htmlLabels: false,
   fontFamily: font,
   flowchart: { htmlLabels: false },
+  // A picture that holds HTML is turned away where only the picture is shown, as in an earlier version.
+  journey: { textPlacement: "tspan" },
+  // Written that way, Mermaid paints a step's name white and a section's in the colour of its box.
+  themeCSS: `text.task tspan, text.journey-section, text.journey-section tspan { fill: ${dark ? "#ccc" : "#333"}; }`,
   gantt,
 });

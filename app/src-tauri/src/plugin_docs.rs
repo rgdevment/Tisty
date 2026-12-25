@@ -200,7 +200,13 @@ impl Asked<'_> {
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Missing)?;
-        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file) {
+        if agents::owns(&root, &now.state, kept) {
+            return Err(because(
+                Refused::Unfit,
+                Refusal::of("agentDocNotForPlugins"),
+            ));
+        }
+        if linked_to(&now.paths, &kept.file) {
             return Err(Refused::Unfit.into());
         }
         if kept.compacted.is_some() {

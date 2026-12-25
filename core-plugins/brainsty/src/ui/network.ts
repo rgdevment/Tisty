@@ -63,7 +63,7 @@ function pickedIn({ nodes }: Network, seen: Seeing, now: State, node: number): P
 const drawnBy = (now: State, seen: Seeing, hands: Hands): Drawn => ({
   hueOf: (group) => (group ? (seen.groupOf(group)?.color ?? undefined) : undefined),
   isOutside: seen.isAgents,
-  pictures: { shows: pictured, urlOf: hands.pictureOf },
+  pictures: { shows: (id) => pictured(id) && !hands.lacksPicture(id), urlOf: hands.pictureOf },
   guesses: now.sift.alike,
   motions: now.motions,
   openedAt: openedAt(),

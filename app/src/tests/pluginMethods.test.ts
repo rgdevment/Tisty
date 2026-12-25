@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/documents", () => ({
   docAddress: vi.fn(async (id: string) => `tisty://doc?file=${id}`),
@@ -21,6 +21,7 @@ import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
 import { DRAFTS, KEEPS, READS, reads, SENDS, SHOWS, WRITES } from "../plugins/methods";
+import { drawnHere } from "../plugins/pictured";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 import { above } from "./above";
 
@@ -449,5 +450,116 @@ describe("reads", () => {
     const listed = [{ id: "T1", nodes: [] }];
     call.mockResolvedValueOnce(listed);
     expect(await reads("p")["tasks.list"].run({})).toBe(listed);
+  });
+});
+
+describe("a picture Rust cannot draw", () => {
+  const svg = "data:image/svg+xml;base64,PHN2Zy8+";
+  const avif = "data:image/avif;base64,AAAA";
+  const png = "data:image/png;base64,AA==";
+  let size: [number, number];
+  let decode: () => Promise<void>;
+  let canvas: HTMLCanvasElement | undefined;
+  let brush: { drawImage: ReturnType<typeof vi.fn> } | null;
+  let made: string;
+
+  beforeEach(() => {
+    size = [200, 100];
+    decode = async () => undefined;
+    canvas = undefined;
+    brush = { drawImage: vi.fn() };
+    made = png;
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        get naturalWidth() {
+          return size[0];
+        }
+        get naturalHeight() {
+          return size[1];
+        }
+        decode = () => decode();
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      canvas = this;
+      return brush as never;
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(() => made);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const drawnAt = () => [canvas?.width, canvas?.height];
+  const asked = () =>
+    reads("brainsty")["links.getPreview"].run({ id: "a.svg" }, new AbortController().signal);
+
+  it("reaches the plugin as the PNG drawn of it, never as its file", async () => {
+    for (const file of [svg, avif]) {
+      call.mockResolvedValueOnce({ image: file });
+      await expect(asked()).resolves.toEqual({ image: png });
+    }
+  });
+
+  it("is null when it cannot be decoded, painted or written as a PNG", async () => {
+    const spoiled = [
+      () => {
+        decode = () => Promise.reject(new Error("broken"));
+      },
+      () => {
+        brush = null;
+      },
+      () => {
+        made = "data:,";
+      },
+    ];
+    for (const spoil of spoiled) {
+      decode = async () => undefined;
+      brush = { drawImage: vi.fn() };
+      made = png;
+      spoil();
+      call.mockResolvedValueOnce({ image: svg });
+      await expect(asked()).resolves.toBeNull();
+    }
+  });
+
+  it("is null when its drawing takes too long", async () => {
+    vi.useFakeTimers();
+    decode = () => new Promise(() => undefined);
+    const got = drawnHere({ image: svg });
+    await vi.advanceTimersByTimeAsync(4_000);
+    await expect(got).resolves.toBeNull();
+  });
+
+  it("fits 640, growing a vector and never a raster, and refuses a raster too large", async () => {
+    await drawnHere({ image: svg });
+    expect(drawnAt()).toEqual([640, 320]);
+    await drawnHere({ image: avif });
+    expect(drawnAt()).toEqual([200, 100]);
+    size = [100_000, 50_000];
+    await drawnHere({ image: svg });
+    expect(drawnAt()).toEqual([640, 320]);
+    await expect(drawnHere({ image: avif })).resolves.toBeNull();
+    size = [0, 0];
+    await drawnHere({ image: svg });
+    expect(drawnAt()).toEqual([640, 640]);
+  });
+
+  it("leaves what Rust drew, a null and other calls as they were", async () => {
+    for (const said of [{ image: "data:image/jpeg;base64,AA==" }, null]) {
+      await expect(drawnHere(said)).resolves.toBe(said);
+    }
+    call.mockResolvedValueOnce({ image: svg });
+    await expect(
+      reads("brainsty")["links.getFile"].run({ id: "a.svg" }, new AbortController().signal),
+    ).resolves.toEqual({ image: svg });
+    expect(canvas).toBeUndefined();
   });
 });

@@ -809,6 +809,23 @@ fn a_task_is_not_made_without_the_permission_or_in_a_list_out_of_hand() {
 }
 
 #[test]
+fn an_idea_no_task_can_be_made_of_says_why() {
+    let room = seated();
+    for (words, why) in [
+        ("Pay rent by 2020-01-05", "pastDeadline"),
+        ("#casa", "untitled"),
+    ] {
+        let sheet = room.sheet(&worded(words));
+        let args = room.asked(&sheet, SECOND, "task", None);
+        assert_eq!(
+            room.fault(&shower(), Method::DocsMoveEntry, args),
+            because(Refused::Unfit, Refusal::of(why)),
+            "{words}"
+        );
+    }
+}
+
+#[test]
 fn a_task_is_closed_to_a_community_plugin_while_assistants_are_off() {
     let room = room();
     let sheet = room.sheet(SHEET);

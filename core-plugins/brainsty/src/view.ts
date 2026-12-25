@@ -1,7 +1,7 @@
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { keep, kept, recalled } from "./api/choices.ts";
 import { cardOf, fileOf, groupsNow, networkNear } from "./api/network.ts";
-import { pictureOf } from "./api/pictures.ts";
+import { lacksPicture, pictureOf } from "./api/pictures.ts";
 import { copyLink, leave, openFile, openThere, showInFolder } from "./api/places.ts";
 import { readyWorker } from "./core/laying-out.ts";
 import type { Hands } from "./ui/hands.ts";
@@ -18,6 +18,7 @@ const HANDS: Hands = {
   cardOf,
   fileOf,
   pictureOf,
+  lacksPicture,
   openFile,
   showInFolder,
   copyLink,

@@ -68,12 +68,16 @@ fn reading(permissions: &[&str]) -> Installed {
 
 // A document that shows the picture, indexed, with the picture kept on this computer.
 fn shown_with_a_picture(tmp: &Path) -> Mutex<Session> {
+    shown_with(tmp, PICTURE, &a_photo(1_200, 600))
+}
+
+fn shown_with(tmp: &Path, reference: &str, holds: &[u8]) -> Mutex<Session> {
     let paths = Paths::new(tmp.join("data"), tmp.join("config"));
     std::fs::create_dir_all(paths.docs()).unwrap();
     let session = Mutex::new(Session::at(paths.clone()).unwrap());
     {
         let mut now = session.lock().unwrap();
-        let body = format!("# Map\n\n![map]({PICTURE})\n");
+        let body = format!("# Map\n\n![map]({reference})\n");
         let made =
             tisty_core::docs::create(&now.paths.docs(), &now.config.device_id, &body).unwrap();
         let d = DocAdd {
@@ -98,9 +102,9 @@ fn shown_with_a_picture(tmp: &Path) -> Mutex<Session> {
         .unwrap();
         Arc::make_mut(&mut now.state)
             .kept
-            .insert(PICTURE.to_owned(), ("print".into(), 4_096));
+            .insert(reference.to_owned(), ("print".into(), 4_096));
     }
-    laid(paths.data(), PICTURE, &a_photo(1_200, 600));
+    laid(paths.data(), reference, holds);
     tisty_core::links::kept_up(&paths, tisty_core::links::Round::Starting).unwrap();
     session
 }
@@ -339,5 +343,68 @@ fn a_picture_that_is_nowhere_is_not_told_as_kept_out() {
     assert_eq!(
         kept_out(PICTURE, &paths, Some(&tmp.path().join("gone"))),
         None
+    );
+}
+
+#[test]
+fn an_svg_and_an_avif_go_to_the_window_as_they_are_up_to_their_size() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (id, kind, most) in [
+        (
+            "attachments/plan-1a2b3c4d.SVG",
+            "image/svg+xml",
+            SVG_AT_MOST,
+        ),
+        ("attachments/trip-1a2b3c4d.avif", "image/avif", AVIF_AT_MOST),
+    ] {
+        let mut holds = vec![b'a'; most as usize];
+        laid(tmp.path(), id, &holds);
+        let said = for_the_window(id, tmp.path(), None).unwrap();
+        assert!(decoded(&said, kind) == holds, "{id}");
+        holds.push(b'a');
+        laid(tmp.path(), id, &holds);
+        assert!(for_the_window(id, tmp.path(), None).is_none(), "{id}");
+    }
+}
+
+#[test]
+fn no_other_file_goes_to_the_window() {
+    let tmp = tempfile::tempdir().unwrap();
+    for id in [
+        PICTURE,
+        "attachments/wave-1a2b3c4d.gif",
+        "attachments/trip-1a2b3c4d.webp",
+        "attachments/trip-1a2b3c4d.heic",
+        "attachments/page-1a2b3c4d.html",
+        "attachments/notes-1a2b3c4d.txt",
+        "attachments/plan-1a2b3c4d.svgz",
+        "attachments/plain",
+    ] {
+        laid(tmp.path(), id, b"plain words");
+        assert_eq!(for_the_window(id, tmp.path(), None), None, "{id}");
+    }
+    let gone = "attachments/gone-1a2b3c4d.svg";
+    assert_eq!(for_the_window(gone, tmp.path(), None), None);
+}
+
+#[test]
+fn the_preview_of_an_svg_the_plugin_sees_is_for_the_window_to_draw() {
+    let tmp = tempfile::tempdir().unwrap();
+    let id = "attachments/plan-1a2b3c4d.svg";
+    let session = shown_with(tmp.path(), id, b"<svg/>");
+    let record = reading(&["links.read", "docs.read"]);
+
+    let preview = call(
+        &session,
+        &record,
+        Method::LinksGetPreview,
+        &json!({ "id": id }),
+        &|| false,
+    )
+    .unwrap();
+
+    assert_eq!(
+        decoded(preview["image"].as_str().unwrap(), "image/svg+xml"),
+        b"<svg/>"
     );
 }

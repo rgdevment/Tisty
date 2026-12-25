@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../sdk/bridge.ts", () => ({ call }));
 
-import { pictureOf as serve } from "../src/api/pictures.ts";
+import { lacksPicture, pictureOf as serve } from "../src/api/pictures.ts";
 
 beforeEach(() => {
   call.mockReset();
@@ -51,6 +51,16 @@ describe("the pictures asked of Tisty", () => {
     await expect(serve("two.png")).rejects.toThrow("refused");
 
     await expect(serve("two.png")).resolves.toBe("data:two");
+    expect(lacksPicture("two.png")).toBe(true);
+  });
+
+  it("says which file got no picture, so its node keeps its icon", async () => {
+    call.mockResolvedValueOnce(null).mockResolvedValue({ image: "data:has" });
+
+    await expect(serve("none.svg")).rejects.toThrow("no picture");
+    await serve("has.svg");
+
+    expect([lacksPicture("none.svg"), lacksPicture("has.svg")]).toEqual([true, false]);
   });
 
   it("refuses an answer that is no picture, and does not keep it", async () => {

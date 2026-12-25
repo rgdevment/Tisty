@@ -304,6 +304,7 @@
   "agentNoConsent": "Este equipo no le dio permiso a Tisty para leer o escribir archivos de agentes",
   "agentOff": "La sincronización de este agente está en pausa",
   "agentDocChanged": "Este documento cambió desde que se mostró su ficha. Léelo de nuevo y vuelve a intentarlo.",
+  "agentDocNotForPlugins": "Ese documento es de un agente: los complementos no pueden escribir en él.",
   "agentFileChangedSince": "El archivo volvió a cambiar después de mostrarlo. Míralo de nuevo y vuelve a elegir.",
   "agentProposalChanged": "La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.",
   "agentProposalOverUnagreed": "El texto de este documento aún no tiene tu aprobación. Apruébalo primero y después la propuesta.",

@@ -63,7 +63,6 @@ export const es: Words = {
     changed: "La hoja cambió mientras tanto. Mírala e inténtalo de nuevo",
     invalid: "Una idea lleva entre 1 y 140 caracteres",
     "too-big": "Este documento es demasiado largo para sumar más. Quita algo",
-    unfit: "Desde aquí no se puede escribir en ese lugar",
     full: "Demasiadas cosas a la vez. Inténtalo de nuevo en un momento",
     timeout: "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   },

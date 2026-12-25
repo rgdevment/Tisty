@@ -1,7 +1,7 @@
 {
   "name": "tisty-plugin-brainsty",
   "private": true,
-  "version": "0.4.23",
+  "version": "0.4.24",
   "description": "Brainsty, Tisty's official view of the network, built as a plugin package.",
   "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",

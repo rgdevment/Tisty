@@ -20,6 +20,8 @@ use crate::{Session, held};
 
 pub const THUMB_LONGEST: u32 = 640;
 const READ_AT_MOST: u64 = 40 * 1024 * 1024;
+const SVG_AT_MOST: u64 = 1024 * 1024;
+const AVIF_AT_MOST: u64 = 8 * 1024 * 1024;
 
 pub const fn answers(method: Method) -> bool {
     matches!(method, Method::LinksGetFile | Method::LinksGetPreview)
@@ -64,7 +66,9 @@ pub fn call(
             changed_at: changed_at(&id, data, shared.as_deref()),
         })?),
         _ => {
-            let made = thumb(&id, data, shared.as_deref()).map(|image| Preview { image });
+            let made = thumb(&id, data, shared.as_deref())
+                .or_else(|| for_the_window(&id, data, shared.as_deref()))
+                .map(|image| Preview { image });
             match made
                 .is_none()
                 .then(|| kept_out(&id, &paths, shared.as_deref()))
@@ -110,6 +114,22 @@ pub fn thumb(id: &str, data: &Path, shared: Option<&Path>) -> Option<String> {
         made.kind.said(),
         STANDARD.encode(made.bytes)
     ))
+}
+
+// Rust draws neither, so the file goes to Tisty's window, which draws it and hands on the pixels alone.
+pub fn for_the_window(id: &str, data: &Path, shared: Option<&Path>) -> Option<String> {
+    let kind = Path::new(id).extension()?.to_str()?.to_ascii_lowercase();
+    let (mime, most) = match kind.as_str() {
+        "svg" => ("image/svg+xml", SVG_AT_MOST),
+        "avif" => ("image/avif", AVIF_AT_MOST),
+        _ => return None,
+    };
+    let at = where_it_lies(id, data, shared).filter(|at| !holes::a_hole(at))?;
+    if std::fs::metadata(&at).ok()?.len() > most {
+        return None;
+    }
+    let given = std::fs::read(&at).ok()?;
+    Some(format!("data:{mime};base64,{}", STANDARD.encode(given)))
 }
 
 fn ends_in_heic(id: &str) -> bool {

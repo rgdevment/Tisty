@@ -68,6 +68,7 @@ const KNOWN = [
   "pluginWentAgents",
   "agentHeld",
   "agentDocChanged",
+  "agentDocNotForPlugins",
   "agentFileChangedSince",
   "agentProposalChanged",
   "agentProposalOverUnagreed",
