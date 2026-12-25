@@ -6,6 +6,7 @@ fn directory(issued: u64, entries: Vec<Entry>) -> Directory {
         issued,
         entries,
         withdrawn: Vec::new(),
+        abouts: None,
     }
 }
 
@@ -385,27 +386,136 @@ fn an_entry_with_a_short_sha256_is_refused() {
 }
 
 #[test]
-fn an_entry_with_nine_tags_is_refused() {
+fn an_entry_with_nine_keywords_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.tags = (0..9).map(|n| format!("tag{n}")).collect()),
+        refused_entry(|one| one.keywords = (0..9).map(|n| format!("word{n}")).collect()),
         Fault::BadEntry(_)
     ));
 }
 
 #[test]
-fn an_entry_with_eight_tags_is_fine() {
+fn an_entry_with_eight_keywords_is_fine() {
     let mut one = entry("kanban-board");
-    one.tags = (0..8).map(|n| format!("tag{n}")).collect();
+    one.keywords = (0..8).map(|n| format!("word{n}")).collect();
 
     assert!(opened_with(vec![one]).is_ok());
 }
 
 #[test]
-fn an_entry_with_a_tag_repeated_in_another_case_is_refused() {
+fn an_entry_with_a_keyword_repeated_in_another_case_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.tags = vec!["Board".to_owned(), "board".to_owned()]),
+        refused_entry(|one| one.keywords = vec!["Board".to_owned(), "board".to_owned()]),
         Fault::BadEntry(_)
     ));
+}
+
+fn words(name: Option<&str>, description: Option<&str>, keywords: &[&str]) -> Words {
+    Words {
+        name: name.map(str::to_owned),
+        description: description.map(str::to_owned),
+        keywords: keywords.iter().map(|one| (*one).to_owned()).collect(),
+    }
+}
+
+fn in_spanish(said: Words) -> Entry {
+    Entry {
+        locales: BTreeMap::from([("es".to_owned(), said)]),
+        ..entry("kanban-board")
+    }
+}
+
+#[test]
+fn an_entry_is_told_in_the_language_asked_for_and_what_it_lacks_as_first_written() {
+    let one = in_spanish(words(Some("Tablero"), None, &["columnas"]));
+
+    let spanish = one.told("es");
+    assert_eq!(spanish.name, "Tablero");
+    assert_eq!(spanish.description, Some("A board for tasks"));
+    assert_eq!(spanish.keywords, ["columnas"]);
+    assert_eq!(one.told("fr").name, "Kanban");
+    assert_eq!(one.also(), ["A board for tasks", "Kanban", "board"]);
+}
+
+#[test]
+fn english_stands_in_for_a_language_it_lacks_before_what_was_first_written() {
+    let mut one = entry("kanban-board");
+    one.name = "Tablón".to_owned();
+    one.locales
+        .insert("en".to_owned(), words(Some("Board"), None, &[]));
+
+    assert_eq!(one.told("fr").name, "Board");
+    assert!(one.also().contains(&"Tablón") && one.also().contains(&"Board"));
+}
+
+#[test]
+fn what_a_translation_says_is_held_to_the_same_rules() {
+    let long = "x".repeat(LONGEST_DESCRIPTION + 1);
+    for bad in [
+        words(Some("gnp\u{202e}.exe"), None, &[]),
+        words(None, Some(&long), &[]),
+        words(None, None, &["Board", "board"]),
+    ] {
+        assert!(matches!(
+            opened_with(vec![in_spanish(bad)]).unwrap_err(),
+            Fault::BadEntry(_)
+        ));
+    }
+}
+
+#[test]
+fn one_that_passes_for_tistys_in_any_language_is_never_offered() {
+    let posing = in_spanish(words(Some("Tisty"), None, &[]));
+
+    assert!(opened_with(vec![posing]).unwrap().entries.is_empty());
+}
+
+#[test]
+fn a_category_or_a_language_of_a_later_tisty_is_passed_over() {
+    let mut one = entry("kanban-board");
+    one.categories = ["weather", "planning", "planning", "writing", "visuals"]
+        .map(str::to_owned)
+        .to_vec();
+    one.locales
+        .insert("tlh".to_owned(), words(Some(""), None, &[]));
+
+    let read = opened_with(vec![one]).unwrap();
+
+    assert_eq!(read.entries[0].categories, ["planning", "writing"]);
+    assert!(read.entries[0].locales.is_empty());
+}
+
+#[test]
+fn an_entry_says_its_author_and_the_day_of_each_version() {
+    assert!(matches!(
+        refused_entry(|one| one.author = " ".to_owned()),
+        Fault::BadEntry(_)
+    ));
+    assert!(matches!(
+        refused_release(|one| one.on = "yesterday".to_owned()),
+        Fault::BadEntry(_)
+    ));
+}
+
+#[test]
+fn long_texts_named_badly_are_left_out_and_the_index_still_opens() {
+    let named = |url: &str| abouts::Named {
+        url: url.to_owned(),
+        sha256: "a".repeat(64),
+        size: 10,
+    };
+    let opened = |url: &str| {
+        offered(Directory {
+            abouts: Some(named(url)),
+            ..directory(5, vec![entry("kanban-board")])
+        })
+        .unwrap()
+    };
+
+    let fine = "https://example.com/abouts.json";
+    assert_eq!(opened(fine).abouts, Some(named(fine)));
+    let bad = opened("http://example.com/abouts.json");
+    assert_eq!(bad.abouts, None);
+    assert_eq!(bad.entries.len(), 1);
 }
 
 fn asking(id: &str) -> Vec<Shown> {
@@ -831,7 +941,7 @@ fn a_field_of_a_later_index_is_passed_over_wherever_it_comes() {
 fn a_version_that_leaves_out_what_it_needs_or_asks_is_no_index() {
     let whole = serde_json::to_value(directory(5, vec![entry("kanban-board")])).unwrap();
     let fields = whole["entries"][0]["versions"][0].as_object().unwrap();
-    assert_eq!(fields.len(), 9);
+    assert_eq!(fields.len(), 10);
     for field in fields.keys() {
         let mut said = whole.clone();
         let version = said.pointer_mut("/entries/0/versions/0").unwrap();

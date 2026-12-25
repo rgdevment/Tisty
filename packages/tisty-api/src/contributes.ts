@@ -169,7 +169,7 @@ export interface PluginCreate {
 // The rows of a folder of Tisty's own in the sidebar, under ui.trees. Tisty draws them as its own; the plugin says which go
 // with `tree.show`, naming what is declared here, so every word that may appear there comes with the package. In a note,
 // `{name}` stands for the name of an agent or a skill, said with the row. An action runs one of the plugin's commands,
-// which asks for ui.commands too.
+// which asks for ui.commands too. They are drawn while yours is the plugin the person chose to show the folder.
 export interface PluginTree {
   readonly id: string;
   readonly root: "agents";
@@ -200,7 +200,7 @@ export interface PluginCardAhead {
 
 // A card over the text of each document in a folder Tisty itself knows, under ui.cards, for a plugin that reads that folder.
 // Tisty always draws above it what the document is, whose, how it stands and all the person approves, and under the text its
-// own buttons. The card of one of Tisty's own plugins takes the place of the rest; any other comes after it, under its name.
+// own buttons. The rest is the card of the one plugin the person chose to show the folder, under its name.
 export interface PluginCard {
   readonly id: string;
   readonly title: string;

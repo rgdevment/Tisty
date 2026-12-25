@@ -1,10 +1,14 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use semver::{BuildMetadata, Version};
 use serde::{Deserialize, Serialize};
 
+use crate::abouts;
 use crate::archive::LIMITS;
+use crate::classified::{CATEGORIES, MOST_CATEGORIES, keywords_well_formed};
+use crate::guide::TONGUES;
 use crate::keys::{self, Keys, NoKey, Roots};
+use crate::locale::FALLBACK;
 use crate::manifest::{self, id_well_formed, text_well_formed};
 use crate::names::passes_for_tistys;
 use crate::package::is_sha256;
@@ -18,13 +22,11 @@ use crate::{Refusal, api, bridge, reserved};
 const DIRECTORY: &str = "tisty.plugin.directory.v1";
 pub const MOST_BYTES: usize = 4 << 20;
 const MOST_ENTRIES: usize = 2_000;
-const MOST_TAGS: usize = 8;
 const MOST_VERSIONS: usize = 10;
 const MOST_PLATFORMS: usize = 10;
 const MOST_PERMISSIONS: usize = 64;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
-const LONGEST_TAG: usize = 30;
 const LONGEST_PERMISSION: usize = 60;
 const LONGEST_NEED: usize = 60;
 const LONGEST_URL: usize = 2_000;
@@ -46,6 +48,8 @@ pub struct Directory {
     pub entries: Vec<Entry>,
     // Never left out: with unknown fields passed over, a misspelt one would read as nothing withdrawn.
     pub withdrawn: Vec<Withdrawn>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abouts: Option<abouts::Named>,
 }
 
 impl Directory {
@@ -181,15 +185,90 @@ pub struct Entry {
     pub name: String,
     #[serde(default)]
     pub description: Option<String>,
+    pub author: String,
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub categories: Vec<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+    #[serde(default)]
+    pub locales: BTreeMap<String, Words>,
     pub versions: Vec<Release>,
+}
+
+/// How a plugin is told and found in one language, where it differs from what it says first.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Words {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
+}
+
+/// An entry in the words of one language.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Told<'a> {
+    pub name: &'a str,
+    pub description: Option<&'a str>,
+    pub keywords: &'a [String],
+}
+
+impl Entry {
+    pub fn told(&self, tongue: &str) -> Told<'_> {
+        let said = || {
+            [tongue, FALLBACK]
+                .into_iter()
+                .filter_map(|one| self.locales.get(one))
+        };
+        Told {
+            name: said()
+                .find_map(|one| one.name.as_deref())
+                .unwrap_or(&self.name),
+            description: said()
+                .find_map(|one| one.description.as_deref())
+                .or(self.description.as_deref()),
+            keywords: said()
+                .map(|one| one.keywords.as_slice())
+                .find(|all| !all.is_empty())
+                .unwrap_or(&self.keywords),
+        }
+    }
+
+    /// The name, description and keywords it has in English and as first written: whoever reads it in another
+    /// language finds it by these too.
+    pub fn also(&self) -> Vec<&str> {
+        let english = self.told(FALLBACK);
+        let first = Told {
+            name: &self.name,
+            description: self.description.as_deref(),
+            keywords: &self.keywords,
+        };
+        [english, first]
+            .into_iter()
+            .flat_map(|one| {
+                [Some(one.name), one.description]
+                    .into_iter()
+                    .flatten()
+                    .chain(one.keywords.iter().map(String::as_str))
+            })
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
+    fn names(&self) -> impl Iterator<Item = &str> {
+        let others = self.locales.values().filter_map(|one| one.name.as_deref());
+        std::iter::once(self.name.as_str()).chain(others)
+    }
 }
 
 // None of its fields has a default: with unknown ones passed over, one misspelt would go unnoticed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Release {
     pub version: String,
+    /// The day it entered the index.
+    pub on: String,
     pub api: String,
     pub tisty: String,
     pub platforms: Vec<String>,
@@ -354,6 +433,11 @@ fn opened(
 }
 
 fn offered(mut directory: Directory) -> Result<Directory, Fault> {
+    for entry in &mut directory.entries {
+        only_known(entry);
+    }
+    // Without the long texts a plugin is still found and installed, so what names them never refuses the index.
+    directory.abouts = directory.abouts.filter(abouts::Named::well_formed);
     well_formed(&directory)?;
     let withdrawn = std::mem::take(&mut directory.withdrawn);
     directory.entries.retain_mut(|entry| {
@@ -363,10 +447,22 @@ fn offered(mut directory: Directory) -> Result<Directory, Fault> {
                 .any(|one| one.id == entry.id && one.reaches(version))
         };
         entry.versions.retain(|one| !gone(&one.version));
-        !entry.versions.is_empty() && !reserved(&entry.id) && !passes_for_tistys(&entry.name)
+        !entry.versions.is_empty() && !reserved(&entry.id) && !entry.names().any(passes_for_tistys)
     });
     directory.withdrawn = withdrawn;
     Ok(directory)
+}
+
+// A category or a language a later Tisty knows is passed over here, as any other field would be.
+fn only_known(entry: &mut Entry) {
+    let mut seen = BTreeSet::new();
+    entry
+        .categories
+        .retain(|one| CATEGORIES.contains(&one.as_str()) && seen.insert(one.clone()));
+    entry.categories.truncate(MOST_CATEGORIES);
+    entry
+        .locales
+        .retain(|tongue, _| TONGUES.contains(&tongue.as_str()));
 }
 
 fn well_formed(directory: &Directory) -> Result<(), Fault> {
@@ -412,19 +508,20 @@ fn day_well_formed(said: &str) -> bool {
 }
 
 fn entry_well_formed(entry: &Entry) -> bool {
-    let mut tags = BTreeSet::new();
     let mut versions = BTreeSet::new();
+    let described =
+        |said: Option<&str>| said.is_none_or(|said| text_well_formed(said, LONGEST_DESCRIPTION));
     id_well_formed(&entry.id)
-        && text_well_formed(&entry.name, LONGEST_NAME)
         && entry
-            .description
-            .as_deref()
-            .is_none_or(|said| text_well_formed(said, LONGEST_DESCRIPTION))
-        && entry.tags.len() <= MOST_TAGS
+            .names()
+            .all(|name| text_well_formed(name, LONGEST_NAME))
+        && text_well_formed(&entry.author, LONGEST_NAME)
+        && described(entry.description.as_deref())
+        && keywords_well_formed(&entry.keywords)
         && entry
-            .tags
-            .iter()
-            .all(|tag| text_well_formed(tag, LONGEST_TAG) && tags.insert(tag.to_lowercase()))
+            .locales
+            .values()
+            .all(|one| described(one.description.as_deref()) && keywords_well_formed(&one.keywords))
         && (1..=MOST_VERSIONS).contains(&entry.versions.len())
         && entry.versions.iter().all(|one| {
             release_well_formed(one)
@@ -445,6 +542,7 @@ fn release_well_formed(release: &Release) -> bool {
             text_well_formed(&one.id, LONGEST_PERMISSION)
                 && asked.insert((one.id.as_str(), one.required))
         })
+        && day_well_formed(&release.on)
         && served_from(&release.zip)
         && is_sha256(&release.sha256)
         && is_sha256(&release.print)

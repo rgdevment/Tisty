@@ -15,7 +15,7 @@ import { saidPlainly } from "../refusal";
 import { sure } from "../sure";
 import { useMinute } from "../today";
 import type { HookEvent, HookTools } from "../userHooks";
-import { Action } from "./AgentCardParts";
+import Action from "./Action";
 import Glyph from "./Glyph";
 
 const KIND_WORD: Record<Drafted["kind"], Word> = {

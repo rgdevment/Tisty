@@ -11,10 +11,22 @@ import {
 import { PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { offered, useHosted } from "./host";
+import { readTrees } from "./trees";
 
-const TISTYS: Readonly<Record<string, Word>> = { diary: "diary", ideas: "brainstorm" };
+/** The folder of the agents, chosen for as a type of document is. Rust names it so too. */
+export const FOLDER = "folder:agents";
+
+const TISTYS: Readonly<Record<string, Word>> = {
+  diary: "diary",
+  ideas: "brainstorm",
+  [FOLDER]: "agentsName",
+};
 
 export const kindNamed = (kind: string): string => (TISTYS[kind] ? t(TISTYS[kind]) : kind);
+
+/** What the person reads for no plugin at all. */
+export const plainNamed = (kind: string): string =>
+  t(kind === FOLDER ? "pluginSheetTisty" : "pluginSheetCommon");
 
 const NONE: readonly SheetWay[] = [];
 let ways: readonly SheetWay[] = NONE;
@@ -42,15 +54,21 @@ export const anySheetWay = (): boolean => ways.length > 0;
 const bringSheets = (plugins: readonly OpenPlugin[]): boolean =>
   plugins.some((one) => (offered(one).sheets ?? []).length > 0);
 
+const bringWays = (plugins: readonly OpenPlugin[]): boolean =>
+  bringSheets(plugins) ||
+  plugins.some((one) => [offered(one).cards, offered(one).trees].some((all) => all?.length));
+
 export async function seeWays(plugins: readonly OpenPlugin[]): Promise<void> {
-  if (!bringSheets(plugins)) return put(NONE);
+  if (!bringWays(plugins)) return put(NONE);
   const next = await pluginSheetWays();
   put(next);
   for (const { kind, fresh } of next) if (fresh.length === 0) await pluginSheetTold(kind);
 }
 
 export const chooseSheet = (kind: string, plugin: string | null): Promise<void> =>
-  pluginSheetChoose(kind, plugin).then(put);
+  pluginSheetChoose(kind, plugin)
+    .then(put)
+    .then(() => (kind === FOLDER ? readTrees() : undefined));
 
 export const settleSheet = (kind: string): Promise<void> =>
   pluginSheetTold(kind).then(() =>

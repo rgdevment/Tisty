@@ -220,12 +220,15 @@ export function tooMuch(method, args) {
 
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
-export const helloIn = (language, page = "view", permissions = []) => ({
+// Told of what the person had open only where the plugin may read it: a document by its file, and a task by its id.
+const mayRead = (id, permissions) => permissions.includes(id.endsWith(".md") ? "docs.read" : "tasks.read");
+export const helloIn = (language, page = "view", permissions = [], near = null) => ({
   kind: "hello",
   api: RULES.api.split(".", 2).join("."),
   page,
   permissions,
   look: lookIn(language),
+  ...(page === "view" && near !== null && mayRead(near, permissions) && { near }),
   ...(page === "sheet" && { sheet: { ...SHEET } }),
   ...(page === "card" && { card: CARD }),
 });
@@ -452,8 +455,9 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     for (;;) taken(page, entry, kind, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet } = {}) => {
+  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet, near = null } = {}) => {
     if (!pagesOf(entry, told.contributes).includes(kind)) throw new Error(`manifest.json does not open ${entry} as a page of kind ${kind}`);
+    if (near !== null && kind !== "view") throw new Error(`${entry} is not the page of a view, and only a view is told what the person had open`);
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
@@ -463,7 +467,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
     const inDocument = kind === "block";
-    const hello = helloIn(language, kind, [...granted]);
+    const hello = helloIn(language, kind, [...granted], near);
     if (sheet && !hello.sheet) throw new Error(`${entry} is not the page of a sheet`);
     if (sheet) Object.assign(hello.sheet, sheet.doc === null && { title: null }, sheet);
     const isWhole = ["view", "block-window"].includes(kind) || (kind === "sheet" && told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own"));

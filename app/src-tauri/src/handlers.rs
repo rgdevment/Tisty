@@ -239,6 +239,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_install,
         #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_about,
+        #[cfg(tisty_flag = "plugins")]
         answers::directory::plugins_ahead,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,

@@ -6,7 +6,6 @@ import type {
   Place,
   Provenance,
   Row,
-  Shelved,
   Warning,
 } from "../api/pluginKeeping";
 import { chainOf, fill, t, type Word } from "../locales";
@@ -141,29 +140,6 @@ export const warningFor = (official: boolean, asked: Asked): Warning | null =>
   !official && (asked.class === "risky" || asked.class === "critical")
     ? { class: asked.class, ids: [asked.id] }
     : null;
-
-const plain = (said: string): string =>
-  said
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-// Searched here, on the directory already kept: nothing of what the person types leaves the computer.
-const answering = <One>(all: readonly One[], asked: string, said: (one: One) => string): One[] => {
-  const words = plain(asked).split(/\s+/).filter(Boolean);
-  return all.filter((one) => {
-    const has = plain(said(one));
-    return words.every((word) => has.includes(word));
-  });
-};
-
-export const matching = (entries: readonly Shelved[], asked: string): Shelved[] =>
-  answering(entries, asked, (one) => [one.name, one.description ?? "", ...one.tags].join(" "));
-
-export const found = (rows: readonly Row[], asked: string): Row[] =>
-  answering(rows, asked, (one) =>
-    [one.name, one.says?.description ?? "", one.says?.author ?? ""].join(" "),
-  );
 
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;

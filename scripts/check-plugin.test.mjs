@@ -692,6 +692,18 @@ test("what the simulated Tisty answers and says is what the types of the API say
   assert.match(againstApi(given, helloIn("en"), ["forbidden"]).join("\n"), /forbidden/);
 });
 
+test("the simulated Tisty tells a view what the person had open only where the plugin may read it", () => {
+  const [doc, task] = ["2026-01-01-trip.md", "01HQTASK"];
+  const hello = (page, permissions, near) => helloIn("en", page, permissions, near);
+  assert.equal(hello("view", ["docs.read"], doc).near, doc);
+  assert.ok(!Object.hasOwn(hello("view", ["tasks.read"], doc), "near"));
+  assert.equal(hello("view", ["tasks.read"], task).near, task);
+  assert.ok(!Object.hasOwn(hello("view", ["docs.read"], task), "near"));
+  for (const page of ["sheet", "card"]) assert.ok(!Object.hasOwn(hello(page, ["docs.read", "tasks.read"], doc), "near"), page);
+  assert.ok(!Object.hasOwn(hello("view", ["docs.read", "tasks.read"]), "near"));
+  assert.deepEqual(againstApi(given, hello("view", ["docs.read"], doc)), []);
+});
+
 test("the simulated Tisty gives each setting its default, as Tisty does when nobody chose one", async () => {
   const settings = [
     { id: "on", kind: "toggle", default: true },
@@ -1072,16 +1084,16 @@ test("an address that is no address is one the plugin does not have, and the tes
   }
 });
 
-test("a page opens as large as Tisty shows it, and a sheet on the document the test says, or on none", async () => {
+test("a page opens as large as Tisty shows it, and a sheet on the document the test says, or on none, and a view beside the one it says", async () => {
   const views = [{ id: "open", entry: "view.html" }];
   const sheets = [
     { kind: "diary", entry: "days.html", layout: "days" },
     { kind: "shown/wall", entry: "wall.html", layout: "own" },
   ];
   const blocks = [{ language: "shown", entry: "block.html", window: "window.html" }];
-  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = JSON.stringify([data.sheet?.doc, data.sheet?.title]); });';
+  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") [document.title, document.body.dataset.near] = [JSON.stringify([data.sheet?.doc, data.sheet?.title]), String(data.near)]; });';
   const { built, told } = packed("shown", { ...view(says), "days.html": page(), "wall.html": page(), "block.html": page(), "window.html": page() }, { views, sheets, blocks });
-  const mine = await simulated({ built, told });
+  const mine = await simulated({ built, told: { ...told, permissions: [{ id: "docs.read" }] } });
   const shown = async (entry, how) => {
     const { frame } = await mine.open(entry, how);
     return { size: await frame.evaluate(() => [innerWidth, innerHeight]), says: JSON.parse(await frame.title()) };
@@ -1093,6 +1105,9 @@ test("a page opens as large as Tisty shows it, and a sheet on the document the t
     assert.deepEqual((await shown("days.html", { sheet: { doc: null } })).says, [null, null]);
     assert.deepEqual((await shown("days.html")).says, ["2026-01-01-sheet.md", "Sheet"]);
     await assert.rejects(mine.open("view.html", { sheet: { doc: null } }), /view\.html is not the page of a sheet/);
+    const { frame } = await mine.open("view.html", { near: "2026-01-01-trip.md" });
+    assert.equal(await frame.evaluate(() => document.body.dataset.near), "2026-01-01-trip.md");
+    await assert.rejects(mine.open("wall.html", { near: "2026-01-01-trip.md" }), /wall\.html is not the page of a view/);
   } finally {
     await mine.close();
   }

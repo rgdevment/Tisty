@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, mock, test } from "node:test";
 import { isInOrder, isRead, isReplaced, isWrite, openLine } from "../templates/plugin/sdk/line.ts";
+import { wear } from "../templates/plugin/sdk/look.ts";
 import { patienceFor } from "../templates/plugin/sdk/patience.ts";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 
@@ -586,4 +587,56 @@ test("a refusal the person need not be told of is left in the console, and break
     warned.mock.restore();
     close();
   }
+});
+
+const LOOK = {
+  theme: { bg: "#fff", "accent-soft": "#eef", hair: "" },
+  hues: { red: "#f00", gray: "#888" },
+  urgent: "#c00",
+  lift: "none",
+  shade: "0 0 0 1px #ddd",
+  block: "#fafafa",
+  onAccent: "#fff",
+  dark: false,
+  language: "es",
+  size: 16,
+};
+
+const wornBy = (look) => {
+  const put = [];
+  const root = { dataset: {}, style: { setProperty: (name, value) => put.push([name, value]) } };
+  wear(look, root);
+  return { put, theme: root.dataset.theme, scheme: root.style.colorScheme, lang: root.lang };
+};
+
+test("a page wears each thing Tisty says of its look, in the same order, and nothing that comes empty", () => {
+  assert.deepEqual(wornBy(LOOK), {
+    put: [
+      ["--tisty-bg", "#fff"],
+      ["--tisty-accent-soft", "#eef"],
+      ["--tisty-hue-red", "#f00"],
+      ["--tisty-hue-gray", "#888"],
+      ["--tisty-urgent", "#c00"],
+      ["--tisty-lift", "none"],
+      ["--tisty-shade", "0 0 0 1px #ddd"],
+      ["--tisty-block", "#fafafa"],
+      ["--tisty-on-accent", "#fff"],
+      ["--tisty-size", "16px"],
+    ],
+    theme: "light",
+    scheme: "light",
+    lang: "es",
+  });
+  assert.deepEqual([wornBy({ ...LOOK, dark: true }).theme, wornBy({ ...LOOK, size: undefined }).put.length], ["dark", 9]);
+});
+
+test("a name that every object has is worn as any other, wherever it comes, and changes no object", () => {
+  const names = ["__proto__", "constructor", "prototype", "toString"];
+  const said = (value) => Object.fromEntries(names.map((name) => [name, value]));
+  const kept = Object.getOwnPropertyDescriptors(Object.prototype);
+  const worn = (look) => wornBy({ ...LOOK, ...look }).put.filter(([, value]) => value === "#123").map(([name]) => name);
+  assert.deepEqual(worn({ theme: said("#123") }), ["--tisty-__proto__", "--tisty-constructor", "--tisty-prototype", "--tisty-to-string"]);
+  assert.deepEqual(worn({ hues: said("#123") }), ["--tisty-hue-__proto__", "--tisty-hue-constructor", "--tisty-hue-prototype", "--tisty-hue-to-string"]);
+  assert.deepEqual(worn(said("#123")), ["--tisty-__proto__", "--tisty-constructor", "--tisty-prototype", "--tisty-to-string"]);
+  assert.deepEqual(Object.getOwnPropertyDescriptors(Object.prototype), kept);
 });

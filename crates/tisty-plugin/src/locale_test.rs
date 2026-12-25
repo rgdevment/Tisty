@@ -114,6 +114,29 @@ fn a_title_for_something_the_manifest_does_not_add_is_refused() {
 }
 
 #[test]
+fn its_keywords_and_what_it_is_about_come_in_the_tongue_asked_for_else_in_english_else_as_first_written()
+ {
+    let first = vec!["board".to_owned()];
+    let said = |word: &str| Said {
+        keywords: vec![word.to_owned()],
+        about: Some(word.to_owned()),
+        ..Said::default()
+    };
+    let mut locales = Locales::new();
+    assert_eq!(keywords(&locales, &first, "es"), ["board"]);
+    assert_eq!(about(&locales, Some("A board."), "es"), Some("A board."));
+    assert_eq!(about(&locales, None, "es"), None);
+
+    locales.insert("en".to_owned(), said("kanban"));
+    locales.insert("es".to_owned(), said("tablero"));
+    locales.insert("fr".to_owned(), Said::default());
+    for (tongue, word) in [("es", "tablero"), ("fr", "kanban"), ("de", "kanban")] {
+        assert_eq!(keywords(&locales, &first, tongue), [word]);
+        assert_eq!(about(&locales, Some("A board."), tongue), Some(word));
+    }
+}
+
+#[test]
 fn a_language_words_what_it_is_found_by_and_what_it_is_about_under_the_same_rules() {
     let said = r#"{"keywords":["tablero"],"about":"Uno.\n\nDos."}"#;
     let admission = admitted(&[("locales/es.json", said)]).unwrap();

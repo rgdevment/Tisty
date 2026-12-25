@@ -252,22 +252,23 @@ export default function PluginCard(props: Props) {
 
   if (!owner) return null;
   return (
-    <div className="group/card">
-      {!mounted.official && (
-        <p
-          data-card-by
-          className="mt-3 text-[11.5px] text-faint group-has-[[data-empty]]/card:hidden"
-        >
-          {fill("pluginSheetBy", owner.name)}
-        </p>
-      )}
-      <div
-        ref={into}
-        data-card={mounted.card}
-        data-empty=""
-        className={rowsAbove ? "" : "mt-3 data-[empty]:mt-0"}
-      />
-    </div>
+    <div
+      ref={into}
+      data-card={mounted.card}
+      data-empty=""
+      className={rowsAbove ? "" : "mt-3 data-[empty]:mt-0"}
+    />
+  );
+}
+
+/** Whose card it is, right over it and also when it says nothing: it stands where Tisty's own would. */
+export function CardBy({ mounted }: { readonly mounted: MountedCard }) {
+  const owner = useHosted().plugins.find((one) => one.id === mounted.plugin);
+  if (mounted.official || !owner) return null;
+  return (
+    <p data-card-by className="mt-3 text-[11.5px] text-faint">
+      {fill("pluginSheetBy", owner.name)}
+    </p>
   );
 }
 

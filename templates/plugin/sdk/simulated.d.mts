@@ -33,11 +33,12 @@ export interface Mine {
   /**
    * Opens a page of the package. `index.html` is the one that runs the commands. A file that is two
    * pages, as a block and its window, says which: `{ page: "block-window" }`. A sheet may show
-   * another document, or none yet: `{ sheet: { doc: null } }`.
+   * another document, or none yet: `{ sheet: { doc: null } }`. A view may be opened beside a task or
+   * a document: `{ near: "2026-01-01-trip.md" }`, told only if the plugin may read it.
    */
   open(
     entry: string,
-    how?: { page?: Hello["page"]; sheet?: Partial<NonNullable<Hello["sheet"]>> },
+    how?: { page?: Hello["page"]; sheet?: Partial<NonNullable<Hello["sheet"]>>; near?: string },
   ): Promise<Frame>;
   /** Asks a page what Tisty would. */
   ask<M extends keyof PluginMethods>(

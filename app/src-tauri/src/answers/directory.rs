@@ -6,12 +6,14 @@ use std::time::Duration;
 use serde::Serialize;
 use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
 use tisty_core::config::COMMUNITY_PLUGINS;
+use tisty_plugin::abouts::{self, Abouts};
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
     Back, Directory, Entry, Fault, MOST_BYTES, Newer, Offer, Release, delivered, read, seal_of,
     served_from,
 };
-use tisty_plugin::locale;
+use tisty_plugin::locale::{self, Locales};
+use tisty_plugin::manifest::Manifest;
 use tisty_plugin::permission::rule_of;
 use tisty_plugin::record::Installed;
 use tisty_plugin::runs::Here;
@@ -26,7 +28,10 @@ use crate::plugin_keys::Keyring;
 use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
+use std::collections::BTreeSet;
+
 const CACHED: &str = "addon-directory.json";
+const CACHED_ABOUTS: &str = "addon-abouts.json";
 const PATIENCE: Duration = Duration::from_secs(30);
 // On a slow line a package at its limit takes minutes: the whole download, body included, gets this long.
 const PATIENCE_FOR_A_PACKAGE: Duration = Duration::from_secs(600);
@@ -49,8 +54,14 @@ pub struct Shelved {
     id: String,
     name: String,
     version: String,
+    /// The day that version entered the directory; none for the ones that come with Tisty.
+    on: Option<String>,
     description: Option<String>,
-    tags: Vec<String>,
+    author: String,
+    categories: Vec<String>,
+    keywords: Vec<String>,
+    /// Its other words, in English and as first written, that it is found by too.
+    also: Vec<String>,
     official: bool,
     permissions: Vec<Shown>,
     installed: Option<String>,
@@ -105,6 +116,7 @@ fn shelved(
     entry: &Entry,
     installed: &[Installed],
     here: &Here,
+    tongue: &str,
 ) -> Option<Shelved> {
     let (release, opens, newest) = match directory.offer(entry, here)? {
         Offer::Release { release, newer } => (release, true, newer),
@@ -116,13 +128,18 @@ fn shelved(
             (newest, false, Some(newer))
         }
     };
+    let told = entry.told(tongue);
     let same = installed.iter().find(|one| one.id == entry.id);
     Some(Shelved {
         id: entry.id.clone(),
-        name: entry.name.clone(),
+        name: told.name.to_owned(),
         version: release.version.clone(),
-        description: entry.description.clone(),
-        tags: entry.tags.clone(),
+        on: Some(release.on.clone()),
+        description: told.description.map(str::to_owned),
+        author: entry.author.clone(),
+        categories: entry.categories.clone(),
+        keywords: told.keywords.to_vec(),
+        also: entry.also().into_iter().map(str::to_owned).collect(),
         official: false,
         permissions: release
             .permissions
@@ -144,6 +161,24 @@ fn shelved(
     })
 }
 
+// As an entry of the directory is: found by its English words and its first ones too.
+fn also(manifest: &Manifest, locales: &Locales) -> Vec<String> {
+    let english = locales.get(locale::FALLBACK);
+    let words = [
+        Some(&manifest.name),
+        Some(&manifest.description),
+        english.and_then(|one| one.name.as_ref()),
+        english.and_then(|one| one.description.as_ref()),
+    ];
+    let all: BTreeSet<&String> = words
+        .into_iter()
+        .flatten()
+        .chain(&manifest.keywords)
+        .chain(english.into_iter().flat_map(|one| &one.keywords))
+        .collect();
+    all.into_iter().cloned().collect()
+}
+
 // Tisty's own are offered from the copy that came with it, so they are there before any directory is.
 fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
     let installed = super::plugins::installed_versions(cache);
@@ -156,8 +191,12 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
             id: id.to_owned(),
             name: locale::named(&locales, &manifest.name, tongue).to_owned(),
             version: manifest.version.to_string(),
+            on: None,
             description: described.or_else(|| Some(manifest.description.clone())),
-            tags: Vec::new(),
+            author: manifest.author.name.clone(),
+            keywords: locale::keywords(&locales, &manifest.keywords, tongue).to_vec(),
+            also: also(&manifest, &locales),
+            categories: manifest.categories,
             official: true,
             permissions: manifest
                 .permissions
@@ -175,6 +214,11 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
         })
     };
     OFFICIALS.into_iter().filter_map(one).collect()
+}
+
+fn own_about(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+    let (manifest, locales) = crate::plugin_bundled::carried(resources, id)?;
+    locale::about(&locales, manifest.about.as_deref(), tongue).map(str::to_owned)
 }
 
 async fn with_own(
@@ -205,6 +249,7 @@ pub fn shelf(
     directory: Option<&Directory>,
     community: bool,
     cache: &Path,
+    tongue: &str,
 ) -> Shelf {
     let installed = super::plugins::installed(cache);
     let here = Here::now();
@@ -217,7 +262,7 @@ pub fn shelf(
             .map(|one| {
                 one.entries
                     .iter()
-                    .filter_map(|entry| shelved(one, entry, &installed, &here))
+                    .filter_map(|entry| shelved(one, entry, &installed, &here, tongue))
                     .collect()
             })
             .unwrap_or_default(),
@@ -259,12 +304,16 @@ pub async fn directory_open(
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Shelf> {
-    let (community, cache) = {
+    let (community, cache, tongue) = {
         let now = held(&session);
-        (now.config.community_plugins(), now.paths.plugins())
+        (
+            now.config.community_plugins(),
+            now.paths.plugins(),
+            crate::native::lang(now.locale.as_deref()),
+        )
     };
     if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
-        let bare = shelf("noDirectory", None, community, &cache);
+        let bare = shelf("noDirectory", None, community, &cache, tongue);
         return with_own(bare, &app, &session).await;
     }
     let (directory, cache) = elsewhere(move || (cached(&cache), cache)).await?;
@@ -273,7 +322,7 @@ pub async fn directory_open(
     } else {
         "empty"
     };
-    let shown = shelf(standing, directory.as_ref(), community, &cache);
+    let shown = shelf(standing, directory.as_ref(), community, &cache, tongue);
     kept(&browsing, directory);
     with_own(shown, &app, &session).await
 }
@@ -301,7 +350,21 @@ fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static
 
 fn refreshed(url: &str, cache: &Path) -> Result<Directory, &'static str> {
     let bytes = fetched(url, MOST_BYTES as u64, PATIENCE)?;
-    taken(&bytes, cache, &mut Keyring::at(cache))
+    let directory = taken(&bytes, cache, &mut Keyring::at(cache))?;
+    // Without them a plugin only lacks its long text, so whatever goes wrong here is no reason to refuse the directory.
+    if let Some(named) = &directory.abouts
+        && abouts_kept(cache, named).is_none()
+        && let Ok(bytes) = fetched(&named.url, named.size, PATIENCE)
+        && Abouts::read(&bytes, named).is_some()
+    {
+        let _ = std::fs::write(cache.join(CACHED_ABOUTS), bytes);
+    }
+    Ok(directory)
+}
+
+// Held to the print the directory names on every read: a file anyone on this computer can change.
+fn abouts_kept(cache: &Path, named: &abouts::Named) -> Option<Abouts> {
+    Abouts::read(&std::fs::read(cache.join(CACHED_ABOUTS)).ok()?, named)
 }
 
 fn taken(bytes: &[u8], cache: &Path, keyring: &mut Keyring) -> Result<Directory, &'static str> {
@@ -329,16 +392,17 @@ pub async fn directory_refresh(
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Shelf> {
     use tauri::Manager;
-    let (community, url, cache) = {
+    let (community, url, cache, tongue) = {
         let now = held(&session);
         (
             now.config.community_plugins(),
             now.config.plugins_directory.clone(),
             now.paths.plugins(),
+            crate::native::lang(now.locale.as_deref()),
         )
     };
     if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
-        let bare = shelf("noDirectory", None, community, &cache);
+        let bare = shelf("noDirectory", None, community, &cache, tongue);
         return with_own(bare, &app, &session).await;
     }
     let url = url.unwrap_or_else(|| DIRECTORY_URL.to_owned());
@@ -361,7 +425,7 @@ pub async fn directory_refresh(
             .iter()
             .map(|record| super::plugins::name_of(&app, &session, record))
             .collect(),
-        ..shelf("ready", Some(&directory), community, &cache)
+        ..shelf("ready", Some(&directory), community, &cache, tongue)
     };
     kept(&browsing, Some(directory));
     with_own(shown, &app, &session).await
@@ -419,6 +483,43 @@ pub async fn plugins_ahead(
         kept(&browsing, directory);
     }
     Ok(found)
+}
+
+/// What one says of itself at length, read from this computer: nothing is asked of the network.
+#[tauri::command]
+pub async fn directory_about(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    browsing: tauri::State<'_, Browsing>,
+) -> Answer<Option<String>> {
+    let (cache, tongue) = {
+        let now = held(&session);
+        (
+            now.paths.plugins(),
+            crate::native::lang(now.locale.as_deref()),
+        )
+    };
+    if OFFICIALS.contains(&id.as_str()) {
+        use tauri::Manager;
+        let Ok(resources) = app.path().resource_dir() else {
+            return Ok(None);
+        };
+        return elsewhere(move || own_about(&resources, &id, tongue)).await;
+    }
+    let named = browsing
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_ref()
+        .and_then(|directory| directory.abouts.clone());
+    let Some(named) = named else {
+        return Ok(None);
+    };
+    elsewhere(move || {
+        abouts_kept(&cache, &named).and_then(|all| all.of(&id, tongue).map(str::to_owned))
+    })
+    .await
 }
 
 fn spoken(code: &'static str) -> Looked {

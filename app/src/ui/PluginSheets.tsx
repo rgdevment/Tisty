@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { SheetWay } from "../api/pluginSheets";
 import { fill, t } from "../locales";
 import { useHosted } from "../plugins/host";
-import { chooseSheet, kindNamed, settleSheet, useSheetWays } from "../plugins/sheets";
+import { chooseSheet, kindNamed, plainNamed, settleSheet, useSheetWays } from "../plugins/sheets";
 import { saidPlainly } from "../refusal";
 import type { Word as Heard } from "./Card";
 import Modal from "./Modal";
@@ -39,9 +39,9 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
               <select
                 value={way.plugin ?? COMMON}
                 onChange={(event) => choose(way.kind, event.target.value)}
-                className="min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
+                className="w-44 min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
               >
-                <option value={COMMON}>{t("pluginSheetCommon")}</option>
+                <option value={COMMON}>{plainNamed(way.kind)}</option>
                 {[...(way.plugin ? [way.plugin] : []), ...way.others].map((id) => (
                   <option key={id} value={id}>
                     {named(id)}
@@ -61,7 +61,7 @@ function Asked({ way }: { way: SheetWay }) {
   const stay = useRef<HTMLButtonElement>(null);
   const [trouble, setTrouble] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const holds = way.plugin ? named(way.plugin) : t("pluginSheetCommon");
+  const holds = way.plugin ? named(way.plugin) : plainNamed(way.kind);
   const done = (work: Promise<void>) => {
     setBusy(true);
     work.catch((e: unknown) => setTrouble(saidPlainly(e))).finally(() => setBusy(false));

@@ -39,7 +39,7 @@ import type { Word } from "./Card";
 import Modal from "./Modal";
 import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
-import { PluginsFolded } from "./PluginRows";
+import { PluginsSifted } from "./PluginRows";
 import { Feedback, Note, NoteButton } from "./RowNotes";
 import { Knob, Line, mild, strong } from "./Rows";
 import SettingsBand from "./SettingsBand";
@@ -309,7 +309,7 @@ export default function Plugins({ tell, fail }: Props) {
         {listed && rows.length === 0 && (
           <p className="ml-1 text-[12.5px] text-faint">{t("pluginsNone")}</p>
         )}
-        <PluginsFolded rows={rows} {...each} />
+        <PluginsSifted rows={rows} {...each} />
         <Missing all={away} working={working} onInstall={(one) => looking(pluginLookOwn(one.id))} />
       </SettingsBand>
       <MermaidPicker

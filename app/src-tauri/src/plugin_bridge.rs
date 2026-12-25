@@ -1192,7 +1192,7 @@ fn answered(
         Refused::Cancelled if !ticket.stopped() => {
             lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
         }
-        _ => why::told_to(record, fault),
+        _ => why::told_out(fault),
     };
     if notices::answers(method) {
         return notices::call(app, record, args, &stopped).map_err(ended);

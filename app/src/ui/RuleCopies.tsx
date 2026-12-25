@@ -4,7 +4,7 @@ import { ASSISTANTS, type CopyPlan, ruleCopy, ruleCopyPlan } from "../agentsSync
 import { copied } from "../core";
 import { unfronted } from "../front";
 import { fill, t } from "../locales";
-import { Action } from "./AgentCardParts";
+import Action from "./Action";
 
 interface Props {
   readonly doc: AgentDoc;

@@ -12,6 +12,7 @@ use crate::answers::agents_sync;
 use crate::plugin_agents::named_places::place_named;
 use crate::plugin_bridge::{Approved, doc_reached};
 use crate::plugin_open::Opened;
+use crate::plugin_sheets::{Chosen, Sheets};
 use crate::wiring::agents::Homes;
 use crate::{Session, held};
 
@@ -30,7 +31,7 @@ pub struct Mounted {
     plugin: String,
     card: String,
     entry: String,
-    /// Only the card of an official takes the place of what Tisty itself draws there.
+    /// Any other is signed with the name of its plugin.
     official: bool,
 }
 
@@ -45,27 +46,25 @@ impl Cards {
             .collect();
     }
 
-    pub fn for_doc(&self, approved: &Approved, state: &State, kept: &Kept) -> Option<Mounted> {
+    /// The card that takes the place of what Tisty draws over that document: of whoever shows its folder, or none.
+    pub fn for_doc(
+        &self,
+        approved: &Approved,
+        keeper: &str,
+        state: &State,
+        kept: &Kept,
+    ) -> Option<Mounted> {
         let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-        if open.is_empty() {
-            return None;
-        }
+        let one = open.iter().find(|one| one.plugin == keeper)?;
         let root = root_of(state, kept)?;
-        let mut offered = open.iter().filter_map(|one| {
-            let card = one.cards.iter().find(|card| card.root == root)?;
-            let record = approved.record(&one.plugin)?;
-            (may_show(&record) && doc_reached(state, &record, kept)).then(|| Mounted {
-                plugin: one.plugin.clone(),
-                card: card.id.clone(),
-                entry: card.entry.clone(),
-                official: record.is_official(),
-            })
-        });
-        let first = offered.next()?;
-        match first.official {
-            true => Some(first),
-            false => offered.find(|one| one.official).or(Some(first)),
-        }
+        let card = one.cards.iter().find(|card| card.root == root)?;
+        let record = approved.record(&one.plugin)?;
+        (may_show(&record) && doc_reached(state, &record, kept)).then(|| Mounted {
+            plugin: one.plugin.clone(),
+            card: card.id.clone(),
+            entry: card.entry.clone(),
+            official: record.is_official(),
+        })
     }
 }
 
@@ -77,12 +76,17 @@ fn root_of(state: &State, kept: &Kept) -> Option<Root> {
 pub fn plugin_card(
     session: tauri::State<'_, Mutex<Session>>,
     cards: tauri::State<'_, Cards>,
+    sheets: tauri::State<'_, Sheets>,
     approved: tauri::State<'_, Approved>,
     file: String,
 ) -> Option<Mounted> {
-    let state = std::sync::Arc::clone(&held(&session).state);
+    let (state, private) = {
+        let now = held(&session);
+        (std::sync::Arc::clone(&now.state), now.paths.private())
+    };
+    let keeper = sheets.keeper(&approved, &Chosen::read(&private))?;
     let kept = state.papers().find(|kept| kept.file == file)?;
-    cards.for_doc(&approved, &state, kept)
+    cards.for_doc(&approved, &keeper, &state, kept)
 }
 
 // A plugin knows each place from a folder it can name, and the window by its whole path.

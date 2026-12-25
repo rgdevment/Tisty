@@ -138,6 +138,7 @@ import { AGENTS_CHANGED } from "../agentsSync";
 import { adopt, fill, t } from "../locales";
 import { heightOf, keepHeight } from "../plugins/cards";
 import { setOpen } from "../plugins/host";
+import { FOLDER, seeWays } from "../plugins/sheets";
 import AgentCard, { AgentButtons } from "../ui/AgentCard";
 import { whenRow } from "../ui/agentFile";
 import { askHookRegister } from "../ui/HookSeats";
@@ -267,9 +268,10 @@ beforeEach(() => {
   asks.order = [];
   setOpen([official()]);
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   setOpen(null);
+  await act(() => seeWays([]));
   vi.clearAllMocks();
 });
 
@@ -340,27 +342,96 @@ describe("the card of a plugin over an agents document", () => {
     expect(room.closest(".group\\/facts")?.firstElementChild?.tagName).toBe("DL");
   });
 
-  it("tells any other plugin of no rows above, whatever Tisty draws", async () => {
+  it("signs any other plugin right over its card, below the rows Tisty keeps, which it never joins", async () => {
     ipc.card = mounted();
     setOpen([plugin()]);
     await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    const room = last().frame.parentElement as HTMLElement;
+    const kept = room.closest(".group\\/facts")?.firstElementChild;
 
-    expect(last().plugin.card).toEqual(told());
-    expect(last().frame.parentElement?.className).toContain("mt-3");
+    expect(last().plugin.card).toEqual(told({ rowsAbove: false }));
+    expect(room.className).toContain("mt-3");
+    expect(kept?.tagName).toBe("DL");
+    expect(kept?.nextElementSibling?.textContent).toBe(fill("pluginSheetBy", "Board"));
+    expect(kept?.nextElementSibling?.nextElementSibling).toBe(room);
   });
 
-  it("draws any other plugin after the whole native card, and says whose it is", async () => {
+  it("gives any other plugin the place of the native facts, signed even while it says nothing", async () => {
     ipc.card = mounted();
     setOpen([plugin()]);
     await opened();
-    await resize(60);
+    const signed = screen.getByText(fill("pluginSheetBy", "Board"));
+    const room = document.querySelector("[data-card]") as HTMLElement;
 
-    expect(facts()).not.toBeNull();
-    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+    expect(facts()).toBeNull();
+    expect(screen.queryByText(t("agentOutsideSaid"))).toBeNull();
+    expect(room.hasAttribute("data-empty")).toBe(true);
+    expect(signed.className).not.toContain("hidden");
+    expect(signed.compareDocumentPosition(room)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await resize(60);
     expect(screen.getByText(fill("pluginSheetBy", "Board"))).toBeTruthy();
   });
 
-  it("never flashes the native facts while it is not known whether an official draws them", async () => {
+  it("keeps the proposal and its buttons as Tisty's own under a card of any other plugin", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    const proposal = {
+      print: "p2",
+      lines: [],
+      signals: [],
+      by: null,
+      at: null,
+      against: null,
+    } as unknown as AgentDoc["proposal"];
+    const { container } = await opened({ one: doc({ here: "waiting", proposal }) });
+
+    expect(screen.getByText(t("agentHereWaiting"))).toBeTruthy();
+    const card = container.querySelector("[data-card]") as HTMLElement;
+    for (const name of [t("agentApproveChange"), t("agentDiscardChange")]) {
+      const button = screen.getByRole("button", { name });
+      expect(card.contains(button)).toBe(false);
+      expect(card.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it("puts the native facts back in their place, unsigned, when the card of any other plugin fails", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    await opened();
+
+    act(() => last().stopped(true));
+
+    expect(facts()).not.toBeNull();
+    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+    expect(document.querySelector("[data-card]")).toBeNull();
+    expect(document.querySelector("[data-card-by]")).toBeNull();
+  });
+
+  const folderWay = async (plugin: string | undefined) => {
+    const way = { kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] };
+    ipc.replies = { plugin_sheet_ways: async () => [way] };
+    await act(() => seeWays([official()]));
+  };
+
+  it("draws the native facts without waiting when the person chose Tisty, an official open", async () => {
+    await folderWay(undefined);
+    ipc.hold = new Promise(() => {});
+    render(<Shown />);
+
+    expect(facts()).not.toBeNull();
+  });
+
+  it("holds the native facts back while the card of a chosen plugin of another is asked for", async () => {
+    setOpen([plugin()]);
+    await folderWay("board");
+    ipc.hold = new Promise(() => {});
+    render(<Shown />);
+
+    expect(facts()).toBeNull();
+  });
+
+  it("never flashes the native facts while it is not known whether a plugin draws them", async () => {
     let known = () => {};
     ipc.hold = new Promise((done) => {
       known = done;
