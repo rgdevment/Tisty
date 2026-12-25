@@ -527,12 +527,23 @@ fn stands(row: &AgentHook) -> &'static str {
         _ if row.unread => "unread",
         _ if row.shadow.is_some() => WOULD_OVERRIDE,
         _ if row.apart => "apart",
+        // Its entry runs, though Tisty could not write there again.
+        _ if row.present && row.here => "there",
         Some("puzzling") => "puzzling",
         Some("linked") => "linked",
-        _ if row.present && !row.here => "astray",
-        _ if row.present => "there",
+        _ if row.present => "astray",
         _ if row.installed => "missing",
         _ => NOT_INSTALLED,
+    }
+}
+
+// What keeps its file from being written, which an entry already there does not answer.
+fn idles(row: &AgentHook) -> &'static str {
+    match (stands(row), row.stuck.as_deref()) {
+        ("there" | "astray", Some("linked")) => "linked",
+        ("there" | "astray", Some("puzzling")) => "puzzling",
+        ("there" | "astray", Some("notInstalled")) => NOT_INSTALLED,
+        (said, _) => said,
     }
 }
 
@@ -768,7 +779,7 @@ fn turned(wish: Wish, on: bool, distro: Option<String>, coming: Coming) -> Chang
                 .filter(|row| !writes(row))
                 .map(|row| Idle {
                     agent: row.name.clone(),
-                    why: stands(row),
+                    why: idles(row),
                 })
                 .collect(),
         },
