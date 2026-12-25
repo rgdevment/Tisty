@@ -93,7 +93,7 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          for one in .github/workflows/*.yml; do
+          for one in .github/workflows/*.yml templates/plugin/.github/workflows/*.yml; do
             if ! pnpm exec js-yaml "$one" > /dev/null; then
               echo "::error::$one is not valid YAML, so whatever it runs will not run"
               exit 1
@@ -127,7 +127,8 @@ jobs:
           echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
           tar xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
-          zizmor --offline --min-severity medium .github
+          "$RUNNER_TEMP/actionlint" templates/plugin/.github/workflows/*.yml
+          zizmor --offline --min-severity medium .github templates/plugin/.github
 
       - name: What an outside pull request must pass does what its tests say
         if: >-
@@ -153,7 +154,7 @@ jobs:
           # zizmor exits 1 only when it could not finish; findings exit 10 or more and are not retried.
           for try in 1 2 3; do
             code=0
-            zizmor --min-severity medium .github || code=$?
+            zizmor --min-severity medium .github templates/plugin/.github || code=$?
             [ "$code" -ne 1 ] && exit "$code"
             echo "::warning::try $try did not finish; asking GitHub again in a minute"
             sleep 60

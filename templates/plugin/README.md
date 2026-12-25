@@ -14,6 +14,7 @@ permission it asks for, with its reason.
 
 ```text
 manifest.json     what it is, what it adds and what it asks for
+CHANGELOG.md      what changes in each version, for whoever uses it
 locales/          what Tisty says of it without opening it, by language
 src/
   index.ts        behind the window: gives each command to its handler

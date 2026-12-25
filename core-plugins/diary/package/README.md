@@ -54,7 +54,8 @@ and saying why. All it reads is its own draft, never your days.
 elsewhere, and when Tisty is about to let the page go. Sending an entry takes it
 off the draft at once, and it comes back if Tisty says no. Another page of the
 diary finds the draft when you turn to it; if both were written at once, the box
-shows the two.
+shows the two. While the draft cannot be read, what you write is kept apart, and
+the box joins the two once it can.
 
 ## Work on it
 

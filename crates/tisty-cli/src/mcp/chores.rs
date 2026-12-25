@@ -683,15 +683,14 @@ pub(super) fn remind(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ));
     }
     all.sort_by_key(|one| one.at);
-    store
-        .write_one(Op::TaskUpdate {
-            id,
-            d: TaskPatch {
-                reminders: Some(all.clone()),
-                ..Default::default()
-            },
-        })
-        .map_err(hitch)?;
+    let rings = Op::TaskUpdate {
+        id,
+        d: TaskPatch {
+            reminders: Some(all.clone()),
+            ..Default::default()
+        },
+    };
+    super::looking::landing(&mut store, id, vec![rings])?;
     Ok(told(
         format!("{:?} will ring {added} time(s) more.", task.title),
         json!({
@@ -1020,7 +1019,7 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             d: tisty_core::event::Mark::new(noted, true),
         });
     }
-    store.write_batch(ops).map_err(hitch)?;
+    super::looking::landing(&mut store, id, ops)?;
     let mut kept = json!({ "id": id.to_string(), "title": task.title, "note": noted.to_string() });
     if important {
         kept["important"] = json!(true);

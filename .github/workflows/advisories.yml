@@ -19,6 +19,24 @@ env:
   BRANCH: deps/advisories
 
 jobs:
+  plugins:
+    name: what the official plugins and the template carry has no known vulnerability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        with:
+          scan-args: |-
+            --recursive
+            ./core-plugins
+            ./templates/plugin
+
   moved:
     name: the crates an advisory names move past it
     runs-on: ubuntu-24.04

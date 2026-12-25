@@ -4,9 +4,14 @@ updates:
   - package-ecosystem: github-actions
     directories:
       - /
+      - /.github/actions/browsers
       - /.github/actions/dev-drive
+      - /.github/actions/gradle
+      - /.github/actions/officials
       - /.github/actions/prepare
       - /.github/actions/sidecar
+      - /.github/actions/tested
+      - /.github/actions/toolchain
     schedule:
       interval: monthly
     open-pull-requests-limit: 3

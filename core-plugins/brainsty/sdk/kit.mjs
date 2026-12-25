@@ -1,22 +1,26 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { filesIn } from "./reading.mjs";
 
 export const KIT = "kit.json";
 
-// What a system leaves in a folder it opens, as .DS_Store.
-const HIDDEN = /(?:^|\/)\./;
+const isFile = (path) => lstatSync(path).isFile();
+// What a Mac leaves in each folder it opens, only as a file. Anything else hidden is told as one more.
+const isFinders = (kit, name) => /(?:^|\/)\.DS_Store$/.test(name) && isFile(join(kit, name));
 // Git may write the ends of the lines in another way on Windows.
 export const printOf = (text) => createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
+
+// A link has no print of Tisty's, whatever it leads to.
+const printAt = (path) => (isFile(path) ? printOf(readFileSync(path, "utf8")) : "a link");
 
 /// The print of each file of the kit but this list. What is about to be written stands in for what is there.
 export const printsOf = (kit, written = {}) =>
   Object.fromEntries(
     [...new Set([...filesIn(kit), ...Object.keys(written)])]
-      .filter((name) => name !== KIT && !HIDDEN.test(name))
+      .filter((name) => name !== KIT && !isFinders(kit, name))
       .sort()
-      .map((name) => [name, printOf(written[name] ?? readFileSync(join(kit, name), "utf8"))]),
+      .map((name) => [name, Object.hasOwn(written, name) ? printOf(written[name]) : printAt(join(kit, name))]),
   );
 
 /// The print each file had when Tisty wrote it, or none where the list is not there to say.

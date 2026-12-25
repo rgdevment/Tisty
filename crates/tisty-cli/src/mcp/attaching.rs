@@ -165,12 +165,11 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 .write_one(kept.told(tisty_core::api::documents::attach::Via::Assistant))
                 .map_err(hitch)?;
             let note = Ulid::generate();
-            store
-                .write_one(Op::TaskLog {
-                    id,
-                    d: LogAdd::new(note, body).in_zone(zone.iana_name().map(str::to_string)),
-                })
-                .map_err(hitch)?;
+            let noted = Op::TaskLog {
+                id,
+                d: LogAdd::new(note, body).in_zone(zone.iana_name().map(str::to_string)),
+            };
+            super::looking::landing(&mut store, id, vec![noted])?;
             let title = state.tasks[&id].title.clone();
             let answer = told(
                 format!("Kept {named:?} with {title:?}."),

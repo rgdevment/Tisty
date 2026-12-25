@@ -496,6 +496,14 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["template"])
         self.assertTrue(scope["window"])
 
+    def test_the_workflow_the_template_ships_is_checked_as_a_workflow_too(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/.github/workflows/check.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["template"])
+        self.assertTrue(scope["workflows"])
+        other, _ = ci_scope.classify(["templates/plugin/manifest.json"], "pull_request")
+        self.assertFalse(other["workflows"])
+
     def test_a_proposed_plugin_is_only_data_and_runs_nothing(self) -> None:
         scope, unclassified = ci_scope.classify(
             ["community-plugins/ana/chess-board/manifest.json", "community-plugins/ana/chess-board/source.json"],
