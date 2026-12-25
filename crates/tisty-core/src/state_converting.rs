@@ -257,6 +257,27 @@ fn a_delete_that_arrives_for_a_task_kept_as_a_story_is_let_go() {
 }
 
 #[test]
+fn a_task_is_gone_only_if_the_delete_that_reached_it_stood() {
+    let id = Ulid::generate();
+    let add = ev(
+        1,
+        "dev_a",
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("el certificado", "a0"),
+        },
+    );
+    let done = ev(2, "dev_a", Op::TaskDone { id, filled: false });
+    let story = ev(3, "dev_a", converted(id, Some(Reading::Story)));
+    let delete = ev(4, "dev_b", Op::TaskDelete { id });
+
+    let gone = |events: &[Event]| State::gone_from(events, id);
+    assert!(!gone(std::slice::from_ref(&add)));
+    assert!(!gone(&[add.clone(), done.clone(), story, delete.clone()]));
+    assert!(gone(&[add, done, delete]));
+}
+
+#[test]
 fn reopening_lets_a_trace_pin_go_and_keeps_a_story_pin() {
     let mut state = State::default();
     let demoted = a_story(&mut state, 1, "dev_laptop", "la mudanza");

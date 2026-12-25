@@ -657,6 +657,14 @@ impl State {
         self.open_tasks().filter(move |t| t.list == Some(list))
     }
 
+    /// Whether a delete reached this task and stood: one kept as a story lets it go. What is written on it after is lost.
+    pub fn gone_from(events: &[Event], id: TaskId) -> bool {
+        events
+            .iter()
+            .any(|one| matches!(&one.op, crate::event::Op::TaskDelete { id: gone } if *gone == id))
+            && !State::replay(events).tasks.contains_key(&id)
+    }
+
     pub fn is_erased(&self, id: Ulid) -> bool {
         self.tombstones.contains(&id)
     }
