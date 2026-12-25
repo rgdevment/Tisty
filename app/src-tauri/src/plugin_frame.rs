@@ -302,7 +302,9 @@ pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R>
 
 fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
+    use crate::to_window::ToWindow;
     use tauri::Manager;
+    let (hears, shown) = (webview.app_handle().clone(), webview.label().to_owned());
     let (app, window) = (webview.app_handle().clone(), webview.label().to_owned());
     let says = move |holds: bool| {
         if let Some(live) = app.try_state::<Live>() {
@@ -317,6 +319,12 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
         says(held.is_ok());
         if let Err(why) = held {
             log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
+        }
+        let fell = Box::new(move |addresses| {
+            let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
+        });
+        if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {
+            log::warn!("a plugin whose page ends will be noticed late: {why}");
         }
     });
     if let Err(why) = asked {

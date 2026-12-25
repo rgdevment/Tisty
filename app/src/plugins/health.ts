@@ -1,7 +1,8 @@
+import { onTold } from "../api/events";
 import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
-import type { Bridge, Fault } from "./bridge";
+import type { Bridge, Fault as Broke } from "./bridge";
 import { openedWith } from "./carrying";
-import { movesOut, partsOnSilence } from "./homes";
+import { movesOut, parts, partsOnSilence } from "./homes";
 import { openPlugins, setOpen } from "./host";
 import { askWent, tellWent } from "./went";
 
@@ -12,12 +13,21 @@ export const PING_EVERY_MS = 20_000;
 export const PING_WITHIN_MS = 10_000;
 const SLEPT_PAST = 2;
 
-const frames = new Map<string, Set<() => void>>();
+// Broken on the bridge, or with the process of its page ended.
+type Fault = Broke | "fallen";
+
+interface Page {
+  readonly address: string;
+  /** Whether it runs in the process Tisty's own share. */
+  readonly shared: boolean;
+}
+
+const frames = new Map<string, Map<() => void, Page | undefined>>();
 
 // Each frame of a plugin, so a stop reaches all of them at once.
-export function held(id: string, stop: () => void): () => void {
-  const all = frames.get(id) ?? new Set();
-  all.add(stop);
+export function held(id: string, stop: () => void, page?: Page): () => void {
+  const all = frames.get(id) ?? new Map();
+  all.set(stop, page);
   frames.set(id, all);
   return () => {
     all.delete(stop);
@@ -26,7 +36,7 @@ export function held(id: string, stop: () => void): () => void {
 }
 
 export function stopAll(id: string): void {
-  for (const stop of [...(frames.get(id) ?? [])]) stop();
+  for (const stop of [...(frames.get(id)?.keys() ?? [])]) stop();
   movesOut(id);
 }
 
@@ -63,6 +73,25 @@ export function failed(id: string, fault: Fault): Promise<void> {
   );
 }
 
+// With its process ended a page answers nothing more, and the engine paints a dead frame of its own in its place.
+export async function fell(addresses: readonly string[]): Promise<void> {
+  // What ends in another window is heard here too, so only the pages of this one count.
+  const ended = [...frames].flatMap(([id, all]) =>
+    [...all.values()]
+      .filter((page) => page && addresses.includes(page.address))
+      .map((page) => ({ id, shared: page?.shared })),
+  );
+  // What fell with the others says nothing of whose fault it was.
+  if (ended.some(({ shared }) => shared)) parts();
+  const alone = new Set(ended.filter(({ shared }) => !shared).map(({ id }) => id));
+  await Promise.all([...alone].map((id) => failed(id, "fallen")));
+}
+
+export function hearsFalls(): () => void {
+  const heard = onTold("pluginFell", ({ payload }) => void fell(payload));
+  return () => void heard.then((off) => off()).catch(() => undefined);
+}
+
 export function worked(id: string): void {
   void pluginWorked(id).catch(() => undefined);
 }
@@ -74,7 +103,7 @@ export function counted(
   error: unknown,
   asked: number,
   withinMs: number,
-): Fault | undefined {
+): Broke | undefined {
   const fault = faultOf(error);
   if (!fault || bridge.stopped || !bridge.heard) return undefined;
   if (fault === "silent" && Date.now() - asked > withinMs * SLEPT_PAST) return undefined;
@@ -87,7 +116,7 @@ export function answered(error: unknown): boolean {
 }
 
 // What a call of Tisty's to a plugin found: silence and garbage count, any answer at all shows it is there.
-export function faultOf(error: unknown): Fault | undefined {
+export function faultOf(error: unknown): Broke | undefined {
   const code = (error as { code?: unknown } | null)?.code;
   if (code === "timeout") return "silent";
   if (code === "invalid") return "unreadable";

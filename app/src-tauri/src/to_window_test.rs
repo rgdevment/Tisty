@@ -230,6 +230,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .to_string(),
     );
     here.push(ToWindow::PluginRuns(Vec::new()).name().to_string());
+    here.push(ToWindow::PluginFell(Vec::new()).name().to_string());
     here.push(
         ToWindow::PluginTask(crate::plugin_tasks::Told {
             plugin: String::new(),
@@ -256,7 +257,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 49);
+    assert_eq!(here.len(), 50);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

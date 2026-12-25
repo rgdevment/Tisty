@@ -35,6 +35,8 @@ pub(crate) enum ToWindow {
     BlockLeaving(u64),
     PluginCapture(crate::plugin_capture::Handed),
     PluginDoc(crate::plugin_docs::Told),
+    /// The addresses of the frames whose process ended.
+    PluginFell(Vec<String>),
     PluginItems,
     PluginTask(crate::plugin_tasks::Told),
     PluginTrees,
@@ -102,6 +104,7 @@ impl ToWindow {
             Self::BlockLeaving(_) => "blockLeaving",
             Self::PluginCapture(_) => "pluginCapture",
             Self::PluginDoc(_) => "pluginDoc",
+            Self::PluginFell(_) => "pluginFell",
             Self::PluginItems => "pluginItems",
             Self::PluginTask(_) => "pluginTask",
             Self::PluginTrees => "pluginTrees",

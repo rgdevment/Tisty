@@ -23,4 +23,14 @@ pub trait PluginFrames {
         scheme: &str,
         lost: Box<dyn Fn()>,
     ) -> Result<(), String>;
+    /// Says the addresses of the frames opened at the scheme whose process ended, as soon as the engine knows. Where a
+    /// frame runs on the window's own thread there is nothing to say: the window ends with it.
+    fn frames_fall(
+        &self,
+        _: &tauri::webview::PlatformWebview,
+        _: &str,
+        _: Box<dyn Fn(Vec<String>)>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
 }

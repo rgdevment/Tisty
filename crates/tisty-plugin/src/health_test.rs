@@ -56,6 +56,36 @@ fn an_official_whose_installer_copy_keeps_failing_is_stopped() {
 }
 
 #[test]
+fn a_plugin_whose_process_ended_opens_again_once_and_stops_the_second_time() {
+    let at = Instant::now();
+    let mut ward = Ward::default();
+
+    for id in ["kanban", "agents"] {
+        assert_eq!(ward.fell(id, "main", at), Some(Failed::BundledBack));
+        ward.worked(id);
+        assert_eq!(ward.fell(id, "main", at), Some(Failed::Stopped));
+    }
+}
+
+#[test]
+fn a_process_two_windows_showed_ends_once() {
+    let at = Instant::now();
+    let mut ward = Ward::default();
+    assert_eq!(ward.fell("agents", "main", at), Some(Failed::BundledBack));
+
+    let soon = at + ONE_FALL / 2;
+    assert_eq!(ward.fell("agents", "block-1", soon), None);
+    assert_eq!(
+        ward.fell("diary", "block-1", soon),
+        Some(Failed::BundledBack)
+    );
+    assert_eq!(
+        ward.fell("agents", "block-1", at + ONE_FALL),
+        Some(Failed::Stopped)
+    );
+}
+
+#[test]
 fn each_plugin_keeps_its_own_count() {
     let mut ward = Ward::default();
     for _ in 1..FAILURES_BEFORE_STOP {
@@ -127,6 +157,11 @@ fn each_fault_is_named_as_it_is_written() {
         let said = serde_json::to_value(fault).unwrap();
         assert_eq!(Fault::named(said.as_str().unwrap()), Some(fault));
     }
+    assert_eq!(Fault::named("fallen"), Some(Fault::Fallen));
+    let mut marks = Marks::default();
+    marks.stop("kanban", Fault::Fallen);
+    assert_eq!(Marks::read(&marks.written()), marks);
+    assert_eq!(marks.stopped("kanban"), Some(Fault::Silent));
     for other in ["", "denied", "busy", "timeout", "Silent"] {
         assert_eq!(Fault::named(other), None, "{other}");
     }

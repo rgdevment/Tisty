@@ -1,6 +1,7 @@
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
 
 use tisty_plugin::approved::off_mark;
 use tisty_plugin::directory::Directory;
@@ -130,12 +131,19 @@ pub fn told(
     cache: &Path,
     approved: &Approved,
     live: Option<&Live>,
-    id: &str,
+    (id, window): (&str, &str),
     fault: Fault,
 ) -> Told {
     let failed = {
         let mut ward = warding.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let failed = ward.failed(id);
+        let failed = match fault {
+            Fault::Fallen => ward.fell(id, window, Instant::now()),
+            _ => Some(ward.failed(id)),
+        };
+        // It is still open, so this window opens its page again as the first one did.
+        let Some(failed) = failed else {
+            return Told::Restored;
+        };
         // Turned on again later, it starts from no failures, like a plugin never stopped.
         if failed == Failed::Stopped {
             ward.forget(id);
@@ -183,7 +191,14 @@ pub fn plugin_failed(
         return not_open(&cache, &id).map(Told::said);
     }
     let live = app.try_state::<Live>();
-    let now = told(&warding, &cache, &approved, live.as_deref(), &id, fault);
+    let now = told(
+        &warding,
+        &cache,
+        &approved,
+        live.as_deref(),
+        (&id, window.label()),
+        fault,
+    );
     match now {
         Told::Stopped => plugin_setup::tell_stopped(&app, &id),
         // Put back, it stays open: a window that answers well keeps its frame, and what it has not saved.

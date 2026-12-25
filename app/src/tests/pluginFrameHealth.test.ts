@@ -12,7 +12,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginFailed, pluginsHear } from "../api/plugins";
 import type { Fault } from "../plugins/bridge";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
-import { PING_EVERY_MS, PING_METHOD, PING_WITHIN_MS, stopAll } from "../plugins/health";
+import { fell, PING_EVERY_MS, PING_METHOD, PING_WITHIN_MS, stopAll } from "../plugins/health";
 import { setOpen } from "../plugins/host";
 import { ACTED, KEYS_SAID, PRESSED, STEPPED, TURNED } from "../plugins/keyed";
 
@@ -79,6 +79,22 @@ describe("a frame's faults, told to Rust", () => {
 
     await vi.waitFor(() => expect(one.bridge.stopped).toBe(true));
     expect(told).toHaveBeenCalledWith("kanban-board", "unreadable");
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells that its process ended only for the page the engine names, while it is here", async () => {
+    told.mockResolvedValue("stopped");
+    const { one } = frameOf("kanban-board");
+    const other = frameOf("calendar-view");
+    const address = one.frame.src;
+
+    await fell([address]);
+
+    expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
+    expect(one.frame.isConnected).toBe(false);
+    expect(other.one.bridge.stopped).toBe(false);
+
+    await fell([address]);
     expect(told).toHaveBeenCalledTimes(1);
   });
 

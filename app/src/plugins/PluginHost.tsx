@@ -19,7 +19,7 @@ import {
 import { openedWith } from "./carrying";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { reopened, stopAll } from "./health";
+import { hearsFalls, reopened, stopAll } from "./health";
 import { ownPlace } from "./homes";
 import { COMMAND_METHOD, grantsOf, openPlugins, setOpen, setRunner, useHosted } from "./host";
 import { forgetItems, readItems } from "./items";
@@ -242,6 +242,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     });
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
+
+  useEffect(() => hearsFalls(), []);
 
   useEffect(() => {
     const heard = onTold("pluginItems", () => void readItems());

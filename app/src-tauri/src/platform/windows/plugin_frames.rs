@@ -3,9 +3,14 @@
 use std::cell::OnceCell;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2_4, ICoreWebView2Frame, ICoreWebView2Frame2,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED, ICoreWebView2_4,
+    ICoreWebView2Frame, ICoreWebView2Frame2, ICoreWebView2ProcessFailedEventArgs,
+    ICoreWebView2ProcessFailedEventArgs2,
 };
-use webview2_com::{FrameCreatedEventHandler, FrameNavigationStartingEventHandler, take_pwstr};
+use webview2_com::{
+    FrameCreatedEventHandler, FrameNavigationStartingEventHandler, ProcessFailedEventHandler,
+    take_pwstr,
+};
 use windows::core::{Interface, PWSTR};
 
 use crate::platform::{Current, PluginFrames};
@@ -48,8 +53,65 @@ impl PluginFrames for Current {
         scheme: &str,
         lost: Box<dyn Fn()>,
     ) -> Result<(), String> {
-        holds(webview, format!("http://{scheme}."), lost).map_err(|why| why.to_string())
+        holds(webview, served_at(scheme), lost).map_err(|why| why.to_string())
     }
+
+    fn frames_fall(
+        &self,
+        webview: &tauri::webview::PlatformWebview,
+        scheme: &str,
+        fell: Box<dyn Fn(Vec<String>)>,
+    ) -> Result<(), String> {
+        hears_falls(webview, served_at(scheme), fell).map_err(|why| why.to_string())
+    }
+}
+
+fn served_at(scheme: &str) -> String {
+    format!("http://{scheme}.")
+}
+
+fn hears_falls(
+    webview: &tauri::webview::PlatformWebview,
+    served: String,
+    fell: Box<dyn Fn(Vec<String>)>,
+) -> windows::core::Result<()> {
+    let ended = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut addresses = fallen(&args)?;
+        addresses.retain(|one| one.starts_with(&served));
+        if !addresses.is_empty() {
+            fell(addresses);
+        }
+        Ok(())
+    }));
+    unsafe {
+        let core = webview.controller().CoreWebView2()?;
+        core.add_ProcessFailed(&ended, &mut 0)
+    }
+}
+
+fn fallen(args: &ICoreWebView2ProcessFailedEventArgs) -> windows::core::Result<Vec<String>> {
+    let mut kind = Default::default();
+    unsafe { args.ProcessFailedKind(&mut kind)? };
+    if kind != COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED {
+        return Ok(Vec::new());
+    }
+    let mut addresses = Vec::new();
+    let mut more = Default::default();
+    unsafe {
+        let args: ICoreWebView2ProcessFailedEventArgs2 = args.cast()?;
+        let frames = args.FrameInfosForFailedProcess()?.GetIterator()?;
+        frames.HasCurrent(&mut more)?;
+        while more.as_bool() {
+            let mut address = PWSTR::null();
+            frames.GetCurrent()?.Source(&mut address)?;
+            addresses.push(take_pwstr(address));
+            frames.MoveNext(&mut more)?;
+        }
+    }
+    Ok(addresses)
 }
 
 fn holds(

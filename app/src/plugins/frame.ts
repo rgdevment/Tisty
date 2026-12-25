@@ -133,7 +133,10 @@ export function mountPlugin(
       wiring.onStopped?.(fault);
     },
   });
-  letGo = held(plugin.id, () => bridge.stop());
+  letGo = held(plugin.id, () => bridge.stop(), {
+    address,
+    shared: ownPlace(plugin.id) === undefined,
+  });
   unpinged = watched(plugin.id, bridge);
   unheld = holdsClicks(frame, bridge, platform.abilities);
   const hears = kindsOf(plugin.hears);

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +13,8 @@ use crate::reserved;
 pub const FAILURES_BEFORE_STOP: u8 = 3;
 // Beside the records: what stopped and why, and which officials wait for the person's answer to a new version.
 pub const HEALTH: &str = "addon-health.json";
+// Each window that showed a process says that it ended, at about the same time.
+const ONE_FALL: Duration = Duration::from_secs(2);
 
 // What a plugin fails at is what it stops doing; anything Tisty refuses it is not its failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -25,6 +28,9 @@ pub enum Fault {
     Flooded,
     // Its frame went to another page, which no plugin may do.
     Navigated,
+    // The process of its frame ended. Kept as `Silent`, which every Tisty reads.
+    #[serde(skip)]
+    Fallen,
 }
 
 impl Fault {
@@ -34,7 +40,15 @@ impl Fault {
             "unreadable" => Some(Self::Unreadable),
             "flooded" => Some(Self::Flooded),
             "navigated" => Some(Self::Navigated),
+            "fallen" => Some(Self::Fallen),
             _ => None,
+        }
+    }
+
+    fn kept(self) -> Self {
+        match self {
+            Self::Fallen => Self::Silent,
+            other => other,
         }
     }
 }
@@ -66,6 +80,15 @@ impl Health {
         }
     }
 
+    // With no page left to answer it counts at once, and the system may have ended it, so the first is nobody's fault.
+    pub fn fell(&mut self) -> Failed {
+        self.failures_in_a_row = 0;
+        match std::mem::replace(&mut self.bundled_back, true) {
+            false => Failed::BundledBack,
+            true => Failed::Stopped,
+        }
+    }
+
     pub fn worked(&mut self) {
         self.failures_in_a_row = 0;
     }
@@ -75,11 +98,24 @@ impl Health {
 #[derive(Debug, Default)]
 pub struct Ward {
     health: HashMap<String, Health>,
+    falls: HashMap<String, (String, Instant)>,
 }
 
 impl Ward {
     pub fn failed(&mut self, id: &str) -> Failed {
         self.health.entry(id.to_owned()).or_default().failed(id)
+    }
+
+    /// None when another window already said it of the same process, and it counts once.
+    pub fn fell(&mut self, id: &str, window: &str, at: Instant) -> Option<Failed> {
+        if let Some((first, when)) = self.falls.get(id)
+            && first != window
+            && at.duration_since(*when) < ONE_FALL
+        {
+            return None;
+        }
+        self.falls.insert(id.to_owned(), (window.to_owned(), at));
+        Some(self.health.entry(id.to_owned()).or_default().fell())
     }
 
     pub fn worked(&mut self, id: &str) {
@@ -134,7 +170,7 @@ impl Marks {
     }
 
     pub fn stop(&mut self, id: &str, fault: Fault) {
-        self.stopped.insert(id.to_owned(), fault);
+        self.stopped.insert(id.to_owned(), fault.kept());
     }
 
     pub fn stopped(&self, id: &str) -> Option<Fault> {
