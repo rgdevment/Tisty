@@ -254,7 +254,13 @@ export default function Board() {
               onError={setError}
             />
           ) : chosen.named === "archive" ? (
-            <Search key="archive" fixed="archived" onFound={setFound} onError={setError} />
+            <Search
+              key="archive"
+              fixed="archived"
+              dismissed={found === null}
+              onFound={setFound}
+              onError={setError}
+            />
           ) : accepts(chosen) ? (
             <div className={peeks ? `peeking${typed >= AWAKES ? " awake" : ""}` : undefined}>
               {peeks && (

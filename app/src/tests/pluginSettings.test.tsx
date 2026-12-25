@@ -281,7 +281,7 @@ describe("a secret and a list among the settings", () => {
   };
   const kept = () =>
     ipc.calls.filter((one) => one.cmd === "plugin_secret_set").map((one) => one.args);
-  const written = () => screen.findByLabelText("GitHub token") as Promise<HTMLInputElement>;
+  const written = () => screen.findByLabelText<HTMLInputElement>("GitHub token");
   const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
   beforeEach(() => {
