@@ -100,7 +100,7 @@ jobs:
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
       - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: nextest
       - if: ${{ matrix.part == 'clippy' || (github.ref == 'refs/heads/main' && matrix.part == '1/4') }}
@@ -170,7 +170,7 @@ jobs:
           workspaces: ". -> target"
       - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: nextest
       - run: cargo clippy --workspace --all-targets -- -D warnings
@@ -218,7 +218,7 @@ jobs:
           shared-key: crates-on-linux
           save-if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.rust == 'true' }}
       - uses: ./.github/actions/officials
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         if: needs.changes.outputs.rust == 'true'
         with:
           tool: nextest
@@ -1322,10 +1322,10 @@ jobs:
           shared-key: coverage
           # One part writes it: both build the same instrumented crates.
           save-if: ${{ github.ref == 'refs/heads/main' && matrix.index == 1 }}
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-llvm-cov
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: nextest
 
