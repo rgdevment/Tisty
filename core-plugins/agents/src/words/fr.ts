@@ -367,8 +367,9 @@ export const fr: Words = {
   agentOriginalScript:
     "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
   agentCopyFirst: "l'original, avant Tisty",
-  whySecret:
-    "Il contient peut-être un secret, il n'est donc pas affiché ici. Tisty te le montre en entier quand tu choisis quoi en faire.",
+  whySecret: "Il contient peut-être un secret, il n'est donc pas affiché ici.",
+  whySecretOutside:
+    "Il contient peut-être un secret : il n'est donc pas affiché ici et Tisty ne l'importe pas. Retire le secret de ce fichier et réessaie.",
   agentDiffCut: "Seules les 2 000 premières lignes sont comparées.",
   retry: "Réessayer",
   agentHookUnread: "Impossible de lire l'état de ce hook.",

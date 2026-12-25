@@ -360,8 +360,9 @@ export const en = {
   agentOriginalScript:
     "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   agentCopyFirst: "the original, before Tisty",
-  whySecret:
-    "It may hold a secret, so it is not shown here. Tisty shows it to you whole when you choose what to do with it.",
+  whySecret: "It may hold a secret, so it is not shown here.",
+  whySecretOutside:
+    "It may hold a secret, so it is not shown here and Tisty does not bring it in. Take the secret out of that file and try again.",
   agentDiffCut: "Only the first 2,000 lines are compared.",
   retry: "Try again",
   agentHookUnread: "How this hook stands could not be read.",

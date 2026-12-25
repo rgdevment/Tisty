@@ -41,6 +41,8 @@ const hidesSecret = (why: unknown): boolean =>
   why.data.cause === "secret";
 const unreadSaid = (why: unknown): string =>
   hidesSecret(why) ? words().t("whySecret") : said(why);
+const outsideSaid = (why: unknown): string =>
+  hidesSecret(why) ? words().t("whySecretOutside") : said(why);
 
 function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
   if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
@@ -52,7 +54,7 @@ async function compare(id: string, path: string): Promise<Compared> {
     const { items, more } = await agents.diffOf(id, path);
     return { lines: items, cut: more, unseen: null };
   } catch (why) {
-    return { lines: [], cut: false, unseen: unreadSaid(why) };
+    return { lines: [], cut: false, unseen: outsideSaid(why) };
   }
 }
 
@@ -220,6 +222,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
   const ask = async <T extends { readonly answer: Answer }>(
     question: Promise<T>,
+    refusedSaid = said,
   ): Promise<T | null> => {
     page.refused = null;
     page.busy = true;
@@ -230,15 +233,15 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       showTree();
       return answered.answer === "done" ? answered : null;
     } catch (why) {
-      page.refused = said(why);
+      page.refused = refusedSaid(why);
       return null;
     } finally {
       page.busy = false;
       draw();
     }
   };
-  const done = async (question: Promise<{ readonly answer: Answer }>) =>
-    (await ask(question)) !== null;
+  const done = async (question: Promise<{ readonly answer: Answer }>, refusedSaid = said) =>
+    (await ask(question, refusedSaid)) !== null;
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {
       return await afresh(reading);
@@ -252,7 +255,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     choose,
     retry: () => void retry(),
     addLead: () => done(agents.addLead()),
-    bringIn: (path) => done(agents.keep(id, path, "file")),
+    bringIn: (path) => done(agents.keep(id, path, "file"), outsideSaid),
     overwrite: (path) => done(agents.keep(id, path, "tisty")),
     putBack: (path, copy) => done(agents.putBack(id, path, copy)),
     copyRule: (to) => done(agents.copyRule(id, to)),
