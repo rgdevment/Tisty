@@ -360,7 +360,7 @@ fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
 /// What a plugin is called in the person's language, open or not: one of Tisty's own goes by what the installer's copy says.
 pub fn named(resources: Option<&Path>, cache: &Path, record: &Installed, tongue: &str) -> String {
     resources
-        .filter(|_| OFFICIALS.contains(&record.id.as_str()))
+        .filter(|_| record.came_with_tisty())
         .and_then(|resources| carried_name(resources, &record.id, tongue))
         .unwrap_or_else(|| {
             let locales = crate::plugin_open::locales_of(cache, record);
