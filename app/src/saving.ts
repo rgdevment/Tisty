@@ -63,9 +63,9 @@ const FOR_GOOD = new Set([...SET_ASIDE, "noSuchDoc"]);
 
 export const refusedForGood = (problem: unknown): boolean => FOR_GOOD.has(codeOf(problem) ?? "");
 
-const within = <T>(work: Promise<T>): Promise<T> =>
+export const within = <T>(work: Promise<T>, patience = PATIENCE): Promise<T> =>
   new Promise<T>((done, failed) => {
-    const late = setTimeout(() => failed({ code: "saveStuck" }), PATIENCE);
+    const late = setTimeout(() => failed({ code: "saveStuck" }), patience);
     work.then(done, failed).finally(() => clearTimeout(late));
   });
 
@@ -211,10 +211,10 @@ const left = async (): Promise<boolean> => {
   return !whole || unanswered.size > 0 || holding();
 };
 
-export const leftUnsaved = async (): Promise<boolean> => {
+export const leftUnsaved = async (patience = PATIENCE): Promise<boolean> => {
   let late: ReturnType<typeof setTimeout> | undefined;
   const gaveUp = new Promise<boolean>((done) => {
-    late = setTimeout(() => done(true), PATIENCE);
+    late = setTimeout(() => done(true), patience);
   });
   try {
     return await Promise.race([left(), gaveUp]);

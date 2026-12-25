@@ -128,22 +128,77 @@ fn a_photo_comes_back_made_anew_and_no_wider_than_a_card() {
 }
 
 #[test]
-fn a_small_drawing_goes_as_it_is_and_only_as_the_picture_its_ending_says() {
+fn what_cannot_be_made_anew_has_no_picture_and_its_file_never_goes_out() {
     let tmp = tempfile::tempdir().unwrap();
     let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>";
-    laid(tmp.path(), "attachments/plan-1a2b3c4d.svg", svg);
-    laid(tmp.path(), "attachments/notes-1a2b3c4d.txt", b"plain words");
+    for (id, holds) in [
+        ("attachments/plan-1a2b3c4d.svg", svg.as_slice()),
+        ("attachments/trip-1a2b3c4d.avif", b"\0\0\0\x1cftypavif"),
+        ("attachments/fake-1a2b3c4d.webp", b"plain words"),
+        ("attachments/fake-1a2b3c4d.gif", b"plain words"),
+        ("attachments/notes-1a2b3c4d.txt", b"plain words"),
+    ] {
+        laid(tmp.path(), id, holds);
+        assert_eq!(thumb(id, tmp.path(), None), None, "{id}");
+    }
+}
 
-    let said = thumb("attachments/plan-1a2b3c4d.svg", tmp.path(), None).unwrap();
+#[test]
+fn a_real_webp_and_a_gif_that_moves_are_drawn_anew() {
+    let tmp = tempfile::tempdir().unwrap();
+    let picture = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(
+        1_200,
+        600,
+        image::Rgb([200, 120, 40]),
+    ));
+    let mut webp = std::io::Cursor::new(Vec::new());
+    picture
+        .write_to(&mut webp, image::ImageFormat::WebP)
+        .unwrap();
+    let mut gif = Vec::new();
+    let mut frames = image::codecs::gif::GifEncoder::new(&mut gif);
+    for _ in 0..2 {
+        frames
+            .encode_frame(image::Frame::new(picture.to_rgba8()))
+            .unwrap();
+    }
+    drop(frames);
+    for (id, holds) in [
+        ("attachments/trip-1a2b3c4d.webp", webp.into_inner()),
+        ("attachments/wave-1a2b3c4d.gif", gif),
+    ] {
+        laid(tmp.path(), id, &holds);
+        let said = thumb(id, tmp.path(), None).unwrap();
+        let made = image::load_from_memory(&decoded(&said, "image/jpeg")).unwrap();
+        assert_eq!(
+            (made.width(), made.height()),
+            (THUMB_LONGEST, THUMB_LONGEST / 2),
+            "{id}"
+        );
+    }
+}
 
-    assert_eq!(decoded(&said, "image/svg+xml"), svg);
+#[test]
+fn a_heic_is_drawn_by_the_system_first_and_has_no_picture_where_it_cannot() {
+    let tmp = tempfile::tempdir().unwrap();
+    laid(
+        tmp.path(),
+        "attachments/trip-1a2b3c4d.HEIC",
+        &a_photo(1_200, 600),
+    );
+    laid(tmp.path(), "attachments/torn-1a2b3c4d.heic", b"no photo");
+
+    let said = thumb("attachments/trip-1a2b3c4d.HEIC", tmp.path(), None).unwrap();
+
+    let made = image::load_from_memory(&decoded(&said, "image/jpeg")).unwrap();
     assert_eq!(
-        thumb("attachments/notes-1a2b3c4d.txt", tmp.path(), None),
+        (made.width(), made.height()),
+        (THUMB_LONGEST, THUMB_LONGEST / 2)
+    );
+    assert_eq!(
+        thumb("attachments/torn-1a2b3c4d.heic", tmp.path(), None),
         None
     );
-    assert_eq!(drawn_as_is("a/b.AVIF"), Some("image/avif"));
-    assert_eq!(drawn_as_is("a/b.png"), None);
-    assert_eq!(drawn_as_is("a/no-ending"), None);
 }
 
 #[test]
@@ -204,7 +259,7 @@ fn a_file_beside_nothing_the_plugin_reads_is_denied() {
         let got = call(&session, &reading(&["links.read"]), method, &asked, &|| {
             false
         });
-        assert_eq!(got.unwrap_err(), Refused::Denied);
+        assert_eq!(got.unwrap_err(), Refused::Missing);
     }
 }
 
@@ -230,7 +285,7 @@ fn an_unknown_file_is_denied_and_an_id_that_is_not_text_is_invalid() {
     let unknown = json!({ "id": "attachments/gone-1a2b3c4d.png" });
 
     let got = call(&session, &record, Method::LinksGetFile, &unknown, &|| false);
-    assert_eq!(got.unwrap_err(), Refused::Denied);
+    assert_eq!(got.unwrap_err(), Refused::Missing);
     for args in [json!({}), json!({ "id": 7 }), json!({ "id": null })] {
         let got = call(&session, &record, Method::LinksGetPreview, &args, &|| false);
         assert_eq!(got.unwrap_err(), Refused::Invalid);

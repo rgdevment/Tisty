@@ -2,7 +2,7 @@ import { useState } from "react";
 import { type AgentDoc, type Place, touched } from "../agentDocs";
 import { fill, t } from "../locales";
 import { useMinute } from "../today";
-import { Action } from "./AgentCardParts";
+import Action from "./Action";
 import { fileSide, tistySide } from "./agentSides";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";

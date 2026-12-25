@@ -14,6 +14,7 @@ const MAIN: &str = "main";
 pub struct Changed {
     pub plugin: Option<String>,
     pub taken: Option<String>,
+    pub stopped: bool,
 }
 
 impl Changed {
@@ -24,7 +25,14 @@ impl Changed {
     pub fn of(plugin: &str) -> Self {
         Self {
             plugin: Some(plugin.to_owned()),
-            taken: None,
+            ..Self::default()
+        }
+    }
+
+    pub fn stopped(plugin: &str) -> Self {
+        Self {
+            stopped: true,
+            ..Self::of(plugin)
         }
     }
 
@@ -53,6 +61,12 @@ fn opens(views: &Views, label: &str, plugin: &str) -> bool {
             viewing::shown_in(views, label),
             Ok(Shown::Block(fenced)) if fenced.plugin == plugin
         )
+}
+
+pub fn main_or_its_blocks(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
+    opens(&window.state::<Views>(), window.label(), plugin)
+        .then_some(())
+        .ok_or_else(|| Refusal::of("notAllowed"))
 }
 
 pub fn main_or_its_own(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
@@ -84,11 +98,53 @@ fn told_of(views: &Views, asker: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn tell(app: &AppHandle, asker: &str, changed: Changed) {
-    let others = told_of(&app.state::<Views>(), asker);
+fn blocks_of(views: &Views, plugin: &str) -> Vec<String> {
+    let Ok(shown) = views.shown.lock() else {
+        return Vec::new();
+    };
+    shown
+        .iter()
+        .filter(|(_, one)| matches!(one, Shown::Block(fenced) if fenced.plugin == plugin))
+        .map(|(label, _)| label.clone())
+        .collect()
+}
+
+// The window that counted the last failure hears it too: its own list of plugins is told by nothing else.
+fn told_stopped(views: &Views, plugin: &str) -> Vec<String> {
+    let mut all = told_of(views, "");
+    all.extend(blocks_of(views, plugin));
+    all
+}
+
+fn said(app: &AppHandle, labels: Vec<String>, changed: Changed) {
     let word = ToWindow::PluginsChanged(changed);
-    for label in others {
+    for label in labels {
         let _ = word.to(app, &label);
+    }
+}
+
+pub fn tell(app: &AppHandle, asker: &str, changed: Changed) {
+    said(app, told_of(&app.state::<Views>(), asker), changed);
+}
+
+/// Every window lets go of the frames it holds of it: one left hung would stop it again once it is turned on.
+pub fn tell_stopped(app: &AppHandle, plugin: &str) {
+    let labels = told_stopped(&app.state::<Views>(), plugin);
+    said(app, labels, Changed::stopped(plugin));
+}
+
+/// Another version took its place: every window but the asker, which let go of its frames before asking, starts them anew.
+pub fn tell_replaced(app: &AppHandle, asker: &str, plugin: &str) {
+    let mut labels = told_stopped(&app.state::<Views>(), plugin);
+    labels.retain(|label| label != asker);
+    said(app, labels, Changed::stopped(plugin));
+}
+
+/// Told once its frames may load, so a window of its blocks that had stopped opens it again.
+pub fn tell_open<'a>(app: &AppHandle, plugins: impl IntoIterator<Item = &'a str>) {
+    for plugin in plugins {
+        let labels = blocks_of(&app.state::<Views>(), plugin);
+        said(app, labels, Changed::of(plugin));
     }
 }
 
@@ -109,6 +165,7 @@ pub fn plugin_configure(
     session: tauri::State<'_, Mutex<Session>>,
     views: tauri::State<'_, Views>,
     id: String,
+    permission: Option<String>,
 ) -> Answer<()> {
     if !opens(&views, window.label(), &id) {
         return Err(Refusal::of("notAllowed"));
@@ -123,15 +180,18 @@ pub fn plugin_configure(
         &views,
         |one| matches!(one, Shown::Plugin { id: shown, .. } if *shown == id),
     );
+    let shown = Shown::Plugin {
+        name: crate::answers::plugins::name_of(&app, &session, &record),
+        id: record.id,
+        permission: permission.clone(),
+    };
     match open.and_then(|label| app.get_webview_window(&label)) {
-        Some(window) => brought(&window),
-        None => viewing::open(
-            &app,
-            Shown::Plugin {
-                name: crate::answers::plugins::name_of(&app, &session, &record),
-                id: record.id,
-            },
-        ),
+        Some(window) => {
+            viewing::reshow(&views, window.label(), shown);
+            let _ = ToWindow::PluginPermission(permission).to(&app, window.label());
+            brought(&window);
+        }
+        None => viewing::open(&app, shown),
     }
     Ok(())
 }

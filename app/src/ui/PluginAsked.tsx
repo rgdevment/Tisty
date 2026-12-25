@@ -1,6 +1,6 @@
 import type { Asked, Places, Warning } from "../api/pluginKeeping";
-import { fill, t } from "../locales";
-import { CLASS_WORD, canOf, mustPick, reachSaid, warnSaid, warnTitle } from "../plugins/keeping";
+import { fill, inTongue, t } from "../locales";
+import { CLASS_WORD, canOf, mustPick, reachSaid, warnSaid } from "../plugins/keeping";
 
 const TONE: Record<Asked["class"], string> = {
   minimal: "text-faint",
@@ -22,27 +22,46 @@ interface Props {
   places?: Places | null;
   picked?: string;
   onPick?: (id: string) => void;
+  titled?: boolean;
+  pointed?: boolean;
   below?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export default function PluginAsked({ asked, places, picked, onPick, below, children }: Props) {
+export default function PluginAsked({
+  asked,
+  places,
+  picked,
+  onPick,
+  titled,
+  pointed,
+  below,
+  children,
+}: Props) {
   const reach = asked.within ? undefined : reachSaid(asked);
   const choices = asked.chosen === "list" ? places?.lists : places?.folders;
   const gone = asked.within && choices && !choices.some((one) => one.id === asked.within);
   const within = asked.within && choices?.find((one) => one.id === asked.within);
+  const why = inTongue(asked.whys ?? {}) ?? asked.why;
   return (
     <li
       data-permission={asked.id}
       data-reach={asked.key}
-      className="flex items-start gap-3 border-b border-hair py-2"
+      data-pointed={pointed || undefined}
+      className={`flex flex-wrap items-start gap-x-3 ${titled ? "" : "border-b border-hair py-2"} ${
+        pointed ? "-ml-3 border-l-[3px] border-l-accent bg-accent-soft pr-2 pl-[9px]" : ""
+      }`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px]">{canOf(asked.id)}</span>
+        {titled ? (
+          <Badge asked={asked} />
+        ) : (
+          <span className="block text-[13px]">{canOf(asked.id)}</span>
+        )}
         {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
-        {asked.why && (
+        {why && (
           <span data-why className="mt-0.5 block break-words text-[11.5px] text-soft">
-            {t("pluginWhySaid")} <q className="italic">{asked.why}</q>
+            {t("pluginWhySaid")} <q className="italic">{why}</q>
           </span>
         )}
         {within && (
@@ -74,11 +93,19 @@ export default function PluginAsked({ asked, places, picked, onPick, below, chil
             </select>
           </label>
         )}
-        {below}
       </span>
-      <Badge asked={asked} />
+      {!titled && <Badge asked={asked} />}
       {children}
+      {below && <div className="basis-full">{below}</div>}
     </li>
+  );
+}
+
+export function PluginMayLeave() {
+  return (
+    <p role="alert" className="mt-3 text-[12.5px] leading-relaxed text-hue-amber">
+      {t("pluginSheetLeaves")}
+    </p>
   );
 }
 
@@ -86,11 +113,10 @@ interface WarnedProps {
   warning: Warning;
   read: boolean;
   onRead: (read: boolean) => void;
-  named?: boolean;
   alone?: boolean;
 }
 
-export function PluginWarned({ warning, read, onRead, named, alone }: WarnedProps) {
+export function PluginWarned({ warning, read, onRead, alone }: WarnedProps) {
   return (
     <div
       role="alert"
@@ -98,9 +124,7 @@ export function PluginWarned({ warning, read, onRead, named, alone }: WarnedProp
         warning.class === "critical" ? "border-urgent/40" : "border-hue-amber/40"
       }`}
     >
-      <span className="block font-semibold">{t(warnTitle(warning))}</span>
       <span className="block text-soft">{t(warnSaid(warning))}</span>
-      {named && <span className="block text-soft">{warning.ids.map(canOf).join(" · ")}</span>}
       <label className="mt-2 flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={read} onChange={(event) => onRead(event.target.checked)} />
         {alone ? fill("pluginWarnAccept", warning.ids.map(canOf).join(" · ")) : t("pluginWarnRead")}

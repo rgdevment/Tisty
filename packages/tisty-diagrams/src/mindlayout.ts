@@ -6,7 +6,6 @@ export interface Placed {
   readonly path: Path;
   readonly idea: Idea;
   readonly depth: number;
-  // Which first branch it hangs from, so a branch keeps one colour; the root has none.
   readonly hue: number;
   readonly x: number;
   readonly y: number;
@@ -59,7 +58,6 @@ interface Hanging {
   readonly hue: number;
 }
 
-/** Root in the middle, first branches taking turns right and left, each branch as tall as its leaves. */
 export const laidOut = (mind: Mind): Laid => {
   const ideas: Placed[] = [];
   const lines: Line[] = [];

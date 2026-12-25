@@ -8,7 +8,7 @@ use crate::manifest::{Permission, Reach};
 use crate::permission::rule_of;
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
-use crate::{Refusal, api, is_official};
+use crate::{Refusal, api, came_with_tisty, is_official};
 
 // In this computer's plugins folder: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
 // so a package never brings its own approval.
@@ -16,6 +16,8 @@ pub const PACKAGES: &str = "addons";
 pub const RECORDS: &str = "addon-records";
 // One empty file per official the person removed, so the installer never brings it back.
 pub const REMOVED: &str = "addon-removed";
+// One empty file per plugin the person turned off: apart from the health marks, which are written anew when they do not read.
+pub const TURNED_OFF: &str = "addon-off";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,6 +42,15 @@ impl Grant {
 
     pub fn same_reach(&self, other: &Self) -> bool {
         self.id == other.id && self.reach == other.reach
+    }
+
+    /// Whether what this one gives already holds all the other asks for.
+    pub fn covers(&self, other: &Self) -> bool {
+        let fewer = |mine: &Reach, asked: &Reach| match (mine, asked) {
+            (Reach::Hosts(mine), Reach::Hosts(asked)) => asked.iter().all(|one| mine.contains(one)),
+            _ => mine == asked,
+        };
+        self.id == other.id && fewer(&self.reach, &other.reach)
     }
 }
 
@@ -80,6 +91,10 @@ pub enum Standing {
 impl Installed {
     pub fn is_official(&self) -> bool {
         is_official(&self.id, self.provenance)
+    }
+
+    pub fn came_with_tisty(&self) -> bool {
+        came_with_tisty(&self.id, self.provenance)
     }
 
     pub fn is_as_judged(&self, judged: &Self) -> bool {

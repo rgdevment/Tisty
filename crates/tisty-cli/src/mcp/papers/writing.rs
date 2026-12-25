@@ -981,7 +981,7 @@ pub(super) fn where_it_lands(
             let Some(up) = super::super::mistaken::named_document(state, &said) else {
                 return Err(Refused::Tool(no_document_called(state, &said)));
             };
-            super::super::agents_kept::nothing_brought(state, up)?;
+            super::super::agents_kept::nothing_brought(paths, state, up)?;
             let named = doc_named(state, &said);
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(

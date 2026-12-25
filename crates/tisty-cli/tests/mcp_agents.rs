@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const RULE: &str =
     "---\nagent: claude/rule/CLAUDE.md\ntitle: claude · CLAUDE.md\n---\n# Claude\nTests first.\n";
@@ -1846,4 +1846,312 @@ fn a_page_let_go_does_not_return_to_agents() {
     let kept = served.file_of(&doc);
     assert_eq!(kept.page_of, None);
     assert_eq!(kept.folder, None);
+}
+
+const SETTINGS: &str = "Settings › Plugins";
+const WENT: [&str; 2] = [
+    tisty_plugin::record::TURNED_OFF,
+    tisty_plugin::record::REMOVED,
+];
+
+impl Served {
+    fn plugins(&self) -> std::path::PathBuf {
+        let root = self.home.path();
+        tisty_core::Paths::new(root.join("data"), root.join("config")).plugins()
+    }
+
+    fn agents_went(&self, mark: &str) {
+        let folder = self.plugins().join(mark);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("agents"), "").unwrap();
+    }
+
+    fn proposals_written(&self) -> usize {
+        person::Person::at(self.home.path())
+            .ops()
+            .iter()
+            .filter(|one| matches!(one, tisty_core::Op::DocProposal { .. }))
+            .count()
+    }
+}
+
+fn new_files() -> [(&'static str, Value); 4] {
+    let new = |kind: &str, name: &str, assistant: &str| json!({ "kind": kind, "name": name, "for": "here", "assistant": assistant });
+    [
+        (
+            "# Style\nSmall functions.\n",
+            new("rule", "style", "claude"),
+        ),
+        (
+            "---\nname: deploy\n---\nDeploy it.\n",
+            new("skill", "deploy", "claude"),
+        ),
+        (
+            "#!/bin/sh\necho checked\n",
+            json!({
+                "kind": "hook", "name": "guard.sh", "for": "here",
+                "hook": { "event": "before-tool", "tools": "shell", "timeout": 30, "agents": ["claude"] },
+            }),
+        ),
+        (
+            "Node 22 builds it.\n",
+            new("memory", "tisty-memory", "gemini"),
+        ),
+    ]
+}
+
+#[test]
+fn agents_turned_off_or_removed_takes_no_new_proposal_and_says_where_to_turn_it_on() {
+    for mark in WENT {
+        let served = Served::new();
+        served.agents_went(mark);
+        let print = tisty_core::docs::print_of_text(&served.body(&served.rule));
+        let edits = [
+            json!({ "doc": served.rule, "mode": "rewrite", "print": print, "content": RULE.replace("Tests first.", "Tests always.") }),
+            json!({ "doc": served.rule, "mode": "patch", "old": "Tests first.", "content": "Tests always." }),
+            json!({ "doc": served.rule, "mode": "append", "content": "Ask before deleting." }),
+        ];
+        for (body, agent) in new_files() {
+            let args = json!({ "body": body, "agent": agent });
+            if cfg!(tisty_flag = "plugins") {
+                served.refuses_by("doc_create", args.clone(), &[SETTINGS]);
+                let said = served.call("doc_create", args);
+                assert!(
+                    text_of(&said).starts_with("Nothing was proposed."),
+                    "{said}"
+                );
+            } else {
+                served.proposes("doc_create", args);
+            }
+        }
+        for args in edits {
+            if cfg!(tisty_flag = "plugins") {
+                served.refuses_by("doc_edit", args, &[SETTINGS]);
+            } else {
+                let alone = Served::new();
+                alone.agents_went(mark);
+                let mut args = args;
+                args["doc"] = json!(alone.rule);
+                alone.proposes("doc_edit", args);
+                assert!(alone.proposal().is_some(), "{mark}");
+            }
+        }
+        if cfg!(tisty_flag = "plugins") {
+            assert!(served.state().drafts.is_empty(), "{mark}");
+            assert!(served.state().proposals.is_empty(), "{mark}");
+            assert_eq!(served.proposals_written(), 0, "{mark}");
+        } else {
+            assert!(!served.state().drafts.is_empty(), "{mark}");
+        }
+    }
+}
+
+#[test]
+fn other_writes_refused_while_agents_is_off_never_ask_for_a_proposal() {
+    for mark in WENT {
+        let served = Served::new();
+        served.agents_went(mark);
+        let rule = served.rule.clone();
+        let elsewhere = served.elsewhere.clone();
+        let cases: Vec<(&str, Value)> = vec![
+            (
+                "doc_annotate",
+                json!({ "action": "archive", "docs": [rule] }),
+            ),
+            (
+                "doc_annotate",
+                json!({ "action": "flag", "docs": [rule], "reason": "obsolete", "body": "Old." }),
+            ),
+            (
+                "doc_annotate",
+                json!({ "action": "archive", "docs": [elsewhere], "folder": "AGENTS" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "file", "docs": [rule], "folder": "Notes" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "file", "docs": [elsewhere], "folder": "AGENTS / Claude" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "add_page", "docs": [elsewhere], "parent": rule }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "link_translation", "docs": [elsewhere], "parent": rule }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "create_folder", "name": "AGENTS / Codex" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "create_folder", "name": "Codex", "parent": "AGENTS" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "rename_folder", "folder": "AGENTS / Claude", "name": "Mine" }),
+            ),
+            (
+                "doc_create",
+                json!({ "body": "# A rule\n", "folder": "AGENTS / Claude" }),
+            ),
+            (
+                "doc_create",
+                json!({ "body": "# A page\n", "page_of": rule }),
+            ),
+            (
+                "doc_create",
+                json!({ "body": "# In English\n", "translation_of": rule }),
+            ),
+            (
+                "file_transfer",
+                json!({ "action": "attach", "doc": rule, "path": "C:/nowhere.txt" }),
+            ),
+            (
+                "file_transfer",
+                json!({ "action": "import_doc", "path": "C:/nowhere.md", "folder": "AGENTS / Claude" }),
+            ),
+        ];
+        for (name, args) in cases {
+            if cfg!(tisty_flag = "plugins") {
+                served.refuses_by(name, args.clone(), &[SETTINGS]);
+                let said = served.call(name, args.clone());
+                assert!(
+                    !text_of(&said).contains("propose it with"),
+                    "{args}: {said}"
+                );
+            } else {
+                served.refuses(name, args);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_proposal_already_waiting_stays_and_is_read_without_the_promise_of_the_next_write() {
+    for mark in WENT {
+        let served = Served::new();
+        served.proposes(
+            "doc_edit",
+            json!({ "doc": served.rule, "mode": "patch", "old": "Tests first.", "content": "Tests first, always." }),
+        );
+        let waiting = served.proposal().unwrap();
+        served.agents_went(mark);
+
+        let more =
+            json!({ "doc": served.rule, "mode": "append", "content": "Ask before deleting." });
+        if cfg!(tisty_flag = "plugins") {
+            let said = served.call("doc_edit", more);
+            assert_eq!(said["result"]["isError"], true, "{said}");
+            assert!(text_of(&said).contains(SETTINGS), "{said}");
+            assert_eq!(served.proposal().as_deref(), Some(waiting.as_str()));
+            assert_eq!(served.proposals_written(), 1);
+        }
+
+        let read = served.call("workspace_read", json!({ "doc": served.rule }));
+        let shown = &read["result"]["structuredContent"]["proposal"];
+        assert_eq!(shown["body"], waiting.as_str(), "{read}");
+        let told = read.to_string();
+        assert!(told.contains("waits beside this approved text"), "{told}");
+        let off = cfg!(tisty_flag = "plugins");
+        assert_eq!(told.contains("goes on top"), !off, "{told}");
+        assert_eq!(told.contains("takes no other proposal"), off, "{told}");
+    }
+}
+
+#[test]
+fn a_paused_or_stopped_agents_plugin_still_takes_proposals() {
+    let mut paused = tisty_plugin::health::Marks::default();
+    paused.pause("agents", true);
+    let mut stopped = tisty_plugin::health::Marks::default();
+    stopped.stop("agents", tisty_plugin::health::Fault::Silent);
+    for marks in [paused, stopped] {
+        let served = Served::new();
+        std::fs::create_dir_all(served.plugins()).unwrap();
+        std::fs::write(
+            served.plugins().join(tisty_plugin::health::HEALTH),
+            marks.written(),
+        )
+        .unwrap();
+
+        served.proposes(
+            "doc_edit",
+            json!({ "doc": served.rule, "mode": "patch", "old": "Tests first.", "content": "Tests always." }),
+        );
+        for (body, agent) in new_files().into_iter().take(1) {
+            served.proposes("doc_create", json!({ "body": body, "agent": agent }));
+        }
+
+        assert!(served.proposal().is_some());
+        assert_eq!(served.state().drafts.len(), 1);
+    }
+}
+
+#[test]
+fn a_write_into_agents_around_common_documents_never_asks_for_a_proposal_while_it_is_off() {
+    for mark in WENT {
+        let served = Served::new();
+        let (doc, _) = served.with_common();
+        served.agents_went(mark);
+        let elsewhere = served.elsewhere.clone();
+        let claude = served.claude.to_string();
+        let cases: Vec<(&str, Value)> = vec![
+            (
+                "doc_create",
+                json!({ "body": "# New\n", "folder": "AGENTS / Claude" }),
+            ),
+            (
+                "doc_create",
+                json!({ "body": "# A page\n", "page_of": doc }),
+            ),
+            (
+                "doc_create",
+                json!({ "body": "# In English\n", "translation_of": doc, "lang": "en" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "add_page", "docs": [elsewhere], "parent": doc }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "link_translation", "docs": [elsewhere], "parent": doc }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "file", "docs": [elsewhere], "folder": format!(" {claude}") }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "create_folder", "name": "AGENTS\u{2066}", "icon": "home" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "create_folder", "name": "Codex", "folder": "AGENTS" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "rename_folder", "folder": claude, "name": "Elsewhere" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "move_folder", "name": claude, "folder": "Notes" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "move_folder", "name": "Notes", "folder": claude }),
+            ),
+        ];
+        let mut asked = Vec::new();
+        for (name, args) in cases {
+            let said = served.call(name, args.clone());
+            assert_eq!(said["result"]["isError"], true, "{name} {args}: {said}");
+            if cfg!(tisty_flag = "plugins") && text_of(&said).contains("propose it with") {
+                asked.push(format!("{name} {args}"));
+            }
+        }
+        assert!(asked.is_empty(), "{mark}: {}", asked.join("\n"));
+    }
 }

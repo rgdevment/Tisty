@@ -48,7 +48,7 @@ El engranaje y la paleta abren siempre en **Resumen**. A la izquierda tienes, en
 
 **Los números junto a cada página**
 
-Una página que tiene algo por atender lleva un número a la derecha de su nombre. Es el mismo que cuenta **Resumen**.
+Una página que tiene algo por atender lleva un número a la derecha de su nombre. Es el mismo que cuenta **Resumen**. Lo que omites ahí deja de contar.
 
 Con **Seguridad 1** y **Copias 1** sabes, sin abrir nada, que hay una cosa en cada una.
 
@@ -85,6 +85,7 @@ Después de instalar, **Resumen** te propone cinco pasos. Cada uno tiene **Ir �
 - El título cuenta lo hecho: **Deja Tisty a tu medida · 1 de 5**.
 - Cada paso hecho queda tachado con un ✓.
 - Cuando terminas los cuatro primeros, la lista se va sola. El quinto es opcional y no la retiene.
+- ¿No quieres alguno? **Omitir** lo quita, y **Ocultar estos pasos** los quita todos.
 
 **Ejemplo: Marisol**
 
@@ -98,26 +99,35 @@ Después de instalar, **Resumen** te propone cinco pasos. Cada uno tiene **Ir �
 
 Debajo, **Por atender · 2** junta lo que pide algo de ti. Cada cosa lleva un punto ámbar y su botón, que te lleva a la fila donde se resuelve:
 
-| Lo que dice | Botón | Te lleva a |
-|---|---|---|
-| **Tisty 1.50.0 ya está disponible** (o **La Store tiene una versión nueva**) | **Actualizar** si Tisty puede instalarla desde aquí; si no, **Ver** | Ayuda y acerca de |
-| **Tu nube pide que vuelvas a iniciar sesión** | **Ver** | Sincronización |
-| **La sincronización tiene algo que revisar** | **Ver** | Sincronización |
-| **La sincronización está en pausa en este equipo** | **Ver** | Sincronización |
-| **Llevas días sin recibir nada de tus otros equipos** (tres días o más) | **Ver** | Sincronización |
-| **Tu frase todavía no está confirmada** | **Confirmarla** | Seguridad › Tu identidad |
-| **Portátil de Jaime escribe sin que hayas confirmado su clave** | **Confirmar** | Seguridad › Tus equipos |
-| **Tu último respaldo es de lun, 5 oct 11:47** (30 días o más) | **Crear respaldo** | Copias › Guardar una copia |
-| **3 cosas por revisar en tu historial** | **Revisar** | Salud |
-| **La captura rápida se quedó sin atajo** | **Elegir otro** | Tareas y avisos › Captura rápida |
-| **Claude Code apunta a un Tisty que ya no existe**, él o sus hooks; si son varios, una sola línea: **3 agentes apuntan a un Tisty que ya no existe** | **Corregir** | Agentes › Conectados, en el recuadro sobre las pestañas |
-| **Las skills de Tisty están por ponerse al día en tus agentes** | **Corregir** | Agentes › Conectados, en el recuadro sobre las pestañas |
+| Lo que dice | Botón | Te lleva a | Para omitirlo |
+|---|---|---|---|
+| **Tisty 1.50.0 ya está disponible** (o **La Store tiene una versión nueva**) | **Actualizar** si Tisty puede instalarla desde aquí; si no, **Ver** | Ayuda y acerca de | **Omitir esta versión**; si la Store no dice el número, **Recordar en 30 días** |
+| **Tu nube pide que vuelvas a iniciar sesión** | **Ver** | Sincronización | — |
+| **La sincronización tiene algo que revisar** | **Ver** | Sincronización | — |
+| **La sincronización está en pausa en este equipo** | **Ver** | Sincronización | — |
+| **Llevas días sin recibir nada de tus otros equipos** (tres días o más) | **Ver** | Sincronización | **Recordar en una semana** |
+| **Tu frase todavía no está confirmada** | **Confirmarla** | Seguridad › Tu identidad | **Recordar en 30 días** |
+| **Portátil de Jaime escribe sin que hayas confirmado su clave** | **Confirmar** | Seguridad › Tus equipos | **Omitir este equipo** |
+| **Tu último respaldo es de lun, 5 oct 11:47** (30 días o más) | **Crear respaldo** | Copias › Guardar una copia | **Omitir**, y eliges **Recordar en 30 días** o **No recordar más** |
+| **3 cosas por revisar en tu historial** | **Revisar** | Salud | **Omitir** |
+| **La captura rápida se quedó sin atajo** | **Elegir otro** | Tareas y avisos › Captura rápida | **No recordar más** |
+| **Claude Code apunta a un Tisty que ya no existe**, él o sus hooks; si son varios, una sola línea: **3 agentes apuntan a un Tisty que ya no existe** | **Corregir** | Agentes › Conectados, en el recuadro sobre las pestañas | **Omitir** |
+| **Las skills de Tisty están por ponerse al día en tus agentes** | **Corregir** | Agentes › Conectados, en el recuadro sobre las pestañas | **Omitir** |
+
+**Lo que omites**
+
+Se va de la lista, de su fila y del número junto a la página. Con una versión nueva, también se va el botón del pie. Los mosaicos de **Estado** siguen diciendo la verdad.
+
+- Abajo queda **2 omitidos · Mostrar**. Ahí, **Volver a mostrar** trae cada uno de vuelta.
+- Vuelve por su cuenta cuando vence el plazo o aparece algo distinto. Con **No recordar más**, solo si tú lo traes.
+- Se guarda en este equipo y no se sincroniza.
+- Si la sincronización pide que entres, tiene algo que revisar o está en pausa, no se puede omitir: podrías perder datos.
 
 **Cuando no queda nada**
 
 Dice **Nada pide tu atención.** con un punto verde.
 
-Esa frase solo aparece si Tisty pudo leer todo lo que revisa al abrir. Si una lectura falló o sigue en camino, no la dice, porque no puede prometerlo. Mientras están los pasos de **Deja Tisty a tu medida**, tampoco.
+Esa frase solo aparece si Tisty pudo leer todo lo que revisa al abrir. Si una lectura falló o sigue en camino, no la dice, porque no puede prometerlo. Mientras están los pasos de **Deja Tisty a tu medida**, o algo omitido, tampoco.
 
 **Una línea opcional para tus agentes**
 
@@ -236,7 +246,11 @@ Lo que se ve y se oye en el equipo que tienes delante.
 **Aspecto**
 
 - **Idioma**: en qué idioma te habla Tisty, español, inglés o francés. Si no eliges, Tisty habla el idioma de tu equipo.
-- **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Seguir al equipo**.
+- **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Equipo**, que sigue al de tu equipo.
+- **Tema**: cómo se reparte la ventana, con **Armonía** (así viene), **Sereno**, **Simetría** o **Clásico**. Armonía y Sereno separan los laterales en bloques; Simetría los une con líneas finas. Clásico es la ventana de siempre: sus colores y su reparto, en claro y en oscuro. Con él, **Tono del fondo** y **Transparencia** no aparecen; al elegir otro tema vuelven como los tenías.
+- **Tono del fondo**: el color de los laterales, **Frío**, **Neutro** o **Cálido**. Mientras no elijas uno, cada uno de los otros tres temas trae el suyo: Armonía el frío, Sereno el cálido y Simetría el neutro. Con los colores de un complemento puestos, mandan esos y el tono queda apagado.
+- **Barra derecha**: cómo se ordena la columna que va junto a tus tareas o a un documento. **Pestañas** (así viene) muestra una parte a la vez, **Una pieza** las muestra todas seguidas, con **Prioridades** y **Diseño** plegadas hasta que las abres, y **Riel** deja solo sus iconos y abre la que tocas; `Esc` la cierra. Para quitar o traer la columna, usa el botón **Ocultar el panel** o **Mostrar el panel**, arriba a la derecha. En una ventana angosta, la de un documento empieza oculta.
+- **Transparencia**, solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales. Viene encendida; apágala si prefieres un color liso. Necesita encendidos los efectos de transparencia de Windows, y se aparta con un tema de contraste o con los colores de un complemento.
 - **Tamaño del texto**: qué tan grandes se leen los documentos y las tareas en este equipo, de 80 a 175 %. `Ctrl`/`⌘` + `+` y `-` también lo cambian, y `Ctrl`/`⌘` + `0` lo devuelve a su tamaño.
 - **Que Tisto se asome**: el castor que se asoma sobre la barra mientras escribes una tarea.
 
@@ -575,7 +589,7 @@ Esta página puede esperar: la puerta abierta no hace nada mientras ningún agen
 
 **Si algo anda mal**
 
-**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en el formulario [Bug report](https://github.com/rgdevment/Tisty/issues/new?template=bug_report.yml) de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
+**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en el formulario [Bug report](https://github.com/rgment-dev/Tisty/issues/new?template=bug_report.yml) de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
 
 ### Ayuda y acerca de
 
@@ -679,7 +693,7 @@ Lo que se puede deshacer, o es un paso dentro de un diálogo guiado, sigue con u
 - mover un solo adjunto a la papelera;
 - y borrar las copias de la nube vieja al mudarte.
 
-![La ventana Restaurar desde un archivo, con sus tres frases, la casilla Entiendo que no se puede deshacer sin marcar y el botón Restaurar todavía en gris](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/es-02-restaurar.png)
+![La ventana Restaurar desde un archivo, con sus tres frases, la casilla Entiendo que no se puede deshacer sin marcar y el botón Restaurar todavía en gris](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/es-02-restaurar.png)
 
 **Ejemplo: Lucas quiere volver al viernes**
 
@@ -712,7 +726,7 @@ Si usas un lector de pantalla, lo anuncia en cuanto aparece.
 
 Siempre lleva debajo la nota que dice por qué y, si se puede, el botón que lo destraba.
 
-![La página Tareas y avisos, con Recordatorios importantes en gris y debajo la nota Falta algo que pide encender Una notificación del sistema, con el botón Encenderla](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/es-01-notas.png)
+![La página Tareas y avisos, con Recordatorios importantes en gris y debajo la nota Falta algo que pide encender Una notificación del sistema, con el botón Encenderla](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/es-01-notas.png)
 
 **Cada nota, fila por fila**
 

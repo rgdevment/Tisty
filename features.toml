@@ -19,6 +19,11 @@ brainsty_plugin = true
 # On because it ships as an official plugin; today it turns off the AGENTS folder's keeper and drop dialogs, and the rest follows with the extension points.
 agents_plugin = true
 
-# Community plugins: their events after a save, and later Settings › Plugins and installing one.
-# Off because installing a plugin is not offered yet, as SECURITY.md says; on a Mac one that never yields still stops the window.
+# The plugin API and the five official plugins the installer carries: agents, brainsty, diagrams, diary and ideas, with Settings › Plugins to keep them.
+# Off until the five take the place of what Tisty does without them today; community plugins need `community_plugins` too.
 plugins = false
+
+# Plugins other people make: the switch that lets them in, exploring and installing them, and their themes. It needs `plugins`.
+# With it off, the person can still look in the signed directory for newer versions of the five official ones, and of nothing else.
+# Off because installing a plugin is not offered yet, as SECURITY.md says; on a Mac one that never yields still stops the window.
+community_plugins = false

@@ -7,7 +7,7 @@ use jiff::civil::Date;
 use crate::event::{DeviceId, DocAdd, Said};
 use crate::i18n;
 use crate::model::{DocId, Kept, Task};
-use crate::{Op, Result, State};
+use crate::{Error, Op, Result, State};
 
 /// The first release that keeps the diary from agents; an older one hands it to them like any page.
 pub const SINCE: &str = "1.48.0";
@@ -170,6 +170,20 @@ fn year_of(kept: &Kept) -> Option<i16> {
 
 // The oldest wins, as with Brainstorm, so two machines that each began the year write in one book.
 pub fn book_of<'a>(root: &Path, state: &'a State, year: i16) -> Option<&'a Kept> {
+    books_of(state, year)
+        .into_iter()
+        .find(|one| says_so(root, one))
+}
+
+// Another program holds one that may be the year's: it cannot be told yet, and a second book would split the diary.
+fn book_held(root: &Path, state: &State, year: i16) -> Option<Error> {
+    books_of(state, year)
+        .into_iter()
+        .filter_map(|one| crate::docs::read(root, &one.file).err())
+        .find(Error::held_open)
+}
+
+fn books_of(state: &State, year: i16) -> Vec<&Kept> {
     let mut books: Vec<&Kept> = state
         .docs
         .values()
@@ -182,7 +196,7 @@ pub fn book_of<'a>(root: &Path, state: &'a State, year: i16) -> Option<&'a Kept>
         })
         .collect();
     books.sort_by_key(|one| one.id);
-    books.into_iter().find(|one| says_so(root, one))
+    books
 }
 
 pub fn page_of(state: &State, book: DocId, month: i8) -> Option<&Kept> {
@@ -207,6 +221,16 @@ pub fn newest_page(state: &State, book: DocId) -> Option<&Kept> {
         .filter_map(|one| Some((one.title.as_deref().and_then(month_named)?, one)))
         .max_by_key(|(month, one)| (*month, std::cmp::Reverse(one.id)))
         .map(|(_, one)| one)
+}
+
+pub fn takes(root: &Path, state: &State, date: Date) -> bool {
+    let Some(book) = book_of(root, state, date.year()) else {
+        return true;
+    };
+    match page_of(state, book.id, date.month()) {
+        Some(page) => !state.bolted(&page.file),
+        None => !state.shut(book.id),
+    }
 }
 
 #[derive(Debug)]
@@ -257,6 +281,9 @@ pub fn opened(maker: &Maker, state: &State, date: Date, words: &Words) -> Result
     let (book_id, book) = match found {
         Some(one) => (one.id, one.file.clone()),
         None => {
+            if let Some(held) = book_held(maker.root, state, date.year()) {
+                return Err(held);
+            }
             let order = crate::order::last_of(
                 state
                     .docs

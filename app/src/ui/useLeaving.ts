@@ -4,11 +4,12 @@ import type { Design } from "tisty-editor/read";
 import { docWord, keepFile } from "../core";
 import { unlikeSaid } from "../leaving";
 import { saidPlainly } from "../refusal";
+import type { Book } from "./usePdfOut";
 import { type Dateline, webPage } from "./webPage";
 import { drawingsForWord } from "./wordDrawings";
 
 type Leaving = {
-  readonly book: () => Promise<string[] | null>;
+  readonly book: () => Promise<Book | null>;
   readonly called: string;
   readonly design?: Design;
   /** The day the document speaks of, said under its title as on paper. */
@@ -16,8 +17,8 @@ type Leaving = {
   readonly onError: (said: string) => void;
 };
 
-const leaveAsHtml = async (bodies: string[], { called, design, dateline }: Leaving) => {
-  const made = await webPage(bodies, called, undefined, design, dateline);
+const leaveAsHtml = async ({ bodies, lent, file }: Book, { called, design, dateline }: Leaving) => {
+  const made = await webPage(bodies, called, undefined, design, dateline, lent, file);
   // Whichever way the export was asked for, what will not leave as seen is said on the dialog that comes before it.
   const where = await intoFile({
     title: unlikeSaid(bodies, "HTML"),
@@ -27,9 +28,9 @@ const leaveAsHtml = async (bodies: string[], { called, design, dateline }: Leavi
   if (where) await keepFile(where, Array.from(new TextEncoder().encode(made)));
 };
 
-const leaveAsWord = async (bodies: string[], { called, dateline }: Leaving) => {
+const leaveAsWord = async ({ bodies, lent, file }: Book, { called, dateline }: Leaving) => {
   // The diagrams are drawn while the dialog is open, so the file is written as soon as it closes.
-  const drawings = drawingsForWord(bodies);
+  const drawings = drawingsForWord(bodies, { lent, file });
   const where = await intoFile({
     title: unlikeSaid(bodies, "Word"),
     defaultPath: `${called}.docx`,
@@ -39,8 +40,8 @@ const leaveAsWord = async (bodies: string[], { called, dateline }: Leaving) => {
 };
 
 const read = (made: typeof leaveAsHtml) => async (leaving: Leaving) => {
-  const bodies = await leaving.book();
-  if (bodies) await made(bodies, leaving);
+  const book = await leaving.book();
+  if (book) await made(book, leaving);
 };
 
 // The menu asks from outside the document, so the book is read as it stands when the event lands.

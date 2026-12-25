@@ -1,9 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const material = vi.hoisted(() => ({ here: false }));
+vi.mock("../backing", () => ({ materialHere: () => material.here }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
+
+import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, t } from "../locales";
 import { found, landedOn, offered, ROW_IDS, ROWS, settingAt, shelfOffered } from "../settingsRows";
+import { chooseLook, OFFERED } from "../windowLook";
 
-beforeEach(() => adopt("es"));
+beforeEach(() => {
+  material.here = false;
+  adopt("es");
+});
 
 describe("searching a setting", () => {
   it("matches a title, a description or a keyword, accents or not, in the language spoken", () => {
@@ -42,6 +51,29 @@ describe("searching a setting", () => {
     expect(idsFor("by an agent")).toEqual(expect.arrayContaining(signed));
   });
 
+  it("finds the transparency row only where the system has a material to lay", () => {
+    const idsFor = (asked: string) => found(asked).map((hit) => hit.id);
+    expect(idsFor(t("translucent"))).not.toContain("translucent");
+
+    material.here = true;
+
+    expect(idsFor(t("translucent"))).toContain("translucent");
+  });
+
+  it("finds neither the tone nor transparency while Classic is chosen", async () => {
+    material.here = true;
+    const both = ["windowTone", "translucent"] as const;
+    const hits = () => both.filter((id) => found(t(ROWS[id].title)).some((hit) => hit.id === id));
+    expect(hits()).toEqual(both);
+
+    await chooseLook("classic");
+    expect(hits()).toEqual([]);
+    expect(both.map((id) => offered(id))).toEqual([false, false]);
+
+    await chooseLook("harmony");
+    expect(hits()).toEqual(both);
+  });
+
   it("finds nothing in an empty box", () => {
     expect(found("   ")).toEqual([]);
   });
@@ -78,15 +110,21 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
+  it("offer every row, except the sheets with none to choose, the types of document with none declared, transparency with no material, and relay, the plugins page, its row for community plugins, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
         id === "relay"
           ? PICK_UP_AND_RELAY
-          : page === "plugins" || id === "diaryReach"
-            ? PLUGINS
-            : shelf === undefined || shelfOffered(shelf);
+          : id === "pluginSheets" || id === "docTypes" || id === "translucent"
+            ? false
+            : id === "rightBar"
+              ? OFFERED.rightBar
+              : id === "pluginsCommunity"
+                ? COMMUNITY_PLUGINS
+                : page === "plugins" || id === "diaryReach"
+                  ? PLUGINS
+                  : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);
     }
   });

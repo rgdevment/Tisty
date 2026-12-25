@@ -243,6 +243,7 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         opened_by: Some("0.1.0".into()),
         on_close: Some(Closing::Hide),
         theme: Some(Theme::Dark),
+        translucent: Some(false),
         backed_up_at: None,
         restored_at: None,
         shared_was: None,
@@ -252,6 +253,7 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         heard_at: None,
         quiet: None,
         plugins_community: None,
+        plugins_met: None,
         plugins_mermaid: None,
         plugins_directory: None,
         checked_at: None,
@@ -367,6 +369,17 @@ fn the_look_follows_the_computer_until_one_is_chosen() {
     assert!(written.contains("theme = \"light\""), "{written}");
 }
 
+#[test]
+fn the_window_lets_the_desktop_through_until_somebody_says_no() {
+    let before: Config = toml::from_str(r#"device_id = "dev_a""#).unwrap();
+    assert!(before.translucent());
+    let written = toml::to_string_pretty(&before).unwrap();
+    assert!(!written.contains("translucent"), "{written}");
+
+    let solid: Config = toml::from_str("device_id = \"dev_a\"\ntranslucent = false").unwrap();
+    assert!(!solid.translucent());
+}
+
 fn bare() -> Config {
     Config {
         device_id: DeviceId(new_device_id()),
@@ -387,6 +400,7 @@ fn bare() -> Config {
         editor: None,
         quiet: None,
         plugins_community: None,
+        plugins_met: None,
         plugins_mermaid: None,
         plugins_directory: None,
         checked_at: None,
@@ -398,6 +412,7 @@ fn bare() -> Config {
         opened_by: None,
         on_close: None,
         theme: None,
+        translucent: None,
         backed_up_at: None,
         restored_at: None,
         shared_was: None,
@@ -1040,4 +1055,17 @@ fn a_config_with_only_the_restore_stamp_counts_as_welcomed() {
         restored.welcomed(),
         "a restore leaves no way chosen on purpose, and the welcome would come back"
     );
+}
+
+#[test]
+fn community_plugins_load_only_in_a_build_that_takes_them_and_once_the_person_lets_them_in() {
+    let mut config = bare();
+    assert!(!config.community_plugins());
+
+    config.plugins_community = Some(true);
+    let taken = cfg!(tisty_flag = "plugins") && cfg!(tisty_flag = "community_plugins");
+    assert_eq!(config.community_plugins(), taken);
+
+    config.plugins_community = Some(false);
+    assert!(!config.community_plugins());
 }

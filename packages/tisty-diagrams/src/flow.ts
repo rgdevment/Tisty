@@ -50,9 +50,8 @@ export interface FlowNode {
   readonly id: string;
   readonly text: string;
   readonly shape: Shape | null;
-  // What its `@{ … }` says, as written; `null` when it is written in brackets or not at all.
+  /** Null when its `@{ … }` is not there: written in brackets or not at all. */
   readonly keys: Keys | null;
-  // Where its words and shape are written, or else where it is first named.
   readonly def: Span | null;
   readonly first: Span;
   readonly group: string | null;
@@ -172,7 +171,7 @@ const linkAt = (said: string, from: number): Linked | null => {
   if (worded)
     return {
       arrow: wordedArrow(worded[1], worded[4]),
-      label: worded[3],
+      label: unquoted(worded[3]),
       start: from,
       end: from + worded[0].length,
     };
@@ -182,7 +181,7 @@ const linkAt = (said: string, from: number): Linked | null => {
   const piped = at(PIPED, said, end);
   return {
     arrow: bare[0],
-    label: piped ? piped[1].trim() : "",
+    label: piped ? unquoted(piped[1].trim()) : "",
     start: from,
     end: piped ? end + piped[0].length : end,
   };
@@ -195,7 +194,6 @@ interface Statement {
 
 const skip = (said: string, from: number) => from + (at(SPACE, said, from)?.[0].length ?? 0);
 
-// A group is nodes joined by `&`; a statement is groups joined by links; `;` starts another.
 const groupAt = (said: string, from: number): { nodes: Named[]; end: number } | null => {
   const nodes: Named[] = [];
   let here = from;
@@ -209,7 +207,6 @@ const groupAt = (said: string, from: number): { nodes: Named[]; end: number } | 
   }
 };
 
-/** The statements of a line, or `null` when it holds something the window does not read. */
 export const statementsOf = (said: string): Statement[] | null => {
   const all: Statement[] = [];
   let here = skip(said, 0);
@@ -242,7 +239,7 @@ const DIRECTION = /^\s*(flowchart|graph)(?:-[\w-]+)?(?:\s+(TB|TD|BT|LR|RL))?\b/;
 
 const groupNamed = (said: string): { id: string; title: string } => {
   const found = /^([\p{L}\p{N}_-]+)\s*\[\s*("?)(.*?)\2\s*\]$/u.exec(said);
-  if (found) return { id: found[1], title: found[3] };
+  if (found) return { id: found[1], title: found[3].replace(/#quot;/g, '"') };
   return { id: said.replace(/^"|"$/g, ""), title: said.replace(/^"|"$/g, "") };
 };
 
@@ -310,7 +307,7 @@ const readLine = (reading: Reading, said: string, line: number): boolean => {
   return true;
 };
 
-/** The flowchart a diagram draws, or `null` when it says something the window could not keep as written. */
+/** Null when it says something the window could not keep as written. */
 export const readFlow = (source: string): Flow | null => {
   const lines = source.replace(/\r/g, "").split("\n");
   const opening = headerAt(lines, DIRECTION);
@@ -338,6 +335,5 @@ export const readFlow = (source: string): Flow | null => {
   };
 };
 
-/** The text of a flowchart, its places last. */
 export const writeFlow = (flow: Pick<Flow, "head" | "body" | "places" | "tail">): string =>
   [...flow.head, ...flow.body, ...flow.places.map((one) => one.line), ...flow.tail].join("\n");

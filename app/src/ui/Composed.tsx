@@ -1,10 +1,12 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { diagrams, ending, iconed, markup, saidKinds } from "tisty-editor/read";
+import { asCode, diagrams, ending, iconed, markup, saidKinds } from "tisty-editor/read";
 import { opened, openLink, revealed } from "../core";
 import { serve, showing } from "../inUse";
 import { t } from "../locales";
 import { addressed, docOf, INSIDE, TASK } from "../markdown";
+import { drawsMermaid } from "../plugins/handed";
+import { useHosted } from "../plugins/host";
 import { named, pictured } from "../previews";
 import { darkNow, followTheme } from "./theming";
 
@@ -36,6 +38,7 @@ export default function Composed({
   const box = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const cut = onWhole !== undefined;
+  const asWords = !drawsMermaid(undefined, useHosted());
 
   useEffect(() => {
     const holder = box.current;
@@ -74,6 +77,7 @@ export default function Composed({
     });
 
     measure();
+    if (asWords) asCode(holder);
     const drawn = () => diagrams(holder, darkNow(), () => live).then(measure);
     void drawn();
     const unfollow = followTheme(() => void drawn());
@@ -82,7 +86,7 @@ export default function Composed({
       unfollow();
       for (const gone of shown) gone();
     };
-  }, [html, cut]);
+  }, [html, cut, asWords]);
 
   return (
     <div>

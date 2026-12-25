@@ -12,7 +12,7 @@ network, see [PRIVACY.md](PRIVACY.md).
 **Do not open a public issue or pull request.** Use either private channel:
 
 1. **A private advisory on GitHub**, the preferred one:
-   [open it here](https://github.com/rgdevment/Tisty/security/advisories/new).
+   [open it here](https://github.com/rgment-dev/Tisty/security/advisories/new).
    Only you and the maintainer see it.
 2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
 
@@ -20,7 +20,7 @@ If you are not sure that something is a security problem, report it this way
 too.
 
 A vulnerability in Folio by Tisty, the separate service for sharing by link,
-goes by the security policy in [its own repository](https://github.com/rgdevment/Folio-by-Tisty).
+goes by the security policy in [its own repository](https://github.com/rgment-dev/Folio-by-Tisty).
 
 ### What to include
 
@@ -61,7 +61,7 @@ Please give a reasonable time to fix the problem before you publish it.
 
 Fixes, security ones included, land on `main` and ship in the next release; an
 earlier release does not receive them. Always use the
-[latest version](https://github.com/rgdevment/Tisty/releases/latest).
+[latest version](https://github.com/rgment-dev/Tisty/releases/latest).
 
 ## What counts as a vulnerability
 
@@ -80,7 +80,7 @@ earlier release does not receive them. Always use the
 **Out of scope:**
 
 - Ideas and bugs with no effect on security. Open
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose) for those.
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose) for those.
 - A flaw in a dependency that Tisty does not expose. Report it to its project.
 - What the section
   [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
@@ -88,8 +88,8 @@ earlier release does not receive them. Always use the
 
 ## What the design protects
 
-- **The data never leaves your machine unless you tell it to.** No account, no
-  telemetry. Nothing you keep reaches a service of ours unless you press Share
+- **The data never leaves your machine unless you tell it to.** There is no
+  account. Nothing you keep reaches a service of ours unless you press Share
   on a document; then that document reaches Folio sealed, so nothing readable
   sits on our side to breach. On its own, Tisty checks for a newer version, when
   it opens and through the day, with a GET for a version manifest and one for
@@ -113,14 +113,15 @@ earlier release does not receive them. Always use the
   computer, never through a redirect, and only inside a `Tisty` folder of its
   own; it is not connected unless it proves, before anything is kept, that it
   refuses to write over a copy it was not told about. Tisty keeps the access it
-  was given, or the WebDAV password, in the system keychain on macOS and, on
-  Windows, in a file sealed for your user with DPAPI under your profile that
-  uninstalling removes, and masks tokens, passwords and signed addresses in its
-  own log. Only the window holds it and only the window connects an account;
-  assistants never reach the network. Syncing goes to no server of ours. A daily
-  allowance per computer keeps one copy from spending the project's shared
-  quota, and the one remote switch that can lower it, raise it to twice at most
-  or pause syncing for a week at most, `cloud.json`, is refused unless it is
+  was given, the WebDAV password or a key you saved for a plugin in the system
+  keychain on macOS and, on Windows, in files sealed for your user with DPAPI
+  under your profile that uninstalling removes, and masks tokens, passwords and
+  signed addresses in its own log. Only the window holds it and only the window
+  connects an account; assistants never reach the network. Syncing goes to no
+  server of ours. A daily allowance per computer keeps one copy from spending
+  the project's shared quota, and the one remote switch that can lower it,
+  raise it to twice at most or pause syncing for a week at most, `cloud.json`,
+  is refused unless it is
   signed with minisign against a key fixed in the build, is no larger than 16
   KiB and is no older than the last one heard. You can withdraw Tisty's access
   from the window, from your Google or Microsoft account, or by removing the
@@ -227,8 +228,10 @@ earlier release does not receive them. Always use the
   frame in a real WebView2 on every Windows build and fails if it reaches any of
   Tisty's commands. On a Mac, WebKit hands the window's message channel to every
   frame, so Tisty asks WebKit itself, in its own process, which frame speaks and
-  which one is leaving: only the window is heard, and only a frame inside it may
-  load a plugin's page. The same probe runs there by hand, in a real window,
+  which one is leaving: only the window is heard, only a frame inside it may
+  load a plugin's page, and only Tisty's own frames may hold a page written in
+  place, which is how a document is drawn.
+  The same probe runs there by hand, in a real window,
   with the window's own key handed to the frame, and again without that guard to
   see a frame get through. If the guard cannot be put in place, no plugin loads,
   and none does on a Mac older than macOS 15.5, where WebKit still lets a frame
@@ -236,10 +239,19 @@ earlier release does not receive them. Always use the
   lets a plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the
   hints to connect ahead on a Mac, so a plugin reaches no network by itself.
-  The hosts a manifest names behind `network` are asked by Tisty, in Rust,
+  The hosts a manifest names behind `network.fetch` are asked by Tisty, in Rust,
   once you approve them: only over `https`, only public addresses, checked on
   the same lookup the connection uses, and a redirect is followed only to
-  another approved host. Of the files outside Tisty a manifest names behind
+  another approved host. A key you save in a plugin's settings is sent by Tisty
+  too, in `authorization` or in one of a short list of headers servers read a
+  key from, and only to the one host that setting names: with a key in it, a
+  request follows no redirect to any other. The plugin says which key to use
+  and never reads it, and where the answer repeats one of 20 characters or more
+  as it was sent, the plugin gets `[secret]` instead; hiding a shorter one
+  would help to guess it. It can still do on that site whatever the key allows,
+  and a site that gives back a shorter key, or any key changed, would tell it:
+  save one with the least it needs, and only if you trust the plugin's author.
+  Of the files outside Tisty a manifest names behind
   `linked`, a plugin reads only those you approved on this computer, judged
   again in Rust when read, never through a link, never past a document's size
   and never with a secret inside. It writes none of them by itself: it names a
@@ -248,19 +260,36 @@ earlier release does not receive them. Always use the
   name may cover a whole home or an app's whole folder, nor a script, a
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
-  private key or a folder like `.ssh`. A script a plugin asks to run behind
+  private key or a folder like `.ssh`. None reaches the folders where Tisty
+  keeps its own data, settings and cache, the window's web storage, nor what
+  Tisty writes in the folder you sync through, judged where they really are on
+  disk, and a package with a name that points only there is refused before it
+  installs. Tisty cannot know the folders you chose by hand for another copy of
+  it, nor a folder you no longer sync through: approve no name that reaches
+  them. A script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
   shows it whole and for every run, and takes a yes only once its end was on
   screen; why a notice with a button to stop it stays while it runs, over any
   other dialog; why Tisty refuses one with a line end the dialog would not show
-  as one, or with a secret inside; and why no yes is kept.
+  as one, or with a secret inside; and why no yes is kept. A hook a plugin asks
+  to register behind `agents.hooks` runs outside the frame too, whenever the
+  agent runs it: its script is read to the end in the same way, and the yes is
+  for those words alone, so any other waits for a new one. Trying one runs it
+  once, held as a script of `processes.run` is, but for one inside a WSL
+  distribution, which may go on there until the time of its hook is up.
   On Windows every run is held in a job that ends with Tisty, however it ends; on
   a Mac by its process group, which a child can leave and a crash of Tisty does
   not end. Each read is weighed in Rust against
   what Tisty loaded, never against what the call claims, and only within the
   lists and folders you approved; the diary is never inside a wider reach, the
-  root included, but only its own. No seal and no permission reaches what you
+  root included, but only its own. The copies Tisty keeps of your agents' files
+  remember which documents they came from, and a plugin reads one only if it may
+  read all of those. A copy an earlier version kept remembers none, nor does
+  a file Tisty wrote or has copies of, once it no longer reads as Tisty wrote it
+  and the note of where it came from is missing: only a plugin you let read
+  locked documents opens them, and they may hold words of a kind you hid from
+  plugins, for nobody can tell. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
 - **A plugin answers to a signature, and its key can be taken back.** A plugin
@@ -268,8 +297,12 @@ earlier release does not receive them. Always use the
   may sign them each carry an SLH-DSA signature, meant to hold against a quantum
   computer too, and Tisty takes no other kind. The list answers to two root keys
   kept off every server and compiled into the program; it says which key signs
-  the community's plugins, until when, and which ones leaked. That key can never
-  seal a plugin under one of Tisty's own names. Tisty's own come only in its
+  the community's plugins, until when, which ones leaked, and which packages
+  were taken back one by one, by their fingerprint, with the key still good. One
+  of those neither installs nor opens again, not even without its signature,
+  from a folder or a `.zip`, and unlike one the directory
+  withdrew, you cannot turn it back on. That key can never seal a plugin under
+  one of Tisty's own names. Tisty's own come only in its
   installer, and each version takes the very copies it was built with, by a
   fingerprint compiled in, and no other. A newer list travels in the version
   manifest, so taking a key back asks the network for nothing more. A copy from
@@ -277,8 +310,9 @@ earlier release does not receive them. Always use the
   answer: it hears of a new list when you refresh the explorer or with its next
   version, and if neither happens, what is left is the day the key runs out.
   Taking a key back stops what it signed from being installed. A plugin already
-  installed goes on, with the permissions you gave it, until you remove it, but
-  agents are no longer handed its guide and write nothing in its documents.
+  installed under it no longer opens either: Settings › Plugins says so, agents
+  are no longer handed its guide and write nothing in its documents. What it
+  kept stays until you remove it.
 - **The community's directory is believed for its signature, not for where it
   came from.** The signature is checked over the bytes as they came, before the
   directory is read, and again each time the copy kept on this computer is
@@ -287,15 +321,30 @@ earlier release does not receive them. Always use the
   so is one dated more than two days ahead of this computer. A computer that has
   believed none yet has nothing to compare with: it takes any that the key in
   force signed, however old. A plugin withdrawn, or one that asks for a
-  permission this version does not know, is left out of what you see. All of it
+  permission this version does not know, is left out of what you see. One
+  already installed here whose version was withdrawn for security, or for
+  breaking the terms, is paused when you update the directory, and only then:
+  Settings › Plugins gives the reason, and you choose whether to turn it on
+  again or remove it. Until then it does not run, agents are no longer handed its
+  guide and write nothing in its documents. The same withdrawal never pauses it
+  twice. One of Tisty's own can be withdrawn too, and what Tisty has built in
+  takes its place. All of it
   comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
   and a signature to 32 KiB, each within thirty seconds, and a package to the
-  size the directory gives, 2 MiB at most, within ten minutes. A package has to
+  size the directory gives, 2 MiB at most, within ten minutes. What plugins say
+  of themselves at length comes in a file of its own, to 8 MiB, read only while
+  it matches the size and SHA-256 the signed directory gives and shown as plain
+  text; without it the directory works the same. A package has to
   match that size and its SHA-256 before it is unpacked, and then it is judged
   like any other: its own signature, its manifest and what it asks for. One you
-  install from a folder or a `.zip` of your own carries no such backing and is
-  held to a lower ceiling: it is never given a risky or a critical permission,
-  and one that cannot do without them is not installed.
+  install from a folder or a `.zip` of your own carries no such backing: nobody
+  reviewed it. You accept each of its risky and critical permissions on its own,
+  and it is not installed until you accept every one it cannot do without. A
+  newer version from a file always waits for your yes, even if it asks for
+  nothing new: with no signature, its author is only a name anyone can write, and
+  it would get the permissions and the data of the one you have. The directory
+  never installs a plugin over one that came from a file under the same id. It is
+  never let change Tisty's settings or protect documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,
@@ -695,7 +744,7 @@ accept are checked against a print in that same signed file. Folio applies its
 own limits either way.
 
 **Another way to share.** A plugin may offer to share instead of Folio, with
-its own servers, only with `share.provider` and `network` to those hosts
+its own servers, only with `share.provider` and `network.fetch` to those hosts
 approved, and only once you choose it. None of the above holds for it: the
 plugin gets the document's text, its title and its identifier, unencrypted, and
 seals it, keeps it and limits it as it sees fit. What Tisty refuses to send to
@@ -776,4 +825,4 @@ between it and you, and it is why closing the door is one click.
 
 - **About security:** <rgdevment@tisty.app>.
 - **About anything else:**
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose).
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose).

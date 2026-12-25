@@ -29,6 +29,7 @@ export type Which =
   | "parcel"
   | "tongue"
   | "look"
+  | "translucent"
   | "textSize"
   | "closing"
   | "calendar"
@@ -67,9 +68,11 @@ export type Which =
   | "lookAlone"
   | "ownSource"
   | "plugins"
+  | "pluginsAdd"
   | "pluginsCommunity"
   | "diaryReach"
-  | "docTypes";
+  | "docTypes"
+  | "pluginSheets";
 /** `busy` marks a round turned away by another, whatever its words say. */
 export type Word = { card: Which; text: string; busy?: boolean; again?: () => void };
 
@@ -103,6 +106,7 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   beaver: "beaverPeeks",
   focus: "focusMode",
   look: "look",
+  translucent: "translucent",
   settings: "settingsTitle",
   notices: "bandNotices",
   attach: "attachTitle",
@@ -145,9 +149,11 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   lookAlone: "lookAlone",
   ownSource: "ownSource",
   plugins: "pluginsInstalled",
+  pluginsAdd: "pluginsAdd",
   pluginsCommunity: "pluginsCommunity",
   diaryReach: "agentsDiary",
   docTypes: "docTypes",
+  pluginSheets: "pluginSheets",
 };
 
 const TAKING_LONG = 60;

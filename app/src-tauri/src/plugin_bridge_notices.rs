@@ -8,18 +8,18 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 use tisty_core::text::{one_line, title_said};
 use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::calls::asks::{LONGEST_NOTICE, NoticeKind, NoticeOpens, NoticesShow};
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
-use super::lacks::{Ask, By, Lacks};
-use super::{Refused, text_arg};
+use super::lacks::{self, Ask, By, Lacks};
+use super::{Refused, admitted};
 use crate::platform::{Current, Notice, Notices, Shows};
 use crate::to_window::ToWindow;
 use crate::{Session, held, native};
 
 pub const NOTIFICATIONS: &str = "notifications";
-const LONGEST_TEXT: usize = 120;
-const LONGEST_ID: usize = 200;
 const APART: Duration = Duration::from_secs(30);
 const MOST_A_DAY: u32 = 30;
 
@@ -47,49 +47,28 @@ struct Asked {
     open: Option<Opens>,
 }
 
-fn asked(record: &Installed, args: &Value) -> Result<Asked, Refused> {
-    if !holds(record, Method::NoticesShow.permission()) {
-        return Err(Refused::Denied);
+fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
+    admitted(record, Method::NoticesShow)?;
+    let said: NoticesShow = read(args)?;
+    let line = one_line(&said.text);
+    let text = title_said(&line);
+    if text.is_empty() || line.chars().count() > LONGEST_NOTICE {
+        return Err(Fault::invalid("text"));
     }
-    only(args, &["text", "open"])?;
-    let said = one_line(text_arg(args, "text")?.ok_or(Refused::Invalid)?);
-    let text = title_said(&said);
-    if text.is_empty() || said.chars().count() > LONGEST_TEXT {
-        return Err(Refused::Invalid);
-    }
-    Ok(Asked {
-        text,
-        open: opens(record, args.get("open"))?,
-    })
+    let open = said.open.0.map(|open| opens(record, open)).transpose()?;
+    Ok(Asked { text, open })
 }
 
-fn only(said: &Value, fields: &[&str]) -> Result<(), Refused> {
-    let said = said.as_object().ok_or(Refused::Invalid)?;
-    match said.keys().all(|one| fields.contains(&one.as_str())) {
-        true => Ok(()),
-        false => Err(Refused::Invalid),
-    }
-}
-
-fn opens(record: &Installed, said: Option<&Value>) -> Result<Option<Opens>, Refused> {
-    let Some(said) = said else {
-        return Ok(None);
-    };
-    only(said, &["kind", "id"])?;
-    let kind = text_arg(said, "kind")?.ok_or(Refused::Invalid)?;
-    let id = text_arg(said, "id")?
-        .filter(|id| !id.is_empty() && id.len() <= LONGEST_ID)
-        .ok_or(Refused::Invalid)?
-        .to_owned();
-    let (open, permission) = match kind {
-        "task" => (Opens::Task(id), "ui.open"),
-        "doc" => (Opens::Doc(id), "ui.open"),
-        "view" => (Opens::View(id), "ui.views"),
-        _ => return Err(Refused::Invalid),
+fn opens(record: &Installed, said: NoticeOpens) -> Result<Opens, Refused> {
+    let id = said.id.into_string();
+    let (open, permission) = match said.kind {
+        NoticeKind::Task => (Opens::Task(id), "ui.open"),
+        NoticeKind::Doc => (Opens::Doc(id), "ui.open"),
+        NoticeKind::View => (Opens::View(id), "ui.views"),
     };
     match holds(record, permission) {
-        true => Ok(Some(open)),
-        false => Err(Refused::Denied),
+        true => Ok(open),
+        false => Err(lacks::of(record, permission)),
     }
 }
 
@@ -177,13 +156,13 @@ pub fn call(
     record: &Installed,
     args: &Value,
     stopped: &impl Fn() -> bool,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     let asked = asked(record, args)?;
     if let Some(lacks) = lacking_now(app) {
         if unasked(lacks) {
             Current.ask();
         }
-        return Err(Refused::Lacks(lacks));
+        return Err(Refused::Lacks(lacks).into());
     }
     let lang = native::lang(
         held(&app.state::<Mutex<Session>>())

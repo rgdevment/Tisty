@@ -23,6 +23,7 @@ import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
 import { Leaning } from "./SideTasks";
 import SkillNew from "./SkillNew";
+import { searchField } from "./searchField";
 import Tree, { type useFolds } from "./Tree";
 
 export type Revealed = { folder: string; at: number };
@@ -293,6 +294,7 @@ function Wide({
               onNewRule={newRule}
               onNewHook={() => setHookAsked(true)}
               onNewSkill={(here) => setSkillAsked({ here })}
+              onTrouble={onTrouble}
             />
           </div>
         </div>
@@ -355,10 +357,11 @@ function Sift({
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="mx-2.5 mt-1 mb-1 flex h-[30px] shrink-0 items-center gap-2 rounded-md bg-hover px-2.5 text-faint focus-within:bg-active"
+      className="ringed mx-2.5 mt-1 mb-1 flex h-[30px] shrink-0 items-center gap-2 rounded-md bg-hover px-2.5 text-faint focus-within:bg-active"
     >
       <Glyph name="filter" className="h-[13px] w-[13px]" />
       <input
+        {...searchField}
         ref={field}
         value={query}
         placeholder={t("siftDocs")}

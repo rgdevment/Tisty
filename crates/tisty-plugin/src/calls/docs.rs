@@ -5,7 +5,8 @@ use super::{Call, Id, Listed, Mark, Maybe, Text};
 pub mod cards;
 
 pub use cards::{
-    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaMark, MarkedIdea,
+    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaInstead, IdeaMark,
+    IdeaReason, InsteadKind, MarkedIdea,
 };
 
 pub const LONGEST_BODY: usize = 200_000;
@@ -101,7 +102,6 @@ pub struct DocsAppend {
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct DocsAddEntry {
-    #[serde(rename = "type")]
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The type that takes the entry, such as diary or ideas.")
@@ -158,7 +158,7 @@ pub struct DocsUnflag {
         feature = "contract",
         schemars(description = "The id of the document, as docs.list gives it.")
     )]
-    pub id: Text<LONGEST_DOC_ID>,
+    pub doc: Text<LONGEST_DOC_ID>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The heading of the idea, as ideasFlagged gives it.")
@@ -179,7 +179,7 @@ pub struct DocsMoveEntry {
         feature = "contract",
         schemars(description = "The id of the document the entry is on, as docs.list gives it.")
     )]
-    pub id: Text<LONGEST_DOC_ID>,
+    pub doc: Text<LONGEST_DOC_ID>,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -191,7 +191,7 @@ pub struct DocsMoveEntry {
         feature = "contract",
         schemars(description = "The heading of the entry, as the document writes it.")
     )]
-    pub entry: String,
+    pub heading: String,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
@@ -206,7 +206,7 @@ pub struct DocsMoveEntry {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none."
+            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. For the diary, the day it goes to, as 2026-12-21, or nothing for today."
         )
     )]
     pub to: Maybe<Text<LONGEST_DOC_ID>>,

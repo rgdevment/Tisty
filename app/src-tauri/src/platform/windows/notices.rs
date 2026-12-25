@@ -115,7 +115,7 @@ fn urgent_on(build: u32) -> bool {
     build >= URGENT_SINCE
 }
 
-fn build() -> Option<u32> {
+pub(super) fn build() -> Option<u32> {
     winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
         .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
         .ok()?

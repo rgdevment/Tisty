@@ -1350,6 +1350,55 @@ fn an_old_proposal_that_no_longer_fits_the_text_as_it_is_now_is_only_discarded()
 }
 
 #[test]
+fn a_proposal_is_approved_and_discarded_with_agents_off_removed_or_stopped() {
+    use crate::answers::agent_proposals::{approve, discard};
+    use crate::plugin_native::AGENTS;
+    use tisty_plugin::health::{Fault, HEALTH, Marks};
+    use tisty_plugin::record::{REMOVED, TURNED_OFF};
+
+    for mark in [Some(TURNED_OFF), Some(REMOVED), None] {
+        let mut room = room();
+        room.bring(&[".claude/CLAUDE.md"]);
+        let (file, body) = bodies(&room.session)[0].clone();
+        let plugins = room.session.paths.plugins();
+        std::fs::create_dir_all(plugins.join(mark.unwrap_or_default())).unwrap();
+        match mark {
+            Some(mark) => std::fs::write(plugins.join(mark).join(AGENTS), b"").unwrap(),
+            None => {
+                let mut marks = Marks::default();
+                marks.stop(AGENTS, Fault::Silent);
+                std::fs::write(plugins.join(HEALTH), marks.written()).unwrap();
+            }
+        }
+        let words = body.replace("Tests first.", "Tests always.");
+        let print = proposed(&mut room, &file, &words);
+        assert_eq!(
+            proposal_shown(&room, &file)["print"],
+            print.as_str(),
+            "{mark:?}"
+        );
+
+        let over = tisty_core::docs::print_of_text(&body);
+        approve(&mut room.session, &file, &print, &over).unwrap();
+        let docs = room.session.paths.docs();
+        assert_eq!(
+            tisty_core::docs::read(&docs, &file).unwrap(),
+            words,
+            "{mark:?}"
+        );
+
+        let print = proposed(&mut room, &file, &body.replace("Tests first.", "Never."));
+        discard(&mut room.session, &file, &print).unwrap();
+        assert!(room.session.state.proposals.is_empty(), "{mark:?}");
+        assert_eq!(
+            tisty_core::docs::read(&docs, &file).unwrap(),
+            words,
+            "{mark:?}"
+        );
+    }
+}
+
+#[test]
 fn discarding_settles_only_the_proposal_the_card_showed_and_writes_nothing() {
     use crate::answers::agent_proposals::discard;
     let mut room = room();
@@ -1553,7 +1602,7 @@ fn a_codex_override_that_appears_later_can_be_brought_and_leaves_the_main_file_a
     );
 }
 
-fn gemini_room() -> (Room, Ledger) {
+pub(crate) fn gemini_room() -> (Room, Ledger) {
     let mut room = room();
     put(Path::new(&room.at(".gemini/GEMINI.md")), "- remembered\n");
     room.bring(&[".claude/CLAUDE.md"]);
@@ -3057,7 +3106,7 @@ mod twins_tests;
 mod skills_tests;
 
 #[path = "agents_shared_rules_test.rs"]
-mod shared_rules_tests;
+pub(crate) mod shared_rules_tests;
 
 #[path = "agent_rule_copy_test.rs"]
 mod rule_copy_tests;

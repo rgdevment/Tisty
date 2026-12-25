@@ -1,5 +1,7 @@
 export {
   alone,
+  asCode,
+  asDiagrams,
   asking,
   BOXES,
   type CardAsked,

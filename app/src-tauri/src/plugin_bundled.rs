@@ -2,20 +2,21 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
+use tisty_plugin::api::SERVED;
+use tisty_plugin::approved::{self, is_removed};
 use tisty_plugin::archive::LIMITS;
-use tisty_plugin::backing;
+use tisty_plugin::backing::{self, Backs};
+pub use tisty_plugin::bundled::OFFICIALS;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
-use tisty_plugin::locale;
+use tisty_plugin::locale::{self, Locales};
+use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
-use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED, Standing};
 use tisty_plugin::safe::LAUNCHES;
 use tisty_plugin::update::Paused;
 
-use crate::{Answer, Refusal};
-
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
-pub const OFFICIALS: [&str; 1] = ["brain"];
 pub const CARRIED: &str = "plugins";
 
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));
@@ -107,8 +108,8 @@ struct Weighed {
 }
 
 // An official once here whose record is gone or unreadable is not new: what the person turned off is not known.
-fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool) -> Before<'a> {
-    if !back && removed_at(cache, id).exists() {
+fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>) -> Before<'a> {
+    if is_removed(cache, id) {
         return Before::Removed;
     }
     let left = [
@@ -117,29 +118,64 @@ fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool
     ];
     match current {
         Some(was) => Before::Installed(was),
-        None if back || left.iter().any(|one| one.exists()) => Before::Lost,
+        None if left.iter().any(|one| one.exists()) => Before::Lost,
         None => Before::Never,
     }
 }
 
-fn weighed(
+fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result<Weighed, String> {
+    weighed_by(carried, cache, id, prints, &backing::judging(cache, prints))
+}
+
+/// Whether this Tisty can still open the one installed. What could not be read now, its files or its seal, counts as if it did.
+pub fn opens(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
+    let said = |found: Option<(Manifest, Package)>| {
+        found.is_some_and(|(_, package)| {
+            backing::unread(cache, &record.id) || backs(record, &package)
+        })
+    };
+    !matches!(record.standing(SERVED), Standing::Disabled(_))
+        && approved::package_now(cache, record).map_or(true, said)
+}
+
+fn weighed_by(
     carried: &Path,
     cache: &Path,
     id: &str,
     prints: Prints<'_>,
-    back: bool,
+    backs: Backs<'_>,
 ) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
-    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref(), back));
+    let settled = match before(cache, id, current.as_ref()) {
+        Before::Installed(was) => {
+            bundled::settle_over(&package, prints, was, || opens(cache, was, backs))
+        }
+        other => bundled::settle(&package, prints, other),
+    };
     Ok(Weighed {
         contents,
         package,
         current,
         settled,
     })
+}
+
+// An installer copy that did not read tells nothing of the pause, so the mark stays as it was.
+fn pause_told(cache: &Path, id: &str, settled: &Settled) {
+    let waits = matches!(settled, Settled::Paused(_));
+    let _ = crate::plugin_health::paused(cache, id, waits);
+}
+
+fn settled_and_told(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+) -> Result<Settled, String> {
+    settle_one(carried, cache, id, prints).inspect(|settled| pause_told(cache, id, settled))
 }
 
 // Err when the copy is not there to read or cannot be put in place; the person's own plugins are never touched.
@@ -149,22 +185,22 @@ pub fn settle_one(
     id: &str,
     prints: Prints<'_>,
 ) -> Result<Settled, String> {
-    laid_down(carried, cache, id, prints, false)
+    settle_one_by(carried, cache, id, prints, &backing::judging(cache, prints))
 }
 
-fn laid_down(
+fn settle_one_by(
     carried: &Path,
     cache: &Path,
     id: &str,
     prints: Prints<'_>,
-    back: bool,
+    backs: Backs<'_>,
 ) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, prints, back)?;
+    } = weighed_by(carried, cache, id, prints, backs)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -190,46 +226,10 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
 }
 
 fn paused_one(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Option<Paused> {
-    match weighed(carried, cache, id, prints, false).ok()?.settled {
+    match weighed(carried, cache, id, prints).ok()?.settled {
         Settled::Paused(paused) => Some(paused),
         _ => None,
     }
-}
-
-/// The person answered what the new version asks for: it is laid down with what `choose` granted, and only if
-/// it is still the version they were shown.
-pub fn approved(
-    resources: &Path,
-    cache: &Path,
-    id: &str,
-    print: &str,
-    choose: impl FnOnce(Paused) -> Answer<Installed>,
-) -> Answer<()> {
-    let _alone = alone();
-    if !OFFICIALS.contains(&id) {
-        return Err(Refusal::of("notAnUpdate"));
-    }
-    approved_one(&resources.join(CARRIED), cache, id, PRINTS, print, choose)
-}
-
-fn approved_one(
-    carried: &Path,
-    cache: &Path,
-    id: &str,
-    prints: Prints<'_>,
-    print: &str,
-    choose: impl FnOnce(Paused) -> Answer<Installed>,
-) -> Answer<()> {
-    let found =
-        weighed(carried, cache, id, prints, false).map_err(|_| Refusal::of("unreadable"))?;
-    let Settled::Paused(paused) = found.settled else {
-        return Err(Refusal::of("notAnUpdate"));
-    };
-    if paused.record.print != print {
-        return Err(Refusal::of("notAnUpdate"));
-    }
-    let record = choose(paused)?;
-    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
 }
 
 // What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
@@ -328,48 +328,44 @@ pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
 pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, String)> {
     OFFICIALS
         .into_iter()
-        .filter(|id| removed_at(cache, id).exists())
+        .filter(|id| is_removed(cache, id))
         .filter_map(|id| Some((id, carried_name(resources, id, tongue)?)))
         .collect()
 }
 
-fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+/// The files of the copy the installer carries of one of Tisty's own, read with no network.
+pub fn copy_of(resources: &Path, id: &str) -> Option<BTreeMap<String, Vec<u8>>> {
+    let id = OFFICIALS.into_iter().find(|one| *one == id)?;
     let mut contents = BTreeMap::new();
     read(&resources.join(CARRIED).join(id), "", &mut contents)?;
-    let package = Package::from_contents(contents).ok()?;
+    Some(contents)
+}
+
+pub fn backed_by() -> Prints<'static> {
+    PRINTS
+}
+
+pub fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
+    let package = Package::from_contents(copy_of(resources, id)?).ok()?;
     let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
     let locales = locale::read(&manifest, &package).unwrap_or_default();
+    Some((manifest, locales))
+}
+
+fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+    let (manifest, locales) = carried(resources, id)?;
     Some(locale::named(&locales, &manifest.name, tongue).to_owned())
 }
 
-/// What a plugin is called while its package is closed: one of Tisty's own goes by what the installer's copy says.
-pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
-    OFFICIALS
-        .contains(&record.id.as_str())
-        .then(|| carried_name(resources, &record.id, tongue))
-        .flatten()
-        .unwrap_or_else(|| record.name.clone())
-}
-
-// The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
-pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
-    let _alone = alone();
-    if !OFFICIALS.contains(&id) {
-        return Err("not an official the installer carries".to_owned());
-    }
-    if !resources.join(CARRIED).join(id).is_dir() {
-        return Err("the installer carries no copy to lay down".to_owned());
-    }
-    unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true);
-    // A copy that would not lay down leaves it as it was: still away, and offered again.
-    if !matches!(
-        settled,
-        Ok(Settled::Installed(_) | Settled::Updated(_) | Settled::Current)
-    ) {
-        let _ = marked(cache, id);
-    }
-    settled
+/// What a plugin is called in the person's language, open or not: one of Tisty's own goes by what the installer's copy says.
+pub fn named(resources: Option<&Path>, cache: &Path, record: &Installed, tongue: &str) -> String {
+    resources
+        .filter(|_| record.came_with_tisty())
+        .and_then(|resources| carried_name(resources, &record.id, tongue))
+        .unwrap_or_else(|| {
+            let locales = crate::plugin_open::locales_of(cache, record);
+            locale::named(&locales, &record.name, tongue).to_owned()
+        })
 }
 
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.
@@ -380,10 +376,13 @@ pub fn settle_officials(
     let _alone = alone();
     OFFICIALS
         .into_iter()
-        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))
+        .map(|id| {
+            let settled = settled_and_told(&resources.join(CARRIED), cache, id, PRINTS);
+            (id, settled)
+        })
         .collect()
 }
 
 #[cfg(test)]
 #[path = "plugin_bundled_test.rs"]
-mod tests;
+pub(crate) mod tests;

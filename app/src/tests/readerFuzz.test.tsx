@@ -145,7 +145,9 @@ beforeEach(() => {
 
 describe("a page drawn in reader mode", () => {
   it("is not editable, and shows its tables read-only", async () => {
-    const view = render(<Sheet value={BODY} label="Plan" reading onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Plan" reading onWrite={() => {}} />,
+    );
     const frame = await waitFor(() => {
       const one = view.container.querySelector("iframe") as HTMLIFrameElement;
       expect(one).toBeTruthy();
@@ -163,6 +165,7 @@ describe("a page drawn in reader mode", () => {
     const settles: unknown[] = [];
     const view = render(
       <Sheet
+        onAside={() => {}}
         value={BODY}
         label="Plan"
         reading
@@ -208,7 +211,9 @@ describe("a page drawn in reader mode", () => {
 
   it("would write the same clicks and keys when not read, so the walk reaches the page", async () => {
     const writes: string[] = [];
-    const view = render(<Sheet value={BODY} label="Plan" onWrite={(text) => writes.push(text)} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Plan" onWrite={(text) => writes.push(text)} />,
+    );
     const frame = await waitFor(() => {
       const one = view.container.querySelector("iframe") as HTMLIFrameElement;
       expect(one).toBeTruthy();
@@ -221,7 +226,9 @@ describe("a page drawn in reader mode", () => {
   });
 
   it("hands Ctrl+F on to the window, where the finder listens", async () => {
-    const view = render(<Sheet value={BODY} label="Plan" reading onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value={BODY} label="Plan" reading onWrite={() => {}} />,
+    );
     const frame = await waitFor(() => {
       const one = view.container.querySelector("iframe") as HTMLIFrameElement;
       expect(one).toBeTruthy();

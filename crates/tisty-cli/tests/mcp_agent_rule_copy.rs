@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const CODEX: &str =
     "---\nagent: codex/rule/AGENTS.md\ntitle: codex · AGENTS.md\n---\n# Codex\nTests first.\n";

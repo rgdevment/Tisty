@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   type AgentsLook,
   type AssistantSeen,
@@ -27,6 +27,8 @@ import {
 } from "./AgentsReview";
 import { AssistantMark } from "./AssistantMark";
 import Modal from "./Modal";
+import PathSaid from "./PathSaid";
+import { plainToSee } from "./unseen";
 
 const takeable = (one: FileSeen) => !one.skip && !one.held;
 
@@ -171,12 +173,12 @@ function Assistant({
             return (
               <li key={row.key}>
                 <label
-                  title={row.files[0].at}
+                  title={plainToSee(row.files[0].at)}
                   className={`flex items-start gap-2.5 px-3 py-1 text-[12.5px] ${ats.length ? "cursor-pointer hover:bg-hover" : "opacity-60"}`}
                 >
                   <input
                     type="checkbox"
-                    aria-label={`${row.name} · ${rowSaid(row)}`}
+                    aria-label={`${plainToSee(row.name)} · ${rowSaid(row)}`}
                     checked={on}
                     disabled={ats.length === 0}
                     onChange={() => onToggle(ats)}
@@ -184,7 +186,7 @@ function Assistant({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-mono text-[11.5px] text-ink">
-                      {row.name}
+                      {plainToSee(row.name)}
                     </span>
                     <span className="block text-[11.5px] text-soft">{rowSaid(row)}</span>
                   </span>
@@ -205,6 +207,9 @@ interface Props {
   rescan?: boolean;
   /** The files the person let stay with their agents, asked about because they opened them. */
   stayed?: boolean;
+  /** The plugin that opened it, named to the person. */
+  by?: string;
+  onBrought?: (made: number) => void;
   onClose: () => void;
   onChanged: () => void;
 }
@@ -213,7 +218,9 @@ export default function AgentsFirst({
   more = false,
   rescan = false,
   stayed = false,
-  onClose,
+  by,
+  onBrought,
+  onClose: closed,
   onChanged,
 }: Readonly<Props>) {
   const [look, setLook] = useState<AgentsLook>();
@@ -224,6 +231,11 @@ export default function AgentsFirst({
   const [brought, setBrought] = useState<Brought>();
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [reviewing, setReviewing] = useState(false);
+  // Closed while it brings, a plugin would be told that nothing came in.
+  const held = by !== undefined && busy;
+  const onClose = useCallback(() => {
+    if (!held) closed();
+  }, [held, closed]);
 
   useEffect(() => {
     (rescan ? agentsRescan() : agentsLook())
@@ -271,9 +283,21 @@ export default function AgentsFirst({
       .finally(() => setBusy(false));
   };
 
+  const bringing = (ats: string[], sync: Going | null) =>
+    agentsBring(ats, sync).then(
+      (done) => {
+        onBrought?.(done.made);
+        return done;
+      },
+      (why) => {
+        onBrought?.(0);
+        throw why;
+      },
+    );
+
   // A file the bring turned away stays asked about, with the reason in the person's words.
   const bringOne = (at: string) =>
-    agentsBring([at], null).then((done) => {
+    bringing([at], null).then((done) => {
       if (done.refused.length > 0) throw reasonSaid(done.refused[0]);
       return done;
     });
@@ -282,7 +306,7 @@ export default function AgentsFirst({
     setBusy(true);
     setGoing(sync);
     setTrouble(undefined);
-    agentsBring([...chosen], sync)
+    bringing([...chosen], sync)
       .then((done) => {
         setBrought(done);
         setWaiting(waitingOf(done.round));
@@ -357,7 +381,9 @@ export default function AgentsFirst({
             <ul className="mt-1.5 text-[11.5px]">
               {brought.refused.map((one) => (
                 <li key={one.at} className="py-0.5">
-                  <span className="font-mono break-all text-ink">{one.at}</span>
+                  <span className="text-ink">
+                    <PathSaid at={one.at} />
+                  </span>
                   <span className="block text-faint">{reasonSaid(one)}</span>
                 </li>
               ))}
@@ -381,8 +407,12 @@ export default function AgentsFirst({
       title={t(adding ? "agentsMoreTitle" : "agentsFirstTitle")}
       wide
       closable={!adding}
+      uncalled={by !== undefined}
       onClose={onClose}
     >
+      {by !== undefined && (
+        <p className="mb-3 text-[12.5px] text-soft">{fill("pluginImportBy", by)}</p>
+      )}
       {!adding && (
         <>
           <p className="text-[13px] leading-relaxed text-soft">{t("agentsFirstLead")}</p>

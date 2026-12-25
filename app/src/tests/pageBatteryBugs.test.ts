@@ -17,6 +17,7 @@ const opened = (body: string, placed: string, drawings: Record<string, string> =
   let text = body;
   document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

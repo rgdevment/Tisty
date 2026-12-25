@@ -39,15 +39,15 @@ fn place(home: &Path) -> Place {
 }
 
 const SETTINGS: &str = "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"^(Bash|PowerShell)$\",\n        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"bash ~/.claude/hooks/guard.sh\", \"timeout\": 20 }\n        ]\n      }\n    ]\n  }\n}\n";
-const SCRIPT: &str = "#!/bin/sh\nexit 0\n";
+pub(crate) const SCRIPT: &str = "#!/bin/sh\nexit 0\n";
 const FILE: &str = "a-hook";
 
-struct Set {
-    room: Room,
-    place: Place,
-    settings: PathBuf,
+pub(crate) struct Set {
+    pub(crate) room: Room,
+    pub(crate) place: Place,
+    pub(crate) settings: PathBuf,
     raw: String,
-    file: String,
+    pub(crate) file: String,
 }
 
 fn from_of(settings: &Path, raw: &str) -> BroughtFrom {
@@ -64,7 +64,7 @@ fn from_of(settings: &Path, raw: &str) -> BroughtFrom {
 }
 
 // A fake home holding the agent's file and the script, and a ledger that says the hook came from there.
-fn set() -> Set {
+pub(crate) fn set() -> Set {
     let mut room = room();
     room.bring(&[".claude/CLAUDE.md"]);
     let home = std::fs::canonicalize(&room.home).unwrap();
@@ -130,6 +130,7 @@ fn an_unregistered_hook_only_waits_and_nothing_can_be_taken_out() {
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     );
     assert_eq!(
@@ -150,6 +151,7 @@ fn an_unregistered_hook_only_waits_and_nothing_can_be_taken_out() {
             &set.place,
             &set.file,
             "codex",
+            None,
             &one.print
         )
         .is_err()
@@ -250,18 +252,22 @@ fn json_ok(text: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(text).is_ok()
 }
 
-fn body(name: &str, agents: &[&str], script: &str) -> String {
+pub(crate) fn body(name: &str, agents: &[&str], script: &str) -> String {
+    body_within(20, name, agents, script)
+}
+
+pub(crate) fn body_within(seconds: u32, name: &str, agents: &[&str], script: &str) -> String {
     let trigger = Trigger {
         event: Event::BeforeTool,
         tools: Tools::Shell,
-        timeout: 20,
+        timeout: seconds,
         agents: agents.iter().map(|one| (*one).to_string()).collect(),
     };
     agents::hook_doc(name, None, &trigger, script).unwrap()
 }
 
 // The document a brought hook becomes, with what the ledger remembers of where it came from.
-fn written(set: &mut Set, body: &str) {
+pub(crate) fn written(set: &mut Set, body: &str) {
     let data = set.room.session.paths.data().to_path_buf();
     let root = crate::answers::agents_sync::root_of(&set.room.session.state).unwrap();
     let device = set.room.session.store.device().clone();
@@ -291,7 +297,7 @@ fn doc_id(set: &Set) -> tisty_core::model::DocId {
     all.values().find(|one| one.file == set.file).unwrap().id
 }
 
-fn rewritten(set: &mut Set, body: &str) {
+pub(crate) fn rewritten(set: &mut Set, body: &str) {
     let id = doc_id(set);
     let at = set
         .room
@@ -308,7 +314,7 @@ fn rewritten(set: &mut Set, body: &str) {
 }
 
 // The person's yes, through the same step the page takes, in the fake home.
-fn approved(set: &Set) -> Answer<crate::answers::user_hooks::HookLook> {
+fn approved(set: &Set) -> Answer<()> {
     let body = tisty_core::docs::read(&set.room.session.paths.docs(), &set.file).unwrap();
     let print = tisty_core::docs::print_of_text(&body);
     crate::answers::user_hooks::yes_kept(
@@ -319,6 +325,7 @@ fn approved(set: &Set) -> Answer<crate::answers::user_hooks::HookLook> {
         false,
         Some(&set.place),
     )
+    .map(drop)
 }
 
 fn unregistered(set: &Set, back: bool) -> Answer<crate::answers::user_hooks::HookLook> {
@@ -366,6 +373,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
         &set.place,
         &set.file,
         "claude-code",
+        None,
         "nope",
     );
     assert_eq!(
@@ -379,6 +387,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     )
     .unwrap();
@@ -404,6 +413,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
             &set.place,
             &set.file,
             "claude-code",
+            None,
             &one.print
         )
         .is_err()
@@ -585,6 +595,7 @@ fn take(set: &Set) {
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     )
     .unwrap();
@@ -749,4 +760,23 @@ fn approving_a_hook_that_leaves_an_agent_is_refused_while_its_entry_cannot_go_ba
             .contains("\"guard.sh\"")
     );
     assert!(any_out(&ledger(&set), &set.file));
+}
+
+// The same script under two spellings of one matcher, which Tisty reads as one hook.
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn twofold() -> Set {
+    let set = set();
+    let more = "\"PreToolUse\": [\n      { \"matcher\": \"Bash|PowerShell\", \"hooks\": [{ \"type\": \"command\", \"command\": \"bash ~/.claude/hooks/guard.sh\", \"timeout\": 20 }] },";
+    let text = SETTINGS.replace("\"PreToolUse\": [", more);
+    std::fs::write(&set.settings, &text).unwrap();
+    let mut second = from_of(&set.settings, "");
+    second.matcher = Some("Bash|PowerShell".into());
+    let raw = found_hooks::located(Kind::Claude, &text, &entry_of(&second))
+        .remove(0)
+        .raw;
+    second.print = found_hooks::print_said(&raw);
+    let mut ledger = ledger(&set);
+    ledger.brought_mut(&set.file).unwrap().from.push(second);
+    ledger.keep(set.room.session.paths.data()).unwrap();
+    set
 }

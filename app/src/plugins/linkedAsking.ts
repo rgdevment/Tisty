@@ -1,12 +1,11 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLinkedApprove } from "../api/plugins";
 import { askPerson, oneAtATime, reached, type Target } from "./asking";
-import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Hand } from "./gesture";
-import { called } from "./methods";
+import type { Methods, Waiting } from "./bridge";
+import { type Hand, handless } from "./gesture";
+import { called, checks, linkedOf } from "./methods";
 
 export const ASK_METHOD = "linked.ask";
-const LINKED = ["linked.status", "linked.read", "linked.write", "linked.resolve"] as const;
 
 interface Resolved extends Target {
   readonly approved: boolean;
@@ -50,38 +49,47 @@ async function askedOnce(
   const targets = resolved.filter(
     (one) => !one.approved && !unmarked.has(keyOf(plugin.id, one.pattern)),
   );
-  if (targets.length === 0 || refusing.has(plugin.id)) return { approved: had };
-  if (!(await claimed)?.()) throw new BridgeRefusal("denied");
+  if (targets.length === 0) return { answer: had.length > 0 ? "done" : "declined", approved: had };
+  if (refusing.has(plugin.id)) return { answer: "declined", approved: had };
+  if (!(await claimed)?.()) throw handless();
+  let failed = false;
   const marked = await waiting(
     askPerson(
       {
         kind: "targets",
         plugin: plugin.name,
+        from: plugin,
         granted: plugin.granted,
         targets: [...targets].sort(widestFirst),
       },
-      (marked) => pluginLinkedApprove(plugin.id, marked),
+      (marked) =>
+        pluginLinkedApprove(plugin.id, marked).catch((problem) => {
+          failed = true;
+          throw problem;
+        }),
       signal,
     ),
   );
   if (!marked) {
     if (!signal?.aborted) {
-      refusing.add(plugin.id);
+      if (!failed) refusing.add(plugin.id);
       hand.refused();
     }
-    return { approved: had };
+    return { answer: failed ? "failed" : "declined", approved: had };
   }
   hand.agreed();
   const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);
   for (const { pattern } of targets)
     if (!given.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
-  return { approved: [...had, ...given].sort(byCode) };
+  return { answer: "done", approved: [...had, ...given].sort(byCode) };
 }
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
 export function asksTargets(plugin: OpenPlugin, hand: Hand): Methods {
   const run = (args: unknown, signal?: AbortSignal, waiting?: Waiting) =>
     oneAtATime(plugin.id, () => askedOnce(plugin, hand, args, signal, waiting));
-  const permission = LINKED.find((one) => plugin.granted.includes(one)) ?? LINKED[0];
-  return { [ASK_METHOD]: { permission, patient: true, run } };
+  return {
+    [ASK_METHOD]: { permission: linkedOf(plugin), patient: true, run },
+    ...checks(plugin),
+  };
 }

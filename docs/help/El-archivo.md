@@ -8,7 +8,7 @@ Por eso existe Tisty: meses después buscas cómo resolviste algo, y ahí está.
 Está su página con lo que fuiste escribiendo, cómo salió, los pasos y los documentos en que te apoyaste.
 La página se guarda con la tarea. Se lee, pero ya no se escribe. Vuelve si reabres la tarea.
 
-![El Archivo desde febrero de 2026: las barras de cada mes, las cuentas de tareas cerradas, historias, vueltas de rutinas, rastro y racha más larga, y las historias agrupadas por mes, como Revisar los logs del incidente buscando datos personales, cerrada por un agente, y Probar la captura rápida con 30 frases reales](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-archivo-light.webp)
+![El Archivo desde febrero de 2026: las barras de cada mes, las cuentas de tareas cerradas, historias, vueltas de rutinas, rastro y racha más larga, y las historias agrupadas por mes, como Revisar los logs del incidente buscando datos personales, cerrada por un agente, y Probar la captura rápida con 30 frases reales](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-archivo-light.webp)
 
 ## Terminar, descartar, borrar
 

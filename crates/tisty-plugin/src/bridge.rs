@@ -14,33 +14,48 @@ pub enum Method {
     StoreGet,
     StoreSet,
     StoreDelete,
-    StoreKeys,
-    WslList,
-    SyncStatus,
+    StoreList,
+    PlatformListWsl,
+    SyncCheck,
     NetworkFetch,
     TasksCreate,
-    TasksUpdate,
-    TasksUpdateSteps,
     TasksAddNote,
     LinkedList,
-    LinkedRead,
-    LinkedStatus,
+    LinkedGet,
+    LinkedCheck,
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
-    AgentsState,
-    AgentsRows,
-    AgentsWaiting,
-    AgentsReaders,
-    AgentsPlan,
-    AgentsMeters,
+    AgentsCheck,
+    AgentsList,
+    AgentsGetWaiting,
+    AgentsGetReaders,
+    AgentsPlanSkill,
+    AgentsGetMeters,
     TasksSearch,
     TasksListLists,
     DocsListFolders,
     DocsSearch,
     DocsListBlocks,
+    AgentsGet,
+    AgentsGetDiff,
+    AgentsGetCopy,
+    AgentsKeep,
+    AgentsSetHere,
+    AgentsAddLead,
+    AgentsCreateRule,
+    AgentsCopyRule,
+    AgentsCreateSkill,
+    AgentsMoveSkill,
+    AgentsListHooks,
+    AgentsGetHook,
+    AgentsCreateHook,
+    AgentsSetHook,
+    AgentsRunHook,
+    AgentsSetHookEntry,
+    AgentsOpenImport,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -52,6 +67,7 @@ pub enum Method {
     AgentsListSessions,
     NoticesShow,
     UiSetItems,
+    TreeShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -66,33 +82,48 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
-    ("store.keys", Method::StoreKeys),
-    ("platform.wsl.list", Method::WslList),
-    ("sync.status", Method::SyncStatus),
+    ("store.list", Method::StoreList),
+    ("platform.listWsl", Method::PlatformListWsl),
+    ("sync.check", Method::SyncCheck),
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
-    ("tasks.update", Method::TasksUpdate),
-    ("tasks.updateSteps", Method::TasksUpdateSteps),
     ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
-    ("linked.read", Method::LinkedRead),
-    ("linked.status", Method::LinkedStatus),
+    ("linked.get", Method::LinkedGet),
+    ("linked.check", Method::LinkedCheck),
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
-    ("agents.state", Method::AgentsState),
-    ("agents.rows", Method::AgentsRows),
-    ("agents.waiting", Method::AgentsWaiting),
-    ("agents.readers", Method::AgentsReaders),
-    ("agents.plan", Method::AgentsPlan),
-    ("agents.meters", Method::AgentsMeters),
+    ("agents.check", Method::AgentsCheck),
+    ("agents.list", Method::AgentsList),
+    ("agents.getWaiting", Method::AgentsGetWaiting),
+    ("agents.getReaders", Method::AgentsGetReaders),
+    ("agents.planSkill", Method::AgentsPlanSkill),
+    ("agents.getMeters", Method::AgentsGetMeters),
     ("tasks.search", Method::TasksSearch),
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.listBlocks", Method::DocsListBlocks),
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
+    ("agents.setHere", Method::AgentsSetHere),
+    ("agents.addLead", Method::AgentsAddLead),
+    ("agents.createRule", Method::AgentsCreateRule),
+    ("agents.copyRule", Method::AgentsCopyRule),
+    ("agents.createSkill", Method::AgentsCreateSkill),
+    ("agents.moveSkill", Method::AgentsMoveSkill),
+    ("agents.listHooks", Method::AgentsListHooks),
+    ("agents.getHook", Method::AgentsGetHook),
+    ("agents.createHook", Method::AgentsCreateHook),
+    ("agents.setHook", Method::AgentsSetHook),
+    ("agents.runHook", Method::AgentsRunHook),
+    ("agents.setHookEntry", Method::AgentsSetHookEntry),
+    ("agents.openImport", Method::AgentsOpenImport),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -104,38 +135,52 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.listSessions", Method::AgentsListSessions),
     ("notices.show", Method::NoticesShow),
     ("ui.setItems", Method::UiSetItems),
+    (
+        <crate::calls::trees::TreeShow as crate::calls::Call>::NAME,
+        Method::TreeShow,
+    ),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
 pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.open", "ui.open"),
     ("ui.copy", "ui.copy"),
+    ("ui.save", "ui.save"),
     ("ui.leave", "ui.views"),
-    ("sync.round", "sync.round"),
-    ("block.read", "ui.blocks"),
-    ("block.size", "ui.blocks"),
+    ("sync.run", "sync.run"),
+    ("block.get", "ui.blocks"),
+    ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
+    ("block.setDrawing", "ui.blocks"),
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
-    ("block.write", "blocks.write"),
+    ("block.update", "blocks.write"),
+    ("sheet.hold", crate::sheets::OWN),
+    ("sheet.resize", crate::sheets::OWN),
+    ("card.resize", "ui.cards"),
+    ("card.openMenu", "ui.cards"),
+    ("card.copyPath", "ui.cards"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
-    ("look", None),
-    ("settings", Some("settings.own")),
-    ("command", Some("ui.commands")),
-    ("capture", Some("ui.capture")),
+    ("look.changed", None),
+    ("settings.changed", Some("settings.own")),
+    ("command.run", Some("ui.commands")),
+    ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
+    ("block.changed", Some("ui.blocks")),
     ("block.decided", Some("ui.blocks")),
-    ("block.picture", Some("ui.blocks")),
-    ("share.send", Some("share.provider")),
+    ("block.draw", Some("ui.blocks")),
+    ("sheet.changed", Some(crate::sheets::OWN)),
+    ("card.changed", Some(crate::cards::PERMISSION)),
+    ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
-    ("share.stop", Some("share.provider")),
-    ("share.status", Some("share.provider")),
+    ("share.delete", Some("share.provider")),
+    ("share.check", Some("share.provider")),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -159,19 +204,23 @@ pub const IN_WINDOW: &[&str] = &[
     "ui.blocks",
     "ui.open",
     "ui.copy",
-    "sync.round",
+    crate::cards::PERMISSION,
+    "sync.run",
 ];
 
 // Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
-// sends through it, the MCP reads its guide to agents, and a block's own window writes its fence back through a command
-// that judges the grant itself.
+// sends through it, the MCP reads its guide to agents, a block's own window writes its fence back and a frame saves
+// a file, through commands that judge the grant themselves.
 pub const ELSEWHERE: &[&str] = &[
     "events.hear",
     "mcp.guide",
     "blocks.write",
+    "ui.save",
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
+    crate::sheets::OWN,
+    crate::sheets::OTHERS,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];
@@ -213,30 +262,43 @@ impl Method {
             | Self::LinksGetCard
             | Self::LinksGetFile
             | Self::LinksGetPreview => "links.read",
-            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
+            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreList => {
                 crate::own::PERMISSION
             }
-            Self::WslList => "platform.wsl",
-            Self::SyncStatus => "sync.status",
+            Self::PlatformListWsl => "platform.wsl",
+            Self::SyncCheck => "sync.read",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
-                "tasks.write"
-            }
-            Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::TasksCreate | Self::TasksAddNote => "tasks.write",
+            Self::LinkedList | Self::LinkedGet => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
-            Self::LinkedStatus | Self::LinkedAsk => "linked.status",
+            Self::LinkedCheck | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
-            Self::AgentsState
-            | Self::AgentsRows
-            | Self::AgentsWaiting
-            | Self::AgentsReaders
-            | Self::AgentsPlan
-            | Self::AgentsMeters => "agents.read",
+            Self::AgentsCheck
+            | Self::AgentsList
+            | Self::AgentsGetWaiting
+            | Self::AgentsGetReaders
+            | Self::AgentsPlanSkill
+            | Self::AgentsGetMeters
+            | Self::AgentsGet => "agents.read",
+            Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
+            Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill => "agents.write",
+            Self::AgentsListHooks
+            | Self::AgentsGetHook
+            | Self::AgentsCreateHook
+            | Self::AgentsSetHook
+            | Self::AgentsRunHook
+            | Self::AgentsSetHookEntry => "agents.hooks",
+            Self::AgentsOpenImport => "agents.import",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend
@@ -245,14 +307,51 @@ impl Method {
             | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
             Self::UiSetItems => "ui.bars",
+            Self::TreeShow => crate::trees::PERMISSION,
+        }
+    }
+
+    /// The permission it needs together with its own.
+    pub const fn also(self) -> Option<&'static str> {
+        match self {
+            Self::AgentsOpenImport => None,
+            Self::AgentsListSessions | Self::TasksListRecords | Self::TasksListNotes => {
+                Some("tasks.read")
+            }
+            Self::AgentsCheck
+            | Self::AgentsList
+            | Self::AgentsGetWaiting
+            | Self::AgentsGetReaders
+            | Self::AgentsPlanSkill
+            | Self::AgentsGetMeters
+            | Self::AgentsGet
+            | Self::AgentsGetDiff
+            | Self::AgentsGetCopy
+            | Self::AgentsKeep
+            | Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill
+            | Self::AgentsListHooks
+            | Self::AgentsGetHook
+            | Self::AgentsCreateHook
+            | Self::AgentsSetHook
+            | Self::AgentsRunHook
+            | Self::AgentsSetHookEntry => Some(READ),
+            Self::DocsListBlocks => Some("ui.blocks"),
+            _ => None,
         }
     }
 
     pub fn beside(self) -> Option<&'static str> {
         match self {
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
-                Some(PRIVATE)
-            }
+            Self::DocsList
+            | Self::DocsGet
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsListBlocks => Some(PRIVATE),
             // An entry in the sidebar or an option in a menu: each is judged by its own.
             Self::UiSetItems => Some("ui.views"),
             _ => None,

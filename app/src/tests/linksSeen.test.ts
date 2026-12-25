@@ -66,10 +66,10 @@ describe("withGroups", () => {
 });
 
 describe("withNames", () => {
-  it("gives a folder or a list the name and the hue the window knows it by", () => {
+  it("gives a folder of the agents the name and the hue the window shows it with", () => {
     setGroups(() => [
-      { id: "f1", name: "Work", color: "coral", agents: false },
-      { id: "f2", name: "Home", color: null, agents: false },
+      { id: "f1", name: "Work", color: "coral", agents: true },
+      { id: "f2", name: "Home", color: null, agents: true },
     ]);
     const items = [{ id: "f1", name: "x" }, { id: "f2" }];
     expect(withNames({ items, next: null })).toEqual({
@@ -79,6 +79,12 @@ describe("withNames", () => {
       ],
       next: null,
     });
+  });
+
+  it("leaves any other as it was read, for the window may not have read it again yet", () => {
+    setGroups(() => [{ id: "f1", name: "Work", color: "teal", agents: false }]);
+    const fresh = { items: [{ id: "f1", name: "Office", color: "orange" }], next: null };
+    expect(withNames(fresh)).toEqual(fresh);
   });
 
   it("leaves what the window does not know, and values that are no list, as they are", () => {
@@ -94,7 +100,7 @@ describe("withNames", () => {
   });
 
   it("is what tasks.listLists and docs.listFolders go through", () => {
-    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: true }]);
     for (const method of ["tasks.listLists", "docs.listFolders"]) {
       expect(seen(method, { items: [{ id: "f1" }], next: null })).toEqual({
         items: [{ id: "f1", name: "Work", color: null }],

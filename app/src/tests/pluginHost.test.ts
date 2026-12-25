@@ -1,5 +1,6 @@
-import type { CommandAsked, Contributes, OpenPlugin } from "tisty-api";
+import type { CommandRunArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import {
   BRAIN_PLUGIN,
   BRAIN_VIEW_READY,
@@ -8,7 +9,6 @@ import {
   commandsOf,
   drawsTheBrain,
   grantsOf,
-  listedViewsOf,
   offered,
   openPlugins,
   runCommand,
@@ -24,7 +24,7 @@ const contributes: Contributes = {
   views: [{ id: "main", title: "Main view", icon: "puzzle", entry: "view.html" }],
   bars: [
     { id: "b1", title: "Bar doc", where: "doc", command: "run" },
-    { id: "b2", title: "Bar tasks", where: "tasks", command: "run" },
+    { id: "b2", title: "Bar tasks", where: "task", command: "run" },
   ],
   blocks: [{ language: "x", title: "Block", entry: "b.html" }],
 };
@@ -54,7 +54,10 @@ describe("offered", () => {
       ...contributes,
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
   });
 
@@ -66,7 +69,10 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
   });
 
@@ -94,6 +100,25 @@ describe("offered", () => {
     expect(offered(plugin(["ui.commands"])).bars).toEqual([]);
   });
 
+  it("keeps the entries of a block's window out of every menu and the palette, with no ui.commands", () => {
+    const inBlock = plugin(["ui.bars", "ui.blocks"], "block-one", {
+      contributes: {
+        ...contributes,
+        commands: [],
+        bars: [
+          { id: "words", title: "Words", where: "block" },
+          { id: "send", title: "Send", where: "block", command: "send" },
+        ],
+      },
+    });
+    expect(offered(inBlock).bars.map((one) => one.id)).toEqual(["words", "send"]);
+    setOpen([inBlock]);
+    const seen = { locked: false, archived: false, by: { "block-one": "doc" } };
+    for (const where of ["doc", "task", "folder", "list", "view"] as const)
+      expect(barChoices(where, seen, {}, vi.fn())).toEqual([]);
+    expect(commandChoices({}, vi.fn())).toEqual([]);
+  });
+
   it("copes with a plugin that has no contributes", () => {
     const bare = { id: "bare-one", name: "Bare", granted: ALL } as unknown as OpenPlugin;
     expect(offered(bare)).toEqual({
@@ -103,8 +128,21 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
+  });
+
+  it("offers the sheets with either of the two sheet permissions, and with neither none", () => {
+    const sheets = [{ kind: "diary", entry: "diary.html", layout: "days" as const }];
+    const withSheets = (granted: string[]) =>
+      offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
+
+    expect(withSheets(["ui.sheets"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets-others"])).toEqual(sheets);
+    expect(withSheets(["ui.commands"])).toEqual([]);
   });
 
   it("offers the modes of the capture only with ui.capture, whatever else is granted", () => {
@@ -137,7 +175,7 @@ describe("the lists the window shows", () => {
 
   it("barOf lists the items of one place", () => {
     expect(barOf(plugins, "doc").map((one) => one.item.id)).toEqual(["b1"]);
-    expect(barOf(plugins, "tasks").map((one) => one.item.id)).toEqual(["b2"]);
+    expect(barOf(plugins, "task").map((one) => one.item.id)).toEqual(["b2"]);
     expect(barOf(plugins, "doc")[0]?.plugin).toBe(plugins[0]);
   });
 
@@ -183,11 +221,12 @@ describe("the lists the window shows", () => {
     expect(viewOf([brain], BRAIN_PLUGIN, "main")?.plugin).toBe(brain);
   });
 
-  it("gives the brain plugin's view no entry of its own, since it takes Brainsty's", () => {
+  it("lists the brain plugin's view among the others, by the entry it declares", () => {
     const brain = plugin(["ui.views"], BRAIN_PLUGIN);
-    expect(listedViewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
+    expect(viewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
       "first-one",
       "second-one",
+      BRAIN_PLUGIN,
     ]);
   });
 
@@ -251,7 +290,7 @@ describe("runCommand", () => {
 describe("menu choices", () => {
   const failWith = vi.fn();
   const seen = { locked: false, archived: false, by: { "first-one": "doc" } };
-  let runner: Mock<(plugin: string, asked: CommandAsked) => Promise<unknown>>;
+  let runner: Mock<(plugin: string, asked: CommandRunArgs) => Promise<unknown>>;
 
   beforeEach(() => {
     failWith.mockReset();
@@ -272,7 +311,7 @@ describe("menu choices", () => {
   });
 
   it("barChoices runs the item's command with the context", () => {
-    barChoices("tasks", seen, { task: "T1" }, failWith)[0]?.onPick?.();
+    barChoices("task", seen, { task: "T1" }, failWith)[0]?.onPick?.();
     expect(runner).toHaveBeenCalledWith("first-one", { task: "T1", command: "run" });
   });
 

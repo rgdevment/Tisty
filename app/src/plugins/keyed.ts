@@ -4,6 +4,13 @@ import { modKey } from "../ui/macKeys";
 export const KEYS_SAID = "tisty-keys";
 export const ACTED = "acted";
 export const MENU = "menu";
+export const STEPPED = "stepped";
+export const MOVED = "moved";
+export const PRESSED = "pressed";
+export const TURNED = "turned";
+export const OVER = "over";
+export const AWAY = "away";
+const POINTED = "tisty:frame-pointed";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
@@ -13,6 +20,7 @@ interface Shortcut {
   readonly shift: boolean | null;
   readonly command: boolean;
   readonly keeps: "nowhere" | "rich" | "fields";
+  readonly only?: PageKind;
 }
 
 const letter = (name: string, key: string, more: Partial<Shortcut> = {}): Shortcut => ({
@@ -33,12 +41,16 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("fold", "b", { keeps: "fields" }),
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
+  letter("seek", "f", { only: "block" }),
 ];
 
 const ctrlCommands = modKey({ ctrlKey: true, metaKey: false });
 
-export const told = () =>
-  SHORTCUTS.map(({ name, key, code, shift, command, keeps }) => ({
+const heardIn = (kind: PageKind, whole: boolean) =>
+  SHORTCUTS.filter(({ only }) => (only ? only === kind : whole));
+
+export const told = (kind: PageKind = "view", whole = true) =>
+  heardIn(kind, whole).map(({ name, key, code, shift, command, keeps }) => ({
     name,
     lower: key.length === 1 ? key.toLowerCase() : key,
     upper: key.toUpperCase(),
@@ -76,16 +88,31 @@ const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
   frame.dispatchEvent(new MouseEvent("contextmenu", pressed));
 };
 
+/** Tells a block's page whether the mouse rests on it, which the page cannot know until it moves. */
+export const pointsAt = (frame: HTMLIFrameElement, over: boolean) =>
+  frame.dispatchEvent(new CustomEvent(POINTED, { detail: over }));
+
 let answering = false;
 
 export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
+export interface Heard {
+  /** A press of the person's, and whether it only walks to the next button. */
+  onActed?(walking?: boolean): void;
+  /** They scrolled something in the frame. */
+  onMoved?(): void;
+  /** They pressed inside the frame, with no word yet on what the press did. */
+  onPressed?(): void;
+  /** The keys came to the frame, or left it. */
+  onTurned?(): void;
+}
+
 export function hearsKeys(
   frame: HTMLIFrameElement,
   kind: PageKind = "view",
-  onActed?: () => void,
+  { onActed, onMoved, onPressed, onTurned }: Heard = {},
 ): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
@@ -96,22 +123,28 @@ export function hearsKeys(
     if (event.origin !== SEALED_ORIGIN) return;
     if (event.data !== KEYS_SAID || !event.ports[0]) return;
     port = event.ports[0];
-    const keyed = answering;
+    const heard = heardIn(kind, answering);
     const menus = kind === "block";
     port.onmessage = ({ data }) => {
-      if (data === ACTED) return onActed?.();
+      if (data === ACTED || data === STEPPED) return onActed?.(data === STEPPED);
+      if (data === MOVED) return onMoved?.();
+      if (data === PRESSED) return onPressed?.();
+      if (data === TURNED) return onTurned?.();
       if (Array.isArray(data) && data[0] === MENU)
         return menus ? asksMenu(frame, data[1], data[2]) : undefined;
-      if (!keyed) return;
-      const one = SHORTCUTS.find(({ name }) => name === data);
+      const one = heard.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));
     };
     if (menus) port.postMessage(MENU);
-    if (keyed) port.postMessage(told());
+    if (heard.length) port.postMessage(told(kind, answering));
   };
+  const points = (event: Event) =>
+    port?.postMessage((event as CustomEvent<boolean>).detail ? OVER : AWAY);
   window?.addEventListener("message", met);
+  if (kind === "block") frame.addEventListener(POINTED, points);
   return () => {
+    frame.removeEventListener(POINTED, points);
     window?.removeEventListener("message", met);
     port?.close();
   };

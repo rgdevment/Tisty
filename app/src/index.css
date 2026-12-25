@@ -10,6 +10,7 @@
   --tisty-own-active: rgb(0 0 0 / 0.06);
   --tisty-urgent: #c6292e;
   --tisty-high: #902800;
+  --tisty-high-edge: var(--tisty-high);
   --tisty-mark-date: rgb(10 124 255 / 0.15);
   --tisty-mark-deadline: rgb(214 118 40 / 0.18);
   --tisty-mark-list: rgb(22 163 124 / 0.17);
@@ -122,6 +123,7 @@
   --color-hue-coral: var(--tisty-hue-coral);
   --color-urgent: var(--tisty-urgent);
   --color-high: var(--tisty-high);
+  --color-high-edge: var(--tisty-high-edge);
   --color-veil: var(--tisty-veil);
   --shadow-lift: var(--tisty-lift);
   --shadow-lift-tall: var(--tisty-lift-tall);
@@ -151,7 +153,6 @@ html {
 body {
   background: transparent;
   color: var(--tisty-ink);
-  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
@@ -161,18 +162,53 @@ label[for] {
   user-select: none;
 }
 
+/* One ring for whatever the keyboard reaches: out of any layer, so no utility takes it away, and an outline, which high contrast keeps. */
+:root {
+  --ring: var(--tisty-accent);
+}
+@media (forced-colors: active) {
+  :root {
+    --ring: Highlight;
+  }
+}
+:focus-visible {
+  outline: none;
+}
+:focus-visible:not(
+  :where(
+    iframe,
+    :is(main, aside, dialog, h2)[tabindex="-1"],
+    div[tabindex="-1"]:not([role]),
+    [contenteditable]:not([contenteditable="false"]),
+    .ringed :is(input, textarea),
+    [data-pointed] :is(input, textarea, select)
+  )
+),
+.ringed:has(:is(input, textarea):focus-visible):not(:where([data-pointed] *)),
+label:has(> input.sr-only:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* A field, and what sits at the edge of what scrolls, wears it inside, where nothing cuts it. */
+.ringed.ringed:has(:focus-visible),
+.ringed-inside,
+:is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus-visible {
+  outline-offset: -2px;
+}
+
 [class*="text-[9px]"]:where(:not(.font-mono)),
 [class*="text-[10.5px]"]:where(:not(.font-mono)),
 [class*="text-[11.5px]"]:where(:not(.font-mono)) {
   font-family: var(--font-small);
 }
 
-[class*="text-[21px]"] {
+[class*="text-[21px]"],
+[class*="text-[27px]"] {
   font-family: var(--font-display);
 }
 
 #root {
-  background: var(--tisty-rail);
+  background: var(--look-ground);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -260,6 +296,13 @@ label[for] {
 
 .prose > :first-child {
   margin-top: 0;
+}
+/* The engine quotes Spanish as it does English. */
+:lang(es) q {
+  quotes: "«" "»" "“" "”";
+}
+:lang(fr) q {
+  quotes: "«\a0" "\a0»" "“" "”";
 }
 .prose h1,
 .prose h2,
@@ -523,6 +566,7 @@ label[for] {
 }
 /* On sheets the page is as wide as its paper, and what frames it above and below is too. */
 .ribbon,
+.lent-above,
 .leaves,
 .onward {
   width: 100%;
@@ -552,7 +596,7 @@ label[for] {
   padding-block: 12px;
 }
 /* A whole pixel wide, or the frame inside rounds down and leaves a sliver of the holder at its edge. */
-.lively-room > :is(.tisty-sheet, .ribbon, .leaves, .onward, .lively-below) {
+.lively-room > :is(.tisty-sheet, .ribbon, .lent-above, .leaves, .onward, .lively-below) {
   width: round(down, 100%, 1px);
   max-width: var(--measure-across, 672px);
 }
@@ -570,6 +614,59 @@ label[for] {
       0 8px 12px -10px var(--tisty-cast);
     clip-path: inset(0 -32px -16px);
   }
+}
+/* The page scrolls inside its frame, so what stands over it scrolls apart and never pushes its buttons out of the window. */
+.lent-above {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 55vh;
+  padding-bottom: 12px;
+}
+.lent-above > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+.lent-above:empty {
+  display: none;
+}
+/* Only the compared lines of a proposal scroll; with no room left for them its box does, and its buttons stay at the foot. */
+.lent-above > .proposal-left,
+.proposal-left > section,
+.proposal-left > section > :nth-last-child(2) {
+  display: flex;
+  flex-direction: column;
+}
+.lent-above > .proposal-left {
+  overflow: hidden;
+}
+.proposal-left > *,
+.proposal-left > section > * {
+  flex: none;
+}
+.proposal-left > :is([role="status"], section) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.proposal-left > section > :nth-last-child(2) {
+  flex: 0 1 auto;
+  min-height: 84px;
+}
+.proposal-left > section > :last-child {
+  position: sticky;
+  bottom: -10px;
+  margin-bottom: -10px;
+  padding-block: 10px;
+  background: color-mix(in srgb, var(--tisty-hue-purple) 10%, var(--tisty-bg));
+}
+/* A card under it gives way first, and the lines leave it some room. */
+.proposal-left + * {
+  flex-shrink: 9999;
+  min-height: 48px;
+}
+.proposal-left:not(:last-child) > section > :nth-last-child(2) {
+  max-height: 160px;
 }
 /* An agent's ribbon is the top of its card: as wide, framed the same, and its folders always shown. */
 .ribbon.agent-ribbon {
@@ -924,13 +1021,9 @@ label[for] {
 .widget-menu button:hover,
 .widget-menu button:focus-visible {
   background: var(--tisty-hover);
-  outline: none;
 }
 .viewed-widget {
   display: flex;
-}
-.viewed-doc .scroller:focus {
-  outline: none;
 }
 .viewed-widget .lit-widget {
   flex: 1;

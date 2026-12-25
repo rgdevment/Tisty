@@ -1,3 +1,5 @@
+pub mod abouts;
+pub mod ahead;
 pub mod api;
 pub mod approved;
 pub mod archive;
@@ -7,6 +9,8 @@ pub mod bridge;
 pub mod bundled;
 pub mod calls;
 pub mod capture;
+pub mod cards;
+pub mod classified;
 pub mod compiled;
 pub mod contributes;
 pub mod create;
@@ -14,6 +18,8 @@ pub mod directory;
 pub mod documents;
 pub mod fences;
 pub mod frame;
+#[cfg(feature = "contract")]
+pub mod going;
 pub mod guide;
 pub mod health;
 pub mod install;
@@ -22,9 +28,11 @@ pub mod libraries;
 pub mod license;
 pub mod locale;
 pub mod manifest;
+pub mod names;
 pub mod own;
 pub mod package;
 pub mod permission;
+pub mod published;
 pub mod record;
 pub mod runs;
 pub mod safe;
@@ -33,12 +41,17 @@ pub mod safe;
 mod samples;
 pub mod sealed;
 pub mod settings;
+#[cfg(feature = "contract")]
+mod shape;
 pub mod share;
+pub mod sheets;
 pub mod targets;
 pub mod theme;
+pub mod trees;
 pub mod trust;
 pub mod untouchable;
 pub mod update;
+pub mod views;
 
 use std::collections::BTreeMap;
 
@@ -51,7 +64,14 @@ use crate::runs::{Here, Stated};
 use crate::trust::{Provenance, SealFault, Vouched};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
-pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brain", "diary", "ideas", "diagrams"];
+pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brainsty", "diary", "ideas", "diagrams"];
+/// How the id of any other plugin of Tisty's own starts, so that one that comes later takes nobody's.
+pub const RESERVED_PREFIX: &str = "tisty-";
+
+/// An id only a plugin of Tisty's own may have.
+pub fn reserved(id: &str) -> bool {
+    RESERVED_IDS.contains(&id) || id.starts_with(RESERVED_PREFIX)
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -79,7 +99,14 @@ pub enum Refusal {
     BadLicense(String),
     #[error("Tisty brings no library called {0:?}")]
     UnknownLibrary(String),
-    #[error("the package bundles {0}, which Tisty brings: it is declared in uses instead")]
+    #[error(
+        "Tisty lends {library} only to a plugin that draws its {fence} blocks: this one carries its own copy, under bundles"
+    )]
+    NotLent {
+        library: &'static str,
+        fence: &'static str,
+    },
+    #[error("the package bundles {0}, which Tisty lends it: it is declared in uses instead")]
     BundlesShared(String),
     #[error("the plugin bundles libraries and does not ask for libraries.bundled")]
     BundlesUnasked,
@@ -93,24 +120,24 @@ pub enum Refusal {
     BadVersion(String),
     #[error("the api {0:?} is not a plain SemVer version")]
     ApiUnreadable(String),
-    #[error("Tisty does not serve major {} of the api", .0.major)]
+    #[error("the plugin was made for major {} of the api, which this Tisty no longer serves", .0.major)]
     ApiMajor(Version),
     #[error("the api {0} is newer than this Tisty")]
     ApiAhead(Version),
-    #[error("the plugin runs on Tisty {0}, and this one is not in it")]
+    #[error("the plugin runs on Tisty {0} or newer, and this one is older")]
     OtherTisty(String),
+    #[error(
+        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.61.0\", and {0:?} is not that: every later one with the same major number runs it too"
+    )]
+    TistyEnds(String),
     #[error("the plugin runs on {0}, not on this system")]
     OtherSystem(String),
     #[error("Tisty has no permission called {0:?}")]
     UnknownPermission(String),
-    #[error("{id} is declared {declared:?}, but Tisty holds it {}", class.name())]
-    WrongClass {
-        id: String,
-        declared: String,
-        class: Class,
-    },
     #[error("the id {0:?} belongs to a plugin of Tisty, which comes only in its installer")]
     ReservedId(String),
+    #[error("the name {0:?} could pass for Tisty or for one of its own plugins")]
+    TistysName(String),
     #[error("the fence {0} is drawn only by a plugin Tisty reviewed")]
     ReviewedFence(&'static str),
     #[error("{0} can only be asked for as optional")]
@@ -123,6 +150,10 @@ pub enum Refusal {
         "the file outside Tisty {0:?} is no pattern Tisty takes, names a file no plugin reaches, or is repeated"
     )]
     BadTarget(String),
+    #[error(
+        "the files outside Tisty {0:?} are in Tisty's own folders, which no plugin reaches this way"
+    )]
+    OwnFolder(String),
     #[error("the plugin names more than {0} files outside Tisty")]
     TooManyTargets(usize),
     #[error("{0} is asked for twice")]
@@ -159,6 +190,8 @@ pub enum Refusal {
         installed: Provenance,
         incoming: Provenance,
     },
+    #[error("the update is by {0}, not by the author of the plugin installed")]
+    OtherAuthor(String),
     #[error("the package's seal does not hold: {0:?}")]
     Seal(SealFault),
     #[error("{id} is required and {} is above what a {provenance:?} plugin may ask for", class.name())]
@@ -167,7 +200,7 @@ pub enum Refusal {
         class: Class,
         provenance: Provenance,
     },
-    #[error("{0} is required, and Tisty serves nothing under it yet")]
+    #[error("this version of Tisty does not offer the permission {0} yet")]
     NotYet(String),
     #[error("mcp.guide is asked for and the package has no guide.md")]
     GuideMissing,
@@ -206,7 +239,6 @@ pub struct Admission {
     locales: locale::Locales,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
-    waiting: Vec<Permission>,
 }
 
 impl Admission {
@@ -242,6 +274,10 @@ impl Admission {
         is_official(&self.manifest.id, self.provenance)
     }
 
+    pub fn came_with_tisty(&self) -> bool {
+        came_with_tisty(&self.manifest.id, self.provenance)
+    }
+
     pub fn required(&self) -> impl Iterator<Item = &Permission> {
         self.offered.iter().filter(|one| one.required)
     }
@@ -253,14 +289,30 @@ impl Admission {
     pub fn withheld(&self) -> &[Permission] {
         &self.withheld
     }
-
-    pub fn waiting(&self) -> &[Permission] {
-        &self.waiting
-    }
 }
 
+/// Made by Tisty: it wears the mark and needs no switch for the community's, and nothing else follows from it.
 pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
-    RESERVED_IDS.contains(&id) && provenance == Provenance::ReviewedToChangeTisty
+    reserved(id) && provenance == Provenance::ReviewedToChangeTisty
+}
+
+/// One of those the installer carries, whichever version of it is here, which alone share Tisty's process and are told apart when something fails.
+pub(crate) fn came_with_tisty(id: &str, provenance: Provenance) -> bool {
+    bundled::OFFICIALS.contains(&id) && is_official(id, provenance)
+}
+
+fn names_of<'a>(
+    manifest: &'a Manifest,
+    locales: &'a locale::Locales,
+) -> impl Iterator<Item = &'a str> {
+    let said = locales.values().filter_map(|one| one.name.as_deref());
+    // Tisty writes the title of a block at the head of its window, where its own name would stand.
+    let blocks = manifest.contributes.blocks.iter();
+    let titles = locales.values().flat_map(|one| one.blocks.values());
+    std::iter::once(manifest.name.as_str())
+        .chain(said)
+        .chain(blocks.map(|one| one.title.as_str()))
+        .chain(titles.map(String::as_str))
 }
 
 pub fn admit(package: &Package, vouched: impl Into<Vouched>) -> Result<Admission, Refusal> {
@@ -273,9 +325,14 @@ pub fn admit_on(
     vouched: impl Into<Vouched>,
     here: &Here,
 ) -> Result<Admission, Refusal> {
-    let manifest = manifest::read(package.manifest())?;
+    let manifest = manifest::read(package.manifest()).map_err(|why| match why {
+        Refusal::BadLicense(_) => {
+            manifest::made_for_a_later_tisty(package.manifest(), here).unwrap_or(why)
+        }
+        _ => why,
+    })?;
     let Vouched { provenance, by } = vouched.into();
-    if RESERVED_IDS.contains(&manifest.id.as_str()) && !is_official(&manifest.id, provenance) {
+    if reserved(&manifest.id) && !is_official(&manifest.id, provenance) {
         return Err(Refusal::ReservedId(manifest.id));
     }
     Stated::of(&manifest).fits(here)?;
@@ -284,9 +341,13 @@ pub fn admit_on(
     }
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
+    if !is_official(&manifest.id, provenance)
+        && let Some(name) = names_of(&manifest, &locales).find(|one| names::passes_for_tistys(one))
+    {
+        return Err(Refusal::TistysName(name.to_owned()));
+    }
     create::judged(&manifest, package)?;
     if let Some(missing) = manifest
-        .contributes
         .entries()
         .into_iter()
         .find(|entry| !package.files().contains_key(*entry))
@@ -295,7 +356,6 @@ pub fn admit_on(
     }
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
-    let mut waiting = Vec::new();
     let mut unserved = None;
     for permission in &manifest.permissions {
         let id = permission.rule.id;
@@ -309,9 +369,8 @@ pub fn admit_on(
                     provenance,
                 });
             }
-            (true, false, true) => unserved = unserved.or(Some(id)),
-            (false, _, false) => withheld.push(permission.clone()),
-            (true, false, false) => waiting.push(permission.clone()),
+            (_, false, _) => unserved = unserved.or(Some(id)),
+            (false, true, false) => withheld.push(permission.clone()),
         }
     }
     if let Some(id) = unserved {
@@ -326,7 +385,6 @@ pub fn admit_on(
         locales,
         offered,
         withheld,
-        waiting,
     })
 }
 

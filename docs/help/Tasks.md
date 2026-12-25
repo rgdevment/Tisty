@@ -67,7 +67,7 @@ There is no form to fill in.
 2. As you type, Tisty pulls out the day, the list and the priority.
 3. It shows you what it understood as chips, **before** anything is saved. You correct any of them with one click.
 
-![Tasks for today, in the dark theme: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
+![Tasks for today, in dark: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
 
 | You write | It understands |
 | :-- | :-- |
@@ -174,8 +174,10 @@ There is no prize for emptying the list.
 
 - The window has three columns at most: what you are looking at, the list, and the task you opened.
 - The list stands where it stands. It does not drift to the middle of whatever room is left, so opening a task moves nothing.
-- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use. It counts your whole store. What is coming, the quadrants and the lists open with a click.
-- Narrow the window and that column steps aside. A task always wins the room over it.
+- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use, in three parts: **Upcoming**, **Lists** and **Priorities**. It counts your whole store. What is coming, the quadrants and the lists open with a click.
+- Narrow the window and that column steps aside. The button at the top right also puts it away or brings it back.
+- An open task takes the place of that column. Close it and the column is back.
+- In **Spread**, the task opens beside the days only if they fit whole. To make room, the sidebar folds. If they still do not fit, the task takes the view, and **‹ Spread** brings you back to the week or month you were in.
 - The day's four counts stay at the top of the sidebar.
 
 ## Priorities: the Eisenhower matrix
@@ -184,7 +186,7 @@ Two questions, four boxes: is it pressing? Does it matter?
 It is the method President Dwight D. Eisenhower is credited with, popularised by Stephen Covey in *The 7 Habits of Highly Effective People*.
 You sort what you have by urgent against important. Each quadrant tells you what to do with it.
 
-![Priorities: Do, Schedule, Delegate and Minor, with Urgent and Not urgent across the top and Important and Not important down the side, each box with its count and its tasks, and What is left to classify · 61 beside the title](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-priorities-light.webp)
+![Priorities: Do, Schedule, Delegate and Minor, with Urgent and Not urgent across the top and Important and Not important down the side, each box with its count and its tasks, and What is left to classify · 61 beside the title](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-priorities-light.webp)
 
 | Quadrant | Meaning | Type |
 | :-- | :-- | :-- |
@@ -224,7 +226,7 @@ A task opens beside the list, not on top of it.
 - At the top you see its dates, its list, its tags and its priority.
 - Below is **its page**: a Markdown document like any other.
 
-![The page of Installer: test the update from the previous version: its list, date, deadline, priority and tags on top; Description, Done when and Steps with three of seven ticked; and on the right Parts, What it carries and The trail, from Born to each step done](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-task-page-light.webp)
+![The page of Installer: test the update from the previous version: its list, date, deadline, priority and tags on top; Description, Done when and Steps with three of seven ticked; and on the right Parts, What it carries and The trail, from Born to each step done](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-task-page-light.webp)
 
 **The page**
 
@@ -250,9 +252,9 @@ In the task's column, **Show Markdown** shows the text with its marks. **Show ri
 
 **A reminder, or your calendar**
 
-The row at the top also sets a reminder:
+Under the title of the task you also set a reminder:
 
-1. Click **⏰ reminder**.
+1. Click **reminder**.
 2. Choose when.
 3. Click **Remind me then**.
 
@@ -425,7 +427,7 @@ What you write under **This time** belongs to the round under way.
 **To end a routine**
 
 - Press **End the repeat**, where another task has **Not doing it**. No more rounds are made, and what is in the archive stays.
-- To give it a last day, click **↻** in the row at the top and choose **Ends on…**.
+- To give it a last day, click its **Repeat**, under the title, and choose **Ends on…**.
 
 ## Weekly review
 
@@ -459,7 +461,7 @@ On the day it is due, your agent learns of it when it catches up and can offer t
 - It only counts what waits at each stop, and helps with what you ask.
 - It never archives, deletes or closes anything on its own.
 
-![Weekly review and its three stops: To decide, 38, with Open Ideas, 38 waiting; Marked as past, with its ✓ and Nothing waits here; and Not opened in a while, 14 documents not opened nor written in 60 days, each with Archive](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-weekly-review-light.webp)
+![Weekly review and its three stops: To decide, 38, with Open Ideas, 38 waiting; Marked as past, with its ✓ and Nothing waits here; and Not opened in a while, 14 documents not opened nor written in 60 days, each with Archive](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-weekly-review-light.webp)
 
 ## Completing and dropping
 

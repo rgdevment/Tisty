@@ -136,6 +136,18 @@ fn an_official_that_brings_tisty_down_comes_back_from_the_installer_without_safe
 }
 
 #[test]
+fn one_whose_id_starts_as_tisty_s_own_comes_back_from_the_installer_too() {
+    let mut launches = Launches::default();
+    launches.begin(true);
+    launches.loading("tisty-notes");
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    assert_eq!(launches.take_restore().as_deref(), Some("tisty-notes"));
+    assert_eq!(launches.take_restore(), None);
+    assert!(launches.without().is_empty());
+}
+
+#[test]
 fn an_official_whose_installer_copy_also_falls_is_left_out_instead_of_looping() {
     let mut launches = Launches::default();
     for _ in 0..3 {
@@ -176,10 +188,10 @@ fn an_official_crash_is_seen_even_in_safe_mode() {
     crash(&mut launches, "kanban");
     crash(&mut launches, "kanban");
     launches.begin(true);
-    launches.loading("brain");
+    launches.loading("brainsty");
 
     assert!(matches!(launches.begin(true), Start::Safe(_)));
-    assert_eq!(launches.take_restore().as_deref(), Some("brain"));
+    assert_eq!(launches.take_restore().as_deref(), Some("brainsty"));
 }
 
 #[test]
@@ -261,4 +273,90 @@ fn leaving_on_purpose_neither_counts_nor_clears_what_failed_before() {
     assert_eq!(launches.begin(true), Start::WithPlugins);
     launches.loading("a");
     assert!(matches!(launches.begin(true), Start::Safe(_)));
+}
+
+fn ended_held(launches: &mut Launches, suspect: Option<&str>) {
+    launches.begin(true);
+    launches.opened();
+    launches.held(suspect.map(str::to_owned));
+}
+
+#[test]
+fn two_runs_that_ended_with_the_window_held_go_safe_though_both_had_opened() {
+    let mut launches = Launches::default();
+    ended_held(&mut launches, Some("kanban-board"));
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    ended_held(&mut launches, Some("kanban-board"));
+
+    assert_eq!(
+        launches.begin(true),
+        Start::Safe(Safe {
+            suspect: Some("kanban-board".to_owned())
+        })
+    );
+    assert!(launches.failed("kanban-board"));
+}
+
+#[test]
+fn a_window_that_answers_again_counts_nothing() {
+    let mut launches = Launches::default();
+    for _ in 0..4 {
+        ended_held(&mut launches, None);
+        launches.answers();
+    }
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+}
+
+#[test]
+fn a_run_cut_short_while_it_answered_never_counts() {
+    let mut launches = Launches::default();
+    for _ in 0..5 {
+        launches.begin(true);
+        launches.opened();
+    }
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+}
+
+#[test]
+fn a_good_run_between_two_that_ended_held_starts_the_count_again() {
+    let mut launches = Launches::default();
+    ended_held(&mut launches, None);
+    launches.begin(true);
+    launches.opened();
+    ended_held(&mut launches, None);
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+}
+
+#[test]
+fn leaving_a_held_window_on_purpose_still_counts() {
+    let mut launches = Launches::default();
+    for _ in 0..2 {
+        ended_held(&mut launches, None);
+        launches.left();
+    }
+
+    assert_eq!(launches.begin(true), Start::Safe(Safe { suspect: None }));
+}
+
+#[test]
+fn resuming_forgets_the_runs_that_ended_held() {
+    let mut launches = Launches::default();
+    for _ in 0..2 {
+        ended_held(&mut launches, None);
+    }
+    launches.begin(true);
+    launches.resume();
+    ended_held(&mut launches, None);
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+}
+
+#[test]
+fn starts_kept_before_the_held_ones_were_counted_still_read() {
+    let old =
+        br#"{"failed":1,"open":null,"safe":null,"restore":null,"restored":[],"without":["brain"]}"#;
+    assert_eq!(Launches::read(old).without(), ["brain"]);
 }

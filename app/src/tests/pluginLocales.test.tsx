@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt } from "../locales";
 import { offered, openPlugins, setOpen, spokenAs, useHosted } from "../plugins/host";
 

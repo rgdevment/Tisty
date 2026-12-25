@@ -1,0 +1,1 @@
+import{a as e,c as t,n,s as r,t as i}from"./words.js";var a=200;function o(e){if(e.length<=a)return e;let t=e.lastIndexOf(`. `,199);return t<0?null:e.slice(0,t+1)}async function s(r,i){try{await n({text:r,note:!1})}catch(n){let r=t(n,i.reasons)??i.lost;e(`unfit`,{reason:o(r)??i.lost})}}r(`capture.keep`,({text:e})=>s(e,i(document.documentElement.lang)));

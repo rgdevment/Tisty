@@ -133,6 +133,7 @@ function Shown({
   return (
     <Page
       key={one.print}
+      file={doc}
       body={read.body}
       label={label}
       cardsShown={cardsShown}

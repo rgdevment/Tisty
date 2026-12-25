@@ -236,6 +236,9 @@ pub fn brought_in(ledger: &Ledger, found: &Found) -> Result<String, Refused> {
     if super::link(&found.at) {
         return Err(Refused::Linked);
     }
+    if !super::card::new_name(&found.name) {
+        return Err(Refused::Name);
+    }
     if std::fs::metadata(&found.at)?.len() > BODY_AT_MOST {
         return Err(Refused::TooBig);
     }

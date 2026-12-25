@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const GHO: &str = "gho_FAKEFAKEFAKE1234567890abcdef";
 const GHP: &str = "ghp_FAKEsecretTOKEN1234567890abcdefgh";
@@ -426,6 +426,54 @@ fn from_source_finds_a_repo_whatever_the_spelling_it_was_filed_with() {
     let said = text(&found);
     for title in ["Uno", "Dos", "Tres", "Cuatro"] {
         assert!(said.contains(&format!("\"{title}\"")), "{title}: {found}");
+    }
+}
+
+#[test]
+fn from_source_tells_no_case_apart_on_any_site_and_two_pages_stay_two() {
+    let served = Served::new();
+    served.from("Uno", "https://git.example.com/Acme/App/issues/7");
+    let other = served.from("Dos", "https://git.example.com/acme/app/issues/7");
+    assert!(proposed(&other), "{other}");
+
+    let found = served.call(
+        "workspace_search",
+        json!({ "from_source": "https://git.example.com/ACME" }),
+    );
+
+    for title in ["Uno", "Dos"] {
+        assert!(
+            text(&found).contains(&format!("\"{title}\"")),
+            "{title}: {found}"
+        );
+    }
+}
+
+#[test]
+fn a_forge_is_searched_and_told_apart_whatever_the_case_of_its_projects() {
+    let served = Served::new();
+    for (title, filed, folder, again) in [
+        (
+            "Uno",
+            "https://gitlab.com/Acme/App/-/issues/7",
+            "https://gitlab.com/acme",
+            "https://gitlab.com/acme/app/-/issues/7",
+        ),
+        (
+            "Dos",
+            "https://bitbucket.org/Acme/App/issues/7",
+            "https://bitbucket.org/acme",
+            "https://bitbucket.org/acme/app/issues/7",
+        ),
+    ] {
+        served.from(title, filed);
+        let found = served.call("workspace_search", json!({ "from_source": folder }));
+        assert!(text(&found).contains(&format!("\"{title}\"")), "{found}");
+        let twice = served.from("Otra vez", again);
+        assert!(
+            text(&twice).starts_with("Already a task from that source"),
+            "{twice}"
+        );
     }
 }
 

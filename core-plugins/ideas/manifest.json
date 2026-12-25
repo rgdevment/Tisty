@@ -1,0 +1,86 @@
+{
+  "id": "ideas",
+  "name": "Ideas",
+  "version": "0.1.9",
+  "api": "1.0.0",
+  "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
+  "categories": ["writing", "planning"],
+  "keywords": ["notes", "brainstorm", "capture", "wall"],
+  "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or on a day of your diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never connects to the internet.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT AND LicenseRef-ART-1.0",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "ui.sheets-others",
+      "required": true,
+      "kind": "ideas",
+      "why": "Show your ideas as notes on a wall."
+    },
+    {
+      "id": "docs.read",
+      "required": true,
+      "why": "Open your ideas, and name the documents you can file one in."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "why": "Keep what you change in Ideas, and file an idea in the document you choose."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "kind": "diary",
+      "why": "Carry an idea to the page of your diary you choose."
+    },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show your ideas on the wall, to read only, when you lock or archive their document."
+    },
+    {
+      "id": "tasks.write",
+      "required": true,
+      "why": "Turn an idea into a task."
+    },
+    {
+      "id": "tasks.read",
+      "required": false,
+      "why": "Name and open the task an idea went to. It reads that one, never your list."
+    },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "Open the task or the document an idea went to."
+    },
+    {
+      "id": "ui.capture",
+      "required": true,
+      "why": "Add the Idea mode to the quick capture."
+    }
+  ],
+  "contributes": {
+    "sheets": [
+      {
+        "kind": "ideas",
+        "entry": "sheet.html",
+        "layout": "own"
+      }
+    ],
+    "captures": [
+      {
+        "id": "idea",
+        "title": "Idea",
+        "icon": "pencil",
+        "hint": "Jot down a loose idea",
+        "to": "Ideas",
+        "most": 140
+      }
+    ]
+  }
+}

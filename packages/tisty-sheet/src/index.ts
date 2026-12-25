@@ -3,7 +3,16 @@ export { type Attaching, attachedAs, pressed } from "./attaching";
 export { celled, celledBox, hueOf, sayingDays, today } from "./cells";
 export { colored, coloredAll } from "./coloring";
 export { DESIGNS, type Design, designNamed, glimpseOf, isOwn, wearDesign } from "./designs";
-export { diagramShot, diagrams, drawing, drawnAgain, sourceOf } from "./diagrams";
+export {
+  asCode,
+  asDiagrams,
+  diagramShot,
+  diagrams,
+  drawing,
+  drawnAgain,
+  sourceOf,
+  undrawn,
+} from "./diagrams";
 export {
   alone,
   ending,

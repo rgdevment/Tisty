@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Checked } from "../attention";
+import type { Checked, Waiting } from "../attention";
 import {
   checked,
   type Repeated,
@@ -14,7 +14,7 @@ import { saidPlainly } from "../refusal";
 import { settingAt } from "../settingsRows";
 import { type Run, type Word, working } from "./Card";
 import { waiting } from "./Keys";
-import Leftovers, { lookAt } from "./Leftovers";
+import Leftovers, { lookAt, printsOf } from "./Leftovers";
 import { ReportOpen } from "./Reporting";
 import { Feedback, Heeded, Note, useRows } from "./RowNotes";
 import { Band, Line, mild } from "./Rows";
@@ -42,11 +42,14 @@ export interface Seen {
   missed?: string;
 }
 
-export const waitingIn = (audit: Reviewed): string[] =>
-  audit.machines.filter(waiting).map((one) => one.name ?? one.called);
+export const waitingIn = (audit: Reviewed): Waiting[] =>
+  audit.machines
+    .filter(waiting)
+    .map(({ id, name, called, signs }) => ({ id, name: name ?? called, signs }));
 
 export const checkedOf = (audit: Reviewed, seen: Seen): Checked => ({
   many: Object.values(lookAt(audit, seen.twice, seen.unproven)).filter(Boolean).length,
+  prints: printsOf(audit, seen.twice, seen.unproven),
   at: seen.at,
   missed: seen.missed,
   waiting: waitingIn(audit),

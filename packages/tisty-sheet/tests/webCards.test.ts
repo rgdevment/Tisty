@@ -31,7 +31,7 @@ beforeEach(() => {
 describe("a web link alone in its paragraph", () => {
   it("is drawn as a card on a page written in place, its words in a piece of their own", () => {
     const doc = page(
-      '<p data-at="0-40"><a href="https://github.com/rgdevment/Tisty"><span data-src="1-16">Tisty en GitHub</span></a></p>' +
+      '<p data-at="0-40"><a href="https://github.com/rgment-dev/Tisty"><span data-src="1-16">Tisty en GitHub</span></a></p>' +
         '<p data-at="42-60"><a href="https://x.cl"><strong>x</strong></a></p>',
     );
     webCarded(doc, say, () => true);

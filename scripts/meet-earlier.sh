@@ -13,6 +13,10 @@ built_from_its_tree() {
   grep -q "^version = \"$release\"\$" "$tree/Cargo.toml" \
     || { echo "::error::could not stamp $release into its tree"; exit 1; }
   rm -f "$shared_by_every_build/earlier" "$shared_by_every_build/earlier.exe"
+  if [ -f "$tree/app/src-tauri/officials.json" ]; then
+    # The store and the sync are what meet here: an official it fixed, maybe taken back since, is not brought for them.
+    printf 'fn main() {\n    tisty_flags::emit();\n}\n' > "$tree/crates/tisty-cli/build.rs"
+  fi
   # A newer compiler's warnings in a release's own tree are not this build's to fix.
   env -u GH_TOKEN RUSTFLAGS="" cargo build --manifest-path "$tree/Cargo.toml" -p tisty-cli \
     --example earlier --target-dir earlier/target
@@ -65,4 +69,4 @@ bin="$PWD/$bin"
 if command -v cygpath > /dev/null; then bin=$(cygpath -w "$bin"); fi
 
 env -u GH_TOKEN TISTY_PREVIOUS="$bin" TISTY_PREVIOUS_SCHEMA="$schema" TISTY_PREVIOUS_SHAPE="$shape" \
-  TISTY_PREVIOUS_ACCEPTS="$accepts" cargo test -p tisty-cli --test versions -- --ignored
+  TISTY_PREVIOUS_ACCEPTS="$accepts" cargo test -p tisty-cli --test it -- versions:: --ignored

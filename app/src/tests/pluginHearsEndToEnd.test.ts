@@ -19,7 +19,10 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: vi.fn(async () => undefined),
   callToken: () => "token",
 }));
-vi.mock("../featureFlags", () => ({ PLUGINS: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
 
 import { pluginFailed, pluginsHear, pluginWorked } from "../api/plugins";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
@@ -58,7 +61,7 @@ function framed(id: string, hears: string[], answers: boolean) {
 const saved = (kinds: string[]) => {
   const changes = { items: [], more: true };
   const tasks = { "kanban-board": changes, "tasks-only": changes };
-  core.heard.get("saved")?.({ payload: { kinds, tasks } });
+  core.heard.get("saved")?.({ payload: { kinds, tasks, docs: ["stuck-plugin", "docs-plugin"] } });
 };
 
 describe("a save heard by a plugin", () => {

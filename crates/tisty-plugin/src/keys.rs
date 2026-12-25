@@ -3,6 +3,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::package::is_sha256;
+use crate::reserved;
 use crate::sealed::{Broken, Key, Sealed, worded};
 
 const KEYS: &str = "tisty.plugin.keys.v1";
@@ -22,8 +24,14 @@ pub struct Keys {
     pub until: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub community: Option<Key>,
+    /// Signs what Tisty publishes of its own, and nothing else; with none named, nobody's seal makes one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub officials: Option<Key>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub revoked: Vec<Key>,
+    /// Packages taken back one by one, by their print, while the key that sealed them goes on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packages: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,11 +69,18 @@ pub fn opened(sealed: &Sealed, roots: &Roots) -> Result<Keys, Fault> {
 
 fn well_formed(keys: &Keys, roots: &Roots) -> bool {
     let mut seen = BTreeSet::new();
-    [&roots.main, &roots.spare]
+    let mut prints = BTreeSet::new();
+    let packages = keys
+        .packages
+        .iter()
+        .all(|print| is_sha256(print) && prints.insert(print));
+    let signers = [&roots.main, &roots.spare]
         .into_iter()
         .chain(&keys.community)
+        .chain(&keys.officials)
         .chain(&keys.revoked)
-        .all(|key| key.bare().is_some_and(|one| seen.insert(one)))
+        .all(|key| key.bare().is_some_and(|one| seen.insert(one)));
+    packages && signers
 }
 
 pub fn newer(held: Option<&Keys>, offered: &Sealed, roots: &Roots) -> Result<Option<Keys>, Fault> {
@@ -95,7 +110,23 @@ pub enum NoKey {
 
 impl Keys {
     pub fn for_community(&self, now: u64) -> Result<&Key, NoKey> {
-        let key = self.community.as_ref().ok_or(NoKey::None)?;
+        self.standing(self.community.as_ref(), now)
+    }
+
+    /// The only key whose seal counts for that id: neither of the two ever answers for the other.
+    pub fn key_of(&self, id: &str) -> Option<&Key> {
+        match reserved(id) {
+            true => self.officials.as_ref(),
+            false => self.community.as_ref(),
+        }
+    }
+
+    pub fn for_id(&self, id: &str, now: u64) -> Result<&Key, NoKey> {
+        self.standing(self.key_of(id), now)
+    }
+
+    fn standing<'a>(&self, key: Option<&'a Key>, now: u64) -> Result<&'a Key, NoKey> {
+        let key = key.ok_or(NoKey::None)?;
         if now > self.until {
             return Err(NoKey::Expired);
         }
@@ -106,6 +137,10 @@ impl Keys {
         self.revoked
             .iter()
             .any(|one| one.print().as_deref() == Some(print))
+    }
+
+    pub fn has_taken_back(&self, package: &str) -> bool {
+        self.packages.iter().any(|one| one == package)
     }
 }
 

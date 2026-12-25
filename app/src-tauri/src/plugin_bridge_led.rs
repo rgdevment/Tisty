@@ -3,6 +3,9 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tisty_core::api::syncing::linked::{self, Fault, Stand};
+use tisty_plugin::calls::linked::{
+    LinkedBackup as Backup, LinkedState as Said, LinkedStatus as Status, LinkedWhy as Why,
+};
 use tisty_plugin::targets::{self, Bases};
 
 use super::Refused;
@@ -26,35 +29,6 @@ pub struct Book {
     machine: String,
     #[serde(default)]
     files: BTreeMap<PathBuf, Led>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase", tag = "state")]
-pub enum Said {
-    Unwritten,
-    Synced,
-    Pending,
-    Both,
-    Outside { mine: bool, gone: bool },
-    Linked,
-    Unreadable { why: &'static str },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Backup {
-    pub n: u64,
-    pub bytes: u64,
-    pub pinned: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub when: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Status {
-    pub path: String,
-    pub doc: Option<String>,
-    pub said: Said,
-    pub kept: Vec<Backup>,
 }
 
 pub fn folder(private: &Path, plugin: &str) -> PathBuf {
@@ -186,29 +160,31 @@ fn one(
 ) -> Option<Status> {
     let path = targets::spelled(asked.approved, at, bases)?;
     let led = book.led(at);
-    let kept = match led {
+    let copies = match led {
         Some((written, _)) => linked::kept(folder, written)
             .into_iter()
-            .map(Backup::of)
+            .map(backup)
             .collect(),
         None => Vec::new(),
     };
     Some(Status {
-        said: led.map_or(Said::Unwritten, |(_, led)| {
+        state: led.map_or(Said::Unwritten, |(_, led)| {
             weighed(led, &path, asked, bases)
         }),
         doc: led.map(|(_, led)| led.doc.clone()),
         path,
-        kept,
+        copies,
     })
 }
 
 // Read from the base as it is spelled today: one spelled with another case in the book is no link.
 fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said {
     let Some((root, at)) = targets::unspelled(path, bases) else {
-        return Said::Unreadable { why: "unreadable" };
+        return Said::Unreadable {
+            why: Why::Unreadable,
+        };
     };
-    let barred = Said::Unreadable { why: "barred" };
+    let barred = Said::Unreadable { why: Why::Barred };
     if asked.doors.lacking(bases.home, &at).is_some() {
         return barred;
     }
@@ -217,9 +193,13 @@ fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said 
     }
     let now = match linked::on_disk(&at) {
         Ok(now) => now,
-        Err(Fault::TooBig) => return Said::Unreadable { why: "too-big" },
+        Err(Fault::TooBig) => return Said::Unreadable { why: Why::TooBig },
         Err(_) if asked.doors.shut(bases.home, &at) => return barred,
-        Err(_) => return Said::Unreadable { why: "unreadable" },
+        Err(_) => {
+            return Said::Unreadable {
+                why: Why::Unreadable,
+            };
+        }
     };
     let wanted = (asked.want)(&led.doc, &at);
     let here = wanted
@@ -250,14 +230,12 @@ fn plain_words(bytes: &[u8]) -> Vec<u8> {
     ended_alike(bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(bytes))
 }
 
-impl Backup {
-    fn of(one: linked::Kept) -> Self {
-        Self {
-            n: one.n,
-            bytes: one.bytes,
-            pinned: one.pinned,
-            when: one.at.map(|when| when.to_string()),
-        }
+fn backup(one: linked::Kept) -> Backup {
+    Backup {
+        copy: one.n,
+        bytes: one.bytes,
+        pinned: one.pinned,
+        saved_at: one.at.map(|when| when.to_string()),
     }
 }
 

@@ -2,14 +2,14 @@ use std::path::Path;
 
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::{HELD, PAPERS, STORE, Trouble, straight};
+use crate::{FOLDERS, STORE, Trouble, straight};
 
 /// Whether the place already holds the layered schema, read in the same pass that looks for a newer one.
 pub(crate) fn before_carrying(data: &Path, dest: &Path, device: &str) -> Result<bool, Trouble> {
     if !dest.is_dir() {
         return Err(Trouble::NotThere(dest.display().to_string()));
     }
-    for folder in [STORE, HELD, PAPERS] {
+    for folder in FOLDERS {
         straight(&dest.join(folder), dest)?;
     }
     match nobody_newer(dest, device) {

@@ -31,6 +31,8 @@ pub const DENIED: &[&str] = &[
     "opencode.jsonc",
     "config.toml",
     "config.json",
+    "config.yaml",
+    "config.yml",
     ".claude.json",
     "installed_plugins.json",
     "auth.json",
@@ -115,6 +117,7 @@ pub const DENIED: &[&str] = &[
     "id_dsa",
     "id_ecdsa",
     "id_ed25519",
+    "desktop.ini",
 ];
 
 pub const DENIED_FOLDERS: &[&str] = &[
@@ -248,6 +251,15 @@ pub const DENIED_ENDINGS: &[&str] = &[
     "ahk",
     "au3",
     "xll",
+    "scf",
+    "sct",
+    "msc",
+    "theme",
+    "website",
+    "library-ms",
+    "searchconnector-ms",
+    "settingcontent-ms",
+    "code-workspace",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -280,6 +292,8 @@ pub struct Bases<'a> {
     pub home: Option<&'a Path>,
     pub wsl: &'a [PathBuf],
     pub env: &'a dyn Fn(&str) -> Option<PathBuf>,
+    /// Whether a place is in Tisty's own folders, links followed: no pattern reaches them, however wide.
+    pub own: &'a dyn Fn(&Path) -> bool,
     pub case: Case,
 }
 
@@ -374,19 +388,31 @@ fn named(said: &str) -> bool {
 }
 
 pub fn denied(name: &str, case: Case) -> bool {
-    DENIED.iter().any(|one| same(one, name, case)) || runs(name)
+    DENIED.iter().any(|one| barred(one, name, case)) || runs(name)
 }
 
 fn runs(name: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(_, end)| {
         DENIED_ENDINGS
             .iter()
-            .any(|one| same(one, end, Case::Folded))
+            .any(|one| barred(one, end, Case::Folded))
     })
 }
 
 pub fn folder_denied(name: &str, case: Case) -> bool {
-    DENIED_FOLDERS.iter().any(|one| same(one, name, case))
+    DENIED_FOLDERS.iter().any(|one| barred(one, name, case))
+}
+
+// macOS takes `ſ` for an `s`, which lower case leaves apart: what is kept out folds wider, and what is let in never does.
+fn wide(name: &str) -> String {
+    name.to_uppercase().to_lowercase()
+}
+
+fn barred(one: &str, name: &str, case: Case) -> bool {
+    match case {
+        Case::Kept => one == name,
+        Case::Folded => one == wide(name),
+    }
 }
 
 fn same(one: &str, other: &str, case: Case) -> bool {
@@ -401,7 +427,7 @@ pub fn allows(patterns: &[String], at: &Path, bases: &Bases<'_>) -> bool {
     let Some(name) = at.file_name().and_then(|one| one.to_str()) else {
         return false;
     };
-    if denied(name, Case::Folded) || !at.is_absolute() {
+    if denied(name, Case::Folded) || !at.is_absolute() || (bases.own)(at) {
         return false;
     }
     patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
@@ -430,6 +456,22 @@ pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)>
                 .map(move |root| (root.clone(), root.join(&fixed)))
         })
         .collect()
+}
+
+// Whether everything a pattern names on this computer is in Tisty's own folders, so a yes to it would give nothing.
+pub fn only_own(pattern: &str, bases: &Bases<'_>) -> bool {
+    let starts = starts(&[pattern.to_owned()], bases);
+    !starts.is_empty() && starts.iter().all(|(_, at)| (bases.own)(at))
+}
+
+// Whether a place is a folder or something in it. The case never sets them apart, as with the names no pattern reaches.
+pub fn inside(folder: &Path, at: &Path) -> bool {
+    let mut at = at.components();
+    folder.components().all(|one| {
+        at.next().is_some_and(|other| {
+            wide(&one.as_os_str().to_string_lossy()) == wide(&other.as_os_str().to_string_lossy())
+        })
+    })
 }
 
 // Where a pattern points on this computer, its wildcards as written: what the person is shown before saying yes.
@@ -469,6 +511,9 @@ fn holds(steps: &[Step], other: &[Step], case: Case) -> bool {
 
 // Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
 pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
+    if (bases.own)(dir) {
+        return false;
+    }
     patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
         roots(&pattern.base, bases).iter().any(|root| {
             below(root, dir, bases.case).is_some_and(|rest| {

@@ -192,6 +192,7 @@ export {
   keepSettings,
   keepShortcut,
   keepTheme,
+  keepTranslucent,
   type Settings,
   settings,
   shortcut,

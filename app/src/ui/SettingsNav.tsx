@@ -4,6 +4,7 @@ import { t } from "../locales";
 import { GROUPS, pageOf } from "../settingsPages";
 import type { Tab } from "../views";
 import Glyph from "./Glyph";
+import { searchField } from "./searchField";
 import { PANEL } from "./settingsPanel";
 import { tabKeys } from "./tabbing";
 import { typing } from "./typing";
@@ -97,15 +98,15 @@ function Find({
   onLeave: () => void;
 }) {
   return (
-    <label className="mb-3 flex items-center gap-1.5 rounded-[10px] border border-hair bg-bg px-2.5 py-[5px] text-faint focus-within:border-line">
+    <label className="ringed mb-3 flex items-center gap-1.5 rounded-[10px] border border-hair bg-sheet px-2.5 py-[5px] text-faint focus-within:border-line">
       <Glyph name="search" className="h-[13px] w-[13px] shrink-0" />
       <input
+        {...searchField}
         type="search"
         value={asked}
         placeholder={t("findSetting")}
         aria-label={t("findSetting")}
         autoComplete="off"
-        spellCheck={false}
         onChange={(e) => onAsk(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;

@@ -1,0 +1,21 @@
+{
+  "name": "Journal",
+  "description": "Ton journal : écris ce qui s'est passé aujourd'hui, colle de courtes notes sur la journée et garde tout en Markdown.",
+  "keywords": ["journal intime", "jour", "notes", "quotidien"],
+  "about": "Écris ce qui s'est passé aujourd'hui juste au-dessus de tes journées, ou colle une courte note sur la journée. La capture rapide a aussi un mode Journal.\n\nTisty garde tes journées en Markdown : cette extension ne fait que transmettre tes mots, et ne lit jamais les journées déjà écrites. Si tu la désactives, elles restent où elles sont.\n\nElle ne se connecte jamais à Internet.",
+  "captures": {
+    "day": {
+      "title": "Journal",
+      "hint": "Que s'est-il passé aujourd'hui ?",
+      "to": "la page du jour de ton journal"
+    }
+  },
+  "permissions": {
+    "ui.sheets-others": "Montrer le journal avec l'endroit où écrire aujourd'hui.",
+    "docs.private": "Ouvrir le journal. Il ne lit jamais tes journées.",
+    "docs.write": "Ajouter ce qui est écrit à la page du jour.",
+    "store.own": "Garder sur cet ordinateur ce qui est écrit et pas encore envoyé.",
+    "ui.capture": "Ajouter le mode Journal à la saisie rapide.",
+    "ui.open": "Ouvrir la page du jour après y avoir écrit."
+  }
+}

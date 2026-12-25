@@ -1,12 +1,15 @@
 import { useDesk } from "../desk";
+import { useWent } from "../plugins/went";
 import { saidPlainly } from "../refusal";
 import { tipShown } from "../tipCalls";
 import { useTipOffer } from "../tipOffer";
 import { shown } from "../tongues";
+import { upcomingKept } from "../upcoming";
 import Alone from "./Alone";
 import Detail from "./Detail";
 import Door from "./Door";
 import Pulse from "./Pulse";
+import SideTurn from "./SideTurn";
 import Star from "./Star";
 import Tip from "./Tip";
 import Wake from "./Wake";
@@ -34,18 +37,47 @@ export default function Margins() {
     settleWaking,
     alone,
     settleAlone,
+    side,
+    lane,
+    upcoming,
+    upcomingShown,
+    corner,
+    shut,
   } = useDesk();
   const spot = aside || (chosen.named === "docs" && !chosen.doc);
   const free = quiet && !offering && !waking && !alone && !starring;
-  const { tip, settle, silence } = useTipOffer(free && spot, chosen);
+  const { tip: offered, settle, silence } = useTipOffer(free && spot, chosen);
+  const brainWent = useWent("brainsty");
+  const tip = brainWent && offered?.go?.to === "brainsty" ? null : offered;
   const told = (problem: unknown) => setError(saidPlainly(problem));
   return (
     <>
+      {beside && lane && (
+        <div
+          data-tauri-drag-region
+          className="absolute top-0 right-0 hidden h-[50px] w-[404px] @min-[964px]:block"
+        />
+      )}
+      {upcoming && (
+        <div
+          data-tauri-drag-region
+          className={`absolute top-0 right-0 h-[50px] ${side === "rail" ? "w-[92px]" : "w-[324px]"} ${upcomingShown}`}
+        />
+      )}
+      {beside ? (
+        <SideTurn does="close" onTurn={shut} />
+      ) : (
+        aside && (
+          <SideTurn
+            does={upcoming ? "hide" : "show"}
+            onTurn={() => upcomingKept.put({ hidden: upcoming })}
+            className={upcomingShown}
+          />
+        )
+      )}
       {beside && task && (
         <Detail
-          apart={`${aside ? "right-3 @min-[1536px]:right-[324px]" : "right-3"} ${
-            dealing ? "pointer-events-none opacity-10" : ""
-          }`}
+          apart={`right-3 ${dealing ? "pointer-events-none opacity-10" : ""}`}
           key={task.id}
           {...detailing(task)}
           expanded={false}
@@ -53,9 +85,10 @@ export default function Margins() {
           onCollapse={() => remember("columns")}
         />
       )}
-      {aside && (
+      {upcoming && (
         <Pulse
-          apart={beside ? "hidden @min-[1536px]:flex" : "hidden @min-[884px]:flex"}
+          shape={side}
+          className={upcomingShown}
           counts={data.counts}
           lists={data.lists}
           ahead={data.ahead ?? []}
@@ -75,13 +108,7 @@ export default function Margins() {
 
       {offering && quiet && (offering.why === "knocked" || aside || chosen.named === "docs") && (
         <Door
-          apart={
-            aside
-              ? "right-3 @min-[884px]:right-[324px]"
-              : chosen.named === "docs"
-                ? "right-3 @min-[1440px]:right-[344px]"
-                : "right-3"
-          }
+          apart={corner}
           due={offering}
           onSettled={() => setOffering(null)}
           onOpen={() => setChosen({ named: "keeping", tab: "agents" })}
@@ -91,13 +118,7 @@ export default function Margins() {
 
       {waking && !offering && quiet && (
         <Wake
-          apart={
-            aside
-              ? "right-3 @min-[884px]:right-[324px]"
-              : chosen.named === "docs"
-                ? "right-3 @min-[1440px]:right-[344px]"
-                : "right-3"
-          }
+          apart={corner}
           due={waking}
           onSettled={settleWaking}
           onError={(problem) => setError(saidPlainly(problem))}
@@ -106,13 +127,7 @@ export default function Margins() {
 
       {alone && !offering && !waking && quiet && (
         <Alone
-          apart={
-            aside
-              ? "right-3 @min-[884px]:right-[324px]"
-              : chosen.named === "docs"
-                ? "right-3 @min-[1440px]:right-[344px]"
-                : "right-3"
-          }
+          apart={corner}
           onSettled={settleAlone}
           onError={(problem) => setError(saidPlainly(problem))}
         />
@@ -125,9 +140,7 @@ export default function Margins() {
         quiet &&
         (aside || chosen.named === "docs") && (
           <Star
-            apart={
-              aside ? "right-3 @min-[884px]:right-[324px]" : "right-3 @min-[1440px]:right-[344px]"
-            }
+            apart={corner}
             onSettled={() => setStarring(false)}
             onError={(problem) => setError(saidPlainly(problem))}
           />
@@ -135,9 +148,7 @@ export default function Margins() {
 
       {tip && free && spot && (
         <Tip
-          apart={
-            aside ? "right-3 @min-[884px]:right-[324px]" : "right-3 @min-[1440px]:right-[344px]"
-          }
+          apart={corner}
           tip={tip}
           onOk={() => {
             settle(false).catch(told);

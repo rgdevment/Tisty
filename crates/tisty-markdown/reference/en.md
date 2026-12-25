@@ -173,18 +173,18 @@ The bar offers four pens — **yellow**, **green**, **blue** and **pink** — an
 ## Links
 
 ```markdown
-A [link to a website](https://github.com/rgdevment/Tisty), an address
-between angle brackets <https://github.com/rgdevment/Tisty>, and a mail
+A [link to a website](https://github.com/rgment-dev/Tisty), an address
+between angle brackets <https://github.com/rgment-dev/Tisty>, and a mail
 address the same way: <rina@example.com>.
 ```
 
 A link alone in its own paragraph is shown as a card, with its site's letter and colour:
 
 ```markdown
-https://github.com/rgdevment/Tisty
+https://github.com/rgment-dev/Tisty
 ```
 
-- A web address written on its own, `https://github.com/rgdevment/Tisty`, is a link too. A full stop, a comma or a closing bracket right after it is not part of it.
+- A web address written on its own, `https://github.com/rgment-dev/Tisty`, is a link too. A full stop, a comma or a closing bracket right after it is not part of it.
 - A link can also be written by reference, with its address said once on a line of its own, anywhere in the document:
 
   ```markdown
@@ -464,7 +464,7 @@ SELECT name, date FROM vaccines WHERE pet = 'Rina' ORDER BY date DESC;
 Inside a sentence, code goes between backticks:
 
 ```markdown
-Run `npm run guide` and open `target/guide`.
+Run `pnpm run guide` and open `target/guide`.
 ```
 
 - The name goes in `title="…"`; a `"` inside it is written `\"`. Other readers ignore it.

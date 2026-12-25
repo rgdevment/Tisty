@@ -252,13 +252,28 @@ fn said_once(named: &str) -> bool {
         .insert(named.to_string())
 }
 
+/// Whether this build takes plugins Tisty did not make.
+pub const COMMUNITY_PLUGINS: bool = cfg!(all(
+    tisty_flag = "plugins",
+    tisty_flag = "community_plugins"
+));
+
 impl Config {
     pub fn muted(&self) -> &[String] {
         self.quiet.as_deref().unwrap_or_default()
     }
 
+    /// Whether plugins from outside Tisty may load: this build has to take them, and the person to let them in.
+    pub fn community_plugins(&self) -> bool {
+        COMMUNITY_PLUGINS && self.plugins_community == Some(true)
+    }
+
     pub fn asks_open_task(&self) -> bool {
         self.asks_open_task != Some(false)
+    }
+
+    pub fn translucent(&self) -> bool {
+        self.translucent != Some(false)
     }
 
     pub fn turn_hooks(&self) -> bool {
@@ -421,6 +436,9 @@ pub struct Config {
     pub on_close: Option<Closing>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<Theme>,
+    /// Only `Some(false)` is ever written: the window lets the desktop through until the person says no.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translucent: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backed_up_at: Option<jiff::Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -441,6 +459,9 @@ pub struct Config {
     /// Plugins from outside Tisty may load on this computer. Off unless the person turns it on here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_community: Option<bool>,
+    /// The person was shown the official plugins on this computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugins_met: Option<bool>,
     /// Which plugin draws the mermaid fences: the one the person chose, or the first that drew them here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_mermaid: Option<String>,
@@ -573,6 +594,7 @@ impl Config {
             editor: None,
             quiet: None,
             plugins_community: None,
+            plugins_met: None,
             plugins_mermaid: None,
             plugins_directory: None,
             checked_at: None,
@@ -584,6 +606,7 @@ impl Config {
             opened_by: None,
             on_close: None,
             theme: None,
+            translucent: None,
             backed_up_at: None,
             restored_at: None,
             shared_was: None,
@@ -647,6 +670,13 @@ impl Config {
             );
         }
         Ok(read)
+    }
+
+    /// The way of syncing a settings file names, for who only needs to know it: nothing is written, made or logged.
+    pub fn sync_in(file: &Path) -> Option<Sync> {
+        let text = || std::fs::read_to_string(file);
+        let text = store::again(text, store::for_a_moment).ok()?;
+        toml::from_str::<Self>(&text).ok()?.sync
     }
 
     fn read(file: &Path) -> Result<Option<Self>> {

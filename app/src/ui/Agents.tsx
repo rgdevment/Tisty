@@ -6,6 +6,7 @@ import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { stamped } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t } from "../locales";
+import { useAgentsWork } from "../plugins/agentsWork";
 import { saidPlainly } from "../refusal";
 import { offered, type Shelf, settingAt, shelfOffered } from "../settingsRows";
 import AgentsDiary from "./AgentsDiary";
@@ -51,23 +52,21 @@ export function useAgentsLook(known: KnownAgents, shown: boolean, fail: (word?: 
 const SHELF_PANEL = "agents-shelf";
 const shelfTab = (shelf: Shelf) => `agents-tab-${shelf}`;
 
-const SHELVES: [Shelf, Parameters<typeof t>[0]][] = (
-  [
-    ["door", "agentsTabDoor"],
-    ["wired", "agentsTabWired"],
-    ["folder", "agentsTabFolder"],
-    ["credit", "agentsTabCredit"],
-    ["can", "agentsTabCan"],
-  ] satisfies [Shelf, Parameters<typeof t>[0]][]
-).filter(([key]) => shelfOffered(key));
-
-const SHELF_KEYS = SHELVES.map(([key]) => key);
+const SHELVES: readonly [Shelf, Parameters<typeof t>[0]][] = [
+  ["door", "agentsTabDoor"],
+  ["wired", "agentsTabWired"],
+  ["folder", "agentsTabFolder"],
+  ["credit", "agentsTabCredit"],
+  ["can", "agentsTabCan"],
+];
 
 export default function Agents({
   sent,
   sentAt,
   ...props
 }: Props & { sent?: Shelf; sentAt?: number }) {
+  useAgentsWork();
+  const shelves = SHELVES.filter(([key]) => shelfOffered(key));
   const [picked, setPicked] = useState<Shelf | undefined>(
     sent && shelfOffered(sent) ? sent : undefined,
   );
@@ -84,8 +83,13 @@ export default function Agents({
   useEffect(() => {
     if (open !== undefined) setEntered((was) => was ?? (open ? "wired" : "door"));
   }, [open]);
-  const shelf = picked ?? entered ?? "door";
-  const moved = tabKeys(SHELF_KEYS, false, shelfTab, pick);
+  const shelf = [picked, entered].find((one) => one && shelfOffered(one)) ?? "door";
+  const moved = tabKeys(
+    shelves.map(([key]) => key),
+    false,
+    shelfTab,
+    pick,
+  );
   return (
     <>
       <AgentsMending
@@ -100,7 +104,7 @@ export default function Agents({
         aria-label={t("tabAgents")}
         className="mt-3 flex flex-wrap gap-x-0.5 border-b border-hair"
       >
-        {SHELVES.map(([key, said]) => (
+        {shelves.map(([key, said]) => (
           <button
             key={key}
             id={shelfTab(key)}
@@ -354,7 +358,7 @@ function Choice({ place, how, label }: { place: Place; how: Signing; label: stri
       {CHOICES.map(([one, word]) => (
         <label
           key={one}
-          className="cursor-pointer rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          className="cursor-pointer rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-bg"
         >
           <input
             type="radio"

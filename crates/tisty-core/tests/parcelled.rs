@@ -6,7 +6,7 @@ use tisty_core::parcel::{Along, Answer};
 use tisty_core::{DeviceId, Event, Op, Paths, State, attach, docs, order, parcel};
 use ulid::Ulid;
 
-mod common;
+use crate::common;
 
 /// Hands the manifest over to be changed and writes the zip back — which is all anybody needs
 /// to forge one.
@@ -2394,7 +2394,7 @@ fn a_parcel_says_what_it_is_to_somebody_who_has_never_heard_of_tisty() {
     assert!(said.contains("ordinary zip"), "{said}");
     assert!(said.contains("docs/"), "{said}");
     assert!(
-        said.contains("https://github.com/rgdevment/Tisty"),
+        said.contains("https://github.com/rgment-dev/Tisty"),
         "{said}"
     );
     assert!(said.contains("zip corriente"), "{said}");

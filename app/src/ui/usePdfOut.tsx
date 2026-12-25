@@ -5,6 +5,7 @@ import { writtenAcrossOf } from "tisty-editor/read";
 import { docDrawn, docRead, type Filed, keepFile, type Paper } from "../core";
 import { t } from "../locales";
 import { inTextOrder } from "../paging";
+import { type LentPages, lentIn } from "../plugins/lending";
 import { saidPlainly } from "../refusal";
 import Modal from "./Modal";
 import PdfTicks from "./PdfTicks";
@@ -12,6 +13,13 @@ import { usePreviewing } from "./previewing";
 import { pdfOf, STAMPING, type Stamp, type Stamping, seenNow, stampOf } from "./printing";
 import { clearOfChrome } from "./WindowChrome";
 import type { Dateline } from "./webPage";
+
+/** What leaves of a document and its pages, and whom the blocks of each go to. */
+export interface Book {
+  readonly bodies: string[];
+  readonly lent?: LentPages;
+  readonly file?: string;
+}
 
 interface Asked {
   open: Filed | null;
@@ -45,10 +53,23 @@ export const usePdfOut = (asked: Asked) => {
     return { pages, written: await Promise.all(pages.map((one) => docRead(one.file))) };
   };
 
+  const lentTo = async (first: string, pages: readonly Filed[]) => {
+    const files = [first, ...pages.map((one) => one.file)];
+    const to = await lentIn(files);
+    return files.map(to);
+  };
+
   const bodies = () => book().then((read) => read && [body, ...read.written]);
 
-  const blobOf = async (stamp: Stamp): Promise<Blob | null> => {
+  const leaves = async (): Promise<Book | null> => {
     const read = await book();
+    if (!open || !read) return null;
+    const lent = await lentTo(open.file, read.pages);
+    return { bodies: [body, ...read.written], lent, file: open.file };
+  };
+
+  const blobOf = async (stamp: Stamp): Promise<Blob | null> => {
+    const read = await leaves();
     if (!read) return null;
     await drawn.current?.document.fonts?.ready;
     const seen = await seenNow(
@@ -57,7 +78,8 @@ export const usePdfOut = (asked: Asked) => {
       docDrawn,
       writtenAcrossOf(leaf, landscape),
     );
-    return pdfOf([body, ...read.written], { leaf, landscape, stamp, design, ...seen, dateline });
+    const sheet = { leaf, landscape, stamp, design, ...seen, dateline };
+    return pdfOf(read.bodies, sheet, read.lent, read.file);
   };
 
   const see = async (chosen: Stamping) => {
@@ -149,6 +171,7 @@ export const usePdfOut = (asked: Asked) => {
 
   return {
     bodies,
+    leaves,
     making,
     view: (
       <>

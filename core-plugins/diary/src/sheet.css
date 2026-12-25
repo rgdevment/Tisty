@@ -1,0 +1,93 @@
+html,
+body {
+  overflow: hidden;
+}
+
+/* The size Tisty itself writes the diary at, whatever the one of the page. */
+body {
+  padding: 0;
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--tisty-line);
+  border-radius: 10px;
+  background: var(--tisty-bg);
+}
+
+.row:focus-within {
+  border-color: var(--tisty-accent);
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 240px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  field-sizing: content;
+}
+
+textarea::placeholder {
+  color: var(--tisty-faint);
+}
+
+button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.stick {
+  background: none;
+  color: var(--tisty-faint);
+}
+
+.stick:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+
+.stick[aria-pressed="true"] {
+  background: var(--tisty-accent-soft);
+  color: var(--tisty-accent);
+}
+
+.send {
+  border-radius: 50%;
+  background: var(--tisty-accent);
+  color: var(--tisty-on-accent);
+}
+
+.send svg {
+  width: 14px;
+  height: 14px;
+}
+
+.send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+p {
+  margin: 6px 12px 0;
+  color: var(--tisty-urgent);
+  font-size: 11.5px;
+}

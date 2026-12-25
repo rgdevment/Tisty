@@ -27,7 +27,7 @@ jobs:
           sparse-checkout: scripts/issue-first.mjs
           sparse-checkout-cone-mode: false
 
-      - name: An open issue of this repository is linked
+      - name: An open issue of this repository is linked, or all it does is add or update a plugin
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}

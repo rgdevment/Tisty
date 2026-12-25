@@ -22,10 +22,46 @@ const drawings = new Map<string, string>();
 const refused = new Set<string>();
 const sources = new WeakMap<Element, string>();
 const wanted = new WeakMap<Element, boolean>();
+const fences = new WeakMap<Element, Element>();
+const leftAsCode = new WeakSet<Element>();
 
 // What a figure was drawn from; before its drawing lands, the code the page carries.
 export const sourceOf = (figure: Element): string =>
   sources.get(figure) ?? figure.querySelector("pre > code")?.textContent ?? "";
+
+/** Puts back the code a diagram was drawn from, so another may draw it. */
+export const undrawn = (figure: Element) => {
+  const code = fences.get(figure);
+  const pre = figure.ownerDocument.createElement("pre");
+  if (!code || figure.querySelector("pre > code")) return;
+  code.textContent = sourceOf(figure);
+  pre.append(code);
+  figure.replaceChildren(pre);
+  figure.classList.remove("drawn", "unreadable");
+  figure.removeAttribute("data-theme");
+};
+
+// A fence nobody draws is a code block like any other, with its buttons.
+export const asCode = (within: ParentNode) => {
+  for (const figure of within.querySelectorAll("figure.diagram")) {
+    undrawn(figure);
+    figure.classList.remove("diagram", "drawn", "unreadable");
+    figure.classList.add("code");
+    leftAsCode.add(figure);
+    for (const bar of figure.querySelectorAll(":scope > .diagram-bar")) bar.remove();
+  }
+};
+
+/** Takes back what `asCode` left as code, for when there is somebody to draw it again. */
+export const asDiagrams = (within: ParentNode) => {
+  for (const figure of within.querySelectorAll("figure.code")) {
+    const code = figure.querySelector(":scope > pre > code");
+    if (!code || !leftAsCode.delete(figure)) continue;
+    code.textContent = code.textContent ?? "";
+    figure.classList.replace("code", "diagram");
+    for (const button of figure.querySelectorAll(":scope > .code-lang")) button.remove();
+  }
+};
 
 const keyOf = (source: string, dark: boolean) => `${dark ? "dark" : "light"}\n${source}`;
 
@@ -195,6 +231,14 @@ export const drawing = (
   return turn.catch(() => null);
 };
 
+// The page lets a drawing with a margin of its own reach into the sheet's, and needs its width to know how far.
+const widthSaid = (figure: Element, margined: SVGElement | null) => {
+  const wide = margined?.style.getPropertyValue("--diagram-wide");
+  const { style } = figure as HTMLElement;
+  if (wide) style.setProperty("--drawing-wide", wide);
+  else style.removeProperty("--drawing-wide");
+};
+
 const placed = (figure: Element, svg: string, dark: boolean) => {
   const sheet = figure.ownerDocument.createElement("div");
   sheet.className = "diagram-sheet";
@@ -202,6 +246,7 @@ const placed = (figure: Element, svg: string, dark: boolean) => {
   // One drawing placed twice would share its markers' names, and a line reaches the first in the page, even a hidden one.
   sheet.innerHTML = svg.replace(/tisty-diagram-\d+/g, `$&-${placings}`);
   figure.replaceChildren(sheet, ...figure.querySelectorAll(":scope > .diagram-bar"));
+  widthSaid(figure, sheet.querySelector<SVGElement>(":scope > svg[data-margined]"));
   figure.classList.add("drawn");
   figure.classList.remove("unreadable");
   figure.setAttribute("data-theme", dark ? "dark" : "light");
@@ -228,6 +273,7 @@ export const diagrams = (within: ParentNode, dark: boolean, live: () => boolean)
     const figure = code.closest("figure.diagram");
     if (!figure) continue;
     sources.set(figure, code.textContent ?? "");
+    fences.set(figure, code);
     asked.add(figure);
   }
   for (const figure of within.querySelectorAll("figure.diagram.drawn")) asked.add(figure);

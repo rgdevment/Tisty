@@ -4,8 +4,8 @@
 
 **¿Tisty es gratis?**
 Sí. Tisty es gratis y lo seguirá siendo, bajo la licencia AGPL-3.0.
-No tiene cuentas ni telemetría, y sigue en desarrollo y mejora constante.
-Los [términos comerciales](https://github.com/rgdevment/Tisty/blob/main/docs/COMMERCIAL.md) existen solo para organizaciones que no pueden cumplir la AGPL.
+No tiene cuentas ni anuncios, y sigue en desarrollo y mejora constante.
+Los [términos comerciales](https://github.com/rgment-dev/Tisty/blob/main/docs/COMMERCIAL.md) existen solo para organizaciones que no pueden cumplir la AGPL.
 
 **¿Necesita cuenta o conexión?**
 Ninguna de las dos.
@@ -52,7 +52,7 @@ Si necesitas un formato concreto para llevarte Tisty a otro lado, dilo en un iss
 **¿Mis datos están cifrados?**
 En tu disco no, y es a propósito. Los protegen los permisos de tu sistema operativo, y así puedes leer los archivos con herramientas que ya tienes.
 En una nube con la que Tisty habla directo, sí pueden estarlo. Mira [Cifrar tu nube](Sincronizar-y-respaldar#cifrar-tu-nube).
-[PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) explica por qué.
+[PRIVACY.md](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md) explica por qué.
 
 **¿Puedo usarlo con mi equipo de trabajo?**
 No como un tablero compartido. Tisty es de una sola persona, a propósito: sin asignaciones, sin permisos y sin una base de datos compartida.
@@ -95,7 +95,7 @@ Y desde que existe, un equipo con una versión anterior deja de sincronizar ante
 **¿Funciona con un lector de pantalla?**
 Que se sepa, no.
 Toda la ventana funciona con el teclado, y ese camino está probado. Pero nunca se ha probado con un lector de pantalla real.
-Si usas uno, nos ayudaría muchísimo un [reporte](https://github.com/rgdevment/Tisty/issues) que diga dónde falla.
+Si usas uno, nos ayudaría muchísimo un [reporte](https://github.com/rgment-dev/Tisty/issues) que diga dónde falla.
 
 **¿Y si se corta la luz mientras Tisty escribe?**
 El cambio que el corte dejó a medias se aparta, y todo lo demás se lee como antes.
@@ -212,7 +212,7 @@ Mira [tablas](https://markdown.tisty.app/es/tablas) en la guía de Markdown de T
 
 **¿Puedo volver a lo que decía un documento hace unos días?**
 Sí, en el equipo donde se cambió.
-1. En el panel junto al documento, busca la fila **Historial** y toca **Ver el historial**. Ahí ves sus versiones anteriores.
+1. En el panel junto al documento, en **Datos**, busca la fila **Historial** y toca **Ver el historial**. Ahí ves sus versiones anteriores.
 2. **Qué cambió** te muestra en rojo y verde lo que es distinto de lo de ahora.
 3. **Volver a esta versión** la recupera.
 

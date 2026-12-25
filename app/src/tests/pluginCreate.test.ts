@@ -1,15 +1,17 @@
 import { renderHook } from "@testing-library/react";
-import type { OpenPlugin, PluginCreate } from "tisty-api";
+import type { PluginCreate } from "tisty-api";
 import { freshFence } from "tisty-diagrams/read";
 import { HUES } from "tisty-editor/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Folded, Papers } from "../core";
 import { folderChoices, type Hands, hereChoices } from "../docMenus";
+import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { draftedBy, placeOf } from "../making";
 import { AGENTS_PLUGIN } from "../officialPlugins";
 import { askedAs, createAsked, openedIn } from "../plugins/creating";
-import { createFor, createsOf, offered, setOpen, spokenAs } from "../plugins/host";
+import { createsOf, isTistysDiagram, offered, setOpen, spokenAs } from "../plugins/host";
 import { type InsertAsked, insertChoices } from "../ui/InsertMenu";
 import type { Choice } from "../ui/Menu";
 import { useSlashAsks } from "../ui/slashAsks";
@@ -56,8 +58,8 @@ const plugin = (create: PluginCreate[] = [chart], more: Partial<OpenPlugin> = {}
   ...more,
 });
 
-const drawer = (): OpenPlugin => ({
-  id: "mermaid",
+const drawer = (id = "mermaid"): OpenPlugin => ({
+  id,
   name: "Mermaid",
   granted: ["ui.blocks"],
   contributes: {
@@ -115,10 +117,11 @@ describe("what a plugin offers to make", () => {
   });
 
   it("is found by the block it writes and by what the menu asks for", () => {
-    setOpen([plugin(), drawer()]);
+    setOpen([plugin(), drawer("diagrams")]);
 
-    expect(createFor([plugin()], "charts")?.item.id).toBe("pie");
-    expect(createFor([plugin()], "mermaid")).toBeUndefined();
+    expect(createsOf([plugin()]).map((one) => one.item.id)).toEqual(["pie"]);
+    expect(createsOf([plugin(), drawer()]).some(isTistysDiagram)).toBe(false);
+    expect(createsOf([plugin(), drawer("diagrams")]).some(isTistysDiagram)).toBe(true);
     expect(createAsked("create:charts/pie")?.item.id).toBe("pie");
     expect(createAsked("diagram")?.item.id).toBe("flow");
     expect(createAsked("diagramFrom")?.item.id).toBe("flow");
@@ -188,47 +191,68 @@ const more = (h: Hands, one: Folded) =>
   folderChoices(one, h).find((choice) => choice.key === "more")?.into?.choices ?? [];
 
 describe("the New menus with a plugin that makes something", () => {
-  it("list what the plugin makes beside Tisty's new diagram, in the folder asked about", () => {
-    setOpen([plugin()]);
-    const h = hands();
+  it.skipIf(PLUGINS)(
+    "list what the plugin makes beside Tisty's new diagram, in the folder asked about",
+    () => {
+      setOpen([plugin()]);
+      const h = hands();
 
-    for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
-      expect(keys(list)).toEqual(expect.arrayContaining(["newDiagram", "create:charts/pie"]));
-      const one = list.find((choice) => choice.key === "create:charts/pie");
-      expect(one?.label).toBe("New chart");
-      one?.onPick?.();
-    }
+      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
+        expect(keys(list)).toEqual(expect.arrayContaining(["newDiagram", "create:charts/pie"]));
+        const one = list.find((choice) => choice.key === "create:charts/pie");
+        expect(one?.label).toBe("New chart");
+        one?.onPick?.();
+      }
 
-    expect(h.newFrom.mock.calls.map(([create, into]) => [create.item.id, into])).toEqual([
-      ["pie", "f1"],
-      ["pie", "f1"],
-    ]);
-  });
+      expect(h.newFrom.mock.calls.map(([create, into]) => [create.item.id, into])).toEqual([
+        ["pie", "f1"],
+        ["pie", "f1"],
+      ]);
+    },
+  );
 
-  it("mark a plugin's entry with its name, and leave the mermaid one unmarked", () => {
-    setOpen([plugin(), drawer()]);
+  it("mark a plugin's entry with its name, and leave the one of Tisty's own diagrams unmarked", () => {
+    setOpen([plugin(), drawer("diagrams")]);
     const list = hereChoices(hands());
     const marked = (key: string) => list.find((choice) => choice.key === key)?.mark;
 
     expect(marked("create:charts/pie")).toBe("Charts");
-    expect(marked("create:mermaid/flow")).toBeUndefined();
+    expect(marked("create:diagrams/flow")).toBeUndefined();
   });
 
-  it("keep Tisty's new diagram alone without a plugin", () => {
+  it.skipIf(PLUGINS)(
+    "keep Tisty's new diagram beside the one another plugin makes, which goes by its name",
+    () => {
+      setOpen([drawer()]);
+      const h = hands();
+
+      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
+        expect(keys(list)).toContain("newDiagram");
+        expect(list.find((choice) => choice.key === "create:mermaid/flow")?.mark).toBe("Mermaid");
+        list.find((choice) => choice.key === "newDiagram")?.onPick?.();
+      }
+      expect(h.newDiagram.mock.calls).toEqual([["f1"], ["f1"]]);
+      expect(createAsked("diagram")).toBeUndefined();
+      expect(createAsked("diagramFrom")).toBeUndefined();
+    },
+  );
+
+  it.skipIf(PLUGINS)("keep Tisty's new diagram alone without a plugin", () => {
     const h = hands();
 
     expect(keys(hereChoices(h, "f1")).filter((key) => key.startsWith("create:"))).toEqual([]);
     expect(keys(hereChoices(h, "f1"))).toContain("newDiagram");
   });
 
-  it("give Tisty's new diagram its place to the plugin that makes mermaid", () => {
-    setOpen([drawer()]);
+  it("give Tisty's new diagram its place to its own plugin", () => {
+    setOpen([drawer("diagrams")]);
     const h = hands();
 
     for (const list of [hereChoices(h), more(h, folder)]) {
       expect(keys(list)).not.toContain("newDiagram");
-      expect(keys(list)).toContain("create:mermaid/flow");
+      expect(keys(list)).toContain("create:diagrams/flow");
     }
+    expect(createAsked("diagram")?.item.id).toBe("flow");
   });
 
   it.skipIf(!AGENTS_PLUGIN)("offer nothing to make in the AGENTS folders", () => {
@@ -371,10 +395,18 @@ describe("the Insert menu with a plugin that makes something", () => {
     expect(picked([], [chart])).toEqual({ block: "```charts\n\n```", at: 14 });
   });
 
-  it("offers a mermaid plugin's block once, under Tisty's diagram row", () => {
-    setOpen([drawer()]);
+  it("offers the block of Tisty's own plugin once, under Tisty's diagram row", () => {
+    setOpen([drawer("diagrams")]);
 
     expect(keys(inserted().rows)).not.toContain("plugin mermaid");
+  });
+
+  it("offers the diagram of another plugin in a row of its own, with its name", () => {
+    setOpen([drawer()]);
+
+    const rows = inserted().rows;
+    expect(keys(rows)).toContain("diagram");
+    expect(rows.find((row) => row.key === "plugin mermaid")?.mark).toBe("Mermaid");
   });
 });
 

@@ -1,0 +1,7 @@
+<!doctype html>
+<script>
+  const present = Object.getOwnPropertyNames(self).filter(
+    (name) => /^(webkit)?RTC/.test(name) && typeof self[name] === 'function',
+  )
+  parent.postMessage({ madeRtc: present.length ? `present ${present.join(',')}` : 'sealed' }, '*')
+</script>

@@ -37,12 +37,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm ci
-      - run: npm run lint:md
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint:md
       # The registry has rules of its own — a description over 100 characters is the one
       # that bites — and finding out after the release is announced is too late.
       - name: Would the registry take this listing
@@ -52,7 +53,7 @@ jobs:
           tar xzf publisher.tar.gz mcp-publisher
           ./mcp-publisher validate
       - name: Frontend style
-        run: npm run lint --workspace app
+        run: pnpm --filter tisty-gui run lint
 
   tested:
     name: Tested when it landed
@@ -258,18 +259,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           package-manager-cache: false
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       # The committed copy trails Dependabot's bumps; the one that ships is written from these lockfiles.
       - name: The notices this build ships
-        run: npm run notices
+        run: pnpm run notices
       - name: Build window bundle
         working-directory: app
-        run: npm run build
+        run: pnpm run build
       - name: Hash frontend output
         id: hash
         run: |
@@ -326,6 +328,7 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           targets: ${{ env.TARGET }}
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -349,7 +352,9 @@ jobs:
           echo "frontend-dist verified ($got)"
 
       - name: Tauri CLI
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/officials
 
       # Built where `tauri build` builds, without `--target`, reusing Dev Drive target artifacts.
       - name: The CLI rides along
@@ -416,7 +421,7 @@ jobs:
         run: |
           # The bundler downloads NSIS and its plugin from GitHub releases, which now and then answer 500.
           for try in 1 2 3; do
-            if npm run tauri build -- --bundles nsis --config sign.json 2>&1 | tee bundle.log; then exit 0; fi
+            if pnpm run tauri build --bundles nsis --config sign.json 2>&1 | tee bundle.log; then exit 0; fi
             grep -q "http status: 5" bundle.log || exit 1
             echo "::warning::try $try could not download what the bundler needs; again in a minute"
             sleep 60
@@ -697,6 +702,7 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           targets: ${{ matrix.target }}
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -719,7 +725,9 @@ jobs:
           echo "frontend-dist verified ($got)"
 
       - name: Tauri CLI
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/officials
 
       - name: The CLI rides along
         run: |
@@ -826,7 +834,7 @@ jobs:
           TISTY_FEED_KEY: ${{ needs.version.outputs.feed_key }}
           TISTY_FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
           TISTY_FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
-        run: npm run tauri build -- --target "$TARGET" --bundles app,dmg --config "$RUNNER_TEMP/bundle-config.json"
+        run: pnpm run tauri build --target "$TARGET" --bundles app,dmg --config "$RUNNER_TEMP/bundle-config.json"
 
       - name: Clean up temporary signing keychain
         if: always() && env.SIGNING_KEYCHAIN != ''
@@ -1041,7 +1049,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: package-lock.json
+          sparse-checkout: pnpm-lock.yaml
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -1057,8 +1065,8 @@ jobs:
 
       - name: The signer the app was built with, and nothing else
         run: |
-          lock=package-lock.json
-          v=$(jq -r '.packages["node_modules/@tauri-apps/cli"].version // ""' "$lock")
+          lock=pnpm-lock.yaml
+          v=$(yq '.importers.app.devDependencies."@tauri-apps/cli".version // ""' "$lock")
           if [ -z "$v" ]; then
             echo "::error::the lockfile names no @tauri-apps/cli"
             exit 1
@@ -1067,7 +1075,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/signer" --ignore-scripts --no-audit --no-fund \
             "@tauri-apps/cli@$v"
           for pkg in @tauri-apps/cli @tauri-apps/cli-linux-x64-gnu; do
-            want=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' "$lock")
+            want=$(k="$pkg@$v" yq '.packages[strenv(k)].resolution.integrity // ""' "$lock")
             got=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' \
               "$RUNNER_TEMP/signer/package-lock.json")
             if [ -z "$want" ] || [ "$want" != "$got" ]; then
@@ -1830,7 +1838,7 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          at="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rgdevment%2Ftisty/versions/$VERSION"
+          at="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rgment-dev%2Ftisty/versions/$VERSION"
           code=$(curl -sS -o /dev/null -w '%{http_code}' "$at")
           if [ "$code" = "200" ]; then
             echo "::notice::the registry already carries $VERSION; nothing to send"
@@ -1922,7 +1930,7 @@ jobs:
             ARM_SHA=""; INTEL_SHA=""
           fi
 
-          git clone https://github.com/rgdevment/homebrew-tap.git /tmp/tap
+          git clone https://github.com/rgment-dev/homebrew-tap.git /tmp/tap
           git -C /tmp/tap config --local http.extraheader \
             "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 -w0)"
           cd /tmp/tap
@@ -2166,7 +2174,7 @@ jobs:
             echo "::notice::LANDING_TOKEN is empty, so tisty.app shows this release on its next scheduled build"
             exit 0
           fi
-          gh workflow run deploy.yml --repo rgdevment/rgdevment-landing --ref main
+          gh workflow run deploy.yml --repo rgment-dev/rgdevment-landing --ref main
 
   guide:
     name: markdown.tisty.app

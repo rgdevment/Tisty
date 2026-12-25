@@ -13,7 +13,7 @@ use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
-mod person;
+use crate::person;
 
 const KIND: &str = "kanban-board/minutes";
 const PLUGIN: &str = "kanban-board";
@@ -163,7 +163,7 @@ impl Served {
             "documents": [{
                 "kind": KIND,
                 "marker": {"field": "kind", "value": KIND},
-                "made_by": "agents",
+                "madeBy": "agents",
                 "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
             }],
         });
@@ -212,7 +212,7 @@ impl Served {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
+#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
 mod on {
     use super::*;
 

@@ -63,10 +63,10 @@ fn a_value_set_through_the_bridge_is_read_back_after_a_restart() {
     assert_eq!(set, Ok(Value::Null));
 
     let read = call(&paths, &keeper(), Method::StoreGet, json!({"key": "board"}));
-    let keys = call(&paths, &keeper(), Method::StoreKeys, json!({}));
+    let keys = call(&paths, &keeper(), Method::StoreList, json!({}));
 
-    assert_eq!(read, Ok(json!({"cols": 3})));
-    assert_eq!(keys, Ok(json!(["board"])));
+    assert_eq!(read, Ok(json!({"value": {"cols": 3}})));
+    assert_eq!(keys, Ok(json!({"items": ["board"], "next": null})));
     assert!(file(&paths.private(), "kanban-board").is_file());
 }
 
@@ -76,7 +76,7 @@ fn a_key_never_set_reads_as_null_and_deleting_it_says_false() {
 
     assert_eq!(
         call(&paths, &keeper(), Method::StoreGet, json!({"key": "none"})),
-        Ok(Value::Null)
+        Ok(json!({"value": null}))
     );
     assert_eq!(
         call(
@@ -85,7 +85,7 @@ fn a_key_never_set_reads_as_null_and_deleting_it_says_false() {
             Method::StoreDelete,
             json!({"key": "none"})
         ),
-        Ok(json!(false))
+        Ok(json!({"deleted": false}))
     );
     assert!(!file(&paths.private(), "kanban-board").exists());
 }
@@ -108,11 +108,11 @@ fn deleting_a_key_takes_it_out_of_the_file() {
             Method::StoreDelete,
             json!({"key": "gone"})
         ),
-        Ok(json!(true))
+        Ok(json!({"deleted": true}))
     );
     assert_eq!(
-        call(&paths, &keeper(), Method::StoreKeys, json!({})),
-        Ok(json!([]))
+        call(&paths, &keeper(), Method::StoreList, json!({})),
+        Ok(json!({"items": [], "next": null}))
     );
 }
 
@@ -125,10 +125,14 @@ fn a_plugin_without_the_grant_is_denied_before_anything_is_read() {
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
-        Method::StoreKeys,
+        Method::StoreList,
     ] {
         let said = call(&paths, &reader, method, json!({"key": "k", "value": 1}));
-        assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        assert_eq!(
+            said,
+            Err(lacking("store.own", tisty_plugin::calls::Ask::Never)),
+            "{method:?}"
+        );
     }
     assert!(!&paths.private().join(STORE).exists());
 }
@@ -147,11 +151,11 @@ fn each_plugin_reads_only_its_own_store() {
 
     assert_eq!(
         call(&paths, &other, Method::StoreGet, json!({"key": "secret"})),
-        Ok(Value::Null)
+        Ok(json!({"value": null}))
     );
     assert_eq!(
-        call(&paths, &other, Method::StoreKeys, json!({})),
-        Ok(json!([]))
+        call(&paths, &other, Method::StoreList, json!({})),
+        Ok(json!({"items": [], "next": null}))
     );
 }
 
@@ -165,10 +169,6 @@ fn a_call_missing_its_key_or_value_is_invalid() {
         (Method::StoreSet, json!({"value": 1})),
         (Method::StoreDelete, json!({})),
         (Method::StoreSet, json!({"key": "", "value": 1})),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
-        ),
     ] {
         assert_eq!(
             call(&paths, &keeper(), method, args.clone()),
@@ -176,6 +176,16 @@ fn a_call_missing_its_key_or_value_is_invalid() {
             "{args}"
         );
     }
+}
+
+#[test]
+fn a_value_past_its_size_is_too_big() {
+    let (_tmp, paths) = room();
+    let args = json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)});
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreSet, args),
+        Err(Refused::TooBig)
+    );
 }
 
 #[test]
@@ -199,8 +209,8 @@ fn a_store_past_its_keys_says_full_and_keeps_what_it_had() {
     );
 
     assert_eq!(said, Err(Refused::Full));
-    let keys = call(&paths, &keeper(), Method::StoreKeys, json!({})).unwrap();
-    assert_eq!(keys.as_array().unwrap().len(), MOST_KEYS);
+    let keys = call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
+    assert_eq!(keys["items"].as_array().unwrap().len(), MOST_KEYS);
 }
 
 #[test]
@@ -222,8 +232,8 @@ fn writes_at_once_from_many_calls_lose_nothing() {
         worker.join().unwrap();
     }
 
-    let keys = call(&paths, &keeper(), Method::StoreKeys, json!({})).unwrap();
-    assert_eq!(keys.as_array().unwrap().len(), 200);
+    let keys = call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
+    assert_eq!(keys["items"].as_array().unwrap().len(), 200);
 }
 
 #[test]
@@ -235,7 +245,7 @@ fn a_store_file_that_does_not_read_starts_empty_and_is_written_over() {
 
     assert_eq!(
         call(&paths, &keeper(), Method::StoreGet, json!({"key": "k"})),
-        Ok(Value::Null)
+        Ok(json!({"value": null}))
     );
     call(
         &paths,
@@ -246,7 +256,7 @@ fn a_store_file_that_does_not_read_starts_empty_and_is_written_over() {
     .unwrap();
     assert_eq!(
         call(&paths, &keeper(), Method::StoreGet, json!({"key": "k"})),
-        Ok(json!(1))
+        Ok(json!({"value": 1}))
     );
 }
 
@@ -255,7 +265,7 @@ fn a_get_or_a_list_writes_no_file() {
     let (_tmp, paths) = room();
 
     call(&paths, &keeper(), Method::StoreGet, json!({"key": "k"})).unwrap();
-    call(&paths, &keeper(), Method::StoreKeys, json!({})).unwrap();
+    call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
 
     assert!(!&paths.private().join(STORE).exists());
 }
@@ -280,7 +290,7 @@ fn a_refused_set_leaves_the_file_as_it_was() {
         json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
     );
 
-    assert_eq!(said, Err(Refused::Invalid));
+    assert_eq!(said, Err(Refused::TooBig));
     assert_eq!(std::fs::read(&at).unwrap(), before);
 }
 
@@ -309,14 +319,17 @@ fn a_store_grant_held_only_beyond_the_ceiling_is_denied() {
     let record = holding("kanban-board", &["sync.linked"]);
 
     assert_eq!(
-        call(&paths, &record, Method::StoreKeys, json!({})),
-        Err(Refused::Denied)
+        call(&paths, &record, Method::StoreList, json!({})),
+        Err(lacking("store.own", tisty_plugin::calls::Ask::Never))
     );
 }
 
 #[test]
 fn a_method_that_is_not_a_store_call_is_unknown_to_the_store() {
-    assert_eq!(asked(Method::DocsList, &json!({})), Err(Refused::Unknown));
+    assert_eq!(
+        asked(Method::DocsList, &json!({})),
+        Err(Refused::Unknown.into())
+    );
 }
 
 #[test]
@@ -326,10 +339,30 @@ fn a_call_is_read_into_what_it_asks() {
         Ok(Asked::Set("k".to_owned(), Value::Null))
     );
     assert_eq!(
-        asked(Method::StoreGet, &json!({"key": "k", "extra": 1})),
-        Ok(Asked::Get("k".to_owned()))
+        asked(Method::StoreGet, &json!({"key": " k "})),
+        Ok(Asked::Get(" k ".to_owned()))
     );
-    assert_eq!(asked(Method::StoreKeys, &json!(null)), Ok(Asked::Keys));
+    assert_eq!(asked(Method::StoreList, &json!({})), Ok(Asked::Keys));
+}
+
+#[test]
+fn what_is_wrong_in_a_call_is_named() {
+    let long = "k".repeat(tisty_plugin::own::LONGEST_KEY + 1);
+    for (method, args, field) in [
+        (Method::StoreGet, json!({"key": "k", "extra": 1}), "extra"),
+        (Method::StoreGet, json!({}), "key"),
+        (Method::StoreDelete, json!({ "key": long }), "key"),
+        (
+            Method::StoreSet,
+            json!({"key": "a\u{7}", "value": 1}),
+            "key",
+        ),
+        (Method::StoreSet, json!({"key": "k"}), "value"),
+        (Method::StoreList, json!({"after": "k"}), "after"),
+    ] {
+        let said = asked(method, &args).unwrap_err();
+        assert_eq!(said, tisty_plugin::calls::Fault::invalid(field), "{args}");
+    }
 }
 
 #[test]
@@ -347,8 +380,8 @@ fn a_removed_plugin_leaves_an_empty_store_to_the_next_with_its_id() {
     forget(&paths.private(), "kanban-board").unwrap();
 
     assert_eq!(
-        call(&paths, &keeper(), Method::StoreKeys, json!({})),
-        Ok(json!([]))
+        call(&paths, &keeper(), Method::StoreList, json!({})),
+        Ok(json!({"items": [], "next": null}))
     );
     assert!(!file(&paths.private(), "kanban-board").exists());
 }
@@ -369,7 +402,7 @@ fn forgetting_one_plugin_keeps_the_others_store() {
 
     assert_eq!(
         call(&paths, &other, Method::StoreGet, json!({"key": "kept"})),
-        Ok(json!(1))
+        Ok(json!({"value": 1}))
     );
 }
 
@@ -388,7 +421,7 @@ fn the_store_lives_outside_the_cache_a_restore_empties() {
 
     assert_eq!(
         call(&paths, &keeper(), Method::StoreGet, json!({"key": "kept"})),
-        Ok(json!(1))
+        Ok(json!({"value": 1}))
     );
     assert!(file(&paths.private(), "kanban-board").starts_with(paths.private()));
     assert!(!file(&paths.private(), "kanban-board").starts_with(paths.cache()));
@@ -403,4 +436,43 @@ fn the_store_is_where_leaving_this_computer_sweeps() {
         Some(paths.plugin_stores().as_path())
     );
     assert!(paths.swept_on_leaving().contains(&paths.plugin_stores()));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
+}
+
+#[cfg(windows)]
+#[test]
+fn a_store_another_program_holds_is_busy_and_never_taken_for_an_empty_one() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (_dir, paths) = room();
+    let set = |key: &str| {
+        let args = json!({"key": key, "value": key});
+        call(&paths, &keeper(), Method::StoreSet, args)
+    };
+    set("first").unwrap();
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(0)
+        .open(file(&paths.private(), "kanban-board"))
+        .unwrap();
+
+    assert_eq!(set("second"), Err(Refused::Busy));
+    for (method, args) in [
+        (Method::StoreGet, json!({"key": "first"})),
+        (Method::StoreList, json!({})),
+        (Method::StoreDelete, json!({"key": "first"})),
+    ] {
+        assert_eq!(call(&paths, &keeper(), method, args), Err(Refused::Busy));
+    }
+
+    drop(held);
+    set("second").unwrap();
+    let kept = call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
+    assert_eq!(kept["items"], json!(["first", "second"]));
 }

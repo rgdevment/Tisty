@@ -1,0 +1,16 @@
+{
+  "name": "Tâches ouvertes",
+  "description": "Affiche les tâches ouvertes qui t'attendent et celles qui attendent tes agents, et en ajoute une pour les revoir.",
+  "keywords": ["tâches", "agents", "échéance"],
+  "about": "Liste les tâches ouvertes qui t'attendent, toi et tes agents, les plus proches d'abord et celles à l'échéance dépassée signalées. Appuie sur l'une d'elles pour l'ouvrir.\n\nElle n'ajoute une tâche que si tu le demandes, n'en change aucune autre et n'envoie rien.",
+  "permissions": {
+    "tasks.read": "Afficher tes tâches ouvertes et celles de tes agents.",
+    "events.hear": "Garder la liste à jour quand une tâche change.",
+    "tasks.write": "Ajouter une tâche pour revoir celles qui sont ouvertes.",
+    "ui.commands": "Ajouter la commande qui crée la tâche de revue.",
+    "ui.open": "Ouvrir une tâche de la liste quand tu appuies dessus.",
+    "ui.views": "Ajouter la vue des tâches ouvertes."
+  },
+  "commands": { "add-review": "Ajouter une tâche pour revoir les tâches ouvertes" },
+  "views": { "open": "Tâches ouvertes" }
+}

@@ -2,7 +2,7 @@ use tisty_core::api::links::brainsty;
 use tisty_core::api::links::links::{self, DocFacts, Facts, TaskFacts};
 use tisty_core::api::tasks::standing::Standing;
 use tisty_plugin::calls::links::cards::{
-    Decision, Due, Guess, Guessed, GuessedBy, LeftOut, LinkCard, Near, Network, Neuron, NodeKind,
+    Decision, Due, Guess, Guessed, GuessedBy, LeftOut, LinkCard, Near, Network, Node, NodeKind,
     NodeState, Section, Span, StepsCount, Tongue, UsedFile,
 };
 
@@ -33,16 +33,16 @@ fn state(said: &str) -> Option<NodeState> {
     })
 }
 
-fn due(standing: Standing) -> Due {
-    match standing {
-        Standing::Undated => Due::Undated,
+fn due(standing: Standing) -> Option<Due> {
+    Some(match standing {
+        Standing::Undated => return None,
         Standing::Ahead => Due::Ahead,
         Standing::Today => Due::Today,
         Standing::Late => Due::Late,
         Standing::Underway => Due::Underway,
         Standing::DueSoon => Due::DueSoon,
         Standing::Overdue => Due::Overdue,
-    }
+    })
 }
 
 fn guessed_by(method: &str) -> GuessedBy {
@@ -72,7 +72,7 @@ fn span([from, to]: [usize; 2]) -> Span {
 
 pub fn network(read: brainsty::Network) -> Option<Network> {
     let nodes = read.nodes.into_iter().map(|one| {
-        Some(Neuron {
+        Some(Node {
             kind: kind(&one.kind)?,
             id: one.id,
             title: one.title,
@@ -99,7 +99,7 @@ pub fn network(read: brainsty::Network) -> Option<Network> {
             nodes: out.nodes,
             edges: out.edges,
         }),
-        alike: read.alike.into_iter().map(guess).collect(),
+        guessed: read.alike.into_iter().map(guess).collect(),
         groups: Vec::new(),
     })
 }
@@ -131,20 +131,20 @@ pub fn card(read: links::Card) -> Option<LinkCard> {
     let bare = LinkCard::bare(read.id, kind(&read.kind)?, read.title, state(&read.state)?);
     let whole = LinkCard {
         place: read.folder.or(read.list),
-        standing: read.standing.map(due),
+        standing: read.standing.and_then(due),
         part_of: around.part_of.and_then(near),
         parts: nears(around.parts),
         origin: around.origin.and_then(near),
         born: nears(around.born),
         ideas_from: around.ideas_from.and_then(near),
         ideas: nears(around.ideas),
-        book: around.book.and_then(near),
+        page_of: around.book.and_then(near),
         pages: nears(around.pages),
         languages: around
             .languages
             .into_iter()
             .map(|one| Tongue {
-                lang: one.lang,
+                language: one.lang,
                 doc: one.doc,
             })
             .collect(),
@@ -175,12 +175,12 @@ pub fn card(read: links::Card) -> Option<LinkCard> {
 
 fn of_a_doc(card: LinkCard, facts: DocFacts) -> LinkCard {
     LinkCard {
-        lang: facts.lang,
+        language: facts.lang,
         bytes: facts.bytes,
         lines: facts.lines,
         words: facts.words,
-        made_at: facts.made.map(|at| at.to_string()),
-        wrote_at: facts.wrote.map(|at| at.to_string()),
+        created_at: facts.made.map(|at| at.to_string()),
+        changed_at: facts.wrote.map(|at| at.to_string()),
         ..card
     }
 }

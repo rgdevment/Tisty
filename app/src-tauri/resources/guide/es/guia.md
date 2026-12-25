@@ -289,6 +289,21 @@ Si le pusiste un día y nada más, se atrasa, pero no vence.
 Y nadie te persigue: Tisty no lleva rachas ni puntos por vaciar la lista.
 Lo que no alcanzaste hoy, mañana sigue ahí.
 
+### La ventana a tu gusto
+
+En **Configuración › Aspecto y ventana** eliges cómo se ve Tisty en este equipo.
+
+| Opción | Qué cambia | Elecciones |
+| --- | --- | --- |
+| **Tema** | Cómo se reparte la ventana | Armonía, Sereno, Simetría, Clásico |
+| **Tono del fondo** | El color de los laterales | Frío, Neutro, Cálido |
+| **Barra derecha** | La forma de la columna que va junto a tus tareas o a un documento | Pestañas, Una pieza, Riel |
+| **Transparencia** | Solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales | Encendida o apagada |
+
+Tisty empieza con Armonía, tono frío y Pestañas.
+**Clásico** es la ventana de siempre, con sus propios colores: mientras lo usas, el tono y la transparencia no aparecen.
+El claro u oscuro se elige aparte, en **Aspecto**.
+
 ### El reparto y los recordatorios
 
 **Reparto**, el icono del calendario bajo las cuentas del día en la barra lateral, es tu calendario de trabajo.
@@ -298,7 +313,7 @@ Ahí decides con calma qué haces cada día.
 2. Arrástralo al día que le toca.
 3. Si ese día ya lleva dos, Tisty te lo dice y te ofrece el siguiente libre.
 
-**Mes** muestra lo mismo en cuadrícula.
+Arriba a la derecha eliges cómo verlo: **Semana**, **Agenda** o **Mes**.
 
 Un recordatorio es una hora que eliges en la tarea.
 Suena como una notificación del sistema en cada equipo donde tienes tu Tisty, aunque esté cerrado.
@@ -495,8 +510,8 @@ La flecha de al lado trae **Carpeta nueva** y lo demás.
 Las carpetas aparecen plegadas; ábrelas con la flecha.
 
 La primera línea del documento es su título: no hay que ponerle nombre en ninguna otra parte.
-Bajo él va el día del que habla, el día en que se creó mientras no eliges otro: haz clic en él y elige otro en el calendario. También va al PDF, salvo con **Hojas** encendido.
-Sus propiedades se ven en el panel de al lado: el papel en que se imprime, junto a **Hojas**; las etiquetas y las demás, en **Detalles**.
+Bajo él va el día del que habla, el día en que se creó mientras no eliges otro: haz clic en él y elige otro en el calendario. También va al PDF, salvo cuando el documento se ve en hojas.
+Sus propiedades se ven en el panel de al lado: el papel en que se imprime, en **Diseño**; las etiquetas y las demás, en **Datos**.
 
 Para escribir:
 
@@ -539,7 +554,7 @@ Tisty crea una copia de su texto y de sus páginas, lista para que la traduzcas 
 
 Ideas y el Diario son uno solo: no se traducen ni se unen con otro idioma.
 
-El selector está en el panel del título y te deja en la misma sección del otro idioma.
+El selector está en el panel del documento, en **Índice**, y te deja en la misma sección del otro idioma.
 **Pruébalo:** elige English en esta guía y llegas aquí mismo, en inglés. Vuelve con Español.
 Mover, archivar o borrar actúa sobre todos los idiomas a la vez.
 
@@ -579,15 +594,15 @@ Si un documento va a terminar impreso o en PDF, tú decides dónde empieza cada 
 Una línea con solo `---` la corta: lo que sigue va en la hoja siguiente.
 `Ctrl`/`⌘` + `Enter` la escribe por ti.
 
-Enciende **Hojas** en el panel del documento para verlo en hojas de verdad (A4, Carta u Oficio, en vertical u horizontal).
+En el panel del documento, en **Diseño**, elige su papel (A4, Carta u Oficio) para verlo en hojas de verdad, en vertical u horizontal. **Sin hojas** lo devuelve a como estaba.
 Una hoja que se llena pasa sola a la siguiente.
 Al exportar a PDF salen esas mismas hojas.
 
 En pantalla, la página sigue el ancho de la ventana hasta el del documento.
-Ese ancho lo eliges en **Ancho del texto**, en su menú (**Estrecho**, **Normal**, **Ancho** o **Completo**).
-El aspecto de papel queda para Hojas y la impresión.
+Ese ancho lo eliges en **Ancho del texto**, en **Diseño** o en su menú (**Estrecho**, **Normal**, **Ancho** o **Completo**).
+El aspecto de papel queda para las hojas y la impresión.
 
-**Pruébalo:** aquí abajo hay una raya de esas. Enciende **Hojas** y mira dónde cae el párrafo que sigue.
+**Pruébalo:** aquí abajo hay una raya de esas. Elige un papel y mira dónde cae el párrafo que sigue.
 
 ---
 
@@ -596,8 +611,8 @@ Este párrafo empieza en una hoja nueva, por la raya de arriba.
 ### Diseños de documento
 
 La receta que cocinas y el acta de una reunión no tienen por qué verse iguales.
-Las líneas de color del panel de la derecha, bajo el papel, cambian cómo se ve este documento sin tocar ni una palabra.
-Deja el cursor sobre una, o llega con `Tab`, para leer su nombre.
+Los colores de **Diseño**, en el panel de la derecha, cambian cómo se ve este documento sin tocar ni una palabra.
+Cada uno lleva su nombre al lado, y el que tiene un anillo es el que lleva el documento.
 Cada uno tiene su versión clara y su versión oscura, y las notas, el código y los diagramas conservan sus colores.
 
 **Pruébalo:** presiona un nombre y mira cambiar esta misma guía, y el panel de la derecha con ella.
@@ -609,9 +624,9 @@ Cada uno tiene su versión clara y su versión oscura, y las notas, el código y
 | [Fiordo](tisty:design/fiordo) | Azules y grises |
 | [Violeta](tisty:design/violeta) | Violetas, con una barra bajo el título |
 | [Propio](tisty:design/own/arena/vino/cafe/lora) | Lo armas tú: fondo, títulos, cuerpo y letra |
-| [Default](tisty:design/tisty) | El de siempre: presiónalo para volver |
+| [Predeterminado](tisty:design/tisty) | El de siempre: presiónalo para volver |
 
-Con **Propio**, la última línea, el panel muestra sus colores y sus letras.
+Con **Propio**, el último, el panel muestra sus colores y sus letras.
 La hoja cambia con cada una que presionas.
 Cada color trae su claro y su oscuro, y los que se ofrecen se leen bien juntos.
 Los tamaños no cambian.
@@ -667,7 +682,7 @@ O míralo todo junto, uno de cada cosa, en su propia página, donde también sal
 
 #### Lo de siempre
 
-**Negrita**, *cursiva*, ~~tachado~~, ++subrayado++, `código suelto` y un [enlace a una web](https://github.com/rgdevment/Tisty). Listas con viñetas, numeradas, y citas:
+**Negrita**, *cursiva*, ~~tachado~~, ++subrayado++, `código suelto` y un [enlace a una web](https://github.com/rgment-dev/Tisty). Listas con viñetas, numeradas, y citas:
 
 > Lo que no está escrito, no ocurrió.
 
@@ -770,7 +785,7 @@ Un video que todavía está en tu nube se descarga solo cuando le das play, y un
 Un enlace que ocupa un párrafo entero se dibuja como tarjeta; el mismo enlace dentro de una frase sigue siendo un enlace.
 Si quieres el título y la imagen del sitio, pídelos con **Traer la vista previa**.
 
-[Tisty en GitHub](https://github.com/rgdevment/Tisty)
+[Tisty en GitHub](https://github.com/rgment-dev/Tisty)
 
 #### Código, con nombre y con color
 
@@ -797,7 +812,7 @@ Cada documento guarda en este equipo lo que decía antes.
 Sirve para el día en que un cambio se lleva algo que todavía necesitas.
 Por ejemplo, le pides a tu agente que ordene «Paseos de Rina» y lo deja sin los horarios:
 
-1. En el panel junto al documento, la fila **Historial** tiene **Ver el historial**.
+1. En el panel junto al documento, en **Datos**, la fila **Historial** tiene **Ver el historial**.
 2. A la izquierda están sus versiones, la más nueva primero, con la hora, quién la escribió (**tú**, **un agente** o el nombre de su programa, como **Claude Code**) y cuánto pesa. Haz clic en la de antes del cambio de tu agente y léela a la derecha. **Qué cambió**, arriba, te muestra en rojo lo que tu agente quitó y en verde lo que puso. **Comparar**, en otra fila, compara dos versiones entre sí.
 3. **Volver a esta versión** la trae de vuelta. Lo que decía queda guardado, y **Volver a lo que decía antes**, en la barra del documento, deshace la vuelta.
 
@@ -918,7 +933,7 @@ Uno nuevo espera a que confirmes que es tuyo:
 
 ### Compartir un documento
 
-El panel junto a un documento tiene una fila **Compartido** con **Compartir…**.
+El panel junto a un documento tiene, en **Datos**, una fila **Compartido** con **Compartir…**.
 Compartir pasa por Folio, un servicio aparte de Tisty.
 Crea un enlace cifrado de punta a punta, para leer o para editar, y tú eliges cuánto dura.
 Quien lo abre no necesita cuenta.
@@ -994,10 +1009,10 @@ El resto está en [atajos de teclado](https://www.tisty.app/es/ayuda/atajos-de-t
 Todo lo que hace Tisty se explica en [la ayuda de Tisty](https://www.tisty.app/es/ayuda/), con [preguntas frecuentes](https://www.tisty.app/es/ayuda/preguntas-frecuentes/).
 Cada forma que cabe en un documento está en [la guía de Markdown](https://markdown.tisty.app/es/).
 
-Las preguntas, las ideas y los errores van a [Issues](https://github.com/rgdevment/Tisty/issues/new/choose).
+Las preguntas, las ideas y los errores van a [Issues](https://github.com/rgment-dev/Tisty/issues/new/choose).
 
 Esta guía la escribe y la firma rgdevment, quien hace Tisty.
-En [su perfil de GitHub](https://github.com/rgdevment) hay dos herramientas más, con la misma idea: gratis, abiertas, sin anuncios, sin telemetría, todo en tu equipo.
+En [su perfil de GitHub](https://github.com/rgment-dev) hay dos herramientas más, con la misma idea: gratis, abiertas, sin anuncios, sin telemetría, todo en tu equipo.
 
 - [**CoPanda**](https://copanda.app) — un gestor de portapapeles para Windows y macOS.
 - [**TaBear**](https://www.tabear.app/) — un selector de navegadores para Windows y macOS: pregunta cuál debe abrir un enlace en vez de suponerlo. Si está instalado, los enlaces que abres desde Tisty pasan por él.

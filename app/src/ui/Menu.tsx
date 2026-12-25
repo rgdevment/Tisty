@@ -22,6 +22,7 @@ import {
   stepped,
   typedTo,
 } from "./menuKeys";
+import { searchField } from "./searchField";
 
 export interface Choice {
   key: string;
@@ -56,8 +57,8 @@ interface Props {
   whole?: boolean;
   keeps?: boolean;
   find?: string;
-  /** A line under the choices on how the keys walk them. */
-  foot?: string;
+  /** A line under the choices, as on how the keys walk them. */
+  foot?: ReactNode;
   /** Shortcuts in one row over the list, the choices most often wanted; they step aside while something is sought. */
   row?: Choice[];
   /** What is said when nothing answers what was sought. */
@@ -555,6 +556,7 @@ export default function Menu({
 
   const head: ReactNode = sifting && (
     <input
+      {...searchField}
       ref={field}
       type="search"
       value={asked}

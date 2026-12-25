@@ -1,20 +1,36 @@
-import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-api";
+import type { BarPlace, CommandRunArgs, PluginBarItem } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginSees, type Seen } from "../api/plugins";
-import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
-import { barOf, commandsOf, openPlugins, runCommand } from "./host";
+import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
+import { lackingSince } from "./lacking";
+import { wake } from "./onDemand";
+import { notDone } from "./saying";
+import { holderOf } from "./sheets";
 
-type Context = Omit<CommandAsked, "command">;
+type Context = Omit<CommandRunArgs, "command">;
 type FailWith = (text: string) => void;
 
 const PLAIN = "puzzle";
+
+/** What could not be done is said once: a permission it lacks is already told, with the way to give it. */
+export const commandSaid = (
+  plugin: Pick<OpenPlugin, "id" | "name">,
+  asked: CommandRunArgs,
+  failWith: FailWith,
+): void => {
+  const lacked = lackingSince(plugin.id);
+  void runCommand(plugin.id, asked).catch((problem) => {
+    if (!lacked()) failWith(notDone(plugin.name, problem));
+  });
+};
 
 const choice = (
   plugin: OpenPlugin,
   key: string,
   title: string,
-  asked: CommandAsked,
+  asked: CommandRunArgs,
   failWith: FailWith,
 ): Choice => ({
   key: `plugin:${plugin.id}:${key}`,
@@ -22,18 +38,17 @@ const choice = (
   label: title,
   hint: plugin.name,
   words: plugin.name,
-  onPick: () =>
-    void runCommand(plugin.id, asked).catch(() => failWith(fill("pluginNoAnswer", plugin.name))),
+  onPick: () => commandSaid(plugin, asked, failWith),
 });
 
 const holds = (item: PluginBarItem, plugin: string, seen: Seen): boolean => {
   if (!(plugin in seen.by)) return false;
-  const { types, locked = seen.locked, archived = seen.archived } = item.when ?? {};
-  const type = seen.by[plugin];
+  const { kinds, locked = seen.locked, archived = seen.archived } = item.when ?? {};
+  const kind = seen.by[plugin];
   return (
     locked === seen.locked &&
     archived === seen.archived &&
-    (!types || (type !== null && types.includes(type)))
+    (!kinds || (kind !== null && kinds.includes(kind)))
   );
 };
 
@@ -47,7 +62,7 @@ export const barChoices = (
     .filter(({ plugin, item }) => holds(item, plugin.id, seen))
     .flatMap(({ plugin, item }): Choice[] => {
       const now = itemOf(plugin.id, "bar", item.id);
-      if (now?.hidden) return [];
+      if (now?.hidden || !item.command) return [];
       const reason = now?.disabled ? item.reason : undefined;
       const asked = { ...context, command: item.command };
       const plain = choice(plugin, item.id, item.title, asked, failWith);
@@ -84,7 +99,7 @@ export const dropWaiting = () => {
 
 /** Opens a menu with what plugins add to it at its end; with nothing to add, at once. */
 export const withBars = (
-  where: Exclude<BarPlace, "view">,
+  where: Exclude<BarPlace, "view" | "block">,
   id: string,
   context: Context,
   failWith: FailWith,
@@ -92,12 +107,14 @@ export const withBars = (
 ) => {
   latest += 1;
   const mine = latest;
-  if (barOf(openPlugins(), where).length === 0) return open([]);
+  const theirs = barOf(openPlugins(), where);
+  if (theirs.length === 0) return open([]);
+  for (const { plugin } of theirs) wake(plugin.id);
   void seenSoon(where, id)
     .then((seen) => barChoices(where, seen, context, failWith))
     .catch((): Choice[] => [])
-    .then((theirs) => {
-      if (mine === latest) open(theirs);
+    .then((choices) => {
+      if (mine === latest) open(choices);
     });
 };
 
@@ -112,6 +129,17 @@ export const viewChoices = (plugin: string, view: string, failWith: FailWith): C
     { view },
     failWith,
   );
+
+export const sheetChoices = (kind: string, failWith: FailWith): Choice[] => {
+  const plugin = openPlugins().find((one) => one.id === holderOf(kind));
+  if (!plugin) return [];
+  const { commands, sheets = [] } = offered(plugin);
+  const menu = sheets.find((one) => one.kind === kind)?.menu ?? [];
+  return menu.flatMap((id) => {
+    const command = commands.find((one) => one.id === id);
+    return command ? [choice(plugin, id, command.title, { command: id }, failWith)] : [];
+  });
+};
 
 export const commandChoices = (context: Context, failWith: FailWith): Choice[] =>
   commandsOf(openPlugins()).map(({ plugin, command, title }) =>

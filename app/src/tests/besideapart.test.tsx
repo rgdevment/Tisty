@@ -7,10 +7,11 @@ import Beside from "../ui/Beside";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
 
 describe("a document opened in a window of its own", () => {
-  it("is asked from the document's panel, beside closing it", async () => {
+  it("is asked from the document's panel, at its foot", async () => {
     const onApart = vi.fn();
     render(
       <Beside
+        shape="tabs"
         title="Notas"
         paper="dev_a-0001"
         body="# Notas"
@@ -23,12 +24,11 @@ describe("a document opened in a window of its own", () => {
         making={false}
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={onApart}
       />,
     );
 
-    await userEvent.click(await screen.findByRole("button", { name: t("viewDocApart") }));
+    await userEvent.click(await screen.findByRole("button", { name: t("sideApart") }));
 
     expect(onApart).toHaveBeenCalledTimes(1);
   });

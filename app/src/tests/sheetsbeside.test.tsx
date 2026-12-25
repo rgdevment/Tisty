@@ -1,7 +1,7 @@
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, keymap, runScopeHandlers } from "@codemirror/view";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { blockKeys } from "tisty-editor/edit";
 import { acrossOf, PAPERS as KNOWN, sheetFor, sheeting, sizeOf, TALL } from "tisty-editor/read";
@@ -12,9 +12,16 @@ import Beside from "../ui/Beside";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
 
-const panel = (sheets: boolean, onSheets = vi.fn(), onLandscape = vi.fn(), leaf: Paper = "a4") =>
+const panel = (
+  sheets: boolean,
+  onSheets = vi.fn(),
+  onLandscape = vi.fn(),
+  leaf: Paper = "a4",
+  onLeaf = vi.fn(),
+) =>
   render(
     <Beside
+      shape="tabs"
       title="Notas"
       paper="dev_a-0001"
       body="# Notas"
@@ -23,7 +30,7 @@ const panel = (sheets: boolean, onSheets = vi.fn(), onLandscape = vi.fn(), leaf:
       heads={[]}
       pages={[]}
       leaf={leaf}
-      onLeaf={() => {}}
+      onLeaf={onLeaf}
       sheets={sheets}
       landscape={false}
       onSheets={onSheets}
@@ -31,22 +38,34 @@ const panel = (sheets: boolean, onSheets = vi.fn(), onLandscape = vi.fn(), leaf:
       making={false}
       onCopy={() => {}}
       onTakeOut={() => {}}
-      onShut={() => {}}
       onApart={() => {}}
     />,
   );
 
+const design = () => userEvent.click(screen.getByRole("tab", { name: t("designIs") }));
+
+const papers = () => within(document.querySelector("[data-sheet-choice]") as HTMLElement);
+const pressedOf = (name: string) =>
+  papers().getByRole("button", { name }).getAttribute("aria-pressed");
+
 describe("the sheets a document is read on", () => {
-  it("turns them on from a quiet switch and offers the orientation only once they are on", async () => {
+  it("turns them on by picking a paper and offers the orientation only once they are on", async () => {
     const onSheets = vi.fn();
-    const off = panel(false, onSheets);
+    const onLeaf = vi.fn();
+    const off = panel(false, onSheets, vi.fn(), "a4", onLeaf);
+    await design();
     expect(screen.queryByRole("button", { name: t("sheetsAcross") })).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: t("sheetsShown") }));
-    expect(onSheets).toHaveBeenCalledWith(true);
+    expect(pressedOf(t("sheetsNone"))).toBe("true");
+    expect(pressedOf(t("leafA4"))).toBe("false");
+    await userEvent.click(papers().getByRole("button", { name: t("leafLetter") }));
+    expect(onLeaf).toHaveBeenCalledWith("letter");
+    await userEvent.click(papers().getByRole("button", { name: t("sheetsNone") }));
+    expect(onSheets).toHaveBeenCalledWith(false);
     off.unmount();
 
     const onLandscape = vi.fn();
     panel(true, vi.fn(), onLandscape);
+    await design();
     await userEvent.click(await screen.findByRole("button", { name: t("sheetsAcross") }));
     expect(onLandscape).toHaveBeenCalledWith(true);
   });
@@ -86,16 +105,24 @@ describe("the sheets a document is read on", () => {
     expect(sheetFor("folio", true, "").wide).toBe(1248);
   });
 
-  it("offers A4, Letter and Folio, and still shows Tabloid on a document that has it", () => {
-    const words = () => screen.getAllByRole("button").map((one) => one.textContent);
+  it("offers A4, Letter and Folio, and still shows Tabloid on a document that has it", async () => {
+    const words = () =>
+      papers()
+        .getAllByRole("button")
+        .map((one) => one.textContent);
     const offered = panel(false).unmount;
-    expect(words()).toEqual(expect.arrayContaining([t("leafA4"), t("leafLetter"), t("leafFolio")]));
-    expect(words()).not.toContain(t("leafTabloid"));
+    await design();
+    expect(words()).toEqual([t("sheetsNone"), t("leafA4"), t("leafLetter"), t("leafFolio")]);
     offered();
-    panel(false, vi.fn(), vi.fn(), "tabloid");
-    expect(
-      screen.getByRole("button", { name: t("leafTabloid") }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    const unsheeted = panel(false, vi.fn(), vi.fn(), "tabloid").unmount;
+    await design();
+    expect(pressedOf(t("leafTabloid"))).toBe("false");
+    expect(pressedOf(t("sheetsNone"))).toBe("true");
+    unsheeted();
+    panel(true, vi.fn(), vi.fn(), "tabloid");
+    await design();
+    expect(pressedOf(t("leafTabloid"))).toBe("true");
+    expect(pressedOf(t("sheetsNone"))).toBe("false");
   });
 });
 

@@ -1,5 +1,7 @@
-import type { HueToken, Look, ThemeToken } from "tisty-api";
+import type { Hues, Look, ThemeToken } from "tisty-api";
 import { locale, onTongue } from "../locales";
+
+type HueToken = keyof Hues;
 
 export const THEME_TOKENS: readonly ThemeToken[] = [
   "bg",
@@ -33,12 +35,21 @@ export const HUE_TOKENS: readonly HueToken[] = [
   "coral",
 ];
 
-export const LOOK_METHOD = "look";
+export const LOOK_METHOD = "look.changed";
 export const LOOK_TIMEOUT_MS = 2_000;
 
+const isDark = (root: HTMLElement) =>
+  root.dataset.theme === "dark" || root.classList.contains("dark");
+
 export function lookNow(root: HTMLElement = document.documentElement): Look {
-  const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(root);
-  const read = (name: string) => style.getPropertyValue(`--tisty-${name}`).trim();
+  const around = document.documentElement;
+  const dark = isDark(root);
+  const styles = [(root.ownerDocument.defaultView ?? window).getComputedStyle(root)];
+  // A sheet names only the colours it wears: the rest are the window's, unless one is light and the other dark.
+  if (root !== around && isDark(around) === dark) styles.push(getComputedStyle(around));
+  const worn = (name: string) =>
+    styles.map((one) => one.getPropertyValue(name).trim()).find(Boolean) ?? "";
+  const read = (name: string) => worn(`--tisty-${name}`);
   const theme = Object.fromEntries(THEME_TOKENS.map((token) => [token, read(token)])) as Record<
     ThemeToken,
     string
@@ -47,8 +58,24 @@ export function lookNow(root: HTMLElement = document.documentElement): Look {
     HueToken,
     string
   >;
-  const dark = root.dataset.theme === "dark" || root.classList.contains("dark");
-  return { theme, hues, urgent: read("urgent"), lift: read("lift"), dark, language: locale() };
+  // The page's words, where the frame sits in one: its design says how large they are.
+  const words = root.querySelector(".page") ?? root;
+  const size = Number.parseFloat(
+    (root.ownerDocument.defaultView ?? window).getComputedStyle(words).fontSize,
+  );
+  return {
+    theme,
+    hues,
+    urgent: read("urgent"),
+    lift: read("lift"),
+    // A sheet that wears no look of the window gets what Classic draws, in colours of its own.
+    shade: worn("--look-shade") || (theme.hair && `0 0 0 1px ${theme.hair}`),
+    block: worn("--look-block") || theme.panel,
+    onAccent: theme.bg,
+    dark,
+    language: locale(),
+    ...(size > 0 ? { size } : {}),
+  };
 }
 
 // A theme reaches the window as an attribute on the root or a style in the head, so both are watched.
@@ -64,17 +91,29 @@ export function onLook(
     last = said;
     hear(now);
   };
-  const View = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
-  const watching = new View(changed);
-  watching.observe(root, {
-    attributes: true,
-    attributeFilter: ["data-theme", "data-plugin-theme", "style", "class", "lang"],
+  // A sheet wears the window's colours where it names none, so the window is watched with it.
+  const watching = [...new Set([root, document.documentElement])].map((one) => {
+    const View = one.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+    const each = new View(changed);
+    each.observe(one, {
+      attributes: true,
+      attributeFilter: [
+        "data-theme",
+        "data-plugin-theme",
+        "data-look",
+        "data-tone",
+        "style",
+        "class",
+        "lang",
+      ],
+    });
+    const { head } = one.ownerDocument;
+    if (head) each.observe(head, { childList: true, subtree: true, characterData: true });
+    return each;
   });
-  const head = root.ownerDocument.head;
-  if (head) watching.observe(head, { childList: true, subtree: true, characterData: true });
   const leave = onTongue(changed);
   return () => {
-    watching.disconnect();
+    for (const each of watching) each.disconnect();
     leave();
   };
 }

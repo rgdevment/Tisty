@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => ({
   on: true,
-  asked: [] as { name: string; html: string }[],
+  asked: [] as { name: string; html: string; lent?: string[] }[],
   answered: [] as unknown[],
   looks: undefined as undefined | (() => Promise<unknown>),
   blocks: [] as unknown[],
   inForce: undefined as undefined | (() => Promise<unknown[]>),
+  went: [] as string[],
 }));
 
 vi.mock("../featureFlags", async (original) => ({
@@ -24,6 +25,7 @@ vi.mock("../api/app", () => ({
 }));
 vi.mock("../api/plugins", () => ({
   pluginsInForce: () => (held.inForce ? held.inForce() : Promise.resolve([])),
+  officialsWent: async () => held.went,
 }));
 vi.mock("../plugins/pictures", async (original) => ({
   ...(await original<typeof import("../plugins/pictures")>()),
@@ -43,6 +45,19 @@ vi.mock("../plugins/pictures", async (original) => ({
 
 import { finishWhatIsAsked } from "../finishing";
 
+const charts = {
+  id: "acme",
+  name: "Charts",
+  granted: ["ui.blocks"],
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [{ language: "charts", title: "Chart", entry: "b.html", picture: "p.html" }],
+  },
+};
+const official = { ...charts, lentEverywhere: true };
+
 const fence = (language: string, source: string) =>
   `<figure class="code"><pre><code class="language-${language}">${source}</code></pre></figure>`;
 
@@ -54,7 +69,7 @@ beforeEach(() => {
   held.answered = [];
   held.blocks = [];
   held.looks = undefined;
-  held.inForce = undefined;
+  held.inForce = async () => [official];
 });
 afterEach(() => {
   document.body.innerHTML = "";
@@ -72,7 +87,6 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(held.blocks[0]).toEqual([
       { language: "charts", source: "a=1" },
       { language: "charts", source: "b=2" },
-      { language: "rust", source: "fn a() {}" },
     ]);
     const [answers] = held.answered as [Answer[]];
     expect(answers.map((one) => one.name)).toEqual(["a", "b"]);
@@ -81,6 +95,22 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers[0].html).toContain("night");
     expect(answers[1].html).toContain("language-rust");
     expect(answers.map((one) => one.notDrawn)).toEqual([0, 0]);
+  });
+
+  it("hands a community plugin only the pages Rust lends it, and shares the same words as code in the others", async () => {
+    held.inForce = async () => [charts];
+    held.asked = [
+      { name: "a", html: fence("charts", "same"), lent: [] },
+      { name: "b", html: fence("charts", "same"), lent: ["acme"] },
+      { name: "c", html: fence("charts", "secret") },
+    ];
+    await finishWhatIsAsked();
+
+    expect(held.blocks).toEqual([[{ language: "charts", source: "same" }]]);
+    const [answers] = held.answered as [Answer[]];
+    expect(answers.map((one) => one.html.includes("<svg"))).toEqual([false, true, false]);
+    expect(answers[0].html).toContain("same");
+    expect(answers.map((one) => one.notDrawn)).toEqual([0, 0, 0]);
   });
 
   it("asks for the width a page has on the web", async () => {
@@ -136,6 +166,37 @@ describe("finishing what is asked with what the plugins draw", () => {
     const [answers] = held.answered as [Answer[]];
     expect(answers[0].notDrawn).toBe(1);
     expect(answers[0].html).toContain("a=1");
+  });
+
+  it("draws a shared diagram unless the person turned its plugin off or the plugins cannot be read", async () => {
+    const asked = [
+      {
+        name: "a",
+        html: '<figure class="diagram"><pre><code class="language-mermaid">gantt</code></pre></figure>',
+      },
+    ];
+    const drawer = {
+      ...official,
+      contributes: {
+        ...charts.contributes,
+        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+      },
+    };
+    held.asked = asked;
+    held.inForce = async () => [drawer];
+    await finishWhatIsAsked();
+    held.inForce = async () => [];
+    await finishWhatIsAsked();
+    held.went = ["diagrams"];
+    await finishWhatIsAsked();
+    held.went = [];
+    held.inForce = () => Promise.reject(new Error("no"));
+    await finishWhatIsAsked();
+
+    const kinds = (held.answered as Answer[][]).map(
+      ([one]) => /<figure class="(\w+)">/.exec(one.html)?.[1],
+    );
+    expect(kinds).toEqual(["diagram", "diagram", "code", "code"]);
   });
 
   it("answers null when what is asked cannot be read", async () => {

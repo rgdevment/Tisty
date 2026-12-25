@@ -1,12 +1,23 @@
 import type { Editing } from "tisty-editor/edit";
 import { folded, foldWith } from "../folding";
+import { blockMarked, blockRevealed, blockWords } from "../plugins/blocks";
+import {
+  FOUND as FOUND_COLOUR,
+  FOUND_OVER,
+  forgetDrawnWords,
+  HERE as HERE_COLOUR,
+  HERE_INK,
+  HERE_OVER,
+  type Spot,
+} from "../plugins/drawnWords";
 
 export type Sought = { readonly at: number; readonly of: number };
 
 const FOUND = "tisty-found";
 const HERE = "tisty-found-here";
 const PAINT = "tisty-seeking";
-const PAINTED = `::highlight(${FOUND}){background-color:rgb(255 214 10 / 0.45)}::highlight(${HERE}){background-color:rgb(255 149 0 / 0.8);color:#1d1d1f}`;
+const PAINTED = `::highlight(${FOUND}){background-color:rgb(${FOUND_COLOUR} / ${FOUND_OVER})}::highlight(${HERE}){background-color:rgb(${HERE_COLOUR} / ${HERE_OVER});color:${HERE_INK}}@media screen{[data-sought]{outline:2px solid rgb(${FOUND_COLOUR} / 0.9)}[data-sought="here"]{outline-color:rgb(${HERE_COLOUR} / 0.9)}}`;
+const LENT = "figure.plugin-block";
 
 // A mark joins the letter before it, so a hit ending on that letter takes its whole syllable.
 const trails = (one: string) => /^\p{M}*$/u.test(folded(one));
@@ -55,36 +66,69 @@ const pointIn = (pieces: readonly Piece[], at: number, end: boolean) => {
   return { node: one.node, offset: at - one.from };
 };
 
-export const rangesIn = (sheet: Element, sought: string): Range[] => {
+/** A word in what a plugin draws, where the page has no text of its own to take. */
+export type Drawn = Omit<Spot, "here"> & { readonly drawn: HTMLElement };
+
+export type Hit = Range | Drawn;
+
+const isRange = (hit: Hit): hit is Range => "startContainer" in hit;
+
+const standing = (hit: Hit) => (isRange(hit) ? hit.startContainer : hit.drawn).isConnected;
+
+const isLent = (node: Node): node is HTMLElement =>
+  node.nodeType === Node.ELEMENT_NODE && (node as Element).matches(LENT);
+
+export const hitsIn = (sheet: Element, sought: string): Hit[] => {
   const page = sheet.ownerDocument;
-  const walker = page.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
-  const blocks: Array<{ text: string; pieces: Piece[] }> = [];
+  const walker = page.createTreeWalker(sheet, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const blocks: Array<{ text: string; pieces: Piece[] } | HTMLElement> = [];
   const seen = new Map<Element, boolean>();
   let block: Node | null = null;
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (isLent(node) && shown(node)) blocks.push(node);
+    if (node.nodeType !== Node.TEXT_NODE) continue;
     const holder = node.parentElement;
     if (!holder) continue;
     if (!seen.has(holder)) seen.set(holder, shown(holder));
     if (!seen.get(holder)) continue;
     const owner = blockOf(sheet, node);
-    if (owner !== block || !blocks.length) {
+    let last = blocks[blocks.length - 1];
+    if (owner !== block || !last || !("pieces" in last)) {
       block = owner;
-      blocks.push({ text: "", pieces: [] });
+      last = { text: "", pieces: [] };
+      blocks.push(last);
     }
-    const last = blocks[blocks.length - 1];
-    last.pieces.push({ node, from: last.text.length });
-    last.text += node.data;
+    last.pieces.push({ node: node as Text, from: last.text.length });
+    last.text += (node as Text).data;
   }
-  return blocks.flatMap(({ text, pieces }) =>
-    spansIn(text, sought).map(([from, to]) => {
+  return blocks.flatMap((one): Hit[] => {
+    if (!("pieces" in one))
+      return blockWords(one).flatMap((words, label) =>
+        spansIn(words, sought).map(([from, to]) => ({ drawn: one, label, from, to })),
+      );
+    const { text, pieces } = one;
+    return spansIn(text, sought).map(([from, to]) => {
       const start = pointIn(pieces, from, false);
       const end = pointIn(pieces, to, true);
       const range = page.createRange();
       range.setStart(start.node, start.offset);
       range.setEnd(end.node, end.offset);
       return range;
-    }),
-  );
+    });
+  });
+};
+
+const marker = () => {
+  let were = new Set<HTMLElement>();
+  return (all: readonly Hit[], here?: Hit) => {
+    const now = new Map<HTMLElement, Drawn[]>();
+    for (const one of all)
+      if (!isRange(one)) now.set(one.drawn, [...(now.get(one.drawn) ?? []), one]);
+    for (const one of were) if (!now.has(one)) blockMarked(one, []);
+    for (const [one, spots] of now)
+      blockMarked(one, spots, here && !isRange(here) ? here : undefined);
+    were = new Set(now.keys());
+  };
 };
 
 type Painted = { readonly add: (range: Range) => unknown; readonly clear: () => void };
@@ -96,16 +140,16 @@ type Painting = Window & {
 
 // The page lives in a frame, so the frame's own highlights and rules paint it.
 const painter = (page: Document) => {
-  const window = page.defaultView as Painting | null;
-  const highlights = window?.CSS?.highlights;
-  const Highlight = window?.Highlight;
-  if (!highlights || !Highlight) return null;
   if (!page.getElementById(PAINT)) {
     const rules = page.createElement("style");
     rules.id = PAINT;
     rules.textContent = PAINTED;
     page.head?.append(rules);
   }
+  const window = page.defaultView as Painting | null;
+  const highlights = window?.CSS?.highlights;
+  const Highlight = window?.Highlight;
+  if (!highlights || !Highlight) return null;
   return {
     paint: (name: string, ranges: Range[]) => {
       const painted = highlights.get(name);
@@ -137,23 +181,27 @@ const NONE: Sought = { at: 0, of: 0 };
 export const pageSeeker = (sheet: Element): Seeker => {
   const page = sheet.ownerDocument;
   const paints = painter(page);
+  const marked = marker();
   let said = "";
-  let ranges: Range[] = [];
+  let hits: Hit[] = [];
   let at = 0;
   const show = (scroll: boolean): Sought => {
-    const range = ranges[at];
-    if (!range) {
+    const hit = hits[at];
+    marked(hits, hit);
+    if (!hit) {
       paints?.wipe();
       return NONE;
     }
-    paints?.paint(FOUND, ranges);
-    paints?.paint(HERE, [range]);
-    if (scroll) range.startContainer.parentElement?.scrollIntoView({ block: "center" });
-    return { at: at + 1, of: ranges.length };
+    paints?.paint(FOUND, hits.filter(isRange));
+    paints?.paint(HERE, [hit].filter(isRange));
+    if (scroll && isRange(hit))
+      hit.startContainer.parentElement?.scrollIntoView({ block: "center" });
+    if (scroll && !isRange(hit)) blockRevealed(hit.drawn);
+    return { at: at + 1, of: hits.length };
   };
   const found = () => {
-    ranges = said ? rangesIn(sheet, said) : [];
-    at = Math.min(at, Math.max(0, ranges.length - 1));
+    hits = said ? hitsIn(sheet, said) : [];
+    at = Math.min(at, Math.max(0, hits.length - 1));
   };
   return {
     seek(asked) {
@@ -163,8 +211,8 @@ export const pageSeeker = (sheet: Element): Seeker => {
       return show(true);
     },
     step(by) {
-      if (ranges.some((one) => !one.startContainer.isConnected)) found();
-      if (ranges.length) at = (at + by + ranges.length) % ranges.length;
+      if (hits.some((one) => !standing(one))) found();
+      if (hits.length) at = (at + by + hits.length) % hits.length;
       return show(true);
     },
     again() {
@@ -172,9 +220,13 @@ export const pageSeeker = (sheet: Element): Seeker => {
       return show(false);
     },
     done(chosen) {
-      const range = ranges[at];
+      const hit = hits[at];
       paints?.wipe();
-      if (!chosen || !range?.startContainer.isConnected) return;
+      marked([]);
+      forgetDrawnWords();
+      if (!chosen || !hit || !standing(hit)) return;
+      const range = isRange(hit) ? hit : page.createRange();
+      if (!isRange(hit)) range.selectNode(hit.drawn);
       const window = page.defaultView;
       window?.focus();
       const choice = window?.getSelection();

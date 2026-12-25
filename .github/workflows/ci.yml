@@ -60,8 +60,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust_os == 'true'
     runs-on: ${{ matrix.os }}
-    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour.
-    timeout-minutes: 25
+    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour. The flags build and test twice.
+    timeout-minutes: ${{ matrix.part == 'flags' && 40 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +98,7 @@ jobs:
           # One job per system writes the cache: it builds the tests, and on main runs clippy too, for the clippy job to find its own there.
           save-if: ${{ github.ref == 'refs/heads/main' && matrix.part == '1/4' }}
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -109,17 +110,28 @@ jobs:
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - if: matrix.part != 'clippy' && matrix.part != 'flags'
         run: cargo nextest run --workspace --no-tests=pass ${{ matrix.part && format('--partition count:{0}', matrix.part) || '' }}
-      # features.toml keeps relay, phone and plugins off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
-      - name: The relay, phone and plugins flags still build
+      # features.toml keeps relay, phone and both plugin flags off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
+      - name: The build with every flag on still builds
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Every test and no filter: one behind a flag would be left out of a list of names, and nobody would know.
-      - name: Every GUI test passes with the relay, phone and plugins flags on
+      - name: Every GUI test passes with every flag on
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
+        run: cargo nextest run -p tisty-gui
+      # The five official plugins ship before the community's: here what is not Tisty's own is refused, so its tests differ.
+      - name: The build with the official plugins alone still builds
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
+        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      - name: Every GUI test passes with the official plugins alone
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
         run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
       - name: No test left a store in the temp folder
@@ -156,6 +168,7 @@ jobs:
           shared-key: workspace-macOS
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: ". -> target"
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -164,19 +177,19 @@ jobs:
       - name: The contracts hold in Rust too
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - run: cargo nextest run --workspace --no-tests=pass
-      - name: The relay, phone and plugins flags still build
+      - name: The build with every flag on still builds
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Built with the probe, so the step after this one compiles nothing again.
-      - name: Every GUI test passes with the relay, phone and plugins flags on
+      - name: Every GUI test passes with every flag on
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo nextest run -p tisty-gui --features isolation-probe --no-fail-fast
       - name: WebKit holds a plugin's frame apart from the window
         timeout-minutes: 15
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
           TISTY_ISOLATION_PROBE: 1
         run: cargo test -p tisty-gui --features isolation-probe --test isolation_macos
 
@@ -204,6 +217,7 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.rust == 'true' }}
+      - uses: ./.github/actions/officials
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: needs.changes.outputs.rust == 'true'
         with:
@@ -220,10 +234,15 @@ jobs:
         run: node scripts/leftover-stores.mjs "$TMPDIR"
       - if: needs.changes.outputs.rust == 'true'
         run: cargo test --doc --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore
-      - name: Every test of the crates that read the flags passes with relay, phone and plugins on
+      - name: Every test of the crates that read the flags passes with every flag on
         if: needs.changes.outputs.rust == 'true'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
+      - name: The same tests pass with the official plugins alone
+        if: needs.changes.outputs.rust == 'true'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
         run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
       - name: The core still passes its tests without the official plugins
         if: needs.changes.outputs.rust == 'true'
@@ -263,6 +282,7 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-android
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/officials
       - name: The runner's NDK compiles the C the crates carry
         run: |
           ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
@@ -329,12 +349,13 @@ jobs:
       - uses: ./.github/actions/gradle
         id: gradle
       # The shell carries the phone's window, which Vite builds before Gradle runs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - name: A debug APK for arm64 from the phone's shell
         working-directory: app/mobile
         run: |
@@ -437,7 +458,7 @@ jobs:
       || needs.changes.outputs.news_data == 'true'
       || needs.changes.outputs.locales_data == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app
@@ -445,16 +466,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: npm run lint
-      - run: npm run build
-      - run: npm test
+      - run: pnpm run lint
+      - run: pnpm run build
+      - run: pnpm test
       - name: Each window reaches only its own code
         run: node scripts/windows-apart.mjs
       - name: The count of calls to the core does what its tests say
@@ -478,7 +500,7 @@ jobs:
       - name: The Agents parity list names every agents suite in the window
         run: node scripts/agents-parity.mjs --check
       - name: The light viewer's own tests
-        run: npm test -w tisty-light-viewer
+        run: pnpm --filter tisty-light-viewer test
       - name: The light viewer stays light, with no React, and the app has no Solid
         run: node scripts/light-viewer.mjs
 
@@ -499,8 +521,10 @@ jobs:
         include:
           - name: without the official plugins
             flags: -brainsty_plugin,-agents_plugin
-          - name: with relay, phone and plugins on
-            flags: relay,phone,plugins
+          - name: with every flag on
+            flags: relay,phone,plugins,community_plugins
+          - name: with the official plugins alone
+            flags: plugins,-community_plugins
     defaults:
       run:
         working-directory: app
@@ -510,15 +534,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: npx tsc && npx vite build
-      - run: npx vitest run
+      - run: pnpm exec tsc && pnpm exec vite build
+      - run: pnpm exec vitest run
 
   engines:
     name: the page in WebKit and Chromium / ${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
@@ -549,12 +574,13 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.part == 'paced' && matrix.shard == '1/2'
@@ -591,12 +617,13 @@ jobs:
           prefix-key: v1-rust
           shared-key: pace
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-gauge --release
       - name: The store, the commands and a sync round, held to crates/tisty-gauge/budgets.json
@@ -653,13 +680,14 @@ jobs:
           prefix-key: v1-rust
           shared-key: workspace-macOS
           save-if: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - run: npx playwright install webkit chromium
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.shard
@@ -731,12 +759,13 @@ jobs:
           shared-key: workspace-Windows
           save-if: false
           workspaces: '. -> ../dev-drive/target'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.shard
         run: node app/scripts/engines.mjs edge --shard ${{ matrix.shard }}
@@ -774,12 +803,13 @@ jobs:
           shared-key: workspace-Windows
           save-if: false
           workspaces: '. -> ../dev-drive/target'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.shard
         run: node app/scripts/engines.mjs edge --native --shard ${{ matrix.shard }}
@@ -838,24 +868,27 @@ jobs:
           shared-key: ${{ github.event_name == 'pull_request' && 'release-windows-light' || 'release-windows' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: '. -> ../dev-drive/target'
+      # Before the version is stamped: an official says the first Tisty it runs on, and 0.0.1 is older than any.
+      - uses: ./.github/actions/officials
       # An unstamped 0.1.0 is taken for a developer's copy, which leaves the PATH alone.
       - uses: ./.github/actions/prepare
         with:
           version: 0.0.1
           targets: ""
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       # The same sidecar the release packs, built the same way.
       - name: The CLI rides along
         shell: bash
         run: ./scripts/sidecar.sh release
       - name: Bundle the installer
         working-directory: app
-        run: npx tauri build --bundles nsis
+        run: pnpm exec tauri build --bundles nsis
       - name: The official plugins go in only with their flag on
         shell: bash
         run: |
@@ -897,33 +930,46 @@ jobs:
           shared-key: release-windows-light
           save-if: true
           workspaces: '. -> ../dev-drive/target'
+      # Before the version is stamped: an official says the first Tisty it runs on, and 0.0.1 is older than any.
+      - uses: ./.github/actions/officials
       - uses: ./.github/actions/prepare
         with:
           version: 0.0.1
           targets: ""
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - name: The CLI rides along
         shell: bash
         run: ./scripts/sidecar.sh release
       - name: Build the window, which is what the cache holds
         working-directory: app
-        run: npx tauri build --no-bundle
+        run: pnpm exec tauri build --no-bundle
 
   # The debug build opened by tauri-driver and driven through WebDriver, on a store that is thrown away.
   # One job builds the window and the slices drive it, so the build is paid once and the cases split four ways.
   desktop-build:
-    name: the desktop window builds for the cases
+    name: the desktop window builds for the cases${{ matrix.named && format(' / with {0} on', matrix.named) || '' }}
     needs: changes
     if: needs.changes.outputs.window == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The window as it ships, and one that takes community plugins for the cases that install one.
+        include:
+          - window: desktop-window
+          - window: desktop-window-plugins
+            named: plugins
+            flags: plugins,community_plugins
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      TISTY_FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -931,14 +977,16 @@ jobs:
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: desktop
+          shared-key: desktop${{ matrix.named && format('-{0}', matrix.named) || '' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/officials
       # The debug CLI is the one the window carries and the one the cases run as an assistant would.
       - name: The CLI rides along
         shell: bash
@@ -951,20 +999,21 @@ jobs:
       - name: Build the debug window
         shell: bash
         working-directory: app
-        run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build"}}'
+        run: pnpm exec tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"pnpm run build"}}'
       - name: The window the slices drive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-window
+          name: ${{ matrix.window }}
           path: |
             target/debug/tisty-gui.exe
             target/debug/tisty.exe
             target/debug/resources
+            target/debug/plugins
           if-no-files-found: error
           retention-days: 1
 
   desktop-shards:
-    name: the desktop window driven / ${{ matrix.shard }}
+    name: the desktop window driven / ${{ matrix.shard || 'plugins' }}
     needs: [changes, desktop-build]
     if: needs.changes.outputs.window == 'true'
     runs-on: windows-latest
@@ -975,22 +1024,28 @@ jobs:
         # app/e2e/shard.test.mjs holds that the slices are one set of files, each once.
         include:
           - shard: "1/4"
+            window: desktop-window
           - shard: "2/4"
+            window: desktop-window
           - shard: "3/4"
+            window: desktop-window
           - shard: "4/4"
+            window: desktop-window
+          - window: desktop-window-plugins
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: desktop-window
+          name: ${{ matrix.window }}
           path: target/debug
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: driver
@@ -1001,12 +1056,21 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: cargo install tauri-driver --locked --version 2.2.0 --force
       - name: Drive it
+        if: matrix.shard
         shell: bash
         working-directory: app
         timeout-minutes: 35
         env:
           E2E_OUT: ${{ runner.temp }}/e2e-out
-        run: npm run e2e -- --shard ${{ matrix.shard }}
+        run: pnpm run e2e --shard ${{ matrix.shard }}
+      - name: Drive it with a plugin
+        if: ${{ !matrix.shard }}
+        shell: bash
+        working-directory: app
+        timeout-minutes: 35
+        env:
+          E2E_OUT: ${{ runner.temp }}/e2e-out
+        run: pnpm run e2e --plugins
       - name: Open the window by itself to see why it did not start
         if: failure()
         timeout-minutes: 3
@@ -1072,12 +1136,13 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       # guide.yml runs after release verification, so a window change that breaks the script would otherwise wait for the release.
       # Mermaid lays out only in a browser, so only one can say that what travels speaks the contract.
       - run: node app/scripts/finished.mjs
@@ -1109,22 +1174,25 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/browsers
         with:
           engines: chromium
-      - run: npx biome check .
+      - run: pnpm exec biome check .
         working-directory: templates
       - name: The types and the rules it carries are Tisty's of today
         run: node scripts/plugin-kit.mjs --check
-      - run: node --test scripts/plugin-contract.test.mjs scripts/contract-apart.test.mjs
+      - run: node --test scripts/plugin-contract.test.mjs scripts/plugin-contract-version.test.mjs scripts/contract-apart.test.mjs
+      - name: The contract keeps what its last published version promised
+        run: node scripts/plugin-contract-version.mjs
       - run: node scripts/contract-apart.mjs
-      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/plugin-bridge.test.mjs scripts/plugin-create.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.
@@ -1158,13 +1226,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci --no-workspaces
-      - run: npm run lint:md
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --filter tisty
+      - run: pnpm run lint:md
 
   audit:
     name: advisories + licences
@@ -1179,7 +1248,7 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check bans licenses sources
-      # A warning on a pull request, like npm's: an advisory published today would otherwise fail every one at once.
+      # A warning on a pull request, like pnpm's: an advisory published today would otherwise fail every one at once.
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         with:
@@ -1195,6 +1264,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -1202,19 +1272,19 @@ jobs:
       # A warning, never a red check: an advisory published today would otherwise fail every pull request at once.
       - name: Advisories at moderate or above, in the window and in the repository tooling
         run: |
-          npm audit --package-lock-only --json > "$RUNNER_TEMP/audit.json" || true
-          if ! jq -e '.vulnerabilities' "$RUNNER_TEMP/audit.json" > /dev/null; then
-            echo "::warning::npm audit gave no report for package-lock.json"
+          pnpm audit --json > "$RUNNER_TEMP/audit.json" || true
+          if ! jq -e '.advisories' "$RUNNER_TEMP/audit.json" > /dev/null; then
+            echo "::warning::pnpm audit gave no report for pnpm-lock.yaml"
             exit 0
           fi
-          found=$(jq -r '[.vulnerabilities[].via[] | objects
-            | select(.severity != "low" and .severity != "info") | "\(.severity) \(.name) \(.url)"]
+          found=$(jq -r '[.advisories[]
+            | select(.severity != "low" and .severity != "info") | "\(.severity) \(.module_name) \(.url)"]
             | unique[]' "$RUNNER_TEMP/audit.json")
           if [ -n "$found" ]; then
             echo "$found"
-            echo "::warning::npm advisories at moderate or above in package-lock.json"
+            echo "::warning::npm advisories at moderate or above in pnpm-lock.yaml"
           else
-            echo "package-lock.json: nothing at moderate or above"
+            echo "pnpm-lock.yaml: nothing at moderate or above"
           fi
 
   # Sonar judges main against the last version, not the last push: a run that measures only part of the code reads the rest as uncovered.
@@ -1259,11 +1329,16 @@ jobs:
         with:
           tool: nextest
 
+      # This checks out the head of the pull request, and one cut from an older main has no such step.
+      - uses: ./.github/actions/officials
+        if: hashFiles('.github/actions/officials/action.yml') != ''
       - name: The crates the window does not need to build
         run: |
+          officials=()
+          if [ -d crates/tisty-officials ]; then officials=(-p tisty-officials); fi
           cargo llvm-cov nextest \
             -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google -p tisty-onedrive -p tisty-webdav \
-            -p tisty-cli -p tisty-share-proto -p tisty-envelope -p tisty-sharing -p tisty-platform -p tisty-gauge -p tisty-plugin \
+            -p tisty-cli -p tisty-share-proto -p tisty-envelope -p tisty-sharing -p tisty-platform -p tisty-gauge -p tisty-plugin "${officials[@]}" \
             --partition count:${{ matrix.part }} \
             --lcov --output-path lcov-rust-${{ matrix.index }}.info
 
@@ -1299,19 +1374,20 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: The window
         run: |
-          npm ci
-          npm run test:coverage --workspace app -- --shard=${{ matrix.index }}/2
+          pnpm install --frozen-lockfile
+          pnpm --filter tisty-gui run test:coverage --shard=${{ matrix.index }}/2
       - name: The light viewer
         if: matrix.index == 1
-        run: npm run test:coverage --workspace tisty-light-viewer
+        run: pnpm --filter tisty-light-viewer run test:coverage
 
       - name: Every path is relative to the repository, which is what Sonar reads
         run: |

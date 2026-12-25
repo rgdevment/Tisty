@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { HelpEntry } from "../guide/calls";
 import { describedBy, searched, sectionsOf, suggestedFor } from "../guide/help";
 import { fill, t } from "../locales";
+import { searchField } from "./searchField";
 
 interface Props {
   readonly entries: HelpEntry[];
@@ -30,11 +31,14 @@ export default function HelpHome({ entries, more, bodies, from, onOpen, onMarkdo
     <div className="scroller min-h-0 flex-1 overflow-y-auto px-8 pb-10">
       <div className="mx-auto flex max-w-[860px] flex-col gap-7 pt-4">
         <header className="flex flex-col gap-2.5">
-          <h1 className="text-[21px] font-semibold text-ink">{t("helpAsk")}</h1>
+          <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">
+            {t("helpAsk")}
+          </h1>
           <label htmlFor="help-search" className="text-[12.5px] text-soft">
             {t("helpSearch")}
           </label>
           <input
+            {...searchField}
             id="help-search"
             type="search"
             value={asked}

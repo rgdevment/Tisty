@@ -3,9 +3,11 @@ import type { Carried } from "../api/sync";
 import type { Footing } from "../footing";
 import { footNow } from "../footNow";
 import { BridgeRefusal, type Methods } from "./bridge";
+import { handless } from "./gesture";
 import { refused } from "./methods";
 
-export const ROUND_METHOD = "sync.round";
+export const ROUND_METHOD = "sync.run";
+const PERMISSION = "sync.run";
 
 // How a round a plugin asked for ended: what moved, never which documents or tasks. "off": this computer syncs
 // through nothing. "held": Tisty does not sync right now, for the person paused it, it is offline, a choice or a
@@ -30,10 +32,10 @@ const empty = (args: unknown) =>
 export function rounds(plugin: string, allowed: () => boolean): Methods {
   return {
     [ROUND_METHOD]: {
-      permission: ROUND_METHOD,
+      permission: PERMISSION,
       run: async (args) => {
         if (!empty(args)) throw new BridgeRefusal("invalid");
-        if (!allowed()) throw new BridgeRefusal("denied");
+        if (!allowed()) throw handless();
         await pluginRound(plugin).catch(refused);
         const carried = rounder ? await rounder() : "off";
         // Only a round that set out is counted for the day; one held back cost the place nothing.

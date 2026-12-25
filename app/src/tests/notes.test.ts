@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import said from "../../../core-plugins/ideas/tests/sheet.json";
+import sheet from "../../../core-plugins/ideas/tests/sheet.md?raw";
 import {
   added,
   boardOf,
@@ -184,5 +186,17 @@ describe("a note's time", () => {
     expect(boardOf(joined).notes).toEqual([
       { heading: "uno", text: "primera\n[!IDEA] dos\nsegunda" },
     ]);
+  });
+});
+
+describe("the sheet the core and the official plugin read too", () => {
+  it("says the same ideas", () => {
+    expect(boardOf(sheet).notes).toEqual(said.ideas);
+    expect(boardOf(sheet.replace(/\n/g, "\r\n")).notes).toEqual(said.ideas);
+  });
+
+  it("loses one idea alone when one is dropped", () => {
+    for (const at of said.ideas.keys())
+      expect(boardOf(dropped(sheet, at)).notes).toEqual(said.ideas.filter((_, i) => i !== at));
   });
 });

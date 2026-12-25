@@ -11,7 +11,7 @@ use ulid::Ulid;
 
 use super::*;
 
-const ALL: [&str; 3] = ["ui.commands", "ui.views", "ui.bars"];
+const ALL: [&str; 4] = ["ui.commands", "ui.views", "ui.bars", "ui.blocks"];
 
 fn grant(id: &str, reach: Reach) -> Grant {
     Grant {
@@ -57,6 +57,11 @@ fn installed(cache: &Path, id: &str) -> Installed {
             "bars": [
                 { "id": "send", "title": "Send", "where": "doc", "command": "go", "reason": "No board is open" },
                 { "id": "plain", "title": "Plain", "where": "doc", "command": "go" },
+                { "id": "share", "title": "Share", "where": "block", "command": "share" },
+                { "id": "draft", "title": "Draft", "where": "block" },
+            ],
+            "blocks": [
+                { "language": "kanban:card", "title": "Card", "entry": "card.html", "window": "window.html" },
             ],
         },
     });
@@ -67,6 +72,8 @@ fn installed(cache: &Path, id: &str) -> Installed {
         ),
         ("board.html".to_owned(), b"<p>board</p>".to_vec()),
         ("index.html".to_owned(), b"<p>main</p>".to_vec()),
+        ("card.html".to_owned(), b"<p>card</p>".to_vec()),
+        ("window.html".to_owned(), b"<p>window</p>".to_vec()),
     ]);
     let folder = cache.join(PACKAGES).join(id);
     std::fs::create_dir_all(&folder).unwrap();
@@ -105,19 +112,28 @@ impl Room {
     }
 
     fn set_at(&self, items: Value, now: Instant) -> Result<(), Fault> {
+        self.set_from(None, items, now).map(drop)
+    }
+
+    fn set_from(&self, window: At, items: Value, now: Instant) -> Result<bool, Fault> {
         let args = json!({ "items": items });
         set(
             &self.items,
             self.cache.path(),
             &self.record,
             &args,
+            window,
             now,
             &|| false,
         )
     }
 
     fn shown(&self) -> Value {
-        serde_json::to_value(self.items.standing(&self.approved)).unwrap()
+        self.shown_by(None)
+    }
+
+    fn shown_by(&self, window: At) -> Value {
+        serde_json::to_value(self.items.standing(&self.approved, window)).unwrap()
     }
 }
 
@@ -188,9 +204,9 @@ fn each_kind_of_entry_needs_its_own_permission() {
     let bar = json!([{ "kind": "bar", "id": "send", "hidden": true }]);
     let view = json!([{ "kind": "view", "id": "board", "hidden": true }]);
     let print = room.record.print.clone();
-    for (held, opens, shut) in [
-        (&["ui.views"][..], &view, &bar),
-        (&["ui.bars", "ui.commands"][..], &bar, &view),
+    for (held, opens, shut, lacks) in [
+        (&["ui.views"][..], &view, &bar, "ui.bars"),
+        (&["ui.bars", "ui.commands"][..], &bar, &view, "ui.views"),
     ] {
         room.record = Installed {
             print: print.clone(),
@@ -199,7 +215,7 @@ fn each_kind_of_entry_needs_its_own_permission() {
         assert_eq!(room.set(opens.clone()), Ok(()), "{held:?}");
         assert_eq!(
             room.set(shut.clone()),
-            Err(Refused::Denied.into()),
+            Err(lacking(lacks, tisty_plugin::calls::Ask::Never).into()),
             "{held:?}"
         );
     }
@@ -207,7 +223,10 @@ fn each_kind_of_entry_needs_its_own_permission() {
         print,
         ..given("kanban", &["ui.bars"])
     };
-    assert_eq!(room.set(bar), Err(Refused::Denied.into()));
+    assert_eq!(
+        room.set(bar),
+        Err(lacking("ui.commands", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -223,7 +242,7 @@ fn it_is_held_to_a_pace_and_a_plugin_never_spends_anothers() {
         Err(Refused::Busy.into())
     );
     let other = given("weather", &ALL);
-    assert_eq!(room.items.paced(&other, start), Ok(()));
+    assert_eq!(room.items.paced(&other, None, start), Ok(()));
     assert_eq!(room.set_at(one, start + A_WHILE), Ok(()));
 }
 
@@ -255,6 +274,7 @@ fn a_call_stopped_meanwhile_changes_nothing() {
         cache,
         &room.record,
         &args,
+        None,
         Instant::now(),
         &|| true,
     );
@@ -277,6 +297,7 @@ fn whether_a_call_still_stands_is_asked_while_nothing_else_can_forget() {
         cache,
         &room.record,
         &args,
+        None,
         Instant::now(),
         &stands,
     )
@@ -292,7 +313,7 @@ fn a_page_that_starts_again_finds_its_entries_as_declared_and_its_pace_as_it_was
     for _ in 0..MOST_AT_A_TIME {
         room.set_at(off.clone(), start).unwrap();
     }
-    room.items.forget("kanban");
+    room.items.forget("kanban", None);
     assert_eq!(room.shown(), json!([]));
     assert_eq!(room.set_at(off, start), Err(Refused::Busy.into()));
 }
@@ -390,7 +411,7 @@ fn a_menu_on_a_task_a_list_or_a_folder_tells_only_those_that_reach_it() {
     ];
 
     let of = |state: &State, at, id: Ulid| seen(state, &all, at, &id.to_string());
-    assert_eq!(who(of(&state, Bar::Tasks, task)), ["tasks"]);
+    assert_eq!(who(of(&state, Bar::Task, task)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::List, list)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::Folder, work)), ["docs"]);
     assert_eq!(of(&state, Bar::View, work), None);
@@ -398,4 +419,161 @@ fn a_menu_on_a_task_a_list_or_a_folder_tells_only_those_that_reach_it() {
 
     apply(&mut state, Op::ListArchive { id: list });
     assert!(of(&state, Bar::List, list).unwrap().archived);
+}
+
+const ONE: At = Some("view-1");
+const TWO: At = Some("view-2");
+
+fn entry(id: &str, hidden: bool, disabled: bool, active: bool, count: u32) -> Value {
+    json!({
+        "plugin": "kanban", "kind": "bar", "id": id,
+        "hidden": hidden, "disabled": disabled, "active": active, "count": count,
+    })
+}
+
+#[test]
+fn two_windows_of_one_plugin_keep_each_their_own() {
+    let room = room();
+    let now = Instant::now();
+    let counted = json!([{ "kind": "bar", "id": "share", "count": 2 }]);
+    let hidden = json!([{ "kind": "bar", "id": "share", "hidden": true }]);
+    assert_eq!(room.set_from(ONE, counted, now), Ok(false));
+    assert_eq!(room.set_from(TWO, hidden, now), Ok(false));
+
+    assert_eq!(
+        room.shown_by(ONE),
+        json!([entry("share", false, false, false, 2)])
+    );
+    assert_eq!(
+        room.shown_by(TWO),
+        json!([entry("share", true, false, false, 0)])
+    );
+    assert_eq!(room.shown(), json!([]));
+
+    room.items.forget("kanban", ONE);
+    assert_eq!(room.shown_by(ONE), json!([]));
+    assert_eq!(
+        room.shown_by(TWO),
+        json!([entry("share", true, false, false, 0)])
+    );
+}
+
+#[test]
+fn a_button_of_a_block_window_changes_only_from_that_window() {
+    let room = room();
+    let items = json!([{ "kind": "bar", "id": "share", "hidden": true }]);
+    let said = room.set(items).unwrap_err();
+    assert_eq!(said.why, Refused::Invalid);
+    assert_eq!(said.data, Some(json!({ "field": "items" })));
+    assert_eq!(room.shown(), json!([]));
+}
+
+#[test]
+fn an_option_of_a_menu_changed_from_a_block_window_goes_to_the_main_one() {
+    let room = room();
+    let items = json!([
+        { "kind": "bar", "id": "plain", "hidden": true },
+        { "kind": "bar", "id": "share", "active": true },
+    ]);
+    assert_eq!(room.set_from(ONE, items, Instant::now()), Ok(true));
+    assert_eq!(room.shown(), json!([entry("plain", true, false, false, 0)]));
+    assert_eq!(
+        room.shown_by(ONE),
+        json!([entry("share", false, false, true, 0)])
+    );
+}
+
+#[test]
+fn a_window_that_closes_takes_only_what_was_said_of_it() {
+    let room = room();
+    let now = Instant::now();
+    let lit = json!([{ "kind": "bar", "id": "share", "active": true }]);
+    let shut = json!([{ "kind": "bar", "id": "plain", "hidden": true }]);
+    room.set_from(ONE, lit.clone(), now).unwrap();
+    room.set_from(TWO, lit, now).unwrap();
+    room.set(shut).unwrap();
+
+    room.items.closed("view-1");
+
+    assert_eq!(room.shown_by(ONE), json!([]));
+    assert_eq!(
+        room.shown_by(TWO),
+        json!([entry("share", false, false, true, 0)])
+    );
+    assert_eq!(room.shown(), json!([entry("plain", true, false, false, 0)]));
+}
+
+#[test]
+fn words_with_no_command_change_only_in_whether_they_are_active() {
+    let room = room();
+    let now = Instant::now();
+    for change in [
+        json!({ "hidden": false }),
+        json!({ "disabled": false }),
+        json!({ "count": 1 }),
+        json!({ "count": null }),
+    ] {
+        let mut one = change.clone();
+        one["kind"] = json!("bar");
+        one["id"] = json!("draft");
+        let said = room.set_from(ONE, json!([one]), now).unwrap_err();
+        assert_eq!(said.why, Refused::Invalid, "{change}");
+    }
+    let lit = json!([{ "kind": "bar", "id": "draft", "active": true }]);
+    assert_eq!(room.set_from(ONE, lit, now), Ok(false));
+    assert_eq!(
+        room.shown_by(ONE),
+        json!([entry("draft", false, false, true, 0)])
+    );
+}
+
+#[test]
+fn what_is_in_a_block_window_needs_ui_bars_and_ui_blocks() {
+    let mut room = room();
+    let now = Instant::now();
+    let share = json!([{ "kind": "bar", "id": "share", "hidden": true }]);
+    let print = room.record.print.clone();
+    for (held, said) in [
+        (&["ui.bars", "ui.blocks"][..], Ok(false)),
+        (
+            &["ui.bars", "ui.commands"][..],
+            Err(lacking("ui.blocks", tisty_plugin::calls::Ask::Never)),
+        ),
+        (
+            &["ui.blocks", "ui.commands"][..],
+            Err(lacking("ui.bars", tisty_plugin::calls::Ask::Never)),
+        ),
+    ] {
+        room.record = Installed {
+            print: print.clone(),
+            ..given("kanban", held)
+        };
+        let got = room.set_from(ONE, share.clone(), now);
+        assert_eq!(got, said.map_err(Refused::into), "{held:?}");
+    }
+}
+
+#[test]
+fn the_pace_of_one_window_is_never_spent_by_another() {
+    let room = room();
+    let start = Instant::now();
+    let one = json!([{ "kind": "bar", "id": "share", "count": 1 }]);
+    for _ in 0..MOST_AT_A_TIME {
+        room.set_from(ONE, one.clone(), start).unwrap();
+    }
+    assert_eq!(
+        room.set_from(ONE, one.clone(), start),
+        Err(Refused::Busy.into())
+    );
+    assert_eq!(room.set_from(TWO, one, start), Ok(false));
+    let view = json!([{ "kind": "view", "id": "board", "count": 1 }]);
+    assert_eq!(room.set_at(view, start), Ok(()));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

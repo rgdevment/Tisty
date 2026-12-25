@@ -6,7 +6,8 @@ import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { capped } from "../format";
 import { AGENTS, agentsHidden, useHidden } from "../hiding";
 import { fill, t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
+import { OFFICIAL_ICONS } from "../officialIcons";
+import { useAgentsWork } from "../plugins/agentsWork";
 import SidePluginViews from "../plugins/SidePluginViews";
 import type { Chosen, Named } from "../views";
 import { useAgentsStage } from "./AgentsMark";
@@ -73,14 +74,20 @@ export default function SideRail({
   const veiled = useHidden();
   const { root, stage: seen } = useAgentsStage(papers);
   // Without its plugin nobody answers askAgents(): the AGENTS folder is drawn and opened like any other.
-  const stage = AGENTS_PLUGIN ? seen : undefined;
+  const works = useAgentsWork();
+  const stage = works ? seen : undefined;
   const agentsAway = agentsHidden(veiled, root);
   const top: Shelved[] = papers.folders
     .filter((one) => one.parent === null && !one.away && !veiled.includes(one.id))
     .filter((one) => one.id !== root || !agentsAway)
     .map((one) => ({ ...one, name: folderShown(one), stage: one.id === root ? stage : undefined }));
-  if (AGENTS_PLUGIN && !root && !agentsAway)
-    top.push({ id: AGENTS, name: t("agentsName"), icon: "robot", stage: "unbrought" });
+  if (works && !root && !agentsAway)
+    top.push({
+      id: AGENTS,
+      name: t("agentsName"),
+      icon: OFFICIAL_ICONS.agents,
+      stage: "unbrought",
+    });
   const fits = fitting(top.length, room, STEP);
   const hidden = top.length - fits;
   const plain = !chosen.list && !chosen.tags?.length;

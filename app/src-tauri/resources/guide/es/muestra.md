@@ -7,7 +7,7 @@ fuente: la guía de Tisty
 Esta hoja es el muestrario de la guía.
 Tiene uno de todo lo que cabe en un documento: su ejemplo vivo, cómo se escribe y con qué se combina.
 Está para que la mires, la edites y la imprimas.
-Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgdevment/Tisty/issues).
+Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgment-dev/Tisty/issues).
 
 Puedes leerla de tres maneras:
 
@@ -21,7 +21,7 @@ Puedes leerla de tres maneras:
 
 Esta hoja empieza con un bloque de propiedades entre dos líneas `---`, antes del título.
 La página no lo dibuja.
-Lo encuentras en el panel de al lado, en **Detalles**.
+Lo encuentras en el panel de al lado, en **Datos**.
 Ahí, **Editar**, junto a **Propiedades**, lo abre en su propia ventana, tal como está escrito.
 
 ```yaml title="Las primeras líneas de esta hoja"
@@ -41,7 +41,7 @@ Cualquier otra, como `fuente:`, se guarda tal cual.
 
 Un diseño cambia cómo se ve un documento, con todas sus páginas, sin tocar una palabra.
 Esta hoja es una página de la guía, así que lleva el diseño de la guía.
-Para probar otro, presiona una de las líneas de color del panel de su portada, o presiona un nombre en su sección **Diseños de documento**.
+Para probar otro, presiona uno de los colores de **Diseño** en el panel de su portada, o presiona un nombre en su sección **Diseños de documento**.
 Luego vuelve a mirar esta hoja.
 En un documento tuyo, un enlace como este le pone ese diseño cuando lo presionas.
 
@@ -965,7 +965,7 @@ Y en la página de una tarea, cada parte es una tarjeta igual, con sus pasos hec
 Un enlace solo en su párrafo se ve con la letra y el color de su sitio.
 **Traer la vista previa** le pone el título y la imagen que el sitio ofrece.
 
-[Tisty en GitHub](https://github.com/rgdevment/Tisty)
+[Tisty en GitHub](https://github.com/rgment-dev/Tisty)
 
 Una dirección sola hace lo mismo:
 
@@ -978,7 +978,7 @@ https://www.tisty.app
 **Salto de página**, en el menú `/`, o `Ctrl`/`⌘` + `Enter`: una línea con solo `---`.
 En pantalla se ve como un corte. Al imprimir o en el PDF, lo que sigue empieza en la hoja siguiente.
 Esta hoja tiene uno entre cada parte, y aquí va otro.
-Enciende **Hojas**, en el panel de al lado, y mira dónde cae la última línea.
+Elige un papel en el panel de al lado, en **Diseño**, y mira dónde cae la última línea.
 
 ---
 

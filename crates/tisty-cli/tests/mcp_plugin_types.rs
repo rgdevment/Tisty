@@ -1,4 +1,5 @@
-// A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag.
+// A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag, and
+// those of a plugin Tisty did not make only with `community_plugins` too.
 #![allow(dead_code)]
 
 use std::io::Write;
@@ -10,8 +11,8 @@ use tisty_core::{Config, Paths};
 use tisty_plugin::record::{PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
-mod person;
-mod plugged;
+use crate::person;
+use crate::plugged;
 
 use plugged::Plugged;
 
@@ -26,8 +27,7 @@ const TOLD: &str = "The plugin `kanban-board` declares this type of document and
                     \"kanban-board\"`).";
 const TAIL: &str = "Its guide: `workspace_help` (`kind: \"plugins\"`, `topic: \"kanban-board\"`).";
 const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this computer";
-const SETTLED: &str = "Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
-                       Nothing was written.";
+const SETTLED: &str = "Tell the person: Settings › Plugins says why, and there they turn it on again, reinstall it or remove it. Nothing was written.";
 
 fn marked(body: &str) -> String {
     format!("---\nkind: {KIND}\n---\n\n{body}")
@@ -45,7 +45,7 @@ fn declared(made_by: &str, mode: &str, rewrite: &str, attach: bool) -> Value {
     json!({
         "kind": KIND,
         "marker": {"field": "kind", "value": KIND},
-        "made_by": made_by,
+        "madeBy": made_by,
         "write": {"mode": mode, "signed": false, "rewrite": rewrite, "attach": attach},
     })
 }
@@ -180,7 +180,7 @@ impl Served {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
+#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
 mod on {
     use super::*;
 
@@ -1075,5 +1075,25 @@ mod off {
 
         assert!(!refused(&patched), "{patched}");
         assert!(!refused(&made), "{made}");
+    }
+}
+
+#[cfg(all(tisty_flag = "plugins", not(tisty_flag = "community_plugins")))]
+mod officials_alone {
+    use super::*;
+
+    #[test]
+    fn a_plugin_tisty_did_not_make_rules_nothing_and_offers_no_guide_though_the_switch_says_on() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "none", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+
+        let read = served.reads(&file, "content");
+        let added = served.appends(&file, "tres");
+        let offered = served.call("workspace_help", json!({ "kind": "plugins" }));
+
+        assert!(!text(&read).contains(TOLD), "{read}");
+        assert!(!refused(&added), "{added}");
+        assert!(!text(&offered).contains(PLUGIN), "{offered}");
     }
 }

@@ -53,10 +53,15 @@ fn shop_keeps_its_contract() {
 fn plugin_frames_keep_their_contract() {
     use crate::platform::PluginFrames;
     conformance::plugin_frames(&Current);
+    assert!(!Current.frames_ask_the_window());
     let scheme = crate::plugin_frame::SCHEME;
     assert_eq!(
         Current.scheme_origin(scheme),
         format!("http://{scheme}.localhost")
+    );
+    assert_eq!(
+        Current.scheme_origin_at(scheme, "demo"),
+        format!("http://{scheme}.demo.addons.localhost")
     );
     assert!(Current.frames_held_apart());
 }

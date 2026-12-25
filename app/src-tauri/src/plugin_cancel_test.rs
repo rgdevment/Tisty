@@ -16,6 +16,7 @@ fn a_stopped_plan_gives_up_with_cancelled_instead_of_a_partial_answer() {
 
     let got = plan_until(
         &state,
+        Path::new(""),
         &everything(),
         Method::TasksList,
         &json!({}),
@@ -32,6 +33,7 @@ fn a_plan_stopped_halfway_stops_reading_the_rest_of_the_items() {
 
     let got = plan_until(
         &state,
+        Path::new(""),
         &everything(),
         Method::TasksList,
         &json!({}),
@@ -51,6 +53,7 @@ fn a_plan_that_is_never_stopped_answers_like_the_plain_one() {
 
     let until = plan_until(
         &state,
+        Path::new(""),
         &everything(),
         Method::TasksList,
         &json!({}),
@@ -74,7 +77,7 @@ fn a_call_stopped_before_its_files_are_read_never_reads_them() {
 
     let got = finish_until(Planned::Ready(json!([1])), &paths, None, &|| true);
 
-    assert_eq!(got, Err(Refused::Cancelled));
+    assert_eq!(got, Err(Refused::Cancelled.into()));
 }
 
 #[test]
@@ -88,7 +91,7 @@ fn a_call_stopped_while_it_finishes_returns_cancelled_and_not_its_value() {
         asked.get() > 1
     });
 
-    assert_eq!(got, Err(Refused::Cancelled));
+    assert_eq!(got, Err(Refused::Cancelled.into()));
 }
 
 #[test]

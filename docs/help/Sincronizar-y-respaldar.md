@@ -391,7 +391,7 @@ Ahí la puedes ver. Déjasela a Tisty: lo que cambies ahí a mano se lee como un
 
 ## Cifrar tu nube
 
-![En tu disco, y en tu nube cifrado si quieres: 24 palabras que solo tú guardas cifran lo que va a tu nube, y fuera de tus equipos nadie lo lee, ni tu proveedor ni Tisty](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-09-datos.png)
+![En tu disco, y en tu nube cifrado si quieres: 24 palabras que solo tú guardas cifran lo que va a tu nube, y fuera de tus equipos nadie lo lee, ni tu proveedor ni Tisty](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/es-09-datos.png)
 
 Desde la 1.36, lo que Tisty guarda en tu Google Drive, tu OneDrive o tu servidor WebDAV se puede cifrar.
 

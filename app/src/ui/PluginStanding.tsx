@@ -1,31 +1,33 @@
 import type { PausedUpdate, Row } from "../api/pluginKeeping";
-import { fill, t } from "../locales";
-import { canOf, refusedAs, stoppedNow } from "../plugins/keeping";
+import { t } from "../locales";
+import { type Shut, shutFor, stoppedNow, turnedOffNow, withdrawnNow } from "../plugins/keeping";
 
 interface Props {
   readonly row: Row;
   readonly paused: PausedUpdate | null;
 }
 
-interface ToldProps {
-  readonly state: string;
-  readonly tone: string;
-  readonly why: string;
-}
-
-function Told({ state, tone, why }: ToldProps) {
+export function Told({ state, urgent, why }: Shut) {
+  const tone = urgent ? "text-urgent" : "text-hue-amber";
   return (
     <span role="status" className="mt-1 block text-[11.5px] leading-relaxed text-soft">
-      <span className={`font-semibold ${tone}`}>{state}</span> · {why}
+      <span className={`font-semibold ${tone}`}>{t(state)}</span> · {why}
     </span>
   );
 }
 
+export const standsWell = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" &&
+  !row.failed &&
+  !stoppedNow(row, paused) &&
+  !turnedOffNow(row, paused) &&
+  !withdrawnNow(row) &&
+  !paused;
+
 export default function PluginStanding({ row, paused }: Props) {
-  const stopped = stoppedNow(row, paused);
   return (
     <>
-      {row.standing === "ready" && !row.failed && !stopped && !paused && (
+      {standsWell(row, paused) && (
         <span className="block text-[11.5px] text-faint">{t("pluginStandingReady")}</span>
       )}
       {row.standing === "off" && (
@@ -34,35 +36,9 @@ export default function PluginStanding({ row, paused }: Props) {
       {row.standing === "safe" && (
         <span className="block text-[11.5px] text-hue-amber">{t("pluginStandingSafe")}</span>
       )}
-      {row.standing === "disabled" && row.why && !paused && (
-        <Told state={t("pluginPaused")} tone="text-hue-amber" why={refusedAs(row.why, row.about)} />
-      )}
-      {row.standing === "short" && !paused && (
-        <Told
-          state={t("pluginPaused")}
-          tone="text-hue-amber"
-          why={fill(
-            "pluginShortWhy",
-            row.off
-              .filter((one) => one.required)
-              .map((one) => canOf(one.id))
-              .join(" · "),
-          )}
-        />
-      )}
-      {row.failed && (
-        <Told state={t("pluginFailed")} tone="text-urgent" why={t("pluginFailedWhy")} />
-      )}
-      {paused && (
-        <Told
-          state={t("pluginPaused")}
-          tone="text-hue-amber"
-          why={fill("pluginPausedWhy", paused.version)}
-        />
-      )}
-      {stopped && (
-        <Told state={t("pluginStopped")} tone="text-urgent" why={t("pluginStoppedWhy")} />
-      )}
+      {shutFor(row, paused).map((one) => (
+        <Told key={`${one.state} ${one.why}`} {...one} />
+      ))}
     </>
   );
 }

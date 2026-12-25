@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../../templates/plugin/tisty/deps.mjs";
+import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../../templates/plugin/sdk/deps.mjs";
 import { amiss } from "./plugin-deps.mjs";
 
 const manifest = (extra = {}) => ({
@@ -76,6 +76,11 @@ test("an import its package.json does not name is refused, scoped or not", () =>
   assert.deepEqual(amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "sigma/rendering";`]]), []);
 });
 
+test("Tisty's own package is let in, whole or by one of its parts, and one that only sounds like it is not", () => {
+  const from = (one) => amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import { a } from "${one}";`]]).length;
+  assert.deepEqual(["tisty-api", "tisty-api/patience", "tisty-apis", "tisty-api-types"].map(from), [0, 0, 1, 1]);
+});
+
 test("a relative import that climbs out of the plugin's own folder is refused", () => {
   for (const from of ["../../app/src/core", "../../../packages/tisty-api/src/x", "../../other/src/a"]) {
     const wrong = amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "${from}";`]]);
@@ -120,14 +125,16 @@ const rustList = (name) => {
   return [...body.matchAll(/"([^"]+)"/g)].map(([, one]) => one);
 };
 
-test("the licences are the ones Rust lists plus the six endings of the GNU three", () => {
+test("the licences are the ones Rust lists, the six endings of the GNU three and the four that go with ART", () => {
   const listed = rustList("LICENSES");
   const gnu = rustList("GNU");
   assert.deepEqual(gnu, ["LGPL-3.0", "GPL-3.0", "AGPL-3.0"]);
   const endings = gnu.flatMap((one) => [`${one}-only`, `${one}-or-later`]);
   assert.equal(endings.length, 6);
-  assert.deepEqual([...LICENCES].sort(), [...listed, ...endings].sort());
-  for (const refused of ["0BSD", "Zlib", "Unlicense", "CC0-1.0", "GPL-2.0-only", "MIT-only"]) {
+  const withArt = rustList("WITH_ART").map((one) => `${one} AND LicenseRef-ART-1.0`);
+  assert.equal(withArt.length, 4);
+  assert.deepEqual([...LICENCES].sort(), [...listed, ...endings, ...withArt].sort());
+  for (const refused of ["0BSD", "Zlib", "Unlicense", "CC0-1.0", "GPL-2.0-only", "MIT-only", "GPL-3.0 AND LicenseRef-ART-1.0"]) {
     assert.equal(LICENCES.has(refused), false, refused);
   }
 });

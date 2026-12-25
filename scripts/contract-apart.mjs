@@ -8,10 +8,10 @@ export const carried = (tree) =>
   tree
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => /^schemars v1\./.test(line) || (/^tisty-plugin v/.test(line) && /\|(?:.*,)?contract(?:,|$)/.test(line)));
+    .filter((line) => /^schemars v1\./.test(line) || (/^tisty-plugin v/.test(line) && /\|(?:.*,)?(?:contract|officials)(?:,|$)/.test(line)));
 
 function treeOf(name) {
-  const ran = spawnSync("cargo", ["tree", "--locked", "-p", name, "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{f}"], {
+  const ran = spawnSync("cargo", ["tree", "--locked", "--all-features", "-p", name, "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{f}"], {
     cwd: ROOT,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -23,7 +23,7 @@ function treeOf(name) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const found = SHIPPED.flatMap((name) => [...new Set(carried(treeOf(name)))].map((line) => `${name} carries ${line}`));
-  for (const line of found) console.error(`x  ${line}: only tisty-check-plugin writes the contract`);
+  for (const line of found) console.error(`x  ${line}: only tisty-check-plugin writes the contract, and only tisty-officials brings the officials a build carries`);
   if (found.length > 0) process.exitCode = 1;
-  else console.log(`ok nothing that writes the contract is in ${SHIPPED.join(" nor ")}`);
+  else console.log(`ok nothing that writes the contract or brings the officials a build carries is in ${SHIPPED.join(" nor ")}`);
 }

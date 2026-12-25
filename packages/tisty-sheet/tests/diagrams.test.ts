@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  asCode,
+  asDiagrams,
   DARK_PIE,
   diagramShot,
   diagrams,
   drawing,
+  drawnAgain,
   GANTT_WIDE,
   LIGHT_PIE,
   readable,
@@ -221,6 +224,19 @@ describe("a diagram on a page", () => {
     expect(second.markers.map((one) => `url(#${one})`)).toContain(second.line);
   });
 
+  it("tells its figure how wide it is only while its drawing has a margin of its own", async () => {
+    const page = sheet("flowchart TD\n  Margin --> Own\n", 'pie\n  "wide" : 2');
+    await diagrams(page, false, () => true);
+    const [own, other] = [...page.querySelectorAll<HTMLElement>("figure.diagram")];
+    const wide = own.querySelector<SVGElement>("svg")?.style.getPropertyValue("--diagram-wide");
+    expect(wide).toMatch(/^[\d.]+em$/);
+    expect(own.style.getPropertyValue("--drawing-wide")).toBe(wide);
+    expect(other.style.getPropertyValue("--drawing-wide")).toBe("");
+
+    await drawnAgain(own, "journey; No-->Margin", false, () => true);
+    expect(own.style.getPropertyValue("--drawing-wide")).toBe("");
+  });
+
   it("is not drawn when it is empty or too long to lay out", async () => {
     expect(await drawing("   ", false)).toBeNull();
     expect(await drawing(`graph TD\n${"A-->B\n".repeat(8000)}`, false)).toBeNull();
@@ -362,8 +378,40 @@ describe("the sheet's style for a diagram", () => {
     );
   });
 
+  it("lets only a drawing that stands on the document's page reach into its margin", () => {
+    expect(source("lively.css")).toMatch(
+      /html\.lively:not\(\.tall\):not\(\.sheeted\):not\(\.agent\)\s+\.page\s+> :is\(figure\.diagram, figure\.plugin-block\)\.drawn\[style\*="--drawing-wide"\] \{\s+margin-inline:/,
+    );
+  });
+
   it("fits a drawing to the paper when printed", () => {
     expect(rule("figure.diagram .diagram-sheet > svg", print)).toMatch(/max-width:\s*100%/);
     expect(rule("figure.diagram .diagram-sheet", print)).toMatch(/overflow:\s*visible/);
+  });
+});
+
+describe("a diagram left as code", () => {
+  const figure = () => document.querySelector("figure") as HTMLElement;
+
+  it("is drawn again from the same words once there is somebody to draw it", async () => {
+    const page = sheet("graph TD");
+    await diagrams(page, false, () => true);
+    asCode(page);
+    figure().insertAdjacentHTML("beforeend", '<button class="code-lang">mermaid</button>');
+    expect([figure().className, figure().querySelector("svg")]).toEqual(["code", null]);
+
+    asDiagrams(page);
+    await diagrams(page, false, () => true);
+
+    expect(figure().className).toBe("diagram drawn");
+    expect(figure().querySelector("svg")).not.toBeNull();
+    expect(figure().querySelector(".code-lang")).toBeNull();
+  });
+
+  it("is never a block of code that only names the language", () => {
+    document.body.innerHTML =
+      '<figure class="code"><pre><code class="language-mermaid">gr</code></pre></figure>';
+    asDiagrams(document);
+    expect(figure().className).toBe("code");
   });
 });

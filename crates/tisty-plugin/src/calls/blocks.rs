@@ -71,7 +71,7 @@ mod told {
     use crate::calls::{Partly, Refused};
 
     impl Described for DocsListBlocks {
-        const ALSO: &'static [&'static str] = &["ui.blocks"];
+        const MAY: &'static [&'static str] = &["docs.locked"];
         const TEXT: Text = Text {
             summary: "Finds the plugin's own blocks in the documents it reads.",
             description: "The mermaid and mmd blocks are the plugin's own only while it draws them. An archived document is never looked at, and a locked one only with docs.locked.",
@@ -81,8 +81,9 @@ mod told {
             refusals: &[
                 (
                     Refused::Denied,
-                    "The plugin lacks one of the two permissions, or the language is not its own.",
+                    "The plugin lacks one of the two permissions.",
                 ),
+                (Refused::Missing, "The language is not the plugin's own."),
                 (Refused::Invalid, "The language is empty or not a text."),
                 (
                     Refused::Busy,
@@ -92,19 +93,20 @@ mod told {
             limits: &[
                 ("blocks", MOST_BLOCKS as u64),
                 ("sourceCharacters", MOST_CHARACTERS as u64),
-                ("runningAtATime", 1),
-                ("every10Seconds", 20),
+                ("callsAtOnce", 1),
+                ("callsInAWhile", 20),
+                ("whileMs", 10_000),
             ],
         };
 
         fn examples() -> Vec<Example<Partly<BlockFound>>> {
             vec![Example {
                 name: "The boards of a plugin",
-                args: json!({ "language": "kanban-board" }),
+                args: json!({ "language": "kanban-board:board" }),
                 value: Partly {
                     items: vec![BlockFound {
                         doc: DocCard::example(),
-                        language: "kanban-board".to_owned(),
+                        language: "kanban-board:board".to_owned(),
                         section: Some("Before we go".to_owned()),
                         nth: 0,
                         source: "todo: tickets".to_owned(),

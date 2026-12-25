@@ -1,0 +1,11 @@
+{
+  "name": "Ideas",
+  "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
+  "captures": {
+    "idea": {
+      "title": "Idea",
+      "hint": "Jot down a loose idea",
+      "to": "Ideas"
+    }
+  }
+}

@@ -82,7 +82,9 @@ const Held = ({ desk }: { desk: Desk }) => {
     desk.now = text;
     setValue(text);
   };
-  return <Sheet file="compras.md" value={value} label="Compras" onWrite={wrote} />;
+  return (
+    <Sheet onAside={() => {}} file="compras.md" value={value} label="Compras" onWrite={wrote} />
+  );
 };
 
 it("walks back every key typed, also one heard just as another writer's words come in", async () => {

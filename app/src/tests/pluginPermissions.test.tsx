@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Lacks, OpenPlugin } from "tisty-api";
+import type { Lacks } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const configure = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
@@ -49,7 +50,7 @@ const SILENCED: readonly Lacks[] = [
   { by: "system", permission: "notifications", ask: "now" },
 ];
 
-const ask = async (acting = true, args: unknown = { method: "linked.read" }) => {
+const ask = async (acting = true, args: unknown = { method: "linked.get" }) => {
   const wired = { methods: {}, grants: new Map(), hand: handOf(() => acting) };
   const said = await asksPermissions("acme", wired)[REQUEST_METHOD].run(args);
   return (said as { lacks: Lacks | null }).lacks;
@@ -123,7 +124,7 @@ describe("permissions.ask", () => {
     await press(t("pluginNeedsGrantGo"));
 
     expect(await said).toEqual(GRANT);
-    expect(configure).toHaveBeenCalledExactlyOnceWith("acme");
+    expect(configure).toHaveBeenCalledExactlyOnceWith("acme", "linked.read");
   });
 
   it.each(SILENCED)("answers that notices are off, and asks nothing: %j", async (lacks) => {
@@ -211,7 +212,7 @@ describe("a question that comes too late", () => {
       methods: {},
       grants: new Map(),
       hand: handOf(() => acting),
-    })[REQUEST_METHOD].run({ method: "linked.read" });
+    })[REQUEST_METHOD].run({ method: "linked.get" });
     await expect(said).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -227,7 +228,7 @@ describe("a question that comes too late", () => {
 
 describe("the notice of what a plugin could not do", () => {
   const lacking = (lacks: Lacks, option = "linked.read") =>
-    act(() => tellsLacking({ plugin: "acme", method: "linked.read", option, lacks }));
+    act(() => tellsLacking({ plugin: "acme", method: "linked.get", option, lacks }));
   const close = () => userEvent.click(screen.getByRole("button", { name: t("close") }));
   const opened = (...granted: string[]) =>
     act(() => setOpen([{ id: "acme", name: "Acme", granted } as unknown as OpenPlugin]));
@@ -276,7 +277,7 @@ describe("the notice of what a plugin could not do", () => {
   it("tells of another folder once the system let Tisty into the first", async () => {
     render(<PluginWrote />);
     const off = onChange("acme", () => undefined);
-    follows("acme", "linked.read", "{home}/Documents/a.md", SETTINGS);
+    follows("acme", "linked.get", "{home}/Documents/a.md", SETTINGS);
     lacking(SETTINGS);
     await close();
     off();
@@ -291,13 +292,13 @@ describe("the notice of what a plugin could not do", () => {
     act(() =>
       tellsLacking({
         plugin: "acme",
-        method: "linked.read",
+        method: "linked.get",
         option: "linked.read",
         lacks: SETTINGS,
       }),
     );
     expect(screen.getByRole("status")).toBeTruthy();
-    follows("acme", "linked.read", undefined, SETTINGS);
+    follows("acme", "linked.get", undefined, SETTINGS);
     follows("acme", "notices.show", undefined, {
       by: "system",
       permission: "notifications",
@@ -312,7 +313,7 @@ describe("the notice of what a plugin could not do", () => {
 
   it("stops looking for changes of a plugin that is gone", async () => {
     render(<PluginWrote />);
-    follows("acme", "linked.read", undefined, SETTINGS);
+    follows("acme", "linked.get", undefined, SETTINGS);
     act(() => setOpen([]));
     await lookAgain();
     expect(standing).not.toHaveBeenCalled();
@@ -384,10 +385,25 @@ describe("the notice's button after a no", () => {
   });
 });
 
+describe("what a call for permissions does not take", () => {
+  it.each([CHECK_METHOD, REQUEST_METHOD])(
+    "is refused by %s before anything is looked at",
+    async (name) => {
+      standing.mockClear();
+      const { run } = asksPermissions("acme", { methods: {}, grants: new Map() })[name];
+
+      await expect(run({ method: "linked.get", paths: ["a"] })).rejects.toMatchObject({
+        code: "invalid",
+      });
+      expect(standing).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("a change in the system's settings", () => {
   const status = () =>
     asksPermissions("acme", { methods: {}, grants: new Map() })[CHECK_METHOD].run({
-      method: "linked.read",
+      method: "linked.get",
     });
 
   it("is told to the plugin once the person comes back, and only then", async () => {

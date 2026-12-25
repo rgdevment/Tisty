@@ -1,0 +1,121 @@
+@import "./menu.css";
+
+:root {
+  color-scheme: light dark;
+}
+body {
+  padding: 0;
+  overflow-wrap: normal;
+  line-height: normal;
+  font-size: var(--tisty-size, 15px);
+  overflow: hidden;
+}
+figure.diagram {
+  position: relative;
+  margin: 0;
+  padding-top: 32px;
+  text-align: center;
+}
+figure.diagram:has(> .diagram-sheet > svg[data-margined]) {
+  padding-top: 0;
+}
+figure.diagram svg {
+  display: block;
+  margin: 0 auto;
+  height: auto;
+  cursor: zoom-in;
+}
+.diagram-sheet {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tisty-line) transparent;
+}
+.diagram-sheet > svg {
+  width: var(--diagram-wide, 100%);
+  max-width: none;
+}
+/* A chart is read across its whole span on a canvas of its own size, so it fits a narrower column instead of hiding its end. */
+.diagram-sheet
+  > svg:is(
+    [aria-roledescription="gantt"],
+    [aria-roledescription="xychart"],
+    [aria-roledescription="radar"],
+    [aria-roledescription="sankey"],
+    [aria-roledescription="pie"],
+    [aria-roledescription="quadrantChart"]
+  ) {
+  max-width: 100%;
+}
+figure.diagram:has(> .diagram-sheet > pre) {
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+  background: var(--tisty-hover);
+  text-align: left;
+}
+.diagram-sheet > pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  line-height: 1.55;
+}
+.diagram-sheet > pre > code {
+  font: inherit;
+}
+.diagram-bar {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: flex-start;
+  max-width: calc(100% - 12px);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.12s;
+  line-height: 1.65;
+}
+figure.diagram:hover .diagram-bar,
+:root[data-pointed] .diagram-bar,
+.diagram-bar:focus-within,
+.diagram-bar:has(output:not(:empty)) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fresh > .diagram-bar {
+  transition: none;
+}
+@media (hover: none) {
+  .diagram-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.diagram-bar output {
+  margin-right: 8px;
+  font-size: 11.5px;
+  color: var(--tisty-accent);
+}
+.diagram-bar output:not(:empty) {
+  text-align: left;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--tisty-sheet);
+}
+.diagram-bar button {
+  flex: none;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: var(--tisty-sheet);
+  color: var(--tisty-soft);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.diagram-bar button:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}

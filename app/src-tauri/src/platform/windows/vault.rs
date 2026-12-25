@@ -16,6 +16,10 @@ impl Vault for Current {
         Ok(Arc::new(Sealed::under(&home, scope)))
     }
 
+    fn noted(&self) -> Option<PathBuf> {
+        home().map(|sealed| sealed.join("plugin-secrets-noted"))
+    }
+
     fn emptied(&self) {
         if let Some(sealed) = home() {
             let _ = std::fs::remove_dir_all(sealed);

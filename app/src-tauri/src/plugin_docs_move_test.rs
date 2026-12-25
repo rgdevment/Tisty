@@ -22,7 +22,7 @@ fn equipped(who: Installed) -> Installed {
     also(who, "tasks.write", Reach::Everything)
 }
 
-fn shower() -> Installed {
+pub(super) fn shower() -> Installed {
     equipped(official("ideas", Reach::Everything))
 }
 
@@ -30,7 +30,7 @@ fn guest() -> Installed {
     equipped(scribe())
 }
 
-fn seated() -> Room {
+pub(super) fn seated() -> Room {
     let room = room();
     {
         let mut now = crate::held(&room.session);
@@ -66,8 +66,8 @@ impl Room {
     fn asked(&self, sheet: &Doc, entry: &str, kind: &str, to: Option<String>) -> Value {
         let print = tisty_core::docs::print_of_text(&self.body(sheet));
         let mut args = json!({
-            "id": sheet.file,
-            "entry": entry,
+            "doc": sheet.file,
+            "heading": entry,
             "print": print,
             "kind": kind,
         });
@@ -90,6 +90,11 @@ impl Room {
     fn task(&self, said: &Value) -> Task {
         let id: Ulid = said["id"].as_str().unwrap().parse().unwrap();
         crate::held(&self.session).state.tasks[&id].clone()
+    }
+
+    fn persons(&self, said: &Value) -> bool {
+        let task = self.task(said);
+        !crate::held(&self.session).state.agents_own(&task)
     }
 
     fn tasks(&self) -> usize {
@@ -168,6 +173,10 @@ fn an_idea_moved_to_a_task_leaves_the_sheet_and_answers_with_the_task() {
         assert_eq!(task.title, "Second idea");
         assert_eq!(written.said["title"], "Second idea");
         assert_eq!(task.list, Some(list));
+        assert!(
+            room.persons(&written.said),
+            "a task is of whoever had the idea"
+        );
         assert_eq!(room.tasks(), 1);
         assert_eq!(room.body(&sheet), LEFT);
         assert_eq!(written.said["removed"], true);
@@ -212,12 +221,18 @@ fn an_idea_moved_to_a_document_arrives_at_its_end_with_its_day_and_colour() {
 }
 
 #[test]
-fn a_community_plugin_does_not_bring_the_first_idea_into_a_document() {
-    let room = seated();
-    let sheet = room.sheet(SHEET);
-    let there = room.doc(OLD);
+fn any_plugin_brings_the_first_idea_into_a_document_and_one_of_the_community_signs_it() {
+    for (who, by) in [(shower(), None), (guest(), Some(through_plugin(WRITER)))] {
+        let room = seated();
+        let sheet = room.sheet(SHEET);
+        let there = room.doc(OLD);
 
-    room.stays(&guest(), &sheet, "doc", to(&there), Refused::Unfit);
+        room.shift(&who, &sheet, SECOND, "doc", to(&there)).unwrap();
+
+        assert_eq!(room.body(&there), format!("{OLD}\n{ARRIVED}"));
+        assert_eq!(room.body(&sheet), LEFT);
+        assert_eq!(room.noted_on(&there), by);
+    }
 }
 
 #[test]
@@ -239,6 +254,83 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
         assert_eq!(room.body(&sheet), LEFT);
         assert_eq!(written.doc, page.file);
         assert_eq!(written.stirred.len(), 2);
+    }
+}
+
+#[test]
+fn an_idea_moved_to_another_day_of_the_diary_arrives_under_that_day() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let said = room.diary(&shower(), "today's").unwrap().said;
+    let page = room.doc_of(&said["id"]);
+    let day = crate::today().first_of_month();
+
+    let written = room
+        .shift(&shower(), &sheet, SECOND, "diary", Some(day.to_string()))
+        .unwrap();
+
+    assert_eq!(written.said["id"], json!(page.file));
+    let body = room.body(&page);
+    let cuts = tisty_core::diary_day::cuts(&body);
+    let cut = cuts.iter().find(|one| one.day == day.day()).unwrap();
+    let under: Vec<&str> = body.lines().collect();
+    let under = under[cut.heading..cut.end].join("\n");
+    assert!(under.contains("Second idea"), "{body}");
+    assert_eq!(room.body(&sheet), LEFT);
+}
+
+#[test]
+fn an_idea_moves_only_to_a_day_up_to_today_whose_month_has_a_page() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let who = shower();
+    let today = crate::today();
+    let tomorrow = today.tomorrow().unwrap().to_string();
+
+    for said in [tomorrow, format!("{today}T10:00:00"), "yesterday".into()] {
+        room.stays(&who, &sheet, "diary", Some(said), Refused::Invalid);
+    }
+    room.stays(
+        &who,
+        &sheet,
+        "diary",
+        Some("2001-02-03".into()),
+        Refused::Missing,
+    );
+}
+
+#[test]
+fn a_document_shown_as_notes_gives_up_an_idea_as_the_sheet_does() {
+    for kind in ["task", "diary"] {
+        let room = seated();
+        let notes = room.sheet(&SHEET.replace("brainstorm: on\n", ""));
+
+        room.shift(&shower(), &notes, SECOND, kind, None).unwrap();
+
+        assert_eq!(
+            room.body(&notes),
+            LEFT.replace("brainstorm: on\n", ""),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn an_official_that_does_not_show_the_ideas_is_told_as_any_other_plugin() {
+    let mut who = shower();
+    who.granted.retain(|one| one.id != "ui.sheets-others");
+    for kind in ["task", "doc", "diary"] {
+        let room = seated();
+        let sheet = room.sheet(SHEET);
+        let there = room.doc(HELD);
+        let at = match kind {
+            "doc" => to(&there),
+            _ => None,
+        };
+
+        let written = room.shift(&who, &sheet, SECOND, kind, at).unwrap();
+
+        assert!(written.told, "{kind}");
     }
 }
 
@@ -306,7 +398,7 @@ fn what_a_community_plugin_moves_to_a_task_or_a_document_is_signed_by_it_and_tol
 }
 
 #[test]
-fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_on_the_sheet() {
+fn what_a_community_plugin_moves_to_the_diary_is_signed_by_it_there_and_on_the_sheet() {
     let room = seated();
     let sheet = room.sheet(SHEET);
     room.sign_as("Ana");
@@ -316,8 +408,7 @@ fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_o
 
     assert!(written.told);
     let page = room.doc_of(&written.said["id"]);
-    assert_eq!(room.noted_on(&page), None);
-    assert_eq!(room.edited_by(&page).as_deref(), Some("Ana"));
+    assert_eq!(room.edited_by(&page), None);
     assert_eq!(room.noted_on(&sheet), Some(through_plugin(WRITER)));
     assert_eq!(room.edited_by(&sheet), None);
     let log = room.log();
@@ -332,7 +423,7 @@ fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_o
     let via = Some(through_plugin(WRITER));
     assert!(!on_sheet.is_empty() && !on_page.is_empty());
     assert!(on_sheet.iter().all(|one| *one == via), "{on_sheet:?}");
-    assert!(on_page.iter().all(Option::is_none), "{on_page:?}");
+    assert!(on_page.iter().all(|one| *one == via), "{on_page:?}");
 }
 
 fn worded(text: &str) -> String {
@@ -368,20 +459,93 @@ fn a_date_and_a_tag_said_in_an_idea_are_read_for_an_official_as_the_capture_read
 }
 
 #[test]
-fn a_community_plugin_makes_a_task_titled_with_the_words_as_they_are() {
+fn a_community_plugin_makes_the_same_task_as_an_official_and_signs_it() {
     let room = seated();
     crate::held(&room.session).locale = Some("es-CL".to_owned());
-    let sheet = room.sheet(&worded("Llamar mañana #casa"));
+    let list = room.list("Obra");
+    let words = "Llamar mañana @Obra #casa";
+    let made = |who: &Installed| {
+        let sheet = room.sheet(&worded(words));
+        let said = room.shift(who, &sheet, SECOND, "task", None).unwrap().said;
+        (room.persons(&said), said["title"].clone(), room.task(&said))
+    };
 
-    let said = room
-        .shift(&guest(), &sheet, SECOND, "task", None)
-        .unwrap()
-        .said;
+    let (_, titled, official) = made(&shower());
+    let (persons, title, task) = made(&guest());
 
-    let task = room.task(&said);
-    assert_eq!(task.title, "Llamar mañana #casa");
-    assert_eq!(task.date, None);
-    assert!(task.tags.is_empty());
+    assert!(task.date.is_some() && !task.tags.is_empty());
+    assert_eq!(task.list, Some(list));
+    assert_eq!(title, titled);
+    assert_eq!(
+        (&task.title, &task.date, &task.tags, &task.list),
+        (
+            &official.title,
+            &official.date,
+            &official.tags,
+            &official.list
+        )
+    );
+    assert!(persons);
+    let via = |task: &Task| {
+        let mut log = room.log().into_iter();
+        let added = log.find(|one| matches!(&one.op, Op::TaskAdd { id, .. } if *id == task.id));
+        added.and_then(|one| one.via)
+    };
+    assert_eq!(via(&task), Some(through_plugin(WRITER)));
+    assert_eq!(via(&official), None);
+}
+
+#[test]
+fn words_that_name_no_one_list_stay_in_the_title_and_a_plugin_makes_no_list() {
+    for (lists, words) in [
+        (&[][..], "Call @plumber"),
+        (&["Semana", "Mañana"][..], "Ask @ana about the map"),
+    ] {
+        let room = seated();
+        for name in lists {
+            room.list(name);
+        }
+        let sheet = room.sheet(&worded(words));
+
+        let said = room
+            .shift(&guest(), &sheet, SECOND, "task", None)
+            .unwrap()
+            .said;
+
+        let task = room.task(&said);
+        assert_eq!((task.title.as_str(), task.list), (words, None));
+        let now = crate::held(&room.session);
+        assert_eq!(now.state.lists.len(), lists.len(), "{words}");
+    }
+}
+
+#[test]
+fn a_plugin_kept_to_one_list_never_writes_in_another_the_words_name() {
+    let room = seated();
+    let (home, _) = (room.list("Home"), room.list("Work"));
+    let mut who = scribe();
+    who = also(who, "docs.write", Reach::Diary);
+    who = also(who, "tasks.write", Reach::List(home.to_string()));
+    let words = worded("Call the plumber @Work");
+
+    let sheet = room.sheet(&words);
+    room.stays(&who, &sheet, "task", None, Refused::Invalid);
+
+    let kept = room
+        .shift(&who, &sheet, SECOND, "task", Some(home.to_string()))
+        .unwrap();
+    assert_eq!(room.task(&kept.said).list, Some(home));
+}
+
+#[test]
+fn an_idea_of_two_lines_between_quotes_is_a_task_that_says_it_in_one() {
+    let room = seated();
+    let sheet = room.sheet(&worded("\"Call the plumber\nabout the sink\""));
+    let kept = room.shift(&guest(), &sheet, SECOND, "task", None).unwrap();
+    assert_eq!(
+        room.task(&kept.said).title,
+        "Call the plumber about the sink"
+    );
 }
 
 #[test]
@@ -453,8 +617,8 @@ fn two_different_ideas_under_one_heading_move_nothing() {
 
 fn moved_by_words(room: &Room, sheet: &Doc, text: Value) -> Result<Value, Refused> {
     let args = json!({
-        "id": sheet.file,
-        "entry": SECOND,
+        "doc": sheet.file,
+        "heading": SECOND,
         "text": text,
         "print": tisty_core::docs::print_of_text(&room.body(sheet)),
         "kind": "task",
@@ -522,7 +686,7 @@ fn a_locked_destination_is_told_locked_only_to_one_let_into_locked_ones() {
     let there = room.doc(OLD);
     room.lock(there.id);
 
-    room.stays(&shower(), &sheet, "doc", to(&there), Refused::Denied);
+    room.stays(&shower(), &sheet, "doc", to(&there), Refused::Missing);
     let unlocking = also(shower(), "docs.locked", Reach::Everything);
     room.stays(&unlocking, &sheet, "doc", to(&there), Refused::Locked);
 }
@@ -534,12 +698,12 @@ fn a_destination_out_of_reach_is_denied() {
     let sheet = room.sheet_in(SHEET, Some(folder));
     let there = room.doc(OLD);
 
-    room.stays(&within(folder), &sheet, "doc", to(&there), Refused::Denied);
-    room.stays(&within(folder), &sheet, "diary", None, Refused::Denied);
+    room.stays(&within(folder), &sheet, "doc", to(&there), Refused::Missing);
+    room.stays(&within(folder), &sheet, "diary", None, Refused::Missing);
     let no_diary = official("ideas", Reach::Everything);
-    room.stays(&no_diary, &sheet, "diary", None, Refused::Denied);
+    room.stays(&no_diary, &sheet, "diary", None, Refused::Missing);
     let gone = Some(Ulid::generate().to_string());
-    room.stays(&shower(), &sheet, "doc", gone, Refused::Denied);
+    room.stays(&shower(), &sheet, "doc", gone, Refused::Missing);
 }
 
 #[test]
@@ -570,7 +734,7 @@ fn a_diary_that_is_locked_linked_or_hidden_takes_nothing() {
     for (how, why) in [
         ("book", Refused::Locked),
         ("linked", Refused::Unfit),
-        ("hidden", Refused::Denied),
+        ("hidden", Refused::Missing),
     ] {
         let room = seated();
         let sheet = room.sheet(SHEET);
@@ -633,12 +797,12 @@ fn a_task_is_not_made_without_the_permission_or_in_a_list_out_of_hand() {
         Reach::List(mine.to_string()),
     );
     let foreign = Some(theirs.to_string());
-    room.stays(&limited, &sheet, "task", foreign, Refused::Denied);
+    room.stays(&limited, &sheet, "task", foreign, Refused::Missing);
     room.stays(&limited, &sheet, "task", None, Refused::Invalid);
     let archived = Some(old.to_string());
-    room.stays(&shower(), &sheet, "task", archived, Refused::Denied);
+    room.stays(&shower(), &sheet, "task", archived, Refused::Missing);
     let unknown = Some(Ulid::generate().to_string());
-    room.stays(&shower(), &sheet, "task", unknown, Refused::Invalid);
+    room.stays(&shower(), &sheet, "task", unknown, Refused::Missing);
 
     let said = room.shift(&limited, &sheet, SECOND, "task", Some(mine.to_string()));
     assert_eq!(room.task(&said.unwrap().said).list, Some(mine));
@@ -649,7 +813,7 @@ fn a_task_is_closed_to_a_community_plugin_while_assistants_are_off() {
     let room = room();
     let sheet = room.sheet(SHEET);
 
-    room.stays(&guest(), &sheet, "task", None, Refused::Closed);
+    room.stays(&guest(), &sheet, "task", None, Refused::AgentsOff);
 
     let said = room
         .shift(&shower(), &sheet, SECOND, "task", None)
@@ -753,8 +917,8 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
             false
         };
         let args = json!({
-            "id": sheet.file,
-            "entry": SECOND,
+            "doc": sheet.file,
+            "heading": SECOND,
             "print": tisty_core::docs::print_of_text(SHEET),
             "kind": "doc",
             "to": there.file,
@@ -770,4 +934,61 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
         assert_eq!(room.body(&sheet), later);
         assert_eq!(room.body(&there), format!("{HELD}\n{ARRIVED}"));
     }
+}
+
+#[test]
+fn moving_an_idea_to_a_task_spends_the_pace_of_the_plugins_writes_to_the_tasks() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+    let other = room.sheet(SHEET);
+    let who = guest();
+    let create = || {
+        crate::plugin_tasks::call(
+            &room.session,
+            &who,
+            Method::TasksCreate,
+            &json!({"title": "x"}),
+            &|| false,
+        )
+        .map(|_| ())
+        .map_err(|fault| fault.why)
+    };
+    for _ in 1..20 {
+        create().unwrap();
+    }
+
+    room.shift(&who, &sheet, SECOND, "task", None).unwrap();
+
+    assert_eq!(create(), Err(Refused::Busy));
+    room.stays(&who, &other, "task", None, Refused::Busy);
+}
+
+#[test]
+fn an_idea_moved_again_while_the_tasks_are_taken_spends_one_turn_of_the_pace() {
+    let room = seated();
+    let (sheet, who) = (room.sheet(SHEET), guest());
+    let create = || {
+        let args = json!({"title": "x"});
+        crate::plugin_tasks::call(&room.session, &who, Method::TasksCreate, &args, &|| false)
+            .map(|_| ())
+            .map_err(|fault| fault.why)
+    };
+    for _ in 1..20 {
+        create().unwrap();
+    }
+    let taken = {
+        let now = crate::held(&room.session);
+        let agent = now.seated_agent().unwrap().0.clone();
+        std::fs::File::options()
+            .write(true)
+            .open(now.paths.store().join(agent).join(".lock"))
+            .unwrap()
+    };
+    taken.lock().unwrap();
+    for _ in 0..2 {
+        room.stays(&who, &sheet, "task", None, Refused::Busy);
+    }
+    taken.unlock().unwrap();
+
+    room.shift(&who, &sheet, SECOND, "task", None).unwrap();
 }

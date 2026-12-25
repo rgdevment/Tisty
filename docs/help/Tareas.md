@@ -67,7 +67,7 @@ No hay formulario que rellenar.
 2. Mientras escribes, Tisty separa el día, la lista y la prioridad.
 3. Te muestra lo que entendió como etiquetas, **antes** de guardar nada. Corriges cualquiera con un clic.
 
-![Las tareas de hoy, en el tema oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
+![Las tareas de hoy, en oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
 
 | Escribes | Entiende |
 | :-- | :-- |
@@ -174,8 +174,10 @@ No hay premios por vaciar la lista.
 
 - La ventana tiene tres columnas como máximo: lo que estás mirando, la lista y la tarea que abriste.
 - La lista se queda donde está. No se corre al centro del espacio que sobra, así que abrir una tarea no mueve nada.
-- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
-- Si estrechas la ventana, esa columna se aparta. Una tarea siempre le gana el espacio.
+- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso, en tres partes: **Próximo**, **Listas** y **Prioridades**. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
+- Si estrechas la ventana, esa columna se aparta. También la quitas o la traes con el botón de arriba a la derecha.
+- Una tarea abierta toma el lugar de esa columna. Al cerrarla, la columna vuelve.
+- En **Reparto**, la tarea se abre junto a los días solo si caben enteros. Para hacerle lugar, la barra lateral se pliega. Si ni así caben, la tarea ocupa la vista, y **‹ Reparto** te devuelve a la semana o el mes en que estabas.
 - Las cuatro cuentas del día quedan arriba en la barra lateral.
 
 ## Prioridades: la matriz de Eisenhower
@@ -184,7 +186,7 @@ Dos preguntas, cuatro casillas: ¿corre prisa? ¿Importa?
 Es el método que se atribuye al presidente Dwight D. Eisenhower, y que Stephen Covey popularizó en *Los 7 hábitos de la gente altamente efectiva*.
 Ordenas lo que tienes por urgente frente a importante. Cada cuadrante te dice qué hacer con ello.
 
-![Prioridades: Hacer, Planificar, Delegar y Prescindible, con Urgente y No urgente arriba e Importante y No importante al costado, cada cuadro con su cuenta y sus tareas, y Lo que falta por clasificar · 61 junto al título](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-prioridades-light.webp)
+![Prioridades: Hacer, Planificar, Delegar y Prescindible, con Urgente y No urgente arriba e Importante y No importante al costado, cada cuadro con su cuenta y sus tareas, y Lo que falta por clasificar · 61 junto al título](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-prioridades-light.webp)
 
 | Cuadrante | Qué significa | Se escribe |
 | :-- | :-- | :-- |
@@ -224,7 +226,7 @@ Una tarea se abre al lado de la lista, no encima.
 - Arriba ves sus fechas, su lista, sus etiquetas y su prioridad.
 - Debajo está **su página**: un documento en Markdown como cualquier otro.
 
-![La página de Instalador: probar la actualización desde la versión anterior: su lista, fecha, fecha límite, prioridad y etiquetas arriba; Description, Done when y Steps con tres de siete marcados; y a la derecha Partes, Lo que lleva y El trayecto, desde Nace hasta cada paso hecho](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-pagina-de-tarea-light.webp)
+![La página de Instalador: probar la actualización desde la versión anterior: su lista, fecha, fecha límite, prioridad y etiquetas arriba; Description, Done when y Steps con tres de siete marcados; y a la derecha Partes, Lo que lleva y El trayecto, desde Nace hasta cada paso hecho](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-pagina-de-tarea-light.webp)
 
 **La página**
 
@@ -250,9 +252,9 @@ En la columna de la tarea, **Ver Markdown** muestra el texto con sus marcas. **V
 
 **Un recordatorio, o tu calendario**
 
-En la fila de arriba también pones un recordatorio:
+Bajo el título de la tarea también pones un recordatorio:
 
-1. Toca **⏰ recordatorio**.
+1. Toca **recordatorio**.
 2. Elige cuándo.
 3. Toca **Recuérdamelo**.
 
@@ -425,7 +427,7 @@ Lo que escribas en **Esta vez** es de la vuelta que corre.
 **Para terminar una rutina**
 
 - Presiona **Terminar la repetición**, donde otra tarea tiene **No lo haré**. No se crean más vueltas, y lo que está en el archivo se queda.
-- Para ponerle un último día, toca **↻** en la fila de arriba y elige **Termina el…**.
+- Para ponerle un último día, toca su **Repetición**, bajo el título, y elige **Termina el…**.
 
 ## Revisión semanal
 
@@ -459,7 +461,7 @@ El día que toca, tu agente se entera al ponerse al día y puede ofrecerte recor
 - Solo cuenta lo que espera en cada parada, y ayuda en lo que le pidas.
 - No archiva, borra ni cierra nada por su cuenta.
 
-![La Revisión semanal y sus tres paradas: Por decidir, 38, con Abrir Ideas, 38 por ordenar; Marcados como pasados, con su ✓ y Aquí no espera nada; y Hace tiempo que no abres, 17 documentos sin abrir ni escribir en 60 días, cada uno con Archivar](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-revision-semanal-light.webp)
+![La Revisión semanal y sus tres paradas: Por decidir, 38, con Abrir Ideas, 38 por ordenar; Marcados como pasados, con su ✓ y Aquí no espera nada; y Hace tiempo que no abres, 17 documentos sin abrir ni escribir en 60 días, cada uno con Archivar](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-revision-semanal-light.webp)
 
 ## Terminar y descartar
 

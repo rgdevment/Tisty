@@ -3,18 +3,24 @@ use serde_json::json;
 use super::*;
 use crate::calls::contract::{Described, Example, Text, Who};
 use crate::calls::docs::Body;
+use crate::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use crate::calls::{Call, Refused};
 
 const TASK: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
 const LIST: &str = "01JH2ZB7E5T8QH3MWK6XVN4D0R";
 const STEP: &str = "01JH2ZC1S9PJ6FAGY2B8E7KTXM";
 const NOTE: &str = "01JH2ZDQ3HW5R0V9N4CZ7MA6PS";
+const PACE: &[(&str, u64)] = &[
+    ("callsInAWhile", MOST_AT_A_TIME as u64),
+    ("whileMs", A_WHILE_MS),
+];
+const TOO_MANY: &str = "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.";
 
 fn card() -> TaskCard {
     TaskCard {
         id: TASK.to_owned(),
         title: "Vaccinate Rina".to_owned(),
-        done: false,
+        closed: false,
         list: Some(LIST.to_owned()),
         day: Some("2026-12-21T09:30".to_owned()),
         deadline: None,
@@ -32,9 +38,10 @@ impl TaskCard {
     }
 }
 
-fn written() -> TaskWritten {
+fn written(created: bool) -> TaskWritten {
     TaskWritten {
-        id: TASK.to_owned(),
+        id: Some(TASK.to_owned()),
+        created,
     }
 }
 
@@ -42,7 +49,7 @@ fn hand() -> Hand {
     Hand {
         at: "2026-12-21T18:08:00Z".to_owned(),
         by: Author::Plugin,
-        client: Some("open-tasks".to_owned()),
+        via: Some("open-tasks".to_owned()),
         step: None,
     }
 }
@@ -81,6 +88,7 @@ impl Described for TasksList {
 }
 
 impl Described for TasksGet {
+    const MAY: &'static [&'static str] = &["docs.read"];
     const TEXT: Text = Text {
         summary: "Reads one task whole: its description, its steps and its page.",
         description: "An open one or a done one.",
@@ -88,9 +96,10 @@ impl Described for TasksGet {
         since: "1.0",
         result: "task",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing or is not one."),
         ],
@@ -121,7 +130,7 @@ impl Described for TasksGet {
 impl Described for TasksListLists {
     const TEXT: Text = Text {
         summary: "Lists the lists of tasks the plugin reaches.",
-        description: "In the person's order. They come all at once.",
+        description: "In the person's order.",
         who: Who::Tisty,
         since: "1.0",
         result: "lists",
@@ -145,100 +154,47 @@ impl Described for TasksListLists {
 
 impl Described for TasksCreate {
     const TEXT: Text = Text {
-        summary: "Creates a task in a list the plugin reaches.",
-        description: "Tisty writes it as this computer's agent and tells the person.",
+        summary: "Creates a task of the person's in a list the plugin reaches.",
+        description: "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person. With a source that has a task already, open or done, it writes nothing and gives that one back; one the person deleted or dropped is not made again. Where two computers make it before either syncs, Tisty may keep only one, or leave both: called again with the same source, it gives back one that stands.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the list is out of its reach.",
+                Refused::Missing,
+                "There is no such list, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, the source is no https:// page or carries a key, or no list is named by a plugin kept to one.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "A task with two steps",
-            args: json!({ "title": "Vaccinate Rina", "steps": ["Book the visit", "Bring her card"], "day": "2026-12-21T09:30" }),
-            value: written(),
-        }]
-    }
-}
-
-impl Described for TasksUpdate {
-    const TEXT: Text = Text {
-        summary: "Changes the title, the days or the list of a task an assistant owns.",
-        description: "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
-        who: Who::Tisty,
-        since: "1.0",
-        result: "written",
-        refusals: &[
-            (
-                Refused::Denied,
-                "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
-            ),
-            (
-                Refused::Invalid,
-                "Nothing is asked to change, a limit is passed, or there is no such list.",
-            ),
-            (
-                Refused::Closed,
-                "The person turned assistants off in Settings, Agents.",
-            ),
-        ],
-        limits: &[],
-    };
-
-    fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "A new day, and no deadline",
-            args: json!({ "id": TASK, "day": "2026-12-22", "deadline": null }),
-            value: written(),
-        }]
-    }
-}
-
-impl Described for TasksUpdateSteps {
-    const TEXT: Text = Text {
-        summary: "Adds, ticks and unticks the steps of a task an assistant owns.",
-        description: "All in one go, or nothing.",
-        who: Who::Tisty,
-        since: "1.0",
-        result: "written",
-        refusals: &[
-            (
-                Refused::Denied,
-                "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
-            ),
-            (
-                Refused::Invalid,
-                "Nothing is asked, a limit is passed, or a step is not in the task.",
-            ),
-            (
-                Refused::Closed,
-                "The person turned assistants off in Settings, Agents.",
-            ),
-        ],
-        limits: &[],
-    };
-
-    fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "One done and one more",
-            args: json!({ "task": TASK, "tick": [STEP], "add": ["Ask for the next dose"] }),
-            value: written(),
-        }]
+        vec![
+            Example {
+                name: "A task with two steps",
+                args: json!({ "title": "Vaccinate Rina", "steps": ["Book the visit", "Bring her card"], "day": "2026-12-21T09:30" }),
+                value: written(true),
+            },
+            Example {
+                name: "One whose page has a task already",
+                args: json!({ "title": "Review the change", "source": "https://github.com/you/calendar/pull/7" }),
+                value: written(false),
+            },
+        ]
     }
 }
 
@@ -250,17 +206,24 @@ impl Described for TasksAddNote {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Locked, "The task is closed."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The text is missing or passes its limit."),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
+            (Refused::Busy, TOO_MANY),
         ],
-        limits: &[],
+        limits: PACE,
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -275,7 +238,6 @@ impl Described for TasksAddNote {
 }
 
 impl Described for TasksListNotes {
-    const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Text = Text {
         summary: "Lists the notes in a task's journal.",
         description: "Newest first, each cut past 10,000 characters. A secret Tisty knows by its shape comes cut out.",
@@ -283,9 +245,10 @@ impl Described for TasksListNotes {
         since: "1.0",
         result: "notes",
         refusals: &[
+            (Refused::Denied, "The plugin lacks either permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -316,17 +279,17 @@ impl Described for TasksListNotes {
 }
 
 impl Described for TasksListRecords {
-    const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Text = Text {
         summary: "Lists the pull requests, issues and pending items filed on a task.",
-        description: "They come all at once.",
+        description: "Each comes as it stands now.",
         who: Who::Tisty,
         since: "1.0",
         result: "records",
         refusals: &[
+            (Refused::Denied, "The plugin lacks either permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is not one."),
         ],

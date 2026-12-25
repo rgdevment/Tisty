@@ -7,8 +7,9 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
+use super::super::why::{because, failed, told as told_as, told_out};
 use super::testing::{
-    MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
+    MAC, barring, in_tisty, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
 use super::*;
 
@@ -47,6 +48,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -80,7 +82,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "system", "permission": "folders", "ask": "now" } },
         })
     );
-    let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedRead).unwrap();
+    let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedGet).unwrap();
     assert_eq!(
         told(off),
         json!({
@@ -89,7 +91,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
-    let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
+    let none = nowhere_on(Method::PlatformListWsl, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
@@ -109,16 +111,6 @@ fn a_permission_turned_off_is_in_settings_and_one_never_asked_for_is_not() {
     );
     assert_eq!(
         person(&off, Method::DocsList).map(|one| one.ask),
-        Some(Ask::Never)
-    );
-}
-
-#[test]
-fn a_permission_above_the_ceiling_can_never_be_given() {
-    let mut loose = record(&["linked.read"], &["linked.read"], &[]);
-    loose.provenance = Provenance::Loose;
-    assert_eq!(
-        person(&loose, Method::LinkedRead).map(|one| one.ask),
         Some(Ask::Never)
     );
 }
@@ -158,16 +150,16 @@ fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_th
 
 #[test]
 fn wsl_is_there_on_windows_alone() {
-    assert_eq!(nowhere_on(Method::WslList, Os::Windows), None);
-    assert!(nowhere_on(Method::WslList, Os::Macos).is_some());
-    assert_eq!(nowhere_on(Method::LinkedRead, Os::Macos), None);
+    assert_eq!(nowhere_on(Method::PlatformListWsl, Os::Windows), None);
+    assert!(nowhere_on(Method::PlatformListWsl, Os::Macos).is_some());
+    assert_eq!(nowhere_on(Method::LinkedGet, Os::Macos), None);
 }
 
 #[test]
 fn a_call_cut_off_says_what_was_taken_back() {
     let now = record(&["linked.read"], &[], &[]);
     assert!(matches!(
-        taken_back(Some(&now), Method::LinkedRead),
+        taken_back(Some(&now), Method::LinkedGet),
         Refused::Lacks(Lacks {
             by: By::Person,
             ask: Ask::Settings,
@@ -176,15 +168,15 @@ fn a_call_cut_off_says_what_was_taken_back() {
     ));
     let without_the_file = record(&["linked.read"], &["linked.read"], &[]);
     assert_eq!(
-        taken_back(Some(&without_the_file), Method::LinkedRead),
+        taken_back(Some(&without_the_file), Method::LinkedGet),
         Refused::Unapproved
     );
     let narrowed = record(&["tasks.read"], &["tasks.read"], &[]);
     assert_eq!(
         taken_back(Some(&narrowed), Method::TasksList),
-        Refused::Denied
+        Refused::Stopped
     );
-    assert_eq!(taken_back(None, Method::TasksList), Refused::Denied);
+    assert_eq!(taken_back(None, Method::TasksList), Refused::Stopped);
 }
 
 #[test]
@@ -335,7 +327,7 @@ fn the_standing_of_a_method_looks_first_at_the_system_and_the_person() {
     };
     assert_eq!(told(Method::TasksList), Ok(None));
     assert_eq!(
-        told(Method::LinkedRead).unwrap().map(|one| one.by),
+        told(Method::LinkedGet).unwrap().map(|one| one.by),
         Some(By::Person)
     );
 }
@@ -348,7 +340,7 @@ fn the_standing_of_one_file_is_that_of_its_folder() {
     let one = record(&["linked.read"], &["linked.read"], &[NOTES]);
     let told = |path| {
         bases(home, |bases| {
-            standing(&one, Method::LinkedRead, Some(path), &doors, bases)
+            standing(&one, Method::LinkedGet, Some(path), &doors, bases)
         })
     };
     assert_eq!(
@@ -518,4 +510,169 @@ fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
             (home.join("Documents").join("shut"), Some(Ask::Never)),
         ]
     );
+}
+
+#[test]
+fn a_file_of_tisty_is_not_named_though_a_pattern_reaches_it() {
+    let one = record(
+        &["linked.read"],
+        &["linked.read"],
+        &["{home}/.tisty/data/**"],
+    );
+    let home = std::env::temp_dir();
+    let file = "{home}/.tisty/data/docs/a.md";
+
+    assert_eq!(
+        bases(&home, |bases| named(&one, Some(file), bases)),
+        Err(Refused::Unapproved)
+    );
+}
+
+fn told_of(fault: Fault) -> serde_json::Value {
+    serde_json::to_value(told_out(fault)).unwrap()
+}
+
+#[test]
+fn a_computers_name_goes_to_no_plugin() {
+    let behind = failed(tisty_core::Error::BehindAPeer {
+        device: "Laptop".to_owned(),
+        version: 99,
+    });
+
+    assert_eq!(told_of(behind), json!({ "code": 13, "message": "behind" }));
+}
+
+#[test]
+fn every_reason_without_a_name_goes_out() {
+    for code in [
+        "storeNewer",
+        "storeBusy",
+        "documentLocked",
+        "documentAway",
+        "documentBeingWritten",
+        "documentHeldOpen",
+        "compactionUnjudged",
+        "agentHookNoAgent",
+        "agentHookChangedSince",
+        "agentHookNoMachine",
+        "agentHookNameTaken",
+        "agentHookUnread",
+        "agentHookUnseen",
+        "agentHookFoundGone",
+        "agentHookFoundSecret",
+    ] {
+        let fault = because(Refused::Unfit, crate::Refusal::of(code));
+
+        assert_eq!(told_of(fault)["reason"], json!({ "code": code }), "{code}");
+    }
+}
+
+#[test]
+fn a_name_that_tells_nothing_new_is_kept_with_its_reason() {
+    for (code, name) in [
+        ("docComing", "2026-01-01-trip.md"),
+        ("noSuchDoc", "2026-01-01-trip.md"),
+        ("documentMoved", "2026-01-01-trip.md"),
+        ("documentTooLong", "50.0 MB"),
+        ("ideaTooLong", "140"),
+        ("agentHookNotFound", "claude"),
+        ("wslUnread", "Ubuntu"),
+        ("wslHome", "Ubuntu"),
+    ] {
+        let fault = told_as(crate::Refusal::about(code, name));
+
+        assert_eq!(
+            told_of(fault)["reason"],
+            json!({ "code": code, "name": name }),
+            "{code}"
+        );
+    }
+}
+
+#[test]
+fn a_name_that_may_be_a_path_a_computer_or_a_title_drops_the_whole_reason() {
+    for (code, name) in [
+        ("internalNamed", "C:/secret"),
+        ("cannotWrite", "C:/secret/a.md"),
+        ("settingsMoved", "C:/secret/settings.json"),
+        ("diaryBehind", "Laptop"),
+        ("agentHookUntied", "A private title"),
+        ("notKeptBefore", "A private title"),
+    ] {
+        let fault = told_as(crate::Refusal::about(code, name));
+
+        assert_eq!(
+            told_of(fault),
+            json!({ "code": -32603, "message": "failed" }),
+            "{code}"
+        );
+    }
+}
+
+#[test]
+fn a_document_too_big_is_told_as_that_with_no_reason() {
+    let too_big = told_as(crate::Refusal::about("documentTooBig", "50.0 MB"));
+
+    assert_eq!(told_of(too_big), json!({ "code": 9, "message": "too-big" }));
+}
+
+#[test]
+fn a_second_permission_can_still_be_asked_for_only_while_it_is_turned_off() {
+    let off = record(&["tasks.read"], &[], &[]);
+    let never = record(&[], &[], &[]);
+
+    for (record, ask) in [(&off, Ask::Settings), (&never, Ask::Never)] {
+        assert_eq!(
+            of(record, "tasks.read"),
+            Refused::Lacks(Lacks {
+                by: By::Person,
+                permission: "tasks.read",
+                ask,
+            })
+        );
+    }
+}
+
+#[test]
+fn a_denial_always_comes_with_what_is_lacking() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut read = 0;
+    for entry in std::fs::read_dir(src).unwrap().map(Result::unwrap) {
+        let name = entry.file_name().into_string().unwrap();
+        if !name.starts_with("plugin_") || name.ends_with("_test.rs") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        read += 1;
+        assert!(
+            !text.contains("Refused::Denied"),
+            "{name} denies without naming the permission: answer with lacks::of"
+        );
+    }
+    assert!(read > 20);
+}
+
+#[test]
+fn a_call_that_needs_a_second_permission_says_so_when_only_its_own_is_given() {
+    let both: Vec<_> = tisty_plugin::bridge::METHODS
+        .iter()
+        .filter_map(|(name, method)| Some((*name, *method, method.also()?)))
+        .collect();
+    assert!(both.iter().any(|(name, ..)| *name == "agents.list"));
+    for (name, method, also) in both {
+        let own = method.permission();
+        let lacks = person(&record(&[own, also], &[own], &[]), method).unwrap();
+        assert_eq!(
+            (lacks.permission, lacks.ask),
+            (also, Ask::Settings),
+            "{name}"
+        );
+        assert_eq!(
+            person(&record(&[], &[own, also], &[]), method),
+            None,
+            "{name}"
+        );
+    }
 }

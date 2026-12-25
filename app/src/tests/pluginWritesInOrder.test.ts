@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { above } from "./above";
 
 const ipc = vi.hoisted(() => ({ call: vi.fn(), cancel: vi.fn(async () => undefined) }));
 let tokens = 0;
@@ -12,6 +13,8 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: ipc.cancel,
 }));
 
+import { isWrite } from "../../../templates/plugin/sdk/line";
+import { patienceFor } from "../../../templates/plugin/sdk/patience";
 import { CALL_TIMEOUT_MS, type Methods, openBridge, TURN_TIMEOUT_MS } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { unsettled } from "../saving";
@@ -77,7 +80,7 @@ afterEach(async () => {
 });
 
 describe("what a plugin writes, one call right after another", () => {
-  it.each(["store.set", "store.delete", "docs.update", "tasks.update"])(
+  it.each(["store.set", "store.delete", "docs.update", "tasks.addNote"])(
     "sends each %s once the one before it ended, even refused, so the newest is the last",
     async (name) => {
       const { ask, told } = page();
@@ -141,9 +144,9 @@ describe("what a plugin writes, one call right after another", () => {
     expect(told.has(question)).toBe(false);
   });
 
-  it("starts the clock of a call at its turn, not while it waits", async () => {
+  it("starts the clock of a read at its turn, not while it waits", async () => {
     const { ask, told } = page({ timeoutMs: 400 });
-    for (const one of [1, 2, 3]) ask("store.set", one);
+    for (const one of [1, 2, 3]) ask("store.get", one);
     for (const n of [0, 1, 2]) {
       await until(() => expect(sent).toHaveLength(n + 1));
       await quiet(250);
@@ -154,24 +157,29 @@ describe("what a plugin writes, one call right after another", () => {
     expect(ipc.cancel).not.toHaveBeenCalled();
   });
 
-  it("never lets a newer write pass one that took too long and has not ended", async () => {
-    const { ask, told } = page({ timeoutMs: 30 });
-    ask("store.set", 1);
-    ask("store.set", 2);
-    await until(() => expect(told.get(1)).toBe("timeout"));
-    await quiet();
-    expect(ipc.cancel).toHaveBeenCalledTimes(1);
-    expect(names()).toEqual(["store.set 1"]);
+  it.each(["store.set", "docs.addEntry", "tasks.create"])(
+    "never gives up on a %s by the clock, neither at its turn nor while it waits for it",
+    async (name) => {
+      const { ask, told } = page({ timeoutMs: 20, turnMs: 40 });
+      ask(name, 1);
+      ask(name, 2);
+      await quiet(150);
+      expect(told.size).toBe(0);
+      expect(ipc.cancel).not.toHaveBeenCalled();
+      expect(names()).toEqual([`${name} 1`]);
 
-    sent[0].fail("cancelled");
+      sent[0].done(null);
+      await until(() => expect(names()).toEqual([`${name} 1`, `${name} 2`]));
+      sent[1].done(null);
 
-    await until(() => expect(names()).toEqual(["store.set 1", "store.set 2"]));
-  });
+      await until(() => expect([...told.values()]).toEqual(["ok", "ok"]));
+    },
+  );
 
-  it("tells a call whose turn never comes, and never sends it after that", async () => {
+  it("tells a read whose turn never comes, and never sends it after that", async () => {
     const { ask, told } = page({ timeoutMs: 20, turnMs: 60 });
     ask("store.set", 1);
-    ask("store.set", 2);
+    ask("store.get", 2);
     await until(() => expect(told.get(2)).toBe("timeout"));
 
     sent[0].done(null);
@@ -200,11 +208,47 @@ describe("what a plugin writes, one call right after another", () => {
     expect(ipc.cancel).not.toHaveBeenCalled();
   });
 
-  it("is answered before the library of a plugin gives up on it", () => {
-    const library = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
-    const waits = Number(/LATEST_ANSWER_MS = ([\d_]+)/.exec(library)?.[1].replace(/_/g, ""));
+  it("is answered before the library of a plugin gives up on a read", () => {
+    expect(patienceFor("tasks.list")).toBeGreaterThan(TURN_TIMEOUT_MS + CALL_TIMEOUT_MS);
+  });
 
-    expect(waits).toBeGreaterThan(TURN_TIMEOUT_MS + CALL_TIMEOUT_MS);
+  it("is waited for by the library of a plugin and by Tisty's own, all that Tisty writes and nothing else", () => {
+    const lasting = Object.keys(reads("p")).filter((name) => reads("p")[name].lasting);
+    expect(lasting).not.toEqual([]);
+    expect(Object.keys(reads("p")).filter(isWrite)).toEqual(lasting);
+
+    const contract: { methods: { name: string; "x-tisty-limits": object }[] } = JSON.parse(
+      readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
+    );
+    const endless = contract.methods
+      .filter((one) => !("timeoutMs" in one["x-tisty-limits"]))
+      .map((one) => one.name);
+    expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
+    for (const own of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
+      const folders = above(`core-plugins/${own}`);
+      const at = ["sdk", "src"]
+        .map((folder) => `${folders}/${folder}/bridge.ts`)
+        .find((one) => existsSync(one));
+      const code = readFileSync(at ?? "", "utf8");
+      expect(code, own).toMatch(/patienceFor\(method\)/);
+    }
+  });
+
+  it("has no time limit in the contract for any call whose permission is to write", () => {
+    const contract: {
+      methods: {
+        name: string;
+        "x-tisty-limits": object;
+        "x-tisty-permissions": { of: { id: string }[] };
+      }[];
+    } = JSON.parse(readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"));
+    const writing = contract.methods.filter(
+      ({ "x-tisty-permissions": { of } }) =>
+        of.length > 0 && of.every(({ id }) => id.endsWith(".write")),
+    );
+    expect(writing.map((one) => one.name)).toContain("block.update");
+    const cut = writing.filter((one) => "timeoutMs" in one["x-tisty-limits"]);
+    expect(cut.map((one) => one.name)).toEqual([]);
   });
 
   it("has Tisty wait for them as it closes", async () => {

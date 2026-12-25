@@ -37,14 +37,17 @@ fn all() -> Installed {
     holding(&["notices.show", "ui.open", "ui.views"])
 }
 
-fn text_of(said: &str) -> Result<String, Refused> {
+fn text_of(said: &str) -> Result<String, Fault> {
     asked(&all(), &json!({ "text": said })).map(|asked| asked.text)
 }
 
 #[test]
 fn without_its_permission_no_notice_is_shown() {
     let said = asked(&holding(&["ui.open"]), &json!({ "text": "Break" }));
-    assert_eq!(said, Err(Refused::Denied));
+    assert_eq!(
+        said,
+        Err(unpermitted("notices.show", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -59,17 +62,20 @@ fn the_text_is_one_plain_line_with_nothing_that_turns_it_around() {
 #[test]
 fn a_text_that_says_nothing_or_too_much_is_invalid() {
     for said in ["", "  \n ", "\u{200b}\u{3164}"] {
-        assert_eq!(text_of(said), Err(Refused::Invalid), "{said:?}");
+        assert_eq!(text_of(said), Err(Fault::invalid("text")), "{said:?}");
     }
-    assert!(text_of(&"ñ".repeat(LONGEST_TEXT)).is_ok());
+    assert!(text_of(&"ñ".repeat(LONGEST_NOTICE)).is_ok());
     assert_eq!(
-        text_of(&"ñ".repeat(LONGEST_TEXT + 1)),
-        Err(Refused::Invalid)
+        text_of(&"ñ".repeat(LONGEST_NOTICE + 1)),
+        Err(Fault::invalid("text"))
     );
-    assert_eq!(asked(&all(), &json!({})), Err(Refused::Invalid));
-    assert_eq!(asked(&all(), &json!({ "text": 3 })), Err(Refused::Invalid));
+    assert_eq!(asked(&all(), &json!({})), Err(Fault::invalid("text")));
+    assert_eq!(
+        asked(&all(), &json!({ "text": 3 })),
+        Err(Fault::invalid("text"))
+    );
     let extra = json!({ "text": "x", "sound": true });
-    assert_eq!(asked(&all(), &extra), Err(Refused::Invalid));
+    assert_eq!(asked(&all(), &extra), Err(Fault::invalid("sound")));
 }
 
 #[test]
@@ -89,7 +95,7 @@ fn a_press_opens_one_task_document_or_view_and_never_a_file_or_an_address() {
         json!({ "kind": "url", "id": "https://example.com" }),
         json!({ "kind": "task", "id": "" }),
         json!({ "kind": "task", "id": 1 }),
-        json!({ "kind": "task", "id": "t".repeat(LONGEST_ID + 1) }),
+        json!({ "kind": "task", "id": "t".repeat(tisty_plugin::calls::asks::LONGEST_OPENED + 1) }),
         json!({ "kind": "task", "id": "t", "view": "v" }),
         json!({ "kind": "task" }),
         json!({ "id": "t" }),
@@ -98,7 +104,7 @@ fn a_press_opens_one_task_document_or_view_and_never_a_file_or_an_address() {
         json!(null),
         json!("https://example.com"),
     ] {
-        assert_eq!(open(said.clone()), Err(Refused::Invalid), "{said}");
+        assert_eq!(open(said.clone()), Err(Fault::invalid("open")), "{said}");
     }
 }
 
@@ -110,7 +116,9 @@ fn a_press_opens_only_what_the_plugin_could_open_itself() {
             &bare,
             &json!({ "text": "x", "open": { "kind": kind, "id": "x1" } }),
         );
-        assert_eq!(said, Err(Refused::Denied), "{kind}");
+        let fault = said.unwrap_err();
+        assert_eq!(fault.why, Refused::Denied, "{kind}");
+        assert!(fault.data.is_some(), "{kind} does not say what it lacks");
     }
 }
 
@@ -273,4 +281,12 @@ fn an_address_names_a_plugin_only_by_the_id_of_the_last_notice_it_showed() {
     ] {
         assert_eq!(whose(&said), None, "{said}");
     }
+}
+
+fn unpermitted(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

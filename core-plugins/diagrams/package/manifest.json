@@ -1,0 +1,263 @@
+{
+  "id": "diagrams",
+  "name": "Diagrams",
+  "version": "0.1.6",
+  "api": "1.0.0",
+  "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
+  "categories": ["visuals", "developers"],
+  "keywords": ["mermaid", "flowchart", "mind map", "database", "classes", "gantt"],
+  "about": "Draws the Mermaid diagrams of your documents right where they are: mind maps, flowcharts, database schemas, classes, Gantt charts and the other kinds Mermaid knows.\n\nOpen one in its own window to work on its text or, in the kinds that allow it, by hand. The document changes only when you press Save. The drawing also goes with it on paper, in Word and in what you share.\n\nIf you turn it off, each diagram stays in your document as Mermaid text. It never connects to the internet.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT AND LicenseRef-ART-1.0",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "ui.blocks",
+      "required": true,
+      "why": "Draw each Mermaid diagram in its place, on paper, in Word and in what you share."
+    },
+    {
+      "id": "ui.bars",
+      "required": true,
+      "why": "Put Export and Save in the header of a diagram's window."
+    },
+    {
+      "id": "blocks.write",
+      "required": true,
+      "why": "Write a diagram back to its document when you press Save in its window."
+    },
+    {
+      "id": "ui.copy",
+      "required": true,
+      "why": "Copy a diagram as an image or as text."
+    },
+    {
+      "id": "ui.save",
+      "required": true,
+      "why": "Save a diagram as a PNG, JPG or SVG where you choose."
+    },
+    {
+      "id": "libraries.bundled",
+      "required": true,
+      "why": "Work on a diagram by hand with React Flow, on React."
+    }
+  ],
+  "uses": ["mermaid@12"],
+  "bundles": [
+    {
+      "name": "@types/d3-color",
+      "version": "3.1.3",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/d3-drag",
+      "version": "3.0.7",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/d3-interpolate",
+      "version": "3.0.4",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/d3-selection",
+      "version": "3.0.14",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/d3-transition",
+      "version": "3.0.9",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/d3-zoom",
+      "version": "3.0.9",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/react",
+      "version": "19.3.3",
+      "license": "MIT"
+    },
+    {
+      "name": "@types/react-dom",
+      "version": "19.3.0",
+      "license": "MIT"
+    },
+    {
+      "name": "@xyflow/react",
+      "version": "13.0.3",
+      "license": "MIT"
+    },
+    {
+      "name": "@xyflow/system",
+      "version": "1.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "classcat",
+      "version": "5.0.5",
+      "license": "MIT"
+    },
+    {
+      "name": "csstype",
+      "version": "3.2.4",
+      "license": "MIT"
+    },
+    {
+      "name": "d3-color",
+      "version": "3.1.1",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-dispatch",
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-drag",
+      "version": "3.0.1",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-ease",
+      "version": "3.0.2",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "d3-interpolate",
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-selection",
+      "version": "3.0.1",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-timer",
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-transition",
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    {
+      "name": "d3-zoom",
+      "version": "3.0.1",
+      "license": "ISC"
+    },
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "react-compiler-runtime",
+      "version": "1.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT"
+    },
+    {
+      "name": "zustand",
+      "version": "5.1.0",
+      "license": "MIT"
+    }
+  ],
+  "contributes": {
+    "bars": [
+      { "id": "kind-mindmap", "title": "Mind map", "where": "block" },
+      { "id": "kind-erdiagram", "title": "Database schema", "where": "block" },
+      { "id": "kind-flowchart", "title": "Freeform diagram", "where": "block" },
+      { "id": "kind-classdiagram", "title": "Class diagram", "where": "block" },
+      { "id": "kind-other", "title": "Mermaid diagram", "where": "block" },
+      { "id": "export", "title": "Export", "where": "block", "command": "export", "menu": true },
+      {
+        "id": "save",
+        "title": "Save to “{document}”",
+        "where": "block",
+        "command": "save",
+        "reason": "There is nothing new to save"
+      }
+    ],
+    "blocks": [
+      {
+        "language": "mermaid",
+        "title": "Diagram",
+        "entry": "block.html",
+        "window": "window.html",
+        "picture": "picture.html"
+      }
+    ],
+    "create": [
+      {
+        "id": "diagram",
+        "title": "New diagram",
+        "language": "mermaid",
+        "folder": {
+          "title": "Diagrams",
+          "icon": "shapes",
+          "hue": "purple"
+        },
+        "starts": [
+          {
+            "id": "mindmap",
+            "title": "Mind map",
+            "source": "starts/mindmap.mmd"
+          },
+          {
+            "id": "schema",
+            "title": "Database schema",
+            "source": "starts/schema.mmd"
+          },
+          {
+            "id": "flowchart",
+            "title": "Freeform diagram",
+            "source": "starts/flowchart.mmd"
+          },
+          {
+            "id": "classes",
+            "title": "Class diagram",
+            "source": "starts/classes.mmd"
+          },
+          {
+            "id": "bars",
+            "title": "Bar chart",
+            "source": "starts/bars.mmd"
+          },
+          {
+            "id": "pie",
+            "title": "Pie chart",
+            "source": "starts/pie.mmd"
+          },
+          {
+            "id": "gantt",
+            "title": "Gantt",
+            "source": "starts/gantt.mmd"
+          },
+          {
+            "id": "other",
+            "title": "Other (Mermaid text)",
+            "source": "starts/other.mmd"
+          }
+        ]
+      }
+    ]
+  }
+}

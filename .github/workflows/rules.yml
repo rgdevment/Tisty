@@ -60,6 +60,13 @@ jobs:
           persist-credentials: false
 
       # Install root devDependencies only when workflows, contracts, or code checks need js-yaml / typescript-api.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || needs.changes.outputs.window == 'true'
+          || needs.changes.outputs.rust == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: >-
           needs.changes.outputs.workflows == 'true'
@@ -69,15 +76,15 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
       - if: >-
           needs.changes.outputs.workflows == 'true'
           || needs.changes.outputs.window == 'true'
           || needs.changes.outputs.rust == 'true'
           || github.event_name == 'schedule'
           || github.event_name == 'workflow_dispatch'
-        run: npm ci --no-workspaces
+        run: pnpm install --frozen-lockfile --filter tisty
 
       - name: The workflows parse
         if: >-
@@ -86,8 +93,8 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          for one in .github/workflows/*.yml; do
-            if ! npx --no-install js-yaml "$one" > /dev/null; then
+          for one in .github/workflows/*.yml templates/plugin/.github/workflows/*.yml; do
+            if ! pnpm exec js-yaml "$one" > /dev/null; then
               echo "::error::$one is not valid YAML, so whatever it runs will not run"
               exit 1
             fi
@@ -120,7 +127,8 @@ jobs:
           echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
           tar xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
-          zizmor --offline --min-severity medium .github
+          "$RUNNER_TEMP/actionlint" templates/plugin/.github/workflows/*.yml
+          zizmor --offline --min-severity medium .github templates/plugin/.github
 
       - name: What an outside pull request must pass does what its tests say
         if: >-
@@ -146,7 +154,7 @@ jobs:
           # zizmor exits 1 only when it could not finish; findings exit 10 or more and are not retried.
           for try in 1 2 3; do
             code=0
-            zizmor --min-severity medium .github || code=$?
+            zizmor --min-severity medium .github templates/plugin/.github || code=$?
             [ "$code" -ne 1 ] && exit "$code"
             echo "::warning::try $try did not finish; asking GitHub again in a minute"
             sleep 60
@@ -157,6 +165,9 @@ jobs:
       # the same file, so local and CI can never drift into saying different things.
       - name: The conventions the script keeps
         run: bash scripts/rules.sh
+
+      - name: No official plugin is treated by its name
+        run: node --test scripts/officials-by-name.test.mjs
 
       - name: The contract's version says what its package holds
         if: github.event_name == 'pull_request'
@@ -187,23 +198,24 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: The window the notices read
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Written again, and unchanged
         run: |
-          npm run notices
+          pnpm run notices
           moved=$(git status --porcelain -- THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md)
           if [ -n "$moved" ]; then
             echo "$moved"
             git diff -- THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md | head -200
-            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles. Run «npm run notices» and commit what it writes."
+            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles. Run «pnpm run notices» and commit what it writes."
             exit 1
           fi
 
@@ -269,6 +281,8 @@ jobs:
         with:
           tool: nextest
 
+      - uses: ./.github/actions/officials
+        if: runner.os == 'Linux' && matrix.shard == '1/2'
       - name: Locales define the same keys
         if: runner.os == 'Linux' && matrix.shard == '1/2'
         run: cargo test -p tisty-cli --bin tisty i18n

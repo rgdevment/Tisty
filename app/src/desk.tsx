@@ -11,8 +11,8 @@ import { layoutOf } from "./layout";
 import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { docPlace, placeOf } from "./places";
-import type { Shown } from "./plugins/host";
-import { viewChoices, withBars } from "./plugins/pluginChoices";
+import { BRAIN_PLUGIN, type Shown, viewNames } from "./plugins/host";
+import { sheetChoices, viewChoices, withBars } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { taskChoices } from "./taskMenus";
 import type { Choice } from "./ui/Menu";
@@ -45,6 +45,9 @@ const joined = <T extends object>(found: T | undefined, held: T | undefined): T 
 export function deskOf(state: State, data: Snapshot) {
   const {
     tight,
+    cramped,
+    side,
+    upcomingHidden,
     say,
     error,
     setError,
@@ -104,12 +107,15 @@ export function deskOf(state: State, data: Snapshot) {
       )
     : [];
 
-  const { sheet, beside, aside, quiet, papered, lane, room } = layoutOf({
+  const laid = layoutOf({
     chosen,
     open,
     mode,
     tight,
+    cramped,
     docRoom,
+    side,
+    hidden: upcomingHidden,
     calm:
       !asking && !greet && !leaving && !torn && !asked && !afootNow && !error && !parcels.asking,
   });
@@ -186,23 +192,27 @@ export function deskOf(state: State, data: Snapshot) {
       label: t("diary"),
       choices: [
         { key: "today", icon: "♡", label: t("diaryOpenToday"), onPick: () => void toDiary() },
+        ...sheetChoices("diary", setError),
         hideChoice(DIARY),
       ],
     });
 
-  const ideasMenu = (at: { x: number; y: number }) =>
+  const ideasMenu = (at: { x: number; y: number }) => {
+    const own = sheetChoices("ideas", setError);
     setMenu({
       at,
       on: BRAINSTORM,
       label: t("brainstorm"),
-      choices: [{ ...hideChoice(BRAINSTORM), apart: false }],
+      choices: [...own, { ...hideChoice(BRAINSTORM), apart: own.length > 0 }],
     });
+  };
 
-  const pluginViewMenu = ({ plugin, item }: Shown<PluginView>, at: { x: number; y: number }) =>
+  const pluginViewMenu = (shown: Shown<PluginView>, at: { x: number; y: number }) => {
+    const { plugin, item } = shown;
     setMenu({
       at,
       on: pluginViewKey(plugin.id, item.id),
-      label: `${item.title} · ${plugin.name}`,
+      label: viewNames(shown).join(" · "),
       choices: [
         {
           key: "configure",
@@ -215,6 +225,7 @@ export function deskOf(state: State, data: Snapshot) {
         ...viewChoices(plugin.id, item.id, setError),
       ],
     });
+  };
 
   const docMenu = (doc: Filed, at: { x: number; y: number }, first: Choice[] = []) => {
     if (placeOf(doc, papers) !== "agents") return docMenuOf(doc, at, first, false);
@@ -256,7 +267,7 @@ export function deskOf(state: State, data: Snapshot) {
     );
 
   const taskMenu = (task: Task, at: { x: number; y: number }) =>
-    withBars("tasks", task.id, { task: task.id }, setError, (theirs) =>
+    withBars("task", task.id, { task: task.id }, setError, (theirs) =>
       setMenu({
         at,
         on: task.id,
@@ -304,14 +315,39 @@ export function deskOf(state: State, data: Snapshot) {
     setSelected(one.id);
   };
 
-  const choose = (next: Chosen) => {
+  const goTo = (next: Chosen) => {
     setChosen(next);
     setQuery("");
-    setCameFrom(null);
     setSelected(undefined);
     setFound(null);
     setError(null);
   };
+
+  const letGoFor = (next: Chosen) => {
+    goTo(next);
+    setCameFrom(null);
+  };
+
+  const besideThis = (view: Chosen) => {
+    goTo({
+      ...view,
+      near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
+      besideTask: selected,
+      before: chosen,
+    });
+  };
+
+  const toBrain = () => {
+    if (chosen.named !== "brainsty") besideThis({ named: "brainsty" });
+  };
+
+  const toPlugin = (next: Chosen) => {
+    if (next.plugin === BRAIN_PLUGIN) return toBrain();
+    const there = chosen.named === "plugin" && chosen.plugin === next.plugin;
+    if (!there || chosen.view !== next.view) besideThis(next);
+  };
+
+  const choose = (next: Chosen) => (next.named === "plugin" ? toPlugin(next) : letGoFor(next));
 
   const toDiary = () =>
     diaryToday()
@@ -335,13 +371,7 @@ export function deskOf(state: State, data: Snapshot) {
     task,
     open,
     taggedDocs,
-    sheet,
-    beside,
-    aside,
-    quiet,
-    papered,
-    lane,
-    room,
+    ...laid,
     remember,
     wipe,
     hands,
@@ -364,6 +394,7 @@ export function deskOf(state: State, data: Snapshot) {
     detailing,
     opening,
     choose,
+    toBrain,
     toDiary,
     toIdeas,
   };

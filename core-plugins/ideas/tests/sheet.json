@@ -1,0 +1,103 @@
+{
+  "ideas": [
+    {
+      "heading": "2026-12-02 09:40 · yellow",
+      "text": "sourdough bread"
+    },
+    {
+      "heading": "2026-12-02 09:41 · pink",
+      "text": "tickets for the concert   \n\nin July"
+    },
+    {
+      "heading": "2026-12-02 09:42 · teal",
+      "text": "indented marks"
+    },
+    {
+      "heading": "2026-12-02 09:43 · blue · right",
+      "text": "no space after the mark"
+    },
+    {
+      "heading": "2026-12-03 · coral",
+      "text": "```md\n> [!IDEA] inside a fence\n```"
+    },
+    {
+      "heading": "2026-12-04 08:00 · lime",
+      "text": "```"
+    },
+    {
+      "heading": "2026-12-04 08:01 · green",
+      "text": "after a fence left open\n[!IDEA] 2026-12-04 08:02 · cyan\nstays in the one above"
+    },
+    {
+      "heading": "2026-12-05 10:00 · lavender",
+      "text": ""
+    },
+    {
+      "heading": "",
+      "text": "without a heading"
+    },
+    {
+      "heading": "2026-12-06 11:00 · violet",
+      "text": "a lazy line\ngoes on without the mark"
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀"
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀"
+    },
+    {
+      "heading": "2026-12-08 08:00 · teal",
+      "text": "before a line separator"
+    },
+    {
+      "heading": "2026-12-08 08:01 · coral\u2028said aside",
+      "text": "after a line separator"
+    },
+    {
+      "heading": "2026-12-08 09:00 · lime",
+      "text": "before a space that opens no fence\n\n\u00a0```"
+    },
+    {
+      "heading": "2026-12-08 09:01 · green",
+      "text": "after a space that opens no fence"
+    },
+    {
+      "heading": "2026-12-08 10:00 · blue",
+      "text": "before a byte order mark"
+    },
+    {
+      "heading": "2026-12-08 10:01 · pink",
+      "text": "after a byte order mark"
+    }
+  ],
+  "marks": [
+    {
+      "heading": "2026-12-02 09:41 · pink",
+      "text": "tickets for the concert   \n\nin July",
+      "stands": true
+    },
+    {
+      "heading": "2026-12-02 09:40 · yellow",
+      "text": "sourdough bread, reworded since",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-02 09:42 · teal",
+      "text": "sourdough bread",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-01 09:00 · pink",
+      "text": "quoted as code, not an idea",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀",
+      "stands": true
+    }
+  ]
+}

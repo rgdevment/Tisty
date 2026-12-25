@@ -1,3 +1,12 @@
+import { BridgeRefusal } from "./bridge";
+import { GESTURE } from "./lacking";
+
+/** Said to a call that needed the person's hand behind it and had none left. */
+export const handless = () =>
+  new BridgeRefusal("denied", {
+    data: { lacks: { by: "person", permission: GESTURE, ask: "now" } },
+  });
+
 export const GESTURE_MS = 1_000;
 // The gesture and the call it allows come through two ports, and WebKit was seen to hand over the call 15 ms sooner.
 export const ON_ITS_WAY_MS = 100;
@@ -85,6 +94,16 @@ export function handWhile(here: () => boolean, hand: Hand): Hand {
     claimToAsk: () => stillHere(hand.claimToAsk),
     agreed: hand.agreed,
     refused: hand.refused,
+  };
+}
+
+/** A command they ran in this window is their hand while it runs, and otherwise what they press in the frame. */
+export function commanded(running: () => boolean, hand: Hand): Hand {
+  const command = handOf(running);
+  return {
+    ...hand,
+    claim: async () => (await command.claim()) ?? hand.claim(),
+    claimToAsk: async () => (await command.claimToAsk()) ?? hand.claimToAsk(),
   };
 }
 

@@ -1,19 +1,22 @@
 use serde_json::{Value, json};
 
+use std::path::Path;
+
 use super::*;
 use crate::manifest::{self, Manifest};
 
 const CODE: &[u8] = b"export default 1;";
-const CODE_SHA: &str = "56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814";
 
 const TABLE: &[Library] = &[
     Library {
         named: "mermaid@11",
-        files: &[("mermaid.min.js", CODE_SHA)],
+        table: "# mermaid 11.4.0\n56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  mermaid.min.js\n",
+        fence: Some("mermaid"),
     },
     Library {
         named: "katex@0",
-        files: &[("katex.min.js", CODE_SHA)],
+        table: "# katex 0.19.1\n56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  katex.min.js\n",
+        fence: None,
     },
 ];
 
@@ -43,6 +46,23 @@ fn bundling(entries: Value) -> Result<Manifest, Refusal> {
     read_in(json!({"bundles": entries}), vec![asking(true)])
 }
 
+fn drawing() -> Vec<Value> {
+    vec![json!({"id": "ui.blocks", "why": "It draws them.", "required": true})]
+}
+
+fn drawn(mut extra: Value) -> Value {
+    extra["contributes"] = json!({
+        "blocks": [{"language": "mermaid", "title": "Diagram", "entry": "block.html"}]
+    });
+    extra
+}
+
+fn carrying(entries: Value) -> Result<Manifest, Refusal> {
+    let mut asked = drawing();
+    asked.push(asking(true));
+    read_in(drawn(json!({"bundles": entries})), asked)
+}
+
 fn marked() -> Value {
     json!({"name": "marked", "version": "4.3.0", "license": "MIT"})
 }
@@ -56,7 +76,7 @@ fn unfitting(field: &'static str) -> Refusal {
 
 #[test]
 fn a_declared_shared_library_is_kept() {
-    let manifest = read_in(json!({"uses": ["mermaid@11", "katex@0"]}), vec![]).unwrap();
+    let manifest = read_in(drawn(json!({"uses": ["mermaid@11", "katex@0"]})), drawing()).unwrap();
 
     assert_eq!(manifest.uses, ["mermaid@11", "katex@0"]);
     assert!(manifest.bundles.is_empty());
@@ -100,14 +120,46 @@ fn more_than_twenty_uses_are_refused() {
 }
 
 #[test]
-fn the_table_tisty_ships_is_empty_so_reading_refuses_any_use() {
-    assert!(SHARED.is_empty());
-    let bytes = made(json!({"uses": ["mermaid@11"]}), vec![]).to_string();
+fn mermaid_is_the_one_library_tisty_brings_and_only_by_its_major() {
+    let reading = |named: &str| {
+        manifest::read(
+            made(drawn(json!({"uses": [named]})), drawing())
+                .to_string()
+                .as_bytes(),
+        )
+        .map(|manifest| manifest.uses)
+    };
 
-    assert_eq!(
-        manifest::read(bytes.as_bytes()),
-        Err(Refusal::UnknownLibrary("mermaid@11".to_owned()))
-    );
+    assert_eq!(reading("mermaid@12"), Ok(vec!["mermaid@12".to_owned()]));
+    for other in ["mermaid@11", "mermaid@13", "mermaid", "react@19"] {
+        assert_eq!(
+            reading(other),
+            Err(Refusal::UnknownLibrary(other.to_owned()))
+        );
+    }
+}
+
+#[test]
+fn every_table_tisty_ships_says_its_version_and_a_print_for_each_plain_file() {
+    for library in SHARED {
+        let (first, files) = library.table.split_once('\n').unwrap();
+        let version = first
+            .strip_prefix(&format!("# {} ", library.package()))
+            .unwrap();
+        let major = Version::parse(version).unwrap().major;
+        assert_eq!(library.named, format!("{}@{major}", library.package()));
+        assert!(library.print_of("library.js").is_some());
+        for line in files.lines() {
+            let (print, file) = line.split_once("  ").unwrap();
+            assert_eq!(print.len(), 64, "{line}");
+            assert!(print.bytes().all(|one| one.is_ascii_hexdigit()), "{line}");
+            assert!(
+                file.bytes()
+                    .all(|one| one.is_ascii_alphanumeric() || b"-_.".contains(&one)),
+                "{line}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -163,14 +215,40 @@ fn asking_for_the_permission_as_optional_is_unfitting() {
 }
 
 #[test]
-fn bundling_a_library_tisty_brings_is_refused_whatever_its_version() {
+fn who_draws_the_blocks_of_a_library_is_lent_it_and_never_carries_it() {
     for version in ["11.0.0", "10.9.1", "1.0.0"] {
         assert_eq!(
-            bundling(json!([{"name": "mermaid", "version": version, "license": "MIT"}])),
+            carrying(json!([{"name": "mermaid", "version": version, "license": "MIT"}])),
             Err(Refusal::BundlesShared("mermaid".to_owned())),
             "{version}"
         );
     }
+}
+
+#[test]
+fn who_does_not_draw_the_blocks_of_a_library_carries_it_and_is_not_lent_it() {
+    let own = json!([{"name": "mermaid", "version": "11.4.0", "license": "MIT"}]);
+    assert_eq!(bundling(own).unwrap().bundles[0].name, "mermaid");
+
+    let mut other = json!({"uses": ["mermaid@11"]});
+    let refused = Err(Refusal::NotLent {
+        library: "mermaid@11",
+        fence: "mermaid",
+    });
+    assert_eq!(read_in(other.clone(), vec![]), refused);
+    other["contributes"] = json!({
+        "blocks": [{"language": "kanban-board:board", "title": "Board", "entry": "block.html"}]
+    });
+    assert_eq!(read_in(other, drawing()), refused);
+}
+
+#[test]
+fn a_library_lent_for_no_fence_goes_to_anyone_and_nobody_carries_it() {
+    assert!(read_in(json!({"uses": ["katex@0"]}), vec![]).is_ok());
+    assert_eq!(
+        bundling(json!([{"name": "katex", "version": "0.19.1", "license": "MIT"}])),
+        Err(Refusal::BundlesShared("katex".to_owned()))
+    );
 }
 
 #[test]
@@ -275,7 +353,7 @@ fn a_shared_library_not_modified_or_with_modified_false_is_still_refused() {
         json!({"name": "mermaid", "version": "11.4.0", "license": "MIT", "modified": false}),
     ] {
         assert_eq!(
-            bundling(json!([one])),
+            carrying(json!([one])),
             Err(Refusal::BundlesShared("mermaid".to_owned()))
         );
     }
@@ -334,6 +412,10 @@ fn a_plugin_may_use_one_shared_library_and_bundle_another_modified() {
     assert!(manifest.bundles[0].modified);
 }
 
+fn copied(root: &Path, shared: &[Library], named: &str, file: &str) -> Option<Vec<u8>> {
+    copy(|at| std::fs::read(root.join(at)).ok(), shared, named, file)
+}
+
 fn folder(file: &str, bytes: &[u8]) -> tempfile::TempDir {
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(root.path().join("mermaid@11")).unwrap();
@@ -346,7 +428,7 @@ fn a_copy_is_the_bytes_when_the_table_names_library_and_file_and_the_hash_matche
     let root = folder("mermaid.min.js", CODE);
 
     assert_eq!(
-        copy(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
+        copied(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
         Some(CODE.to_vec())
     );
 }
@@ -356,9 +438,12 @@ fn a_copy_is_nothing_for_a_library_or_file_the_table_does_not_name() {
     let root = folder("mermaid.min.js", CODE);
     std::fs::write(root.path().join("mermaid@11").join("extra.js"), CODE).unwrap();
 
-    assert_eq!(copy(root.path(), TABLE, "d3@7", "mermaid.min.js"), None);
-    assert_eq!(copy(root.path(), TABLE, "mermaid@11", "extra.js"), None);
-    assert_eq!(copy(root.path(), &[], "mermaid@11", "mermaid.min.js"), None);
+    assert_eq!(copied(root.path(), TABLE, "d3@7", "mermaid.min.js"), None);
+    assert_eq!(copied(root.path(), TABLE, "mermaid@11", "extra.js"), None);
+    assert_eq!(
+        copied(root.path(), &[], "mermaid@11", "mermaid.min.js"),
+        None
+    );
 }
 
 #[test]
@@ -366,7 +451,7 @@ fn a_copy_is_nothing_when_the_file_is_not_on_disk() {
     let root = tempfile::tempdir().unwrap();
 
     assert_eq!(
-        copy(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
+        copied(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
         None
     );
 }
@@ -376,7 +461,7 @@ fn a_tampered_copy_is_nothing() {
     let root = folder("mermaid.min.js", b"export default 2;");
 
     assert_eq!(
-        copy(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
+        copied(root.path(), TABLE, "mermaid@11", "mermaid.min.js"),
         None
     );
 }
@@ -387,7 +472,11 @@ fn a_path_climbing_out_of_the_library_is_nothing() {
     std::fs::write(root.path().join("secret.js"), CODE).unwrap();
 
     for file in ["../secret.js", "../../secret.js", "..\\secret.js"] {
-        assert_eq!(copy(root.path(), TABLE, "mermaid@11", file), None, "{file}");
+        assert_eq!(
+            copied(root.path(), TABLE, "mermaid@11", file),
+            None,
+            "{file}"
+        );
     }
 }
 

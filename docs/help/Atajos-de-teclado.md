@@ -84,6 +84,15 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `F2` (sobre una carpeta de la Biblioteca) | Cambiarle el nombre |
 | `Alt` + flecha (sobre la fila de una página) | Subir o bajar una página dentro de su documento |
 
+## En el Reparto
+
+| Atajo | Qué hace |
+| :-- | :-- |
+| `Enter` (sobre una tarea del Reparto) | Abrirla |
+| `Alt` + ← → · `Alt` + ↑ ↓ (sobre una tarea del Reparto) | Moverla un día · una semana. Si está en **Sin día**, le da el día de hoy, o el primero que se ve |
+| `Alt` + `Supr` (sobre una tarea del Reparto) | Quitarle el día |
+| `Esc` (mientras arrastras una tarea en el Reparto) | Dejarla donde estaba |
+
 ## En la ventana de diagramas
 
 | Atajo | Qué hace |
@@ -143,7 +152,7 @@ Un [archivo abierto desde afuera](Documentos#abrir-un-archivo-markdown-de-afuera
 | `Ctrl`/`⌘` + `F` | Buscar en el texto |
 | `Ctrl`/`⌘` + `\` | Abrir o cerrar la columna junto a la página |
 | `Ctrl`/`⌘` + `Shift` + `M` | Cambiar entre la página y su Markdown |
-| `Ctrl`/`⌘` + `Shift` + `L` | Cambiar el tema |
+| `Ctrl`/`⌘` + `Shift` + `L` | Cambiar entre claro y oscuro |
 | `Ctrl`/`⌘` + `=` · `-` · `0` | Texto más grande, más pequeño, tamaño normal |
 | `Alt` + ↑ ↓ | Ir al título anterior o al siguiente |
 | `Alt` + ← | Volver después de seguir un enlace |

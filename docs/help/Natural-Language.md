@@ -14,7 +14,7 @@ If it reads something it was not sure of, it dates it and tells you out loud, so
 The examples below come from the parser's own test cases, which define exactly how far it goes.
 They assume today is **Wednesday 5 August 2026, 09:00**.
 
-![Tasks for today, in the dark theme: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
+![Tasks for today, in dark: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
 
 ## Days
 

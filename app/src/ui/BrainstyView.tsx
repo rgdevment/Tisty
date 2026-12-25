@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { taskOf } from "../api/tasks";
 import { brainNetwork, type Group, type Network, type Neuron, OPENED } from "../brainsty";
 import { type Desk, seeing } from "../desk";
 import { numbered } from "../format";
 import { fill, t } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { saidPlainly } from "../refusal";
 import { tipUsed } from "../tipCalls";
 import type { Escaping } from "./Brainsty";
@@ -29,12 +30,22 @@ export const openedHere = (one: Neuron, { setChosen, choose, opening, setError }
 
 interface Props {
   readonly near?: string;
+  // Until it is known who draws the brain, the view stands without reading anything.
+  readonly waiting?: boolean;
+  readonly quiet?: boolean;
   readonly groups: readonly Group[];
   readonly onOpen: (neuron: Neuron) => void;
   readonly onLeave: () => void;
 }
 
-export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
+export default function BrainstyView({
+  near,
+  waiting = false,
+  quiet = false,
+  groups,
+  onOpen,
+  onLeave,
+}: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const [Drawn, setDrawn] = useState<LoadedBrainsty | null>(null);
   const escaping: Escaping = useRef(null);
@@ -43,10 +54,11 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
   leaving.current = onLeave;
 
   useEffect(() => {
-    tipUsed("brainsty").catch(() => {});
-  }, []);
+    if (!waiting) tipUsed("brainsty").catch(() => {});
+  }, [waiting]);
 
   useEffect(() => {
+    if (waiting) return;
     performance.mark(OPENED);
     let live = true;
     brainNetwork(near).then(
@@ -57,7 +69,7 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
     return () => {
       live = false;
     };
-  }, [near]);
+  }, [near, waiting]);
 
   useEffect(() => {
     // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
@@ -100,20 +112,28 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
       aria-label={t("brainsty")}
       className="flex min-h-0 min-w-0 flex-col bg-bg text-ink"
     >
-      <header
-        data-tauri-drag-region
-        className="flex h-11 shrink-0 items-center gap-3 border-b border-hair px-4"
-      >
-        <h1 data-tauri-drag-region className="flex items-center gap-2 text-[13px] font-semibold">
-          <Glyph name="network" className="h-4 w-4 text-accent" />
-          {t("brainsty")}
-        </h1>
-        {network && <Counted network={network} />}
-      </header>
+      <Titled>{network && <Counted network={network} />}</Titled>
       <div className="relative min-h-0 flex-1">
-        <Inside read={read} Drawn={Drawn} groups={groups} onOpen={onOpen} escaping={escaping} />
+        {!(waiting && quiet) && (
+          <Inside read={read} Drawn={Drawn} groups={groups} onOpen={onOpen} escaping={escaping} />
+        )}
       </div>
     </section>
+  );
+}
+
+function Titled({ children }: { readonly children?: ReactNode }) {
+  return (
+    <header
+      data-tauri-drag-region
+      className="flex h-11 shrink-0 items-center gap-3 border-b border-hair px-4"
+    >
+      <h1 data-tauri-drag-region className="flex items-center gap-2 text-[13px] font-semibold">
+        <Glyph name={OFFICIAL_ICONS.brainsty} className="h-4 w-4 text-accent" />
+        {t("brainsty")}
+      </h1>
+      {children}
+    </header>
   );
 }
 

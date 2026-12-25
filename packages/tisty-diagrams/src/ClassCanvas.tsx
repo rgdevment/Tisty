@@ -32,14 +32,11 @@ import { GROUP } from "./useMoving";
 
 const NODE_TYPES = { class: ClassCard, lane: LaneBox };
 const EDGE_TYPES = { wire: Wire };
-// A small diagram is shown at its own size, not blown up to fill the window.
 const FITTED = { maxZoom: 1 };
 // A class put down before it has members is about this big, so it lands centred where it is let go.
 const NEW_CLASS = { wide: 150, tall: 62 };
-// A card with its name above a line, and a band above that for its kind when it has one.
 const CLASS_SKETCH = "M3,1 H31 V21 H3 Z M3,8 H31";
 const KIND_SKETCH = "M3,1 H31 V21 H3 Z M3,10 H31 M11,4.5 H23";
-// A package: a tab for its name, a card inside.
 const SPACE_SKETCH = "M2,4 H32 V22 H2 Z M2,4 V1 H14 V4 M9,9 H25 V18 H9 Z";
 const SPACE = { wide: 300, tall: 360 };
 
@@ -50,7 +47,6 @@ const SKETCHES: Partial<Record<Sort, string>> = { plain: CLASS_SKETCH, namespace
 
 const noteOf = (sort: Sort) => (sort === "plain" || sort === "namespace" ? null : sort);
 
-/** The class diagram to draw by hand: classes stay where they are left, relations follow them. */
 export default function ClassCanvas({
   editing,
   dark,
@@ -75,7 +71,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Classing; dark: boolean 
     redo,
   });
 
-  // A new class, of the kind asked for, centred where it is put, in the package it is put in, named at once.
   const added = (sort: Sort, middle: Point) => {
     const base = classesPinned(diagram, laid);
     if (sort === "namespace") {
@@ -100,7 +95,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Classing; dark: boolean 
     // A dot let go back on its own class is a change of mind, not a relation to itself.
     if (from !== to) change(classesLinked(classesPinned(diagram, laid), from, to));
   };
-  // A relation let go on a class joins it; let go where nothing is, it makes a new class there.
   const ended = (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
     if (state.isValid || !state.fromNode) return;
     const at = "changedTouches" in e ? e.changedTouches[0] : e;

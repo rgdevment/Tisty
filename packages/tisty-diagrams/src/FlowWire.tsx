@@ -23,14 +23,12 @@ export type WireData = {
   readonly onPick: () => void;
   readonly onName: () => void;
   readonly onNamed: (text: string | null) => void;
-  // A class relation's cardinalities, written by the ends they belong to.
   readonly startLabel?: string;
   readonly endLabel?: string;
 };
 
 export type WireEdge = Edge<WireData, "wire">;
 
-/** An arrow that follows its shapes as they move, between the sides that face each other. */
 export function Wire({
   id,
   source,
@@ -85,7 +83,7 @@ export function Wire({
               className={
                 data.label
                   ? `whitespace-pre rounded-[9px] border bg-desk px-2 text-center text-[11px] text-accent ${selected ? "border-accent" : "border-transparent"}`
-                  : "block h-3 w-3 rounded-full opacity-0 focus:opacity-100 focus:ring-2 focus:ring-accent"
+                  : "block h-3 w-3 rounded-full opacity-0 focus:opacity-100"
               }
             >
               {linesSaid(data.label)

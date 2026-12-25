@@ -9,7 +9,7 @@ fn valid() -> Value {
     json!({
         "kind": "kanban-board/minutes",
         "marker": {"field": "kind", "value": "kanban-board/minutes"},
-        "made_by": "person",
+        "madeBy": "person",
         "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": true},
     })
 }
@@ -23,6 +23,23 @@ fn with(edits: &[(&str, Value)]) -> Value {
     }
     one
 }
+
+// The manifest writes in camelCase what the core keeps in snake_case.
+fn renamed(mut one: Value, pairs: [(&str, &str); 2]) -> Value {
+    let [(maker, made), (pages, takes)] = pairs;
+    let top = one.as_object_mut().unwrap();
+    let said = top.remove(maker).unwrap();
+    top.insert(made.to_owned(), said);
+    if let Some(place) = top.get_mut("place").and_then(Value::as_object_mut)
+        && let Some(said) = place.remove(pages)
+    {
+        place.insert(takes.to_owned(), said);
+    }
+    one
+}
+
+const TO_THE_CORE: [(&str, &str); 2] = [("madeBy", "made_by"), ("takesPages", "takes_pages")];
+const TO_A_MANIFEST: [(&str, &str); 2] = [("made_by", "madeBy"), ("takes_pages", "takesPages")];
 
 fn read_in(id: &str, documents: &[Value]) -> Result<manifest::Manifest, Refusal> {
     let bytes = json!({
@@ -63,6 +80,16 @@ fn a_valid_declaration_is_read_and_its_place_defaults_to_open() {
 }
 
 #[test]
+fn signed_may_be_left_out_and_reads_as_not_signed() {
+    let mut said = valid();
+    said["write"].as_object_mut().unwrap().remove("signed");
+
+    let read = read_all(&[said]).unwrap();
+
+    assert!(!read[0].write.signed);
+}
+
+#[test]
 fn a_manifest_without_documents_declares_none() {
     let bytes = json!({
         "id": "kanban-board", "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
@@ -88,8 +115,8 @@ fn what_is_accepted_reads_as_the_cores_declaration_and_its_policy_as_the_persons
     let none = json!({"mode": "none", "signed": false, "rewrite": "no", "attach": false});
     let cases = [
         valid(),
-        with(&[("/policy", policy), ("/made_by", json!("plugin"))]),
-        with(&[("/write", none), ("/made_by", json!("agents"))]),
+        with(&[("/policy", policy), ("/madeBy", json!("plugin"))]),
+        with(&[("/write", none), ("/madeBy", json!("agents"))]),
     ];
     for one in cases {
         let got = read_all(std::slice::from_ref(&one)).unwrap();
@@ -105,18 +132,19 @@ fn what_is_accepted_reads_as_the_cores_declaration_and_its_policy_as_the_persons
             assert_eq!(word.0.indices, Some(counted));
         }
         ours["policy"] = serde_json::to_value(word.0).unwrap();
-        let theirs: Declaration = serde_json::from_value(ours.clone()).unwrap();
+        let theirs: Declaration =
+            serde_json::from_value(renamed(ours.clone(), TO_THE_CORE)).unwrap();
         let mut back = serde_json::to_value(theirs).unwrap();
 
         back.as_object_mut().unwrap().remove("texts");
-        assert_eq!(back, ours, "from {one}");
+        assert_eq!(renamed(back, TO_A_MANIFEST), ours, "from {one}");
     }
 }
 
 #[test]
 fn tisty_s_own_types_are_known_in_shape_and_refused_for_what_they_say() {
     for own in kinds::built_in() {
-        let mut json = serde_json::to_value(own).unwrap();
+        let mut json = renamed(serde_json::to_value(own).unwrap(), TO_A_MANIFEST);
         json["policy"]["indices"] = json!([]);
 
         let said: Result<Vec<SaidDocument>, _> = serde_json::from_value(json!([json]));
@@ -131,7 +159,7 @@ fn tisty_s_own_types_are_known_in_shape_and_refused_for_what_they_say() {
 #[test]
 fn a_declaration_is_refused_for_each_thing_only_tisty_s_own_types_have() {
     let open =
-        json!({"makes": true, "takes_pages": true, "moves": true, "copies": true, "goes": true});
+        json!({"makes": true, "takesPages": true, "moves": true, "copies": true, "goes": true});
     let kept = |flag: &str| {
         let mut one = with(&[("/place", open.clone())]);
         one["place"][flag] = json!(false);
@@ -184,7 +212,7 @@ fn a_declaration_is_refused_for_each_thing_only_tisty_s_own_types_have() {
     };
     cases.push((none("yes", false), "nothing is written in"));
     cases.push((none("no", true), "nothing is written in"));
-    for flag in ["makes", "takes_pages", "moves", "copies", "goes"] {
+    for flag in ["makes", "takesPages", "moves", "copies", "goes"] {
         cases.push((kept(flag), "from being moved, copied"));
     }
     for (one, part) in cases {
@@ -239,7 +267,7 @@ fn an_unknown_field_in_any_object_is_unreadable() {
         with(&[("/policy", json!({"extra": 1}))]),
         with(&[(
             "/place",
-            json!({"makes": true, "takes_pages": true, "moves": true,
+            json!({"makes": true, "takesPages": true, "moves": true,
             "copies": true, "goes": true, "extra": true}),
         )]),
     ];
@@ -250,6 +278,25 @@ fn an_unknown_field_in_any_object_is_unreadable() {
                 Err(Refusal::Unreadable(_))
             ),
             "{one} was not unreadable"
+        );
+    }
+}
+
+#[test]
+fn the_cores_spelling_of_a_key_is_not_one_a_manifest_takes() {
+    let mut old = valid();
+    let said = old.as_object_mut().unwrap().remove("madeBy").unwrap();
+    old["made_by"] = said;
+    let place =
+        json!({"makes": true, "takes_pages": true, "moves": true, "copies": true, "goes": true});
+
+    for one in [old, with(&[("/place", place)])] {
+        assert!(
+            matches!(
+                read_all(std::slice::from_ref(&one)),
+                Err(Refusal::Unreadable(_))
+            ),
+            "{one} was read"
         );
     }
 }

@@ -29,10 +29,11 @@ const headed = (many: number): Head[] =>
     go: () => {},
   }));
 
-type Hands = { onCopy?: () => void; onError?: (problem: unknown) => void };
+type Hands = { onCopy?: () => void; onError?: (problem: unknown) => void; shape?: "whole" };
 
 const beside = (heads: Head[], more: Hands = {}, paper = "dev_a-0001") => (
   <Beside
+    shape={more.shape ?? "tabs"}
     title="Notas"
     paper={paper}
     body="# Notas"
@@ -46,7 +47,6 @@ const beside = (heads: Head[], more: Hands = {}, paper = "dev_a-0001") => (
     onCopy={more.onCopy ?? (() => {})}
     onError={more.onError}
     onTakeOut={() => {}}
-    onShut={() => {}}
     onApart={() => {}}
   />
 );
@@ -62,11 +62,15 @@ const press = async (key: string) => {
   await userEvent.click(row(key).querySelector("summary") as HTMLElement);
 };
 
+const design = () => userEvent.click(screen.getByRole("tab", { name: t("designIs") }));
+const whole = { shape: "whole" } as const;
+
 describe("the document's column", () => {
   it("hands over the design picked, by its name", async () => {
     const onDesign = vi.fn();
     render(cloneElement(beside([]), { design: "bosque", onDesign }));
-    const row = screen.getByRole("group", { name: t("designIs") });
+    await design();
+    const row = screen.getByRole("group", { name: t("sideColor") });
     const pick = (name: string) => within(row).getByRole("button", { name });
     expect(pick(t("designBosque")).getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(pick(t("designFiordo")));
@@ -79,6 +83,7 @@ describe("the document's column", () => {
     const shown = (paper: string, design: typeof own | "coral") =>
       cloneElement(beside([]), { paper, design, onDesign });
     const view = render(shown("a", own));
+    await design();
     view.rerender(shown("a", "coral"));
     const pick = () => screen.getByRole("button", { name: t("designOwn") });
     await userEvent.click(pick());
@@ -90,12 +95,13 @@ describe("the document's column", () => {
 
   it("offers no design where the document cannot be written", () => {
     panel([]);
-    expect(screen.queryByRole("group", { name: t("designIs") })).toBeNull();
+    expect(screen.queryByRole("group", { name: t("sideColor") })).toBeNull();
   });
 
   it("offers the widths of the text and writes the one picked", async () => {
     const onMeasure = vi.fn((one) => measureFor("dev_a-0001", one));
     render(cloneElement(beside([]), { measure: "normal", onMeasure }));
+    await design();
     const row = screen.getByRole("group", { name: t("measure") });
     const names = within(row)
       .getAllByRole("button")
@@ -117,6 +123,7 @@ describe("the document's column", () => {
   it("holds the widths while the sheets are on, and says why", async () => {
     const onMeasure = vi.fn();
     render(cloneElement(beside([]), { measure: "normal", onMeasure, sheets: true }));
+    await design();
     const row = screen.getByRole("group", { name: t("measure") });
     expect(row.getAttribute("title")).toBe(t("measureNeedsNoSheets"));
     await userEvent.click(within(row).getByRole("button", { name: t("measureWide") }));
@@ -128,28 +135,24 @@ describe("the document's column", () => {
     expect(screen.queryByRole("group", { name: t("measure") })).toBeNull();
   });
 
-  it("opens the details with a document whose outline is short", () => {
-    panel(headed(2));
-    expect(row("details").open).toBe(true);
-  });
+  it.each([2, 12])(
+    "starts the details folded while the whole panel is shown, with %i headings",
+    (many) => {
+      panel(headed(many), whole);
+      expect(row("details").open).toBe(false);
+    },
+  );
 
-  it("keeps the details folded when the outline needs the room", () => {
+  it("opens the details under their own tab, where no outline competes for the room", () => {
     panel(headed(12));
-    expect(row("details").open).toBe(false);
-  });
-
-  it("folds the details once a long outline arrives after the page is drawn", async () => {
-    const view = panel([]);
-    view.rerender(beside(headed(12)));
-    // The outline is followed once the words rest, not on every key.
-    await waitFor(() => expect(row("details").open).toBe(false));
+    expect(row("details").open).toBe(true);
   });
 
   it("leaves what the person opened alone when the outline grows", async () => {
-    const view = panel(headed(12));
+    const view = panel(headed(12), whole);
     await press("details");
     expect(row("details").open).toBe(true);
-    view.rerender(beside(headed(14)));
+    view.rerender(beside(headed(14), whole));
     expect(row("details").open).toBe(true);
   });
 
@@ -218,6 +221,7 @@ describe("the export button", () => {
   it("says the PDF is being made instead of offering a second one", async () => {
     render(
       <Beside
+        shape="tabs"
         title="Notas"
         paper="dev_a-0001"
         body="# Notas"
@@ -230,24 +234,25 @@ describe("the export button", () => {
         making
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={() => {}}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: t("makingPdf") }));
+    await userEvent.click(screen.getByRole("button", { name: t("exportIt") }));
     expect(screen.queryByRole("menuitem", { name: new RegExp(t("previewPdf")) })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: new RegExp(t("toPdf")) })).toBeNull();
     expect(screen.getByRole("menuitem", { name: new RegExp(t("toHtml")) })).toBeTruthy();
-    expect(screen.getByRole("button", { name: t("makingPdf") }).title).toBe(t("makingPdf"));
+    const busy = screen.getByRole("button", { name: t("exportIt") });
+    expect(busy.title).toBe(t("makingPdf"));
+    expect(busy.getAttribute("aria-busy")).toBe("true");
   });
 });
 
 describe("the details coming back to a document", () => {
   it("decide afresh for it, whatever another document left them as", async () => {
-    const view = render(beside(headed(12)));
+    const view = render(beside(headed(12), whole));
     await press("details");
-    view.rerender(beside(headed(2), {}, "dev_a-0002"));
-    view.rerender(beside(headed(12)));
+    view.rerender(beside(headed(2), whole, "dev_a-0002"));
+    view.rerender(beside(headed(12), whole));
     expect(row("details").open).toBe(false);
   });
 });
@@ -265,6 +270,7 @@ describe("a page's column", () => {
     };
     render(
       <Beside
+        shape="tabs"
         title="La Rina"
         paper="dev_a-0002"
         body="# La Rina"
@@ -279,7 +285,6 @@ describe("a page's column", () => {
         making={false}
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={() => {}}
       />,
     );
@@ -294,6 +299,7 @@ describe("sharing from the column", () => {
   const column = (body: string) =>
     render(
       <Beside
+        shape="tabs"
         title="Lluvia de ideas"
         paper="dev_a-0002"
         doc="01JBRAINSTORM0000000000000"
@@ -307,7 +313,6 @@ describe("sharing from the column", () => {
         making={false}
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={() => {}}
       />,
     );

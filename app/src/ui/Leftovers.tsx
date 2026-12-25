@@ -45,6 +45,20 @@ export const lookAt = (audit: Reviewed, twice: Repeated[], unproven: Unvouching 
   keys: audit.machines.some(astrayKey),
 });
 
+export const printsOf = (
+  audit: Reviewed,
+  twice: Repeated[],
+  unproven: Unvouching | null,
+): string[] => [
+  ...(audit.agrees ? [] : ["rebuild"]),
+  ...audit.stranded.map((one) => `recover|${one.file}`),
+  ...audit.missing.map((one) => `missing|${one.id}`),
+  ...twice.map((one) => `repeated|${one.name}`),
+  ...(unproven?.found ?? []).map((one) => `unvouched|${one.at}`),
+  ...[audit.unread, unproven?.unread].flatMap((one) => (one == null ? [] : [`unread|${one}`])),
+  ...audit.machines.filter(astrayKey).map((one) => `keys|${one.id}|${one.signs ?? ""}`),
+];
+
 export default function Leftovers({
   audit,
   twice,

@@ -1,13 +1,14 @@
 # Privacy policy
 
-**Last updated:** December 22, 2026
+**Last updated:** December 24, 2026
 
 ## The short version
 
-Tisty collects nothing. No account, no telemetry, no analytics, no ads and no
-crash reporting. It sends nothing of yours to a server of ours, with an
-exception that is yours to make: a document you choose to share by link goes,
-sealed, to Folio, when Folio has opened for new documents.
+There is no account and there are no ads. Today Tisty sends no usage statistics
+and no crash reports of its own, and if that ever changes it will ask you first.
+It sends nothing of yours to a server of ours, with an exception that is yours to
+make: a document you choose to share by link goes, sealed, to Folio, when Folio
+has opened for new documents.
 
 On its own, it checks whether a newer version exists: it downloads a small file
 and its two signatures, saying only which version it runs. Syncing with a cloud
@@ -34,8 +35,8 @@ Since 1.36, what Tisty keeps in any of those three can be encrypted with a
 too runs only if you turn it on, and what it hides and what it does not is
 described below.
 
-That is not a policy promise you have to take on trust — it is a property of
-the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
+What Tisty does today is not something you have to take on trust — it is a
+property of the code, which is [public and auditable](https://github.com/rgment-dev/Tisty).
 Run a network monitor against it if you like.
 
 ## The part that is not "everything stays local"
@@ -208,12 +209,13 @@ visible instead of making it for you.
   this computer, so a crash keeps it. A draft goes once its words are saved,
   and a document's goes too when the document leaves the trash for good. It is
   never synced, backed up, put in a parcel or shared by link.
-- **Words a save refused** — if a document got locked or too long while you were
-  writing, or a table's change came after you left its page or while that same
-  place was changing, Tisty keeps what it could not save in the window's own
-  storage on this computer, until you put it back, discard it or delete the
-  document in this window. It is never synced, backed up, put in a parcel or
-  shared by link.
+- **Words a save refused** — if a document got locked or too long while you
+  were writing, or a table's change came after you left its page or while that
+  same place was changing, Tisty keeps what it could not save in the window's
+  own storage on this computer, until you put it back, discard it or delete the
+  document in this window. What a plugin's page had not saved when it stopped
+  stays there too, until you close its notice. It is never synced, backed up,
+  put in a parcel or shared by link.
 - **Attachments** — the files themselves, unmodified. The log keeps a note of
   each one: the name it is kept under (a lowercased form of the file's name
   with a short fingerprint), its size and fingerprint, how it came in (dropped
@@ -413,8 +415,8 @@ on their own are described in their own sections.
 | | |
 | :--- | :--- |
 | **Why** | To tell you a newer Tisty exists |
-| **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA) and `release-manifest.json.sig` (Ed25519), from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
-| **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times |
+| **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA) and `release-manifest.json.sig` (Ed25519), from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
+| **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times. Whoever maintains Tisty sees how many version checks arrive, by version and country |
 | **Method** | GET. Nothing is uploaded |
 | **What it sends** | The headers a request cannot avoid, which include this computer's network address, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
 | **How often** | When Tisty opens; while it runs, once a day has passed since the last answer, looked for every six hours; and at once when a sync meets a computer on a newer Tisty. **Check for updates automatically**, in *Help and about*, turns all of that off: then it asks only when you press **Check for updates** |
@@ -598,7 +600,7 @@ offline too.
 
 The help's pictures stay on GitHub until you press **Download** above the help:
 then one request per picture to
-`https://raw.githubusercontent.com/rgdevment/Tisty/main/`, under `assets/` and
+`https://raw.githubusercontent.com/rgment-dev/Tisty/main/`, under `assets/` and
 the guide's own folder, a few
 megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
@@ -653,7 +655,7 @@ moves nothing in your calendar.
 
 ## Sharing by link
 
-Sharing goes through [Folio by Tisty](https://github.com/rgdevment/Folio-by-Tisty),
+Sharing goes through [Folio by Tisty](https://github.com/rgment-dev/Folio-by-Tisty),
 a separate service with its own terms and its own privacy policy. Folio decides
 when it opens for new documents. Tisty does not reach it, or anything about it,
 until you ask or open a document that has a link. A document never shared asks
@@ -699,7 +701,7 @@ requests.
 | **Checking the way first** | Only while you are choosing Google Drive — connecting it, or moving to it — Tisty first checks that Google's API host answers: a single request to `https://www.googleapis.com/drive/v3/about`, with no account, no token and nothing of yours in it, which Google answers at once by turning a stranger away. It waits at most 5 seconds to reach it and 10 seconds in all, and goes through whatever proxy your system names, never around it. From how it ends, Tisty only tells you whether something on the way — a proxy, a filter at work, an antivirus — blocks Google or inspects secure connections, whether Google was only slow to answer, or whether Google itself is having trouble. It never runs on a round of syncing, and what it learns stays on your screen and in Tisty's own log on this computer. When a round of syncing cannot reach Google, Tisty reads how it failed the same way, sending nothing more, and keeps on this computer only that word — blocked, filtered or slow — with how many rounds in a row failed and since when, to warn you once it lasts: a second failed round in a row, or two minutes after the first. A connection cut halfway through a transfer keeps no word at all |
 | **How often** | Only while Tisty is running, including when it sits in the tray or started on its own at login; never once it is closed. It asks whether anything changed at most every few minutes, and less often while nothing does. There is no background service |
 | **Limits** | A daily allowance per computer — not per person — of 2,000,000 request units and 50 GB downloaded, so one copy cannot spend the shared quota Google grants this project. Attachments are capped at 650 MB, on a task or inside a document alike, and past 25 MB one can stay on the computers you choose instead of travelling to all of them; nothing over 750 MB is taken in from the cloud. *Free up space* lets go of attachments you have not opened in a while; opening one again brings it back down and counts against the same allowance |
-| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json`, can lower those limits, raise them to twice at most, or pause syncing for a week at most on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.minisig2`, or `cloud.json.sig` if that one is missing or does not hold, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
+| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/cloud.json`, can lower those limits, raise them to twice at most, or pause syncing for a week at most on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.minisig2`, or `cloud.json.sig` if that one is missing or does not hold, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
 | **What it never does** | Send your data to us or to anyone but Google, read a file in your Drive outside its own space, or write tokens and signed addresses into its own log |
 | **Leaving** | Choose *Only on this machine* or a folder through *Move to another place*. Tisty brings home what lives only in your Drive before it lets go of it, and leaves the copies there; disconnecting keeps them too. *Delete my copies in Google Drive for good* deletes them, since that space has no bin. In Drive's settings, under *Manage apps*, *Disconnect from Drive* only withdraws Tisty's access; *Delete hidden app data* deletes the copies as well. When a machine leaves a folder, it writes a short note in it, `README - Tisty.txt`, saying where its copies went and how to come back; it takes the note away when it chooses that folder again |
 
@@ -1258,7 +1260,7 @@ the ones that will come, and for Tisty's own.
   and fetch nothing but its own package's files, from your disk. WebRTC is
   blocked in that frame and in any frame it makes, since that policy does not
   govern it. A plugin may declare the hosts it would talk to, behind the
-  `network` permission; with your yes, Tisty sends its requests for it, over
+  `network.fetch` permission; with your yes, Tisty sends its requests for it, over
   `https` and to those hosts alone, never to this computer or your own network,
   and follows a redirect only to another of them. Your router's own address on
   the internet counts as outside, so a host you approved could lead a connection
@@ -1267,9 +1269,9 @@ the ones that will come, and for Tisty's own.
   and Tisty's version, under that plugin's terms. Tisty adds no cookie and no
   account, and keeps no copy. Without that permission, a plugin sends nothing
   off this computer.
-- **How you sync.** With `sync.status`, a plugin sees whether this computer
+- **How you sync.** With `sync.read`, a plugin sees whether this computer
   syncs through a folder, a cloud or not at all, and when it last did: never
-  the place, the provider or the account. With `sync.round` it may set out a
+  the place, the provider or the account. With `sync.run` it may set out a
   round as Tisty does on its own, only while it acts for you (a command of
   its own or its view in front), once a minute and 30 times a day at most,
   and only when Tisty itself would sync: never while you paused it, while
@@ -1277,10 +1279,27 @@ the ones that will come, and for Tisty's own.
   through, and the plugin learns only whether anything moved.
 - **Its settings are yours.** With `settings.own`, a plugin declares a few
   settings that Tisty draws in Settings › Plugins with its own controls: a
-  switch, a list of options, one line of text, a number, or one of your
-  folders in Tisty, never a place on the disk. Only you change them, and the
-  plugin only reads them. They stay on this computer, beside its own store,
-  are never synced, never written into a document, and go when you remove it.
+  switch, a list of options, one line of text, a number, one of your folders in
+  Tisty, never a place on the disk, or one of the lists it may read. Only you
+  change them, and the plugin only reads them. They stay on this computer,
+  beside its own store, are never synced, never written into a document, and go
+  when you remove it.
+- **A key you save for a plugin.** A setting may ask for a key or a password
+  for one site, which it names under the field. Tisty keeps it on this
+  computer, in the system keychain on macOS and, on Windows, in a file sealed
+  with DPAPI for your user, beside the cloud tokens. A file beside it on
+  Windows, and in `private/addon-secrets/` on macOS, only notes which keys
+  there are and for which site. The key is never synced, put in a Tisty backup
+  or written in its log, and Tisty shows it to nobody again: not to you, and
+  never to the plugin, which only learns that there is one. When the plugin
+  asks, Tisty sends it to that site alone, over `https`. The plugin reads what
+  the site answers, so a site that repeats the key there could tell it:
+  [SECURITY.md](SECURITY.md) says when Tisty can hide it.
+  It goes when you press **Remove** or remove the plugin. On a Mac, dragging
+  Tisty to the Trash leaves it in the keychain, so remove the plugin first, or
+  delete it there. If a new version names another site, the key is not sent
+  there: you save it again. If you take back the plugin's permission to have
+  settings, the key stays here but is sent nowhere until you give it back.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of
@@ -1294,8 +1313,15 @@ the ones that will come, and for Tisty's own.
   by its notes, which those reads do not give. It is never told that anything
   else matched. With `ui.blocks` too, it may list the blocks of its own
   languages in those documents, never in an archived one. A task's page is a
-  document, so it takes both reads. A command of a plugin learns which task or
-  document you have open only when it may read it.
+  document, so it takes both reads. A command of a plugin, or a view of its own
+  as you open it, learns which task or document you have open only when it may
+  read it.
+- **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
+  languages and is handed the words of each of those, never the document's title
+  nor anything else in it. That holds also where it may not read the document,
+  your diary included. In a kind of document you hid from plugins, the block stays
+  as its code, also when you print, export or share; only Tisty's own plugins
+  still draw theirs there.
 - **What was written on your tasks.** With `tasks.journal`, a plugin sees the
   pull requests, issues, pending items and notes of the tasks it may also read,
   when each was written, and whether by you, by an assistant or by a plugin,
@@ -1321,17 +1347,19 @@ the ones that will come, and for Tisty's own.
   if you approved the diary itself. A notice in Tisty's window says which plugin
   did it and opens the document, and the text it replaces stays in the
   document's history. An entry it adds to your diary or your ideas is signed as
-  yours, and one of Tisty's own plugins writes there with no notice. An idea that
-  such a plugin moves out of your ideas, to a document or a task, stays signed as
-  yours, also with no such notice. A locked or archived document is never
-  changed.
+  yours, and one of Tisty's own plugins that shows you that document writes
+  there with no notice. An idea that such a plugin moves out of your ideas, to a
+  document or a task, stays signed as yours, also with no such notice. A locked
+  or archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
   folder. No name reaches a file that says what runs, such as
   `settings.json`, `hooks.json`, `mcp.json` or a shell profile, nor a
-  credential, a private key or folders like `.ssh` and `.aws`. A folder such a
-  name reaches may still hold scripts, like an assistant's skills. With
+  credential, a private key or folders like `.ssh` and `.aws`, nor anything in
+  the folders where Tisty keeps its own data, settings and cache, nor what it
+  writes in the folder you sync through. A folder such a name reaches may still
+  hold scripts, like an assistant's skills. With
   `linked.read`, a plugin lists and reads only the names you approved on this
   computer, the first time it needs them and never at install. Tisty asks in a
   dialog of its own that shows where each one is here; the plugin learns only
@@ -1371,6 +1399,9 @@ the ones that will come, and for Tisty's own.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+  A plugin may ask for up to fifty files in one dialog: you see what changes in
+  each, leave out the ones you want, and each is checked again before it is
+  written.
 - **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
   in this computer and which assistants it found, the name and kind of each
   rule, skill, memory and hook in AGENTS that it may also read as a document,
@@ -1391,12 +1422,58 @@ the ones that will come, and for Tisty's own.
   closes, with what it started. A script can still leave something running if it
   means to, such as a scheduled task or, on a Mac, a program it sets apart, and
   on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
-  it wrote to its error output, which may name your user's folder, and learns
-  whether this computer has a program for that kind of script.
+  it wrote to its error output, which may name your user's folder, or nothing of
+  it when Tisty knows a password or key in there, and learns whether this
+  computer has a program for that kind of script.
+- **What changed in your agents' files.** With `agents.resolve`, a plugin reads
+  what those files, and the copies Tisty keeps of them, say outside Tisty, only
+  for the documents of AGENTS it may read, and never one with a password or key
+  Tisty recognizes. To keep the file's words, Tisty's or a copy, it must ask: a
+  dialog of Tisty's own shows what would change, and nothing does until you say
+  yes. What the document or the file said before is kept.
+- **Your agents' rules and skills.** With `agents.write`, a plugin can ask to
+  apply a rule or a skill on this computer or stop applying it, make an empty
+  rule, copy a shared rule into another one, make a skill, move one to another
+  assistant, or put back the line Gemini reads the shared rules through. A rule
+  or a skill that is for all your computers changes on every one that syncs,
+  not only here, and the dialog says so for a skill. Every time, a dialog of
+  Tisty's own shows each file that would change, with its text before and
+  after, and nothing does until you say yes. Only what it showed is written: if
+  anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
+  the plugin may read, never one with words you have not approved, and it
+  learns how it ended, not what a file says. Taking an applied skill out of this
+  computer deletes the copies nobody changed, with a backup, and the dialog
+  names those and the ones that stay. When a plugin asks for a new skill or a new
+  hook without saying all of it, Tisty opens its own form with the rest left to
+  you: what you save there is made, and the plugin hears only of what it may
+  read.
+- **Your agents' hooks.** A hook is a script an agent runs on this computer.
+  With `agents.hooks`, a plugin reads the ones Tisty holds, with their script,
+  and the ones already in your agents' own files: their name, their command and
+  when they run. A command or a script with a secret Tisty recognizes is left
+  out. It can ask to make one, bring one, register it in your agents or take it
+  out of them. Every time, a dialog of Tisty's own shows every file that would
+  change, and the script unless it only leaves: you read it to its end before
+  registering it, and Tisty refuses one with a line end the dialog would not
+  show as one.
+  Nothing runs until you say yes, and only what you saw is registered. Inside a
+  WSL distribution it needs `platform.wsl` too, and asking there starts the
+  distribution if it was stopped, as doing it yourself does. It can also ask to
+  try a hook: the script runs once for real, with a sample of what an agent
+  sends, after you read it whole, every time, with a button to stop it.
+  Inside a WSL distribution it may go on after that, until the time of its hook
+  is up. The plugin learns how it ended and what it wrote as an error, unless Tisty
+  recognizes a secret there. And it can ask to take out of an agent's file the
+  entry a hook was brought from, or to put it back: the dialog shows that entry
+  whole.
+- **Bringing your agents' files.** With `agents.import`, a plugin can open
+  Tisty's own window for bringing rules, skills and memories into Tisty. You
+  pick them there. The plugin names no file and is told of none, only how many
+  came in. It cannot open it until you have turned Agents on yourself.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
-  it.
+  it, except to ask you about a hook inside one, with `agents.hooks` too.
 - **The quick capture.** With `ui.capture`, a plugin may add up to five modes
   of its own to the window the global shortcut opens. The window, the shortcut
   and the field stay Tisty's: the plugin sees no key and nothing you type, only
@@ -1404,9 +1481,16 @@ the ones that will come, and for Tisty's own.
   and where they go. Until the plugin answers that it wrote them, Tisty holds
   them on this computer, in the window's own storage and never synced, and
   shows them to you again if it did not.
+- **Showing your documents its way.** With `ui.sheets`, a plugin shows the
+  documents of a type it declares, and with `ui.sheets-others`, those of another
+  type, such as your ideas or your diary. Only a document it may read is handed
+  to it, and Tisty always says who shows it and lets you open it as Markdown.
+  What you wrote there and it had not saved is written when you leave, or kept
+  in the window's own storage on this computer if it cannot be. Which plugin
+  shows each type stays in `private/addon-sheets.json`, never synced.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
-  servers, only with both `share.provider` and `network` to those hosts
+  servers, only with both `share.provider` and `network.fetch` to those hosts
   approved. You pick it in the Share dialog, which asks Folio nothing until
   Folio is the one you pick. The choice is kept in `private/share-ways.json` on
   this computer, never synced: the way new shares take, and for each document a
@@ -1434,13 +1518,20 @@ the ones that will come, and for Tisty's own.
   It stays empty, and nothing in it can be installed, until you turn on **Allow
   community plugins**. Only two buttons ask the network:
   - **Update the directory** reads
-    `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
+    `https://github.com/rgment-dev/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
-    of keys that may sign plugins, so nothing more is asked for it.
+    of keys that may sign plugins, so nothing more is asked for it. It may name
+    a second file, with what each plugin says of itself at length: the same
+    button reads it, all of it at once and only when it changed, so opening a
+    plugin's page asks for nothing and tells nobody which one you looked at. The
+    first says which versions were withdrawn too: Tisty compares them with what
+    you have installed on this computer alone, and pauses one withdrawn for
+    security or for breaking the terms until you choose.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,
-    and nothing is installed until you approve it.
+    and nothing is installed until you approve it. One of Tisty's own is installed
+    from the copy that came with Tisty, and asks nothing of the network.
 
   Whoever answers sees this computer's network address and `tisty/<version>`,
   and for a package, which plugin was asked for. GitHub hands a release's files
@@ -1539,7 +1630,7 @@ held. To remove it all:
 
 **Save your 24-word phrase first** if you have an encrypted cloud or an identity
 you want to keep: nobody can give it back to you. Each
-[release](https://github.com/rgdevment/Tisty/releases/latest) also carries a
+[release](https://github.com/rgment-dev/Tisty/releases/latest) also carries a
 clean-up script for each system, `tisty-clean-…`, that makes a backup first and
 asks before it touches the phrase.
 

@@ -149,7 +149,7 @@ const inTheMainWindow = async (browser) => {
 const TOLD_AT = 165_000;
 
 export const starting = async (env, home) => {
-  if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
+  if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run pnpm exec tauri build --debug --no-bundle`);
   const version = await webview2Version();
   const edge = await driverFor(version);
   console.log(`# WebView2 runtime ${version}, driver ${edge}`);
@@ -231,17 +231,20 @@ export const gone = (browser, text) =>
     timeoutMsg: `the window still shows "${text}"`,
   });
 
-// The page a document or a task is written on lives in a frame of its own.
+// The page a document or a task is written on lives in a frame of its own, named by its title; a plugin's frame is labelled with its id.
+const SHEET = "iframe[title]:not([aria-label]):not([aria-hidden])";
+
+const shownSheet = async (browser) => {
+  for (const one of await browser.$$(SHEET)) if (await one.isDisplayed()) return one;
+  return null;
+};
+
 export const inSheet = async (browser, work) => {
-  const frames = await browser.$$("iframe");
-  let frame = frames[0];
-  for (const one of frames) {
-    if (await one.isDisplayed()) {
-      frame = one;
-      break;
-    }
-  }
-  if (!frame) throw new Error("the window shows no page");
+  let frame = null;
+  await browser.waitUntil(async () => Boolean((frame = await shownSheet(browser).catch(() => null))), {
+    timeout: SLOW,
+    timeoutMsg: "the window shows no page",
+  });
   await browser.switchFrame(frame);
   try {
     return await work();
@@ -264,9 +267,16 @@ const lastStep = () => {
   return no === null ? "gone" : no.disabled ? "writing" : "open";
 };
 
-// A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents.
+const PLUGINS_STEP = '[data-testid="welcome-plugins-next"]';
+
+// A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents. A window built with the
+// plugins on presents them before the agents.
 export const welcomed = async (browser) => {
-  for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now", "welcome-agents-no"]) await pressed(browser, id);
+  for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now"]) await pressed(browser, id);
+  const next = await browser.$(`${PLUGINS_STEP}, [data-testid="welcome-agents-no"]`);
+  await next.waitForClickable({ timeout: SLOW });
+  if (await browser.$(PLUGINS_STEP).isExisting()) await pressed(browser, "welcome-plugins-next");
+  await pressed(browser, "welcome-agents-no");
   // The last answer sows the lists before the window is free, and the guide is written after: how long each took is told.
   const asked = Date.now();
   await browser.waitUntil(async () => (await browser.execute(lastStep)) !== "open", {

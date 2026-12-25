@@ -15,7 +15,7 @@ interface Props {
   tags: Counted[];
   onCapture: (text: string, edits: Edits, carried?: Carried) => Promise<Task>;
   holdsFiles?: boolean;
-  hushed?: boolean;
+  hints?: "always" | "typing" | "never";
   onError: (message: string) => void;
   onTyped?: (text: string) => void;
   ref?: Ref<CaptureHandle>;
@@ -43,7 +43,7 @@ export default function CaptureField({
   onError,
   onTyped,
   holdsFiles = false,
-  hushed = false,
+  hints = "typing",
   ref,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -59,6 +59,7 @@ export default function CaptureField({
   const [dismissed, setDismissed] = useState<number | null>(null);
 
   const asked = picking === null ? CALLED.exec(text) : null;
+  const hinted = hints === "always" || (hints === "typing" && text !== "");
   const before = asked ? text.slice(0, text.length - asked[3].length - 1) : text;
   const called = asked && before.length !== dismissed ? asked : null;
   const rewritten = (typed: string) => {
@@ -168,10 +169,10 @@ export default function CaptureField({
         )}
       </div>
 
-      {(last || !hushed) && (
+      {(last || hinted) && (
         <div className="mt-2 px-1 text-[11.5px] text-faint">
           {last && <Chips seen={last.seen} edits={edits} onEdit={setEdits} empty={null} />}
-          {!hushed && <Hint />}
+          {hinted && <Hint />}
         </div>
       )}
     </div>

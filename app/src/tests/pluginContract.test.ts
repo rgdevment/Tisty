@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
-import { refused } from "../plugins/methods";
+import { refused, writes } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
+import { above } from "./above";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -16,11 +16,12 @@ interface Method {
   name: string;
   examples: { name: string; params: { name: string; value: unknown }[] }[];
   "x-implemented-by": string[];
-  "x-tisty-limits": { timeoutMs: number };
+  "x-tisty-limits": { timeoutMs?: number };
+  "x-tisty-asks-the-person"?: boolean;
 }
 
 const CONTRACT = JSON.parse(
-  readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+  readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
 ) as {
   methods: Method[];
   components: { errors: Record<string, { code: number; message: string }> };
@@ -38,30 +39,31 @@ describe("the plugin API contract against the window", () => {
     }
   });
 
-  it("refuses two of the four at once", () => {
-    expect(askedOf({ task: ID, doc: ID })).toBeUndefined();
-    expect(askedOf({ tag: "a", file: "b" })).toBeUndefined();
-  });
-
-  it("refuses a folder without a file", () => {
-    expect(askedOf({ task: ID, folder: true })).toBeUndefined();
-    expect(askedOf({ folder: true })).toBeUndefined();
+  it("refuses the names each kind had before, and a folder where there is no file", () => {
+    expect(askedOf({ task: ID })).toBeUndefined();
+    expect(askedOf({ kind: "task", id: ID, inFolder: true })).toBeUndefined();
   });
 
   it("refuses an id of 201 characters and keeps one of 200", () => {
-    expect(askedOf({ doc: "a".repeat(201) })).toBeUndefined();
-    expect(askedOf({ doc: "a".repeat(200) })).toEqual({ doc: "a".repeat(200) });
+    expect(askedOf({ kind: "doc", id: "a".repeat(201) })).toBeUndefined();
+    const longest = { kind: "doc", id: "a".repeat(200) };
+    expect(askedOf(longest)).toEqual(longest);
   });
 
   it("refuses an unknown field", () => {
-    expect(askedOf({ task: ID, colour: "red" })).toBeUndefined();
+    expect(askedOf({ kind: "task", id: ID, colour: "red" })).toBeUndefined();
   });
 
-  it("tells the same wait the bridge keeps for every method Tisty or the window answers", () => {
+  it("tells the wait the bridge keeps for every method Tisty or the window answers, and none for a write", () => {
     const answered = CONTRACT.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
-    expect(answered.length).toBeGreaterThan(0);
+    const asking = answered.filter((one) => one["x-tisty-asks-the-person"] === true);
+    expect(asking.length).toBeGreaterThan(0);
+    expect(answered.length).toBeGreaterThan(asking.length);
     for (const method of answered) {
-      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(CALL_TIMEOUT_MS);
+      // The window of a block writes this one itself, apart from the ones Tisty does.
+      const written = writes(method.name) || method.name === "block.update";
+      const waits = method["x-tisty-asks-the-person"] || written ? undefined : CALL_TIMEOUT_MS;
+      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(waits);
     }
   });
 });

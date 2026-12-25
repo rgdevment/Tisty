@@ -1,42 +1,34 @@
-import type { OpenAsked } from "tisty-api";
 import { opened, shownInFolder } from "../api/attachments";
 import { docAddress } from "../api/documents";
 import { taskAddress, taskOf } from "../api/tasks";
 import { type Desk, seeing } from "../desk";
 import { saidPlainly } from "../refusal";
-import type { Found } from "./opening";
+import type { Found, Thing } from "./opening";
 
-type Hands = Pick<Desk, "papers" | "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
+type Hands = Pick<Desk, "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
 
 export const finderOf =
   (desk: Hands) =>
-  (asked: OpenAsked): Found | undefined => {
-    if (asked.tag !== undefined) {
-      const tag = asked.tag;
+  ({ kind, id, inFolder }: Thing): Found | undefined => {
+    if (kind === "tag")
       return {
-        read: ["links.getCard", `#${tag}`],
-        open: () => desk.choose({ named: "tags", tags: [tag] }),
+        read: ["links.getCard", `#${id}`],
+        open: () => desk.choose({ named: "tags", tags: [id] }),
+      };
+    if (kind === "file") {
+      const open = inFolder ? shownInFolder : opened;
+      return {
+        read: ["links.getFile", id],
+        open: () => open(id).catch((e: unknown) => desk.setError(saidPlainly(e))),
       };
     }
-    if (asked.file !== undefined) {
-      const file = asked.file;
-      const open = asked.folder ? shownInFolder : opened;
+    // One the plugin has just made is not in the window's list yet, and opening it reads the list again.
+    if (kind === "doc")
       return {
-        read: ["links.getFile", file],
-        open: () => open(file).catch((e: unknown) => desk.setError(saidPlainly(e))),
+        read: ["docs.get", id],
+        open: () => desk.openDoc(id),
+        address: () => docAddress(id),
       };
-    }
-    const id = asked.task;
-    if (id === undefined) {
-      const doc = desk.papers.docs.find((one) => one.file === asked.doc);
-      return (
-        doc && {
-          read: ["docs.get", doc.file],
-          open: () => desk.openDoc(doc.file),
-          address: () => docAddress(doc.file),
-        }
-      );
-    }
     const open = () =>
       taskOf(id).then(
         (task) => {

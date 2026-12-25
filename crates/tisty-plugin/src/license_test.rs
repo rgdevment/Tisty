@@ -31,6 +31,23 @@ fn the_endings_do_not_fit_any_other_license() {
 }
 
 #[test]
+fn the_ai_reciprocity_terms_go_with_the_licenses_they_were_written_for_alone() {
+    for bare in ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause"] {
+        assert!(fits(&format!("{bare} AND LicenseRef-ART-1.0")), "{bare}");
+    }
+    for said in [
+        "Apache-2.0 AND LicenseRef-ART-1.0",
+        "AGPL-3.0-only AND LicenseRef-ART-1.0",
+        "LicenseRef-ART-1.0",
+        "LicenseRef-ART-1.0 AND MIT",
+        "MIT AND LicenseRef-ART-2.0",
+        "MIT OR LicenseRef-ART-1.0",
+    ] {
+        assert!(!fits(said), "{said}");
+    }
+}
+
+#[test]
 fn a_license_that_does_not_fit_is_refused_as_said() {
     for said in [
         "0BSD",

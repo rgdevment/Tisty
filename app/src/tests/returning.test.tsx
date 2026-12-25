@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import Docs from "../ui/Docs";
 
@@ -115,6 +115,9 @@ const measured = () => {
 let restore = () => {};
 
 afterEach(() => restore());
+
+// The page is loaded the first time one opens, longer than a test waits on a busy machine.
+beforeAll(() => import("../ui/Sheet"), 30000);
 
 describe("volver de una pagina a su documento", () => {
   it("deja el documento donde estaba cuando la altura ya esta", async () => {

@@ -18,16 +18,17 @@ const ASKED: &str = "folders-asked.json";
 pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     let ways = || std::iter::once(method.permission()).chain(method.beside());
     let held = match method {
-        Method::LinkedAsk => holds_linked(record),
+        Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => ways().any(|one| holds(record, one)),
     };
-    if held {
-        return None;
-    }
     let offered = |one: &str| record.off().iter().any(|off| off.id == one);
+    if held {
+        let also = method.also().filter(|one| !holds(record, one))?;
+        return Some(missing(record, also));
+    }
     let askable = ways().find(|one| offered(one));
     let can = match method {
-        Method::LinkedAsk => LINKED.iter().any(|one| offered(one)),
+        Method::LinkedAsk | Method::LinkedCheck => LINKED.iter().any(|one| offered(one)),
         _ => askable.is_some(),
     };
     Some(Lacks {
@@ -40,12 +41,26 @@ pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     })
 }
 
+/// What a call that needs one more permission than its own says when that one is missing.
+pub fn of(record: &Installed, permission: &'static str) -> Refused {
+    Refused::Lacks(missing(record, permission))
+}
+
+fn missing(record: &Installed, permission: &'static str) -> Lacks {
+    let off = record.off().iter().any(|off| off.id == permission);
+    Lacks {
+        by: By::Person,
+        permission,
+        ask: if off { Ask::Settings } else { Ask::Never },
+    }
+}
+
 pub fn nowhere(method: Method) -> Option<Lacks> {
     nowhere_on(method, Current::OS)
 }
 
 fn nowhere_on(method: Method, os: Os) -> Option<Lacks> {
-    (method == Method::WslList && os != Os::Windows).then_some(Lacks {
+    (method == Method::PlatformListWsl && os != Os::Windows).then_some(Lacks {
         by: By::Nowhere,
         permission: method.permission(),
         ask: Ask::Never,
@@ -56,7 +71,7 @@ pub fn taken_back(now: Option<&Installed>, method: Method) -> Refused {
     match now.map(|now| person(now, method)) {
         Some(Some(lacks)) => Refused::Lacks(lacks),
         Some(None) if method.permission().starts_with("linked.") => Refused::Unapproved,
-        _ => Refused::Denied,
+        _ => Refused::Stopped,
     }
 }
 

@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Bridge, BridgeRefusal, openBridge } from "../plugins/bridge";
 import {
@@ -13,6 +12,7 @@ import {
   merged,
   openHall,
 } from "../plugins/events";
+import { above } from "./above";
 
 const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const open: { close(): void }[] = [];
@@ -354,10 +354,7 @@ describe("reporting what is wanted", () => {
 
 describe("the event kinds", () => {
   it("match the EVENTS table in the Rust permission module", () => {
-    const source = readFileSync(
-      resolve(process.cwd(), "../crates/tisty-plugin/src/permission.rs"),
-      "utf8",
-    );
+    const source = readFileSync(above("crates/tisty-plugin/src/permission.rs"), "utf8");
     const found = /pub const EVENTS: &\[&str\] = &\[([^\]]*)\]/.exec(source);
     expect(found).not.toBeNull();
     const rust = [...(found?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((one) => one[1]);
@@ -420,8 +417,8 @@ describe("the health of a plugin that hears", () => {
 
   it("delivers to each frame of a plugin, and one leaving does not deafen the other", async () => {
     const hall = openHall(5_000, undefined, wardOf());
-    const hidden = plugin(["links"], true, 5_000, "brain");
-    const view = plugin(["links"], true, 5_000, "brain");
+    const hidden = plugin(["links"], true, 5_000, "brainsty");
+    const view = plugin(["links"], true, 5_000, "brainsty");
     const leave = hall.join("brain#1", hidden.listener);
     hall.join("brain#2", view.listener);
     hall.tell("links");
@@ -549,6 +546,7 @@ describe("the health of a delivery that never reached the frame", () => {
     stop: vi.fn(),
     stopped: false,
     heard: true,
+    usedAt: Number.NEGATIVE_INFINITY,
   });
 
   it("counts garbage a frame answers an event with, as unreadable", async () => {
@@ -583,6 +581,7 @@ describe("the health of a delivery that never reached the frame", () => {
         stop: vi.fn(),
         stopped: false,
         heard: true,
+        usedAt: Number.NEGATIVE_INFINITY,
       };
       hall.join("asleep#1", { plugin: "asleep", bridge: asleep, hears: new Set(["docs"]) });
       hall.tell("docs");

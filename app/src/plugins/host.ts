@@ -1,21 +1,26 @@
 import { useSyncExternalStore } from "react";
 import type {
   BarPlace,
-  CommandAsked,
-  Contributes,
-  OpenPlugin,
+  CommandRunArgs,
   PluginBarItem,
   PluginBlock,
+  PluginChoice,
   PluginCreate,
   PluginLocale,
+  PluginTreeWords,
   PluginView,
 } from "tisty-api";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
-export const COMMAND_METHOD = "command";
+export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
+
+/** Whether Tisty itself answers for it, by where it came from and never by its name. */
+export const official = ({ provenance }: OpenPlugin): boolean =>
+  provenance === "reviewedToChangeTisty";
 
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
@@ -27,16 +32,24 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks,
     settings = [],
     captures = [],
+    sheets = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
     views: has("ui.views") ? views : [],
-    bars: has("ui.bars") && has("ui.commands") ? bars : [],
+    bars: has("ui.bars")
+      ? bars.filter((one) => has(one.where === "block" ? "ui.blocks" : "ui.commands"))
+      : [],
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
+    sheets: has("ui.sheets") || has("ui.sheets-others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
+    trees: has("ui.trees") ? trees : [],
+    cards: has("ui.cards") ? cards : [],
   };
 }
 
@@ -55,6 +68,8 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     blocks,
     settings = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
@@ -88,6 +103,24 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
           title: word((l) => l.create?.[one.id]?.starts?.[start.id], start.title),
         })),
       })),
+      trees: trees.map((one) => {
+        const inTongue = <T extends PluginChoice>(
+          kind: keyof PluginTreeWords,
+          all?: readonly T[],
+        ) =>
+          all?.map((it) => ({
+            ...it,
+            title: word((l) => l.trees?.[one.id]?.[kind]?.[it.id], it.title),
+          }));
+        return {
+          ...one,
+          sections: inTongue("sections", one.sections),
+          states: inTongue("states", one.states),
+          notes: inTongue("notes", one.notes),
+          actions: inTongue("actions", one.actions),
+        };
+      }),
+      cards: cards.map((one) => ({ ...one, title: word((l) => l.cards?.[one.id], one.title) })),
       settings: settings.map((one) => {
         const words = setting(one.id);
         const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>
@@ -95,7 +128,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
         const titled = { ...one, title: first((w) => w.title) ?? one.title };
         const hint = first((w) => w.hint) ?? one.hint;
         const hinted = hint === undefined ? titled : { ...titled, hint };
-        if (hinted.type !== "choice") return hinted;
+        if (hinted.kind !== "choice") return hinted;
         return {
           ...hinted,
           options: hinted.options.map((option) => ({
@@ -140,13 +173,15 @@ export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =
 export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[] =>
   plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
 
-export const createFor = (
-  plugins: readonly OpenPlugin[],
-  language: string,
-): Shown<PluginCreate> | undefined =>
-  createsOf(plugins).find(({ item }) => item.language === language);
+export const MERMAID = "mermaid";
+// The id of Tisty's own, which no other plugin can carry.
+export const DIAGRAMS_PLUGIN = "diagrams";
 
-export const BRAIN_PLUGIN = "brain";
+/** What stands in for Tisty's own «New diagram»: only its own plugin does, and any other is offered beside it. */
+export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
+  plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
+
+export const BRAIN_PLUGIN = "brainsty";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
 export const BRAIN_VIEW_READY: boolean = true;
@@ -159,10 +194,6 @@ export const viewsOf = (
     .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
     .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
 
-// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
-export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
-
 export const brainViewOf = (
   plugins: readonly OpenPlugin[],
   ready: boolean = BRAIN_VIEW_READY,
@@ -174,6 +205,10 @@ export const drawsTheBrain = (
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
 
+/** What a view is called and whose it is, said once when both have the same name. */
+export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>
+  item.title === plugin.name ? [item.title] : [item.title, plugin.name];
+
 export const viewOf = (
   plugins: readonly OpenPlugin[],
   plugin: string | undefined,
@@ -181,7 +216,7 @@ export const viewOf = (
 ): Shown<PluginView> | undefined =>
   viewsOf(plugins).find((one) => one.plugin.id === plugin && one.item.id === view);
 
-type Runner = (plugin: string, asked: CommandAsked) => Promise<unknown>;
+type Runner = (plugin: string, asked: CommandRunArgs) => Promise<unknown>;
 
 export interface Hosted {
   readonly plugins: readonly OpenPlugin[];
@@ -214,7 +249,7 @@ export function setRunner(next: Runner | null) {
 
 export const openPlugins = (): readonly OpenPlugin[] => hosted.plugins;
 
-const hostedNow = (): Hosted => hosted;
+export const hostedNow = (): Hosted => hosted;
 
 export function useHosted(): Hosted {
   return useSyncExternalStore(
@@ -227,5 +262,5 @@ export function useHosted(): Hosted {
   );
 }
 
-export const runCommand = (plugin: string, asked: CommandAsked): Promise<unknown> =>
+export const runCommand = (plugin: string, asked: CommandRunArgs): Promise<unknown> =>
   runner ? runner(plugin, asked) : Promise.reject(new Error("no plugin host"));

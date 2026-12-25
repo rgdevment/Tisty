@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { agentsWsl, agentsWslRound, agentsWslSet, type InDistro } from "../agentsWsl";
 import { fill, t } from "../locales";
+import { useWent } from "../plugins/went";
 import { saidPlainly } from "../refusal";
 import type { Word } from "./Card";
 import { Knob, Line } from "./Rows";
@@ -26,6 +27,7 @@ export default function DistroAgents({
 }: Readonly<{ name: string; held: boolean; fail: (word?: Word) => void }>) {
   const [now, setNow] = useState<InDistro | null>(null);
   const [busy, setBusy] = useState(false);
+  const went = useWent("agents");
   const failed = useCallback(
     (e: unknown) => fail({ card: "wiring", text: saidPlainly(e) }),
     [fail],
@@ -73,18 +75,21 @@ export default function DistroAgents({
   };
 
   if (!now) return null;
-  const said = standingOf(now);
-  const stopped = (now.agents || now.skills) && !now.running && !now.looked;
+  const writes = went ? { ...now, agents: false } : now;
+  const said = standingOf(writes);
+  const stopped = (writes.agents || writes.skills) && !now.running && !now.looked;
   return (
     <div className="mt-1.5 rounded-[10px] border border-hair px-3 py-1.5">
-      <Line item title={t("wslAgentsRules")} why={fill("wslAgentsRulesWhy", name)} which="wiring">
-        <Knob
-          on={now.agents}
-          label={t("wslAgentsRules")}
-          onPress={() => run(agentsWslSet(name, { agents: !now.agents }))}
-          disabled={held || busy}
-        />
-      </Line>
+      {!went && (
+        <Line item title={t("wslAgentsRules")} why={fill("wslAgentsRulesWhy", name)} which="wiring">
+          <Knob
+            on={now.agents}
+            label={t("wslAgentsRules")}
+            onPress={() => run(agentsWslSet(name, { agents: !now.agents }))}
+            disabled={held || busy}
+          />
+        </Line>
+      )}
       <Line item title={t("wslAgentsSkills")} why={t("wslAgentsSkillsWhy")} which="wiring">
         <Knob
           on={now.skills}

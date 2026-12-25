@@ -48,7 +48,7 @@ The gear and the palette always open it on **Overview**. On the left you have, i
 
 **The numbers next to each page**
 
-A page with something to attend to carries a number to the right of its name. It is the same one **Overview** counts.
+A page with something to attend to carries a number to the right of its name. It is the same one **Overview** counts. What you skip there stops counting.
 
 With **Security 1** and **Copies 1** you know, without opening anything, that there is one thing in each.
 
@@ -85,6 +85,7 @@ After you install, **Overview** offers five steps. Each one has **Go ›**, whic
 - The title counts what is done: **Make Tisty yours · 1 of 5**.
 - Each finished step is struck through with a ✓.
 - Once the first four are done, the list goes by itself. The fifth is optional and does not hold it back.
+- Don't want one? **Skip** takes it away, and **Hide these steps** takes them all.
 
 **Example: Marisol**
 
@@ -98,26 +99,35 @@ After you install, **Overview** offers five steps. Each one has **Go ›**, whic
 
 Below, **To attend to · 2** gathers what needs something from you. Each thing carries an amber dot and its button, which takes you to the row where it is sorted out:
 
-| What it says | Button | Takes you to |
-|---|---|---|
-| **Tisty 1.50.0 is out** (or **The Store has a new version**) | **Update** when Tisty can install it from here; otherwise **See** | Help and about |
-| **Your cloud asks you to sign in again** | **See** | Sync |
-| **Sync has something for you to look at** | **See** | Sync |
-| **Sync is paused on this computer** | **See** | Sync |
-| **Days without anything from your other computers** (three days or more) | **See** | Sync |
-| **Your phrase is not confirmed yet** | **Confirm it** | Security › Your identity |
-| **Jaime's laptop writes without you confirming its key** | **Confirm** | Security › Your computers |
-| **Your last backup is from Mon, Oct 5 11:47** (30 days or more) | **Create backup** | Copies › Save a copy |
-| **3 things to look at in your history** | **Review** | Health |
-| **Quick capture was left without a shortcut** | **Choose another** | Tasks and reminders › Quick capture |
-| **Claude Code points to a Tisty that no longer exists**, itself or its hooks; with several, a single line: **3 agents point to a Tisty that no longer exists** | **Fix** | Agents › Connected, in the box above the tabs |
-| **Tisty's skills are to be brought up to date in your agents** | **Fix** | Agents › Connected, in the box above the tabs |
+| What it says | Button | Takes you to | To skip it |
+|---|---|---|---|
+| **Tisty 1.50.0 is out** (or **The Store has a new version**) | **Update** when Tisty can install it from here; otherwise **See** | Help and about | **Skip this version**; if the Store does not say the number, **Remind me in 30 days** |
+| **Your cloud asks you to sign in again** | **See** | Sync | — |
+| **Sync has something for you to look at** | **See** | Sync | — |
+| **Sync is paused on this computer** | **See** | Sync | — |
+| **Days without anything from your other computers** (three days or more) | **See** | Sync | **Remind me in a week** |
+| **Your phrase is not confirmed yet** | **Confirm it** | Security › Your identity | **Remind me in 30 days** |
+| **Jaime's laptop writes without you confirming its key** | **Confirm** | Security › Your computers | **Skip this computer** |
+| **Your last backup is from Mon, Oct 5 11:47** (30 days or more) | **Create backup** | Copies › Save a copy | **Skip**, then **Remind me in 30 days** or **Don't remind me again** |
+| **3 things to look at in your history** | **Review** | Health | **Skip** |
+| **Quick capture was left without a shortcut** | **Choose another** | Tasks and reminders › Quick capture | **Don't remind me again** |
+| **Claude Code points to a Tisty that no longer exists**, itself or its hooks; with several, a single line: **3 agents point to a Tisty that no longer exists** | **Fix** | Agents › Connected, in the box above the tabs | **Skip** |
+| **Tisty's skills are to be brought up to date in your agents** | **Fix** | Agents › Connected, in the box above the tabs | **Skip** |
+
+**What you skip**
+
+It leaves the list, its row and the number next to the page. With a new version, the button at the foot goes too. The **Status** tiles keep telling the truth.
+
+- Below stays **2 skipped · Show**. There, **Show again** brings each one back.
+- It comes back by itself when the time is up or something different turns up. With **Don't remind me again**, only if you bring it back.
+- It is kept on this computer and does not sync.
+- If sync asks you to sign in, has something to look at or is paused, it cannot be skipped: you could lose data.
 
 **When nothing is left**
 
 It says **Nothing needs your attention.** with a green dot.
 
-That line only shows if Tisty could read everything it checks on opening. If a read failed or is still on its way, it does not say it, because it cannot promise it. While the steps of **Make Tisty yours** are showing, it does not either.
+That line only shows if Tisty could read everything it checks on opening. If a read failed or is still on its way, it does not say it, because it cannot promise it. While the steps of **Make Tisty yours** are showing, or something is skipped, it does not either.
 
 **An optional line for your agents**
 
@@ -236,7 +246,11 @@ What you see and hear on the computer in front of you.
 **Look**
 
 - **Language**: the language Tisty speaks to you, English, Spanish or French. If you do not choose, Tisty speaks your computer's language.
-- **Look**: light or dark. You choose **Light**, **Dark** or **Follow the computer**.
+- **Look**: light or dark. You choose **Light**, **Dark** or **Computer**, which follows your computer's.
+- **Theme**: how the window is laid out, with **Harmony** (the one it starts with), **Serene**, **Symmetry** or **Classic**. Harmony and Serene split the side columns into blocks; Symmetry joins them with thin lines. Classic is the window as it always was: its colors and its layout, in light and dark. With it, **Background tone** and **Transparency** do not show; pick another theme and they come back as you had them.
+- **Background tone**: the color of the side columns, **Cool**, **Neutral** or **Warm**. Until you pick one, each of the other three themes brings its own: Harmony the cool one, Serene the warm one and Symmetry the neutral one. With a plugin's colors on, those rule and the tone is switched off.
+- **Right bar**: how the column beside your tasks or a document is laid out. **Tabs** (the one it starts with) shows one part at a time, **One piece** shows them all one after another, with **Priorities** and **Design** folded until you open them, and **Rail** leaves only their icons and opens the one you press; `Esc` closes it. To put the column away or bring it back, use the **Hide the panel** or **Show the panel** button, at the top right. In a narrow window, the one beside a document starts hidden.
+- **Transparency**, on Windows 11 only: lets a little of the desktop background through the side columns. It starts on; turn it off for a plain color. It needs the transparency effects of Windows on, and it steps aside under a contrast theme or a plugin's colors.
 - **Text size**: how large documents and tasks read on this computer, from 80 to 175 %. `Ctrl`/`⌘` + `+` and `-` change it too, and `Ctrl`/`⌘` + `0` puts it back.
 - **Let Tisto peek in**: the beaver that peeks over the bar while you type a task.
 
@@ -575,7 +589,7 @@ This page can wait: the open door does nothing while no agent calls. Everything 
 
 **If something goes wrong**
 
-**Report a problem**, with **Prepare…**: puts together one text file with what it takes to understand a fault: the version, the system, counts, what went wrong grouped, and the latest lines of the log that are not routine. It is short enough to paste into the [Bug report](https://github.com/rgdevment/Tisty/issues/new?template=bug_report.yml) form on GitHub. **See the report that would come out** shows it; **Copy it** and **Save the report…** take that same text, saved as `tisty-report-<date>.txt`. It never carries what you wrote, the names of your lists or tags, or real paths. You read it before you share it. Nothing is sent.
+**Report a problem**, with **Prepare…**: puts together one text file with what it takes to understand a fault: the version, the system, counts, what went wrong grouped, and the latest lines of the log that are not routine. It is short enough to paste into the [Bug report](https://github.com/rgment-dev/Tisty/issues/new?template=bug_report.yml) form on GitHub. **See the report that would come out** shows it; **Copy it** and **Save the report…** take that same text, saved as `tisty-report-<date>.txt`. It never carries what you wrote, the names of your lists or tags, or real paths. You read it before you share it. Nothing is sent.
 
 ### Help and about
 
@@ -679,7 +693,7 @@ What can be undone, or is a step inside a guided dialog, keeps a simple question
 - moving a single attachment to the trash;
 - and deleting the old cloud's copies when you move.
 
-![The Restore from a file window, with its three lines, the I understand this can't be undone box unticked and the Restore button still grey](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-02-restore.png)
+![The Restore from a file window, with its three lines, the I understand this can't be undone box unticked and the Restore button still grey](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/en-02-restore.png)
 
 **Example: Lucas wants Friday back**
 
@@ -712,7 +726,7 @@ If you use a screen reader, it announces it as soon as it appears.
 
 It always has the note below that says why and, when it can, the button that frees it.
 
-![The Tasks and reminders page, with Important reminders grey and below it the Missing note asking to turn on A notification from the system, with the Turn it on button](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-01-notes.png)
+![The Tasks and reminders page, with Important reminders grey and below it the Missing note asking to turn on A notification from the system, with the Turn it on button](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/en-01-notes.png)
 
 **Each note, row by row**
 

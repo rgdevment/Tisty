@@ -1,18 +1,22 @@
 use std::collections::{BTreeSet, HashMap};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use tisty_core::event::{Layer, Written};
-use tisty_core::model::ListId;
+use tisty_core::model::{DocId, FolderId, Kept, ListId};
 use tisty_core::{State, TaskId};
-use tisty_plugin::bridge::{Target, holds, reaches};
+use tisty_plugin::bridge::{PRIVATE, Target, holds, reaches};
 use tisty_plugin::calls::Partly;
 use tisty_plugin::calls::changes::{Became, MOST_CHANGES, TaskChange};
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::Approved;
+use crate::Session;
+use crate::plugin_bridge::cards::{folder_reached, page_reached};
+use crate::plugin_bridge::{Approved, Fault, caught_up, doc_reached};
 use crate::to_window::{Saved, ToWindow};
 
 const READS: &str = "tasks.read";
+const READS_DOCS: &str = "docs.read";
 
 const LAYERS: [Layer; 2] = [Layer::Tasks, Layer::Docs];
 
@@ -127,28 +131,91 @@ pub fn told(
     }
 }
 
+fn paper_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+    match state.of_a_task(kept) {
+        Some(task) => page_reached(state, record, kept, task),
+        None => doc_reached(state, record, kept),
+    }
+}
+
+// One out of its reach before and after stays unsaid: that alone would tell when the person writes.
+fn papers_told(record: &Installed, written: &Written, was: &State, now: &State) -> bool {
+    let reads = || [READS_DOCS, PRIVATE].iter().any(|one| holds(record, one));
+    let within = |state: &State| {
+        let mut docs = written.docs.iter().filter_map(|id| state.docs.get(id));
+        docs.any(|kept| paper_reached(state, record, kept))
+            || written
+                .folders
+                .iter()
+                .any(|id| state.folders.contains_key(id) && folder_reached(state, record, *id))
+    };
+    (written.unread && reads())
+        || within(now)
+        || within(was)
+        || put_away_with(record, &written.folders, was, now)
+}
+
+// A folder is archived, and brought back, with all that stands below it, which says nothing of its own.
+fn put_away_with(
+    record: &Installed,
+    written: &BTreeSet<FolderId>,
+    was: &State,
+    now: &State,
+) -> bool {
+    if written.is_empty() {
+        return false;
+    }
+    let below = |state: &State, at: Option<FolderId>| {
+        let up = |one: &FolderId| state.folders.get(one)?.parent;
+        std::iter::successors(at, up)
+            .take(tisty_core::model::DEEPEST + 1)
+            .any(|one| written.contains(&one))
+    };
+    let folder = |state: &State, id: &FolderId| {
+        (state.folders.contains_key(id) && folder_reached(state, record, *id))
+            .then(|| state.folder_away(*id))
+    };
+    let paper = |state: &State, id: &DocId| {
+        let kept = state.docs.get(id)?;
+        paper_reached(state, record, kept).then(|| state.held_away(kept))
+    };
+    let moved = |state: &State| {
+        let mut folders = state.folders.keys().filter(|id| below(state, Some(**id)));
+        let mut docs = state
+            .docs
+            .iter()
+            .filter(|(_, kept)| below(state, kept.folder))
+            .map(|(id, _)| id);
+        folders.any(|id| folder(was, id) != folder(now, id))
+            || docs.any(|id| paper(was, id) != paper(now, id))
+    };
+    moved(was) || moved(now)
+}
+
 pub fn wanted(app: &tauri::AppHandle) -> bool {
     use tauri::Manager;
     app.try_state::<Hearing>()
         .is_some_and(|hearing| hearing.any())
 }
 
-pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &State) {
-    use tauri::Manager;
-    let Some(hearing) = app.try_state::<Hearing>() else {
-        return;
-    };
+/// What is said of a save, if any plugin hears it, once the session they read from holds it too.
+pub(crate) fn news(
+    session: &Mutex<Session>,
+    (hearing, approved): (&Hearing, &Approved),
+    written: &Written,
+    before: &Stands,
+    (was, state): (&State, &State),
+) -> Result<Option<Saved>, Fault> {
     let kinds = hearing.heard(&written.layers);
     if kinds.is_empty() {
-        return;
+        return Ok(None);
     }
+    caught_up(session)?;
     let mut saved = Saved {
         kinds,
         ..Saved::default()
     };
-    if saved.kinds.contains(&Layer::Tasks.name())
-        && let Some(approved) = app.try_state::<Approved>()
-    {
+    if saved.kinds.contains(&Layer::Tasks.name()) {
         let now = stands(state);
         saved.tasks = approved
             .hearing(Layer::Tasks.name())
@@ -156,7 +223,39 @@ pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &
             .filter_map(|record| Some((record.id.clone(), told(record, written, before, &now)?)))
             .collect();
     }
-    let _ = ToWindow::Saved(saved).everywhere(app);
+    if saved.kinds.contains(&Layer::Docs.name()) {
+        saved.docs = approved
+            .hearing(Layer::Docs.name())
+            .into_iter()
+            .filter(|record| papers_told(record, written, was, state))
+            .map(|record| record.id)
+            .collect();
+    }
+    Ok(Some(saved))
+}
+
+/// Whether it was told, or had nothing to tell: what could not be read yet is told with the next save or round.
+pub fn tell(
+    app: &tauri::AppHandle,
+    written: &Written,
+    before: &Stands,
+    states: (&State, &State),
+) -> bool {
+    use tauri::Manager;
+    let (Some(session), Some(hearing), Some(approved)) = (
+        app.try_state::<Mutex<Session>>(),
+        app.try_state::<Hearing>(),
+        app.try_state::<Approved>(),
+    ) else {
+        return true;
+    };
+    match news(&session, (&hearing, &approved), written, before, states) {
+        Ok(Some(saved)) => {
+            let _ = ToWindow::Saved(saved).everywhere(app);
+            true
+        }
+        said => said.is_ok(),
+    }
 }
 
 #[tauri::command]

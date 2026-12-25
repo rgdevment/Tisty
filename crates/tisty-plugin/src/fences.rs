@@ -1,6 +1,7 @@
 //! The fences Tisty draws itself: which of them it hands to a plugin, to whom, and to only one at a time.
 
 use crate::contributes::{Block, Contributes};
+use crate::reserved;
 use crate::trust::Provenance;
 
 /// The one fence of Tisty's own a plugin may take over, once Tisty reviewed it.
@@ -48,8 +49,8 @@ pub fn spelled_out(contributes: &mut Contributes) {
     });
 }
 
-/// Who draws the fence among the open plugins that claim it. The one the person chose, or that drew it first,
-/// keeps it while it is installed, even closed: another never takes its place by being turned on.
+/// Who draws the fence among the open plugins that claim it. The one the person chose keeps it while it is installed,
+/// even closed. With nobody chosen only Tisty's own takes it: another draws nothing until the person says so.
 pub fn drawer<'a>(
     claimants: &[&'a str],
     chosen: Option<&str>,
@@ -63,10 +64,7 @@ pub fn drawer<'a>(
             return None;
         }
     }
-    match claimants {
-        [only] => Some(only),
-        _ => None,
-    }
+    claimants.iter().find(|one| reserved(one)).copied()
 }
 
 #[cfg(test)]

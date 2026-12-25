@@ -150,9 +150,13 @@ fn every_standing_the_engine_gives_has_a_word_on_the_card() {
     assert_eq!(said(Standing::Empty, 0), Said::Empty);
     assert_eq!(said(Standing::Linked, 0), Said::Linked);
     assert_eq!(
-        said(Standing::Unreadable("denied".into()), 0),
+        said(
+            Standing::Unreadable(agents::Refused::Io("denied".into())),
+            0
+        ),
         Said::Unreadable {
-            why: "denied".into()
+            why: "denied".into(),
+            word: "failed",
         }
     );
     assert!(matches!(

@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "api": "1.0.0",
   "description": "Uses every extension point once, for the end-to-end checks.",
-  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
-  "repository": "https://github.com/rgdevment/Tisty",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgment-dev" },
+  "repository": "https://github.com/rgment-dev/Tisty",
   "license": "AGPL-3.0-only",
-  "tisty": ">=1.60.0",
+  "tisty": ">=1.61.0",
   "platforms": ["windows", "macos", "linux"],
   "permissions": [
     { "id": "ui.commands", "required": true, "why": "Check that a command runs." },
@@ -16,11 +16,12 @@
     { "id": "ui.open", "required": true, "why": "Check that it can open a task or a document." },
     { "id": "ui.capture", "required": false, "why": "Check that it takes what is captured in its mode." },
     { "id": "ui.blocks", "required": true, "why": "Check that a block is drawn." },
+    { "id": "ui.cards", "required": false, "why": "Check that a card is drawn over a document of AGENTS." },
     { "id": "tasks.read", "required": false, "why": "Check what it reads of tasks." },
     { "id": "docs.read", "required": false, "why": "Check what it reads of documents." },
     { "id": "blocks.write", "required": false, "why": "Check that a block writes its own fence." },
     { "id": "share.provider", "required": false, "why": "Check that it can offer another way to share." },
-    { "id": "network", "required": false, "hosts": ["probe.example.com"], "why": "Check that a request reaches its one host." }
+    { "id": "network.fetch", "required": false, "hosts": ["probe.example.com"], "why": "Check that a request reaches its one host." }
   ],
   "contributes": {
     "commands": [{ "id": "count-docs", "title": "Count documents" }],
@@ -37,8 +38,9 @@
     "views": [{ "id": "board", "title": "Probe board", "icon": "puzzle", "entry": "view.html" }],
     "bars": [
       { "id": "count-here", "title": "Count from this document", "where": "doc", "command": "count-docs" },
-      { "id": "count-task", "title": "Count from this task", "where": "tasks", "command": "count-docs" }
+      { "id": "count-task", "title": "Count from this task", "where": "task", "command": "count-docs" }
     ],
+    "cards": [{ "id": "file", "title": "Probe card", "root": "agents", "entry": "card.html" }],
     "blocks": [
       {
         "language": "probe-points:chart",

@@ -4,8 +4,8 @@
 
 **Is Tisty free?**
 Yes. Tisty is free and will stay free, under the AGPL-3.0 licence.
-It has no accounts and no telemetry, and it keeps being developed and improved.
-[Commercial terms](https://github.com/rgdevment/Tisty/blob/main/docs/COMMERCIAL.md) exist only for organisations that cannot comply with the AGPL.
+It has no accounts and no ads, and it keeps being developed and improved.
+[Commercial terms](https://github.com/rgment-dev/Tisty/blob/main/docs/COMMERCIAL.md) exist only for organisations that cannot comply with the AGPL.
 
 **Does it need an account or a connection?**
 Neither.
@@ -52,7 +52,7 @@ If you need a specific format to take Tisty elsewhere, say which in an issue.
 **Is my data encrypted?**
 On your disk, no, and that is on purpose. Your operating system's permissions protect it, and the files stay readable with tools you already have.
 In a cloud Tisty reaches directly, it can be. See [Encrypting your cloud](Sync-and-Backup#encrypting-your-cloud).
-[PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) explains why.
+[PRIVACY.md](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md) explains why.
 
 **Can I use it with my team?**
 Not as a shared board. Tisty belongs to one person, on purpose: no assignees, no permissions and no shared database.
@@ -95,7 +95,7 @@ And once it exists, a computer on an older version stops syncing before it recei
 **Does it work with a screen reader?**
 Not as far as anybody knows.
 The whole window works from the keyboard, and that path is tested. But it has never been tried with a real screen reader.
-If you use one, an [issue](https://github.com/rgdevment/Tisty/issues) saying where it falls apart would help a lot.
+If you use one, an [issue](https://github.com/rgment-dev/Tisty/issues) saying where it falls apart would help a lot.
 
 **What if the power goes out while Tisty writes?**
 The change the cut left half written is set aside, and everything else reads as before.
@@ -212,7 +212,7 @@ See [tables](https://markdown.tisty.app/tables) in the Tisty Markdown guide.
 
 **Can I go back to what a document said a few days ago?**
 Yes, on the computer where it changed.
-1. In the panel beside the document, find the **History** row and click **See the history**. It lists the earlier versions.
+1. In the panel beside the document, under **Info**, find the **History** row and click **See the history**. It lists the earlier versions.
 2. **What changed** shows in red and green what differs from now.
 3. **Go back to this version** brings one back.
 

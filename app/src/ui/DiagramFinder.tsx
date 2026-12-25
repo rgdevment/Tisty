@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { firstWords, kindName, kindOf, svgFor, titleOf } from "tisty-diagrams/read";
 import { drawing, matched } from "tisty-editor/read";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { useAttended } from "../attended";
 import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";
-import { type Creating, MERMAID } from "../plugins/creating";
-import { openPlugins } from "../plugins/host";
+import type { Creating } from "../plugins/creating";
+import { MERMAID } from "../plugins/host";
+import { type LentIn, lentAnywhere, lentIn } from "../plugins/lending";
 import { blockPictures, pictureKey } from "../plugins/pictures";
+import { searchField } from "./searchField";
 import { darkNow } from "./theming";
 
 const titled = (one: FoundDiagram) => one.title.trim() || t("untitledDoc");
@@ -22,7 +25,11 @@ const firstLine = (source: string) =>
 const named = (one: FoundDiagram) => titleOf(one.source) || firstWords(one.source);
 
 // Only the diagram being looked at is drawn: drawing every one at once would hold the list back.
-const usePreview = (source: string | undefined, language: string | undefined) => {
+const usePreview = (
+  source: string | undefined,
+  language: string | undefined,
+  lent: readonly OpenPlugin[],
+) => {
   const [shot, setShot] = useState<string | null>(null);
   useEffect(() => {
     if (source === undefined) return setShot(null);
@@ -46,7 +53,7 @@ const usePreview = (source: string | undefined, language: string | undefined) =>
     setShot(null);
     const rested = setTimeout(() => {
       void shown(
-        blockPictures([{ language, source }], PREVIEW_ACROSS, openPlugins(), darkNow()).then(
+        blockPictures([{ language, source }], PREVIEW_ACROSS, lent, darkNow()).then(
           (all) => all.get(pictureKey({ language, source }))?.svg,
         ),
       );
@@ -55,7 +62,7 @@ const usePreview = (source: string | undefined, language: string | undefined) =>
       live = false;
       clearTimeout(rested);
     };
-  }, [source, language]);
+  }, [source, language, lent]);
   return shot;
 };
 
@@ -71,13 +78,20 @@ export default function DiagramFinder({
   const language = create?.item.language;
   const other = language !== undefined && language !== MERMAID;
   const [found, setFound] = useState<FoundDiagram[] | null>(null);
+  const [lends, setLends] = useState<LentIn>(() => () => lentAnywhere());
   const [word, setWord] = useState("");
   const [chosen, setChosen] = useState(0);
   const held = useAttended<HTMLInputElement>();
 
   useEffect(() => {
     diagramsEverywhere(other ? language : undefined)
-      .then(setFound)
+      .then(async (all) => {
+        if (language) {
+          const to = await lentIn([...new Set(all.map((one) => one.file))]);
+          setLends(() => to);
+        }
+        setFound(all);
+      })
       .catch((problem) => {
         setFound([]);
         onError?.(problem);
@@ -91,7 +105,8 @@ export default function DiagramFinder({
     matched(`${placed(one)} ${other ? "" : titleOf(one.source)} ${kindSaid(one)}`, word),
   );
   const current = shown[Math.min(chosen, shown.length - 1)];
-  const shot = usePreview(current?.source, language);
+  const lent = useMemo(() => lends(current?.file), [lends, current?.file]);
+  const shot = usePreview(current?.source, language, lent);
 
   const sought = t(other ? "pluginCreateFind" : "diagramFind");
   const keyed = (e: React.KeyboardEvent) => {
@@ -109,6 +124,7 @@ export default function DiagramFinder({
   return (
     <div className="flex flex-col">
       <input
+        {...searchField}
         ref={held}
         value={word}
         aria-label={sought}

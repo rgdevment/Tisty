@@ -10,6 +10,7 @@ use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::Kept;
 use tisty_core::{Paths, State};
 use tisty_markdown::front;
+use tisty_plugin::calls::Cause;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_named, doc_reached, doc_writable};
@@ -57,11 +58,15 @@ impl<'a> Words<'a> {
         &self.here().1
     }
 
+    pub fn coming(&self, file: &str) -> bool {
+        crate::answers::papers::still_coming(self.session, file)
+    }
+
     fn kept(&self, doc: &str) -> Result<&Kept, Refused> {
         let state = &self.here().0;
         doc_named(state, doc)
             .filter(|kept| doc_reached(state, self.record, kept))
-            .ok_or(Refused::Denied)
+            .ok_or(Refused::Missing)
     }
 
     pub fn title(&self, doc: &str) -> Option<String> {
@@ -82,7 +87,7 @@ impl<'a> Words<'a> {
             return Err(Refused::Unfit);
         }
         match secret_in(&bytes) {
-            Some(_) => Err(Refused::Denied),
+            Some(_) => Err(Refused::For(Cause::Secret)),
             None => Ok(bytes),
         }
     }
@@ -92,7 +97,7 @@ impl<'a> Words<'a> {
     pub fn taken(&self, doc: &str, file: &[u8]) -> Result<(Vec<u8>, Vec<u8>), Refused> {
         let kept = self.kept(doc)?;
         if !doc_writable(&self.here().0, self.record, kept) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let was = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
         // A locked document and one of Agents change only by the person's own hand, until they say otherwise.

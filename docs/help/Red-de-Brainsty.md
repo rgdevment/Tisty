@@ -12,7 +12,7 @@ Esta página cuenta cómo abrirla, qué significa cada forma y cada línea, cóm
 - Las uniones que dibuja las haces tú al escribir: [[Enlazar documentos|Enlazar-documentos]] y [[Tareas en documentos|Tareas-en-documentos]].
 - Tu agente lee la misma red como un índice: [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].
 
-![La ventana de Tisty con la barra lateral a la izquierda y Brainsty marcado en ella; en el panel de contenido, la red alejada: arriba la cuenta, «1940 nodos · 2847 conexiones», cada documento y cada tarea del color de su carpeta o su lista, los documentos como cuadrados, las tareas como círculos y las etiquetas como puntos morados, más tenues, la red un poco girada como un globo, con sus viajeros como puntos de luz sobre las líneas, y abajo a la izquierda la Leyenda, plegada](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/es/red.png)
+![La ventana de Tisty con la barra lateral a la izquierda y Brainsty marcado en ella; en el panel de contenido, la red alejada: arriba la cuenta, «1940 nodos · 2847 conexiones», cada documento y cada tarea del color de su carpeta o su lista, los documentos como cuadrados, las tareas como círculos y las etiquetas como puntos morados, más tenues, la red un poco girada como un globo, con sus viajeros como puntos de luz sobre las líneas, y abajo a la izquierda la Leyenda, plegada](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/es/red.png)
 
 ## Cuándo te sirve
 
@@ -40,7 +40,7 @@ El documento o la tarea en que estabas queda como punto de partida de las flecha
 - **Se ajusta al panel.** Si el panel cambia de ancho, por ejemplo al plegar la barra lateral, la red se vuelve a dibujar a su medida.
 - **Mientras la miras, no se rehace sola.** Si llega algo nuevo, como un paso que marca tu agente o una ronda de sincronización, la red conserva la vista, el acomodo y tus interruptores. Lo nuevo aparece la próxima vez que entras.
 - Solo un cambio en tus carpetas o listas (una nueva, otro nombre) la dibuja de nuevo. Un color nuevo se ve al momento.
-- **Sigue a Tisty**, como cualquier vista: el tema claro u oscuro y el idioma. En oscuro, la red toma los colores oscuros.
+- **Sigue a Tisty**, como cualquier vista: en claro u oscuro y en tu idioma. En oscuro, la red toma los colores oscuros.
 
 **Para salir**
 
@@ -135,7 +135,7 @@ No hace falta aprenderse estas tablas: **Leyenda** dice qué significa cada form
 
 Arriba lleva dos interruptores, **Viajeros** y **Girar**, que cuenta [La red viva](#la-red-viva). Debajo tiene cuatro partes.
 
-Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en tema oscuro:
+Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en oscuro:
 
 | Parte | Qué muestra |
 | :-- | :-- |
@@ -153,13 +153,13 @@ Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la
 
 Una carpeta sin color, como **Recetas**, no está en la lista: sus documentos se ven con el tono de los documentos.
 
-![La Leyenda abierta en la esquina inferior izquierda de la red: arriba los interruptores Viajeros y Girar, con su punto encendido; Qué es con Documento, Página, Tarea, Etiqueta y Archivo; Color: su carpeta o lista con Trabajo, Casa, Finanzas, Proyecto Tisty, Salud y Familia, «35 más» y «Sin color, toma el tono de su clase.»; Estado con En curso, Terminadas y Archivadas; Líneas, de cerca con Cita, Menciona, Parte de (página, parte), Etiquetada y Usa un archivo](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-leyenda.png)
+![La Leyenda abierta en la esquina inferior izquierda de la red: arriba los interruptores Viajeros y Girar, con su punto encendido; Qué es con Documento, Página, Tarea, Etiqueta y Archivo; Color: su carpeta o lista con Trabajo, Casa, Finanzas, Proyecto Tisty, Salud y Familia, «35 más» y «Sin color, toma el tono de su clase.»; Estado con En curso, Terminadas y Archivadas; Líneas, de cerca con Cita, Menciona, Parte de (página, parte), Etiquetada y Usa un archivo](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-leyenda.png)
 
 ## La red viva
 
 Mientras la miras, la red se mueve: gira y la recorren viajeros por sus líneas. Viene así de fábrica. Si la prefieres quieta, la apagas desde la leyenda.
 
-![La ventana de Tisty con Brainsty abierto, en el tema oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![La ventana de Tisty con Brainsty abierto, en oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **El giro**
 
@@ -320,7 +320,7 @@ Al pie, **Abrir**.
 
 Por ejemplo, eliges el clip de «presupuesto-techo.pdf». Su ficha dice **Tipo** PDF, **Tamaño** 240 kB, **Modificado** el martes, y en **Se usa en**, la tarea «Pedir presupuesto del techo» y el documento «Arreglos de la casa».
 
-![«Ficha de Rina» elegida de cerca en Brainsty, en el panel de contenido junto a la barra lateral: a su alrededor, cada nodo dibujado como su ícono del color de su carpeta o lista (la hoja de un documento, la casilla de una tarea, el clip de un archivo) y la foto de Rina en miniatura; abajo a la izquierda, la Leyenda abierta; a la derecha, su ficha: «Documento · Salud · 7 conexiones», las filas Escrito por última vez, Creado y Tamaño con sus palabras, la etiqueta rina, Conexiones con 6 menciones y 1 etiqueta, Apuntan aquí con «Ir a la veterinaria por la vacuna de Rina» y «Paseos del sábado», el Enlace con Copiar enlace y el botón Abrir](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/es/red-cerca.png)
+![«Ficha de Rina» elegida de cerca en Brainsty, en el panel de contenido junto a la barra lateral: a su alrededor, cada nodo dibujado como su ícono del color de su carpeta o lista (la hoja de un documento, la casilla de una tarea, el clip de un archivo) y la foto de Rina en miniatura; abajo a la izquierda, la Leyenda abierta; a la derecha, su ficha: «Documento · Salud · 7 conexiones», las filas Escrito por última vez, Creado y Tamaño con sus palabras, la etiqueta rina, Conexiones con 6 menciones y 1 etiqueta, Apuntan aquí con «Ir a la veterinaria por la vacuna de Rina» y «Paseos del sábado», el Enlace con Copiar enlace y el botón Abrir](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/es/red-cerca.png)
 
 ## Buscar
 
@@ -349,7 +349,7 @@ Con algún filtro puesto, el embudo se tiñe y aparece **Mostrar todo**, que dev
 
 **Mostrar AGENTS** queda aparte: ni tiñe el embudo ni se apaga con **Mostrar todo**.
 
-![Brainsty en el panel de contenido con Filtros abierto: en Mostrar, todo encendido, de Documentos a Archivadas; en Tocado, Últimos 30 días; en Etiqueta, Cualquier etiqueta; el embudo teñido y Mostrar todo; debajo, la Leyenda abierta, con Parecidos en ámbar, y al lado la red con lo que queda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-filtros.png)
+![Brainsty en el panel de contenido con Filtros abierto: en Mostrar, todo encendido, de Documentos a Archivadas; en Tocado, Últimos 30 días; en Etiqueta, Cualquier etiqueta; el embudo teñido y Mostrar todo; debajo, la Leyenda abierta, con Parecidos en ámbar, y al lado la red con lo que queda](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-filtros.png)
 
 ## Con el teclado
 

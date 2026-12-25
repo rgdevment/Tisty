@@ -7,24 +7,31 @@ use crate::documents::DocumentType;
 
 const KIND: &str = "bars";
 pub const MOST: usize = 20;
-const MOST_TYPES: usize = 10;
+pub(crate) const MOST_TYPES: usize = 10;
+pub(crate) const MOST_BUTTONS: usize = 3;
+/// Where a title of a block's window says the name of the document, which Tisty writes and the plugin never learns.
+const DOCUMENT: &str = "{document}";
 const OF_TISTY: [&str; 3] = ["doc", "diary", "ideas"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Bar {
     Doc,
-    Tasks,
+    Task,
     Folder,
     List,
     View,
+    Block,
 }
 
 /// What must hold for an option to show, judged by Tisty without asking the plugin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "contract", schemars(deny_unknown_fields))]
 pub struct When {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub types: Vec<String>,
+    pub kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -37,7 +44,12 @@ pub struct BarItem {
     pub title: String,
     #[serde(rename = "where")]
     pub at: Bar,
-    pub command: String,
+    /// Without it, in a block's window, it is words that show while the plugin has them active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// The button opens a menu the page of the window draws, right under it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub menu: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -48,16 +60,21 @@ pub struct BarItem {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidBar {
     id: String,
     title: String,
     #[serde(rename = "where")]
     at: Bar,
-    command: String,
+    #[serde(default)]
+    command: Option<String>,
+    #[serde(default)]
+    menu: bool,
     #[serde(default)]
     icon: Option<String>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(with = "Option<When>"))]
     when: Option<Map<String, Value>>,
     #[serde(default)]
     reason: Option<String>,
@@ -68,10 +85,17 @@ pub(crate) fn read(
     commands: &[Command],
     plugin: &str,
 ) -> Result<Vec<BarItem>, Refusal> {
+    let buttons = |one: &&SaidBar| one.at == Bar::Block && one.command.is_some();
+    if let Some(past) = said.iter().filter(buttons).nth(MOST_BUTTONS) {
+        return Err(bad(KIND, &past.id, "a block's window takes 3 buttons"));
+    }
     keyed(said, KIND, MOST, |one| {
         let wrong = |why| bad(KIND, &one.id, why);
-        if !commands.iter().any(|command| command.id == one.command) {
-            return Err(wrong("it runs a command the plugin does not declare"));
+        runs(&one, commands).map_err(wrong)?;
+        if !marked(&one.title, one.at) {
+            return Err(wrong(
+                "its title takes {document} once, in a block's window, and no other braces",
+            ));
         }
         if one
             .icon
@@ -97,12 +121,45 @@ pub(crate) fn read(
                 id: one.id,
                 at: one.at,
                 command: one.command,
+                menu: one.menu,
                 icon: one.icon,
                 when,
                 reason,
             },
         ))
     })
+}
+
+fn runs(one: &SaidBar, commands: &[Command]) -> Result<(), &'static str> {
+    let Some(command) = &one.command else {
+        let plain = !one.menu && one.reason.is_none() && one.icon.is_none();
+        return match one.at {
+            Bar::Block if plain => Ok(()),
+            Bar::Block => Err("words with no command take no menu, icon or reason"),
+            _ => Err("it runs no command"),
+        };
+    };
+    if one.at == Bar::Block {
+        return match (key_well_formed(command), &one.icon) {
+            (false, _) => Err("its command is not lowercase letters, digits and dashes"),
+            (_, Some(_)) => Err("a button of a block's window takes no icon"),
+            _ => Ok(()),
+        };
+    }
+    if one.menu {
+        return Err("only a button of a block's window opens a menu");
+    }
+    let declared = commands.iter().any(|known| known.id == *command);
+    declared
+        .then_some(())
+        .ok_or("it runs a command the plugin does not declare")
+}
+
+/// Whether what a title says between braces is what Tisty fills in there.
+pub(crate) fn marked(title: &str, at: Bar) -> bool {
+    let most = usize::from(at == Bar::Block);
+    title.matches(DOCUMENT).count() <= most
+        && !title.replacen(DOCUMENT, "", most).contains(['{', '}'])
 }
 
 fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'static str> {
@@ -112,7 +169,7 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
     let mut when = When::default();
     for (name, value) in said {
         let goes = match name.as_str() {
-            "types" | "locked" => at == Bar::Doc,
+            "kinds" | "locked" => at == Bar::Doc,
             "archived" => matches!(at, Bar::Doc | Bar::Folder | Bar::List),
             _ => return Err("its `when` names a condition Tisty does not know"),
         };
@@ -125,7 +182,7 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
                 .ok_or("its `when` takes true or false for locked and archived")
         };
         match name.as_str() {
-            "types" => when.types = types(value, plugin)?,
+            "kinds" => when.kinds = kinds(value, plugin)?,
             "locked" => when.locked = Some(yes_or_no()?),
             _ => when.archived = Some(yes_or_no()?),
         }
@@ -133,8 +190,8 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
     Ok(when)
 }
 
-fn types(said: &Value, plugin: &str) -> Result<Vec<String>, &'static str> {
-    const WHY: &str = "its `when` takes 1 to 10 types: doc, diary, ideas or the plugin's own";
+fn kinds(said: &Value, plugin: &str) -> Result<Vec<String>, &'static str> {
+    const WHY: &str = "its `when` takes 1 to 10 kinds: doc, diary, ideas or the plugin's own";
     let own = |kind: &str| {
         kind.split_once('/')
             .is_some_and(|(owner, name)| owner == plugin && key_well_formed(name))
@@ -162,7 +219,7 @@ pub(crate) fn typeless<'a>(bars: &'a [BarItem], documents: &[DocumentType]) -> O
         .find(|one| {
             one.when
                 .as_ref()
-                .is_some_and(|when| !when.types.iter().all(declared))
+                .is_some_and(|when| !when.kinds.iter().all(declared))
         })
         .map(|one| one.id.as_str())
 }

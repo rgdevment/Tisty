@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { actions } from "../commanding";
@@ -20,9 +19,14 @@ import { ROWS } from "../settingsRows";
 import { FOCUS_KEY, Focused, FocusSaid, focusRules, useFocusMode } from "../ui/Focusing";
 import FocusOptions from "../ui/FocusOptions";
 import { findNow } from "../ui/finding";
+import { above } from "./above";
 import { owned } from "./theme";
 
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true, PLUGINS: false }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PICK_UP_AND_RELAY: true,
+  PLUGINS: false,
+}));
 
 const full = vi.hoisted(() => ({ calls: [] as boolean[], was: false, fail: false }));
 
@@ -859,10 +863,9 @@ const contrast = (one: string, other: string) => {
 };
 
 describe("the count's colour", () => {
-  const read = (path: string) =>
-    owned(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-  const tokens = read("../../../packages/tisty-sheet/src/tokens.css");
-  const page = read("../index.css");
+  const read = (at: string) => owned(readFileSync(at, "utf8"));
+  const tokens = read(above("packages/tisty-sheet/src/tokens.css"));
+  const page = read(above("src/index.css"));
   const split = (css: string) => {
     const at = css.indexOf('[data-theme="dark"] {');
     return { light: css.slice(0, at), dark: css.slice(at) };

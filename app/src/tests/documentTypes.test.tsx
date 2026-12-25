@@ -90,9 +90,20 @@ describe("the types of document in Settings", () => {
     expect(change.disabled).toBe(false);
   });
 
-  it("says no plugin declares any when there is none", async () => {
-    await shown(told([]));
-    expect(screen.getByText(t("docTypesNone"))).toBeTruthy();
+  it("sums up in one line what was decided", async () => {
+    const rules: Rules = { ...COMMON, agents: "ask", share: "never", plugins: "own" };
+    await shown(told([row({ decided: true, rules })]));
+
+    expect(
+      screen.getByText("Agents ask you · Never shared · Only their plugin sees them"),
+    ).toBeTruthy();
+  });
+
+  it("draws nothing while no plugin declares any", async () => {
+    ipc.told = told([]);
+    const { container } = render(<DocumentTypes busy={IDLE} quietly={quietly} fail={vi.fn()} />);
+    await waitFor(() => expect(asked("document_types")).toHaveLength(1));
+    expect(container.innerHTML).toBe("");
   });
 
   it("says from when it can be decided and holds the button back until then", async () => {

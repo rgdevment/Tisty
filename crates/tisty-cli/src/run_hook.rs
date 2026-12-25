@@ -339,6 +339,7 @@ fn answer_of(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -
         true => Ok(hook_run::Ran {
             code: None,
             said: String::new(),
+            said_more: false,
             timed_out: true,
             took: Duration::ZERO,
         }),
@@ -427,7 +428,7 @@ fn ended(
                 )
             }
         }
-        Err(hook_run::NotRun::Io(why)) => Answer {
+        Err(hook_run::NotRun::Io(why) | hook_run::NotRun::Untied(why)) => Answer {
             said: hearer.down("it could not start"),
             ..Answer::failed_with(
                 Outcome::NotStarted,

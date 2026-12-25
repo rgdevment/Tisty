@@ -1,4 +1,4 @@
-use semver::{Prerelease, Version, VersionReq};
+use semver::{Comparator, Op, Prerelease, Version, VersionReq};
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
@@ -96,6 +96,10 @@ impl Stated {
             .map(|one| one.why.as_str())
     }
 
+    pub fn asks_once(&self, id: &str) -> bool {
+        self.whys.iter().filter(|one| one.id == id).count() < 2
+    }
+
     pub fn fits(&self, here: &Here) -> Result<(), Refusal> {
         if !self.platforms.is_empty()
             && !here.system.is_some_and(|one| self.platforms.contains(&one))
@@ -103,20 +107,29 @@ impl Stated {
             let named: Vec<&str> = self.platforms.iter().map(|one| one.shown()).collect();
             return Err(Refusal::OtherSystem(named.join(", ")));
         }
-        match &self.tisty {
-            Some(asked)
-                if here.version != UNSTAMPED
-                    && !asked.matches(&here.version)
-                    && !asked.matches(&released(here)) =>
-            {
-                Err(Refusal::OtherTisty(asked.to_string()))
+        match self.first() {
+            Some(first) if here.version != UNSTAMPED && released(here) < first => {
+                Err(Refusal::OtherTisty(first.to_string()))
             }
             _ => Ok(()),
         }
     }
+
+    // A record kept from before may still say where it ends, which nothing is held to.
+    fn first(&self) -> Option<Version> {
+        let asked = self.tisty.iter().flat_map(|asked| &asked.comparators);
+        asked.filter(|one| one.op == Op::GreaterEq).map(whole).max()
+    }
 }
 
-// A range leaves pre-releases out unless it names one, and the one before 1.61.0 is already that Tisty.
+fn whole(said: &Comparator) -> Version {
+    Version {
+        pre: said.pre.clone(),
+        ..Version::new(said.major, said.minor.unwrap_or(0), said.patch.unwrap_or(0))
+    }
+}
+
+// The pre-release before 1.61.0 is already that Tisty.
 fn released(here: &Here) -> Version {
     Version {
         pre: Prerelease::EMPTY,

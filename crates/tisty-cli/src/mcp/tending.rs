@@ -1,5 +1,4 @@
 use serde_json::{Map, Value, json};
-use tisty_core::Pen;
 use tisty_core::event::{LogAdd, Op, TaskPatch};
 use tisty_core::model::{DateSpec, Priority, Tag, Task, TaskId};
 use tisty_core::{Paths, State};
@@ -8,7 +7,7 @@ use ulid::Ulid;
 use super::asked::{strings, text};
 use super::chores::reaching;
 use super::jsonrpc::told;
-use super::{Refused, hitch, opened};
+use super::{Refused, opened};
 
 const OURS: [&str; 7] = [
     "priority",
@@ -370,9 +369,7 @@ impl Asked {
             if !was.is_empty() {
                 kept["was"] = Value::Object(was);
             }
-            store
-                .write_one(Op::TaskUpdate { id, d: patch })
-                .map_err(hitch)?;
+            super::looking::landing(&mut store, id, vec![Op::TaskUpdate { id, d: patch }])?;
         }
         if let Some(lead) = self.lead {
             said.push(super::leading::handed(paths, id, lead)?);

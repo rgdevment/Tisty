@@ -1,0 +1,73 @@
+/* Where a hook runs and where it came from */
+
+.checked {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tisty-hair);
+}
+
+.checked > dd > div > p {
+  margin-bottom: 8px;
+}
+
+.checked ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checked li {
+  overflow-wrap: anywhere;
+}
+
+.checked li > span:not(.name) {
+  color: var(--tisty-soft);
+}
+
+.checked li > code {
+  display: block;
+  color: var(--tisty-faint);
+  font-size: 11.5px;
+}
+
+.checked li > small {
+  display: block;
+  color: var(--tisty-hue-amber);
+  font-size: inherit;
+}
+
+.checked > dd > .try {
+  margin: 8px 0 0;
+}
+
+.try > div {
+  margin-top: 8px;
+}
+
+.try p:not(.about) {
+  margin-top: 4px;
+  color: var(--tisty-soft);
+}
+
+.try pre {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: var(--radius);
+  background: var(--tisty-sheet);
+  color: var(--tisty-ink);
+  font-size: 11.5px;
+}
+
+.entry {
+  padding: 6px 0;
+  color: var(--tisty-soft);
+}
+
+.entry.asked {
+  color: var(--tisty-ink);
+}
+
+.entry .actions,
+.entry p + p {
+  margin-top: 6px;
+}

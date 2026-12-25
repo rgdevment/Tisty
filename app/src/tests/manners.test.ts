@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const TYPE = ["21", "13", "12.5", "11.5", "10.5", "9"];
+const TYPE = ["27", "21", "14.5", "13", "12.5", "11.5", "10.5", "9"];
 const CORNERS = ["md", "full", "[10px]"];
 const VEILS = ["10", "40", "70"];
 
-const looked = ["src/ui", "src/ui/viewer", "src"];
+const looked = ["src/ui", "src/ui/viewer", "src/plugins", "src"];
 
 const sources = (): { name: string; body: string }[] =>
   looked.flatMap((where) =>
@@ -44,7 +44,7 @@ describe("the column's own sheet keeps to the house's scale", () => {
 });
 
 describe("the house keeps one scale", () => {
-  it("sets type at one of the six sizes, and no other", () => {
+  it("sets type at one of the eight sizes, and no other", () => {
     expect(strays(/\btext-\[([0-9.]+)px\]/g, TYPE)).toEqual([]);
   });
 
@@ -66,6 +66,17 @@ describe("the house keeps one scale", () => {
     expect(
       strays(/\b(?:bg|text|border|ring|outline|fill|stroke)-[a-z-]+\/([0-9]+)/g, VEILS),
     ).toEqual([]);
+  });
+});
+
+describe("the tone of the window", () => {
+  it("is read by looks.css alone, so no view colours itself by it", () => {
+    const sheets = readdirSync("src").filter((one) => one.endsWith(".css") && one !== "looks.css");
+    const reading = [
+      ...sheets.map((one) => ({ name: one, body: readFileSync(`src/${one}`, "utf8") })),
+      ...sources(),
+    ].filter(({ body }) => /data-tone|dataset\.tone/.test(body));
+    expect(reading.map((one) => one.name)).toEqual([]);
   });
 });
 

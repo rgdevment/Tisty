@@ -44,6 +44,17 @@ fn a_kept_list_nobody_signed_or_that_is_no_newer_is_passed_over() {
 }
 
 #[test]
+fn the_window_starts_with_the_keys_compiled_in() {
+    let home = tempfile::tempdir().unwrap();
+    let built = keys::opened(compiled::list().unwrap(), compiled::roots().unwrap()).unwrap();
+
+    let keyring = Keyring::at(home.path());
+
+    assert!(keyring.has_roots());
+    assert_eq!(keyring.trust().keys, Some(&built));
+}
+
+#[test]
 fn with_no_root_nothing_kept_is_believed() {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
     write(home.path(), LIST, &samples.signed["list"]).unwrap();
@@ -143,7 +154,7 @@ mod before {
 #[test]
 fn a_copy_published_before_the_list_reads_the_feed_with_a_real_one_in_it() {
     let mut said: serde_json::Value = serde_json::from_str(
-        r#"{"schema":1,"latest":"1.61.0","latestPrerelease":"1.62.0-rc.1","published":"2026-12-18T23:17:15Z","feeds":["https://www.tisty.app/update/","https://rgment.dev/update/tisty/","https://raw.githubusercontent.com/rgdevment/Tisty/manifest/"]}"#,
+        r#"{"schema":1,"latest":"1.61.0","latestPrerelease":"1.62.0-rc.1","published":"2026-12-18T23:17:15Z","feeds":["https://www.tisty.app/update/","https://rgment.dev/update/tisty/","https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/"]}"#,
     )
     .unwrap();
     said["pluginKeys"] = serde_json::to_value(&samples().signed["rotated"]).unwrap();

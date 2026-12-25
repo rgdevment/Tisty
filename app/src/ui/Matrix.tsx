@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { List, Priority, Task } from "../core";
 import { fill, t } from "../locales";
-import { QUADRANTS, said, tint } from "../quadrants";
+import { edge, QUADRANTS, said } from "../quadrants";
 import Only from "./Only";
 import { Pip, spokenLabel } from "./Spoke";
 
@@ -39,6 +39,7 @@ export default function Matrix({
   const from = useRef<{ x: number; y: number } | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const at = useRef({ x: 0, y: 0 });
+  const slid = useRef(false);
 
   useEffect(() => {
     const look = () => {
@@ -91,8 +92,14 @@ export default function Matrix({
   };
 
   const carry = (task: Task) => ({
+    onClick: (e: React.MouseEvent) => {
+      const pointed = e.detail > 0;
+      if (!pointed || !slid.current) onOpen(task);
+      slid.current = false;
+    },
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button !== 0) return;
+      slid.current = false;
       from.current = { x: e.clientX, y: e.clientY };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
@@ -107,10 +114,11 @@ export default function Matrix({
     },
     onPointerUp: (e: React.PointerEvent) => {
       const dragged = held === task.id;
+      slid.current = dragged;
       from.current = null;
       setHeld(null);
       setOver(null);
-      if (!dragged) return onOpen(task);
+      if (!dragged) return;
       const where = under(e.clientX, e.clientY);
       if (where && where !== task.priority) onPlace(task.id, where);
     },
@@ -133,8 +141,8 @@ export default function Matrix({
       >
         <span
           aria-hidden
-          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-            task.resolved ? "border-hue-teal" : "border-line"
+          className={`flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+            task.resolved ? "border-hue-teal" : edge(task.priority)
           }`}
         >
           <Pip task={task} />
@@ -151,13 +159,15 @@ export default function Matrix({
       className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-5 ${held ? "cursor-grabbing" : ""}`}
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      <header className="-mt-3 flex items-baseline gap-3">
-        <h2 className="text-[21px] font-semibold tracking-[-0.015em]">{t("quadrants")}</h2>
+      <header className="-mt-1 flex items-baseline gap-3 pl-[34px]">
+        <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t("quadrants")}
+        </h2>
         {!asked && !beside && waiting > 0 && (
           <button
             type="button"
             onClick={() => swing(true)}
-            className="rounded-full border border-line px-2.5 py-0.5 text-[11.5px] text-faint hover:text-soft"
+            className="rounded-md px-2 py-0.5 text-[12.5px] text-soft hover:bg-hover hover:text-ink"
           >
             {t("showUnplaced")} · {waiting}
           </button>
@@ -178,7 +188,10 @@ export default function Matrix({
             <Axis label={t("notImportantAxis")} down />
           </div>
 
-          <div className="col-start-2 row-start-2 grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
+          <div
+            data-group=""
+            className="col-start-2 row-start-2 grid min-h-0 grid-cols-2 grid-rows-2 overflow-hidden"
+          >
             {QUADRANTS.map((where) => {
               const mine = placed.get(where) ?? [];
               return (
@@ -186,18 +199,16 @@ export default function Matrix({
                   key={where}
                   data-quadrant={where}
                   aria-label={said(where)}
-                  className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border transition-colors ${
+                  className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-hair transition-colors odd:border-r nth-[-n+2]:border-b ${
                     over === where
-                      ? "border-accent bg-accent-soft ring-2 ring-accent/40"
+                      ? "bg-accent-soft ring-2 ring-accent/40 ring-inset"
                       : held
-                        ? "border-line border-dashed bg-panel"
-                        : "border-hair bg-panel"
+                        ? "outline outline-line -outline-offset-4 outline-dashed"
+                        : ""
                   }`}
                 >
-                  <header className="flex items-center gap-2 border-b border-hair px-3 py-2">
-                    <span className={`text-[13px] font-semibold ${tint(where)}`}>
-                      {said(where)}
-                    </span>
+                  <header className="flex items-center gap-2 px-4 pt-3 pb-1">
+                    <span className="text-[14.5px] font-semibold">{said(where)}</span>
                     <span className="ml-auto text-[11.5px] text-faint tabular-nums">
                       {(counts[where] ?? mine.length) || ""}
                     </span>
@@ -221,7 +232,7 @@ export default function Matrix({
                       {t("placeItHere")}
                     </p>
                   ) : (
-                    <ul className="scroller flex-1 p-1.5">{mine.map(card)}</ul>
+                    <ul className="scroller flex-1 px-2 py-1.5">{mine.map(card)}</ul>
                   )}
                 </fieldset>
               );

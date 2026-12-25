@@ -1,17 +1,19 @@
 import type { Lacks, Refusal, RefusalData } from "tisty-api";
 import { queued } from "../saving";
-import { NUMBERS } from "./api";
+import { LIMITS, NUMBERS } from "./api";
 import type { Hand } from "./gesture";
+import { type Reason, wordsOf } from "./saying";
 
-export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
 export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
 export const TURN_TIMEOUT_MS = 20_000;
-export const MOST_PENDING = 32;
-export const MOST_PER_SECOND = 200;
+export const MOST_PENDING = LIMITS.callsAtOnce;
+export const MOST_PER_SECOND = LIMITS.messagesASecond;
 const LONGEST_METHOD = 64;
-const LARGEST_MESSAGE = 1_000_000;
+const LARGEST_MESSAGE: number = LIMITS.messageCharacters;
+// One a little too long is read to say so by its id; past this, reading it would hold the window.
+const READ_AT_MOST = 8 * LARGEST_MESSAGE;
 const JSON_RPC = "2.0";
 
 export type { Refusal };
@@ -24,19 +26,29 @@ export interface Theirs {
   readonly data?: unknown;
 }
 
+// What Tisty knows of a refusal. The words the plugin gets with it are made as it leaves, and the reason never leaves.
+export interface Told {
+  readonly data?: object | undefined;
+  readonly theirs?: Theirs | undefined;
+  readonly reason?: Reason | undefined;
+  /** When the plugin failed at what it was asked for a refusal Tisty gave it meanwhile: that one, in Tisty's words. */
+  readonly said?: string | undefined;
+}
+
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
-  readonly data?: RefusalData[keyof RefusalData];
+  readonly data?: object;
   readonly theirs?: Theirs;
+  readonly reason?: Reason;
+  readonly said?: string;
 
-  constructor(
-    code: Refusal,
-    told: { data?: RefusalData[keyof RefusalData] | undefined; theirs?: Theirs | undefined } = {},
-  ) {
+  constructor(code: Refusal, told: Told = {}) {
     super(code);
     this.code = code;
     if (told.data !== undefined) this.data = told.data;
     if (told.theirs !== undefined) this.theirs = told.theirs;
+    if (told.reason !== undefined) this.reason = told.reason;
+    if (told.said !== undefined) this.said = told.said;
   }
 }
 
@@ -57,6 +69,9 @@ export interface Method {
   patient?: true;
   // Calls of one line run one at a time, in the order they were sent; the clock of each starts at its turn.
   line?: string | undefined;
+  // Written however long it takes: a page told it failed, when it lands later, would write it twice.
+  lasting?: true;
+  longestAnswer?: number;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
   run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
@@ -71,8 +86,15 @@ export interface Wiring {
   off?: readonly string[];
   // Whether the person is at it now, only to tell them what a call of theirs lacks.
   acting?: () => boolean;
+  // Whether the person already left the page, which may stay a moment more to say its last words.
+  away?: () => boolean;
   hand?: Hand;
-  onActed?: () => void;
+  onActed?: (walking?: boolean) => void;
+  onMoved?: () => void;
+  // Each call of a line as it gets in line, long before its turn.
+  onLined?: (work: Promise<unknown>, method: string, args: unknown) => void;
+  // Whether what lasts has no more room, counted beyond this bridge.
+  full?: () => boolean;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   turnMs?: number;
@@ -84,30 +106,40 @@ export interface Wiring {
 
 export interface Bridge {
   call(method: string, args?: unknown, withinMs?: number): Promise<unknown>;
-  stop(): void;
+  /** What the page had already asked to write is still written. */
+  stop(fault?: Fault): void;
   readonly stopped: boolean;
   // Whether the plugin ever sent a message: only one that talks to Tisty is expected to answer it.
   readonly heard: boolean;
+  // When a call of the page was last under way, as `performance.now()` says it: now, while one is.
+  readonly usedAt: number;
 }
 
 interface RpcError {
   readonly code: number;
   readonly message: Refusal;
-  readonly data?: unknown;
+  readonly data: RefusalData[keyof RefusalData] & { readonly said: string };
 }
 
 interface Reply {
   readonly text: string;
+  readonly refused?: RpcError;
   readonly lacks?: Lacks | undefined;
 }
 
-const refusal = (message: Refusal, data?: unknown): RpcError =>
-  data === undefined
-    ? { code: NUMBERS[message], message }
-    : { code: NUMBERS[message], message, data };
+const lacksOf = (data: unknown): Lacks | undefined =>
+  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
+
+const refusal = (message: Refusal, data?: object, reason?: Reason): RpcError => ({
+  code: NUMBERS[message],
+  message,
+  data: { ...data, said: wordsOf(message, lacksOf(data), reason) },
+});
 
 const refusedAs = (error: unknown): RpcError =>
-  error instanceof BridgeRefusal ? refusal(error.code, error.data) : refusal("failed");
+  error instanceof BridgeRefusal
+    ? refusal(error.code, error.data, error.reason)
+    : refusal("failed");
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -133,24 +165,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function written(message: Record<string, unknown>): string {
+function written(message: Record<string, unknown>, longest = LARGEST_MESSAGE): string {
   const text = JSON.stringify({ jsonrpc: JSON_RPC, ...message });
-  if (text.length > LARGEST_MESSAGE) throw new BridgeRefusal("too-big");
+  if (text.length > longest) throw new BridgeRefusal("too-big");
   return text;
 }
 
-const lacksOf = (data: unknown): Lacks | undefined =>
-  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
-
 const refusing = (id: number, error: RpcError): Reply => ({
   text: written({ id, error }),
+  refused: error,
   lacks: lacksOf(error.data),
 });
 
-function read(text: unknown): { said: unknown } | undefined {
-  if (typeof text !== "string" || text.length > LARGEST_MESSAGE) return undefined;
+function read(text: unknown): { said: unknown; over: boolean } | undefined {
+  if (typeof text !== "string" || text.length > READ_AT_MOST) return undefined;
   try {
-    return { said: JSON.parse(text) };
+    return { said: JSON.parse(text), over: text.length > LARGEST_MESSAGE };
   } catch {
     return undefined;
   }
@@ -199,8 +229,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       done: (value: unknown) => void;
       refuse: (why: BridgeRefusal) => void;
       timer: ReturnType<typeof setTimeout>;
+      since: number;
     }
   >();
+  let refusals = 0;
+  const gave = new Map<string, { readonly turn: number; readonly said: string }>();
   // While the person answers a question of this plugin, what Tisty awaits from it waits too: the plugin may be
   // waiting for that answer itself, and their reading time is no silence of its own.
   let withPerson = 0;
@@ -211,6 +244,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   let asked = 0;
   let stopped = false;
   let heard = false;
+  let lastUsed = performance.now();
 
   const send = (text: string) => {
     if (!stopped) port.postMessage(text);
@@ -222,13 +256,13 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     id: number,
     work: Promise<unknown>,
     halt: AbortController,
-    patient?: true,
+    { patient, lasting, longestAnswer }: Method,
     turn?: Promise<void>,
   ): Promise<Reply> => {
     try {
-      if (turn) await cutOff(Promise.race([turn, work]), turnMs);
-      const result = await (patient ? work : cutOff(work, timeoutMs));
-      return { text: written({ id, result: result ?? null }) };
+      if (turn && !lasting) await cutOff(Promise.race([turn, work]), turnMs);
+      const result = await (patient || lasting ? work : cutOff(work, timeoutMs));
+      return { text: written({ id, result: result ?? null }, longestAnswer) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
       return refusing(id, refusedAs(error));
@@ -257,17 +291,23 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     const atIt = () => wiring.acting?.() ?? false;
     const acting = atIt();
     unanswered.add(id);
-    const reply = ({ text, lacks }: Reply) => {
+    const reply = ({ text, refused, lacks }: Reply) => {
       unanswered.delete(id);
+      lastUsed = performance.now();
+      if (refused) {
+        refusals += 1;
+        gave.set(refused.message, { turn: refusals, said: refused.data.said });
+      }
       send(text);
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
-    const no = (why: Refusal, data?: unknown) => reply(refusing(id, refusal(why, data)));
-    if (running >= mostPending) return no("busy");
+    const no = (why: Refusal, data?: object) => reply(refusing(id, refusal(why, data)));
     const method =
       name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)
         ? wiring.methods[name]
         : undefined;
+    // What lasts has a room of its own, so no reading of the page takes the place of what it writes.
+    if (running >= mostPending && !(method?.lasting && wiring.full)) return no("busy");
     if (!method) return no("unknown");
     if (!isRecord(params)) return no("invalid");
     if (!method.free) {
@@ -277,8 +317,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
         const lacking = [permission, beside].find((one) => one && wiring.off?.includes(one));
         return no("denied", { lacks: ungranted(lacking ?? permission, wiring.off) });
       }
-      if (!allowed(method, grant, params)) return no("denied");
+      if (!allowed(method, grant, params)) return no("missing");
     }
+    if (method.lasting && wiring.full?.()) return no("busy");
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
@@ -296,12 +337,25 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return method.run(params, halt.signal, onPerson);
     };
     const work = method.line ? queued(method.line, run) : Promise.resolve().then(run);
+    if (method.line) wiring.onLined?.(work, name, params);
+    // A command or a capture waits for what it writes: told it failed meanwhile, the person would ask for it again.
+    if (method.lasting) void onPerson(work).catch(() => undefined);
     const release = () => {
       running -= 1;
+      lastUsed = performance.now();
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(id, work, halt, method.patient, turn));
+    reply(await outcome(id, work, halt, method, turn));
+  };
+
+  const oversized = ({ id, method }: Record<string, unknown>) => {
+    if (method !== undefined) return refuse(usable(id) ? id : null, refusal("too-big"));
+    const pending = usable(id) ? waiting.get(id) : undefined;
+    if (!pending || !usable(id)) return;
+    waiting.delete(id);
+    clearTimeout(pending.timer);
+    pending.refuse(new BridgeRefusal("too-big"));
   };
 
   const settle = ({ id, ...said }: Record<string, unknown>): boolean => {
@@ -309,9 +363,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (!pending || !usable(id)) return false;
     waiting.delete(id);
     clearTimeout(pending.timer);
-    if ("error" in said)
-      pending.refuse(new BridgeRefusal("failed", { theirs: theirsOf(said.error) }));
-    else if ("result" in said) pending.done(said.result);
+    if ("error" in said) {
+      const theirs = theirsOf(said.error);
+      const same = theirs && gave.get(theirs.message);
+      const ours = same && same.turn > pending.since ? same.said : undefined;
+      pending.refuse(new BridgeRefusal("failed", { theirs, said: ours }));
+    } else if ("result" in said) pending.done(said.result);
     else pending.refuse(new BridgeRefusal("invalid"));
     return true;
   };
@@ -337,6 +394,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
     const { said } = got;
     if (!isRecord(said) || said.jsonrpc !== JSON_RPC) return refuse(null, refusal("malformed"));
+    if (got.over) return oversized(said);
     if ("method" in said) return void answer(said);
     if (!settle(said) && !("result" in said) && !("error" in said))
       refuse(usable(said.id) ? said.id : null, refusal("malformed"));
@@ -348,6 +406,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     },
     get heard() {
       return heard;
+    },
+    get usedAt() {
+      return unanswered.size > 0 || running > 0 ? performance.now() : lastUsed;
     },
     call(method, args, withinMs = timeoutMs) {
       if (stopped) return Promise.reject(new BridgeRefusal("stopped"));
@@ -370,16 +431,16 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
           const pending = waiting.get(id);
           if (pending) pending.timer = setTimeout(late, withinMs);
         };
-        waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs) });
+        waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs), since: refusals });
         send(text);
       });
     },
-    stop() {
-      end();
+    stop(fault) {
+      end(fault, PAGE_GONE);
     },
   };
 
-  function end(fault?: Fault) {
+  function end(fault?: Fault, left?: typeof PAGE_GONE) {
     if (stopped) return;
     stopped = true;
     for (const pending of waiting.values()) {
@@ -388,7 +449,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
     waiting.clear();
     held.clear();
-    for (const halt of halting) halt.abort(fault ? undefined : PAGE_GONE);
+    for (const halt of halting) halt.abort(left);
     halting.clear();
     port.onmessage = null;
     port.close();

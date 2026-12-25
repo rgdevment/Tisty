@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import Board from "./Board";
-import { useSay } from "./handing";
+import { leftToSave, useSay, useTyping } from "./handing";
 import { MindSketch } from "./MindSketch";
 import { letterOf, modKey } from "./macKeys";
 import {
@@ -26,7 +26,6 @@ import { IDEA_LINES, SHAPE_WORDS } from "./mindshapes";
 import Palette from "./Palette";
 import { Gap, RemoveTools, Tool, ToolBar, UndoTools, ZoomTools } from "./tools";
 
-// A press that moves less than this is a press, not a drag.
 const DRAG_FROM = 4;
 
 const hueOf = (one: Placed) => (one.hue < 0 ? "var(--tisty-accent)" : HUES[one.hue % HUES.length]);
@@ -50,7 +49,6 @@ const lookOf = (one: Placed, chosen: boolean, over: boolean): CSSProperties => (
   boxShadow: chosen || over ? `0 0 0 2px var(--tisty-desk), 0 0 0 4px ${hueOf(one)}` : undefined,
 });
 
-/** A mind map drawn by Tisty, worked like XMind: Enter, Tab, Delete, a double press to rename, a drag to move. */
 export default function IdeaMap({
   mind,
   chosen,
@@ -88,7 +86,6 @@ export default function IdeaMap({
     here.current?.querySelector<HTMLElement>(`[data-idea="${named(chosen)}"]`)?.focus();
   }, [chosen, renaming]);
 
-  // A new idea is named right away, as in any map editor.
   const renameOld = (path: Path | null) => {
     justAdded.current = false;
     setRenaming(path);
@@ -138,6 +135,7 @@ export default function IdeaMap({
   };
 
   const editing = renaming ? laid.ideas.find((one) => named(one.path) === named(renaming)) : null;
+  const typing = useTyping(editing?.idea.text);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the chosen idea, whose button holds the focus.
@@ -261,6 +259,7 @@ export default function IdeaMap({
             aria-label={t("diagramIdea")}
             defaultValue={editing.idea.text}
             onFocus={(e) => e.currentTarget.select()}
+            onInput={typing}
             className="absolute box-border rounded-md border border-accent bg-panel px-2 text-center text-[13px] text-ink outline-none"
             style={{
               left: editing.x - 20,
@@ -269,6 +268,7 @@ export default function IdeaMap({
               height: editing.tall,
             }}
             onKeyDown={(e) => {
+              if (leftToSave(e)) return;
               if (e.key === "Enter") settle(e.currentTarget.value);
               if (e.key === "Escape") renameOld(null);
               e.stopPropagation();

@@ -67,7 +67,7 @@ Al lado, solo en pantalla, va cuándo se editó por última vez.
 - Queda escrita en sus propiedades como `date: 2026-12-06`. Si eliges el día en que se creó, la línea se quita.
 - Todos los idiomas de un documento dicen la misma fecha: cambiarla en uno la cambia en los demás, salvo en uno bloqueado, que conserva la suya.
 - También va bajo el título en el PDF, la página web y el Word, sin la hora de edición.
-- Con **Hojas** encendido no se dibuja ninguna fecha, ni en pantalla ni en papel. La vista **Markdown** tampoco la dibuja.
+- Cuando el documento se ve en hojas no se dibuja ninguna fecha, ni en pantalla ni en papel. La vista **Markdown** tampoco la dibuja.
 - Un documento bloqueado o archivado muestra su fecha pero no deja cambiarla.
 - Un documento de agente no tiene.
 
@@ -88,7 +88,7 @@ Anótala así, sin abrir la ventana ni elegir una carpeta:
 - El atajo de la idea queda apagado hasta que lo elijas, porque `Ctrl` + `Alt` es AltGr en muchos teclados.
 - Sin teclado, toca el **+** al final de la fila de vistas. Abre la misma captura.
 
-![Ideas como notas adhesivas de colores, cada una con su fecha y su minuto, escritas a mano: Fotos del viaje a la Patagonia en el diario, Calendario de Rina con colores por tipo de visita, Medir el costo de cada herramienta del MCP en tokens](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-ideas-light.webp)
+![Ideas como notas adhesivas de colores, cada una con su fecha y su minuto, escritas a mano: Fotos del viaje a la Patagonia en el diario, Calendario de Rina con colores por tipo de visita, Medir el costo de cada herramienta del MCP en tokens](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-ideas-light.webp)
 
 **Se ve como notas pegadas en una hoja**
 
@@ -153,7 +153,7 @@ No es una nota por día, que serían 365 documentos al año. Es un libro por añ
 Hoy va arriba.
 Un día en el que no escribiste nunca aparece.
 
-![El Diario el viernes 20: arriba el recuadro ¿Qué pasó hoy? y, debajo, la línea de días, 19, 17, 15, 12, 8 y 3, cada uno con lo escrito y las tareas cerradas ese día plegadas, como 2 tareas cerradas; en la barra, Diario 2026 con una página por mes](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-diario-light.webp)
+![El Diario el viernes 20: arriba el recuadro ¿Qué pasó hoy? y, debajo, la línea de días, 19, 17, 15, 12, 8 y 3, cada uno con lo escrito y las tareas cerradas ese día plegadas, como 2 tareas cerradas; en la barra, Diario 2026 con una página por mes](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-diario-light.webp)
 
 **Escribir hoy**
 
@@ -395,7 +395,7 @@ El enlace apunta al documento, no a su nombre. Si lo renombras, el enlace sigue 
 
 - **A una sección**: sigue el título con `#` (`[[Viajes#hot`) y elige uno de sus encabezados. El enlace abre el documento justo ahí. Si esa sección ya no existe, lo abre al comienzo.
 - **Vista previa**: deja el puntero sobre un enlace a otro documento. Ves sus primeras líneas, o la sección a la que apunta, sin moverte de donde estás.
-- **Quién lo enlaza**: el panel junto al documento tiene la fila **Enlazado desde**. Ahí está cada documento y cada tarea que lo cita o lo menciona y, en un documento, las secciones donde lo hace. Un clic lo abre en esa sección. Tisty arma esta lista en segundo plano, así que un enlace recién escrito aparece a los pocos segundos.
+- **Quién lo enlaza**: el panel junto al documento tiene la fila **Enlazado desde**, en **Datos** (con la barra derecha en Riel, en **Enlaces**). Ahí está cada documento y cada tarea que lo cita o lo menciona y, en un documento, las secciones donde lo hace. Un clic lo abre en esa sección. Tisty arma esta lista en segundo plano, así que un enlace recién escrito aparece a los pocos segundos.
 - `[[#2]]` sigue nombrando el segundo paso, como siempre.
 
 ## Citar una tarea
@@ -483,7 +483,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 
 **Cambiar de idioma**
 
-- Usa el selector del panel del título. Si cerraste el panel, está sobre la hoja.
+- Usa el selector del panel del documento, en **Índice**. Si cerraste el panel, está sobre la hoja.
 - Al cambiar, quedas en la misma sección.
 - Desde cuatro idiomas, el selector pasa a ser un solo botón, sobre la hoja y en el panel por igual. Muestra el idioma que ves y cuántos hay, y los lista todos con su código.
 - Desde nueve idiomas, un campo busca uno por su nombre o su código.
@@ -547,10 +547,10 @@ El visor lee hasta 1 MB, cerca de un millón de caracteres. Si un archivo pesa m
 **La barra**
 
 - **Buscar en el texto** (`Ctrl`/`⌘` + `F`).
-- El tema.
+- Claro u oscuro.
 - **Más**, que además trae texto más grande y más pequeño, **Copiar el Markdown**, **Imprimir** y **Mostrar en la carpeta**.
 
-El tema y tu lugar en el archivo se recuerdan.
+Tisty recuerda si lo lees en claro u oscuro, y tu lugar en el archivo.
 
 **Lee el archivo como se escribió para otros programas.**
 
@@ -592,7 +592,7 @@ Un enlace `tisty://open` solo llega a un archivo de texto legible de este equipo
 
 Puedes ver un documento en solo lectura junto a tu trabajo.
 
-1. En el panel del documento, toca **Abrir en una ventana aparte**, el botón junto al título.
+1. En el panel del documento, toca **Otra ventana**.
 2. Se abre en el mismo visor ligero que abre un archivo de afuera.
 
 En esa ventana:
@@ -685,7 +685,7 @@ Lo hice para el día en que un cambio, tuyo o de un agente, se llevó algo que t
 
 ### Ver una versión y volver a ella
 
-1. Abre el documento. En el panel junto a él, la fila **Historial** dice **en este equipo**.
+1. Abre el documento. En el panel junto a él, en **Datos**, la fila **Historial** dice **en este equipo**.
 2. Presiona **Ver el historial**. En la página de una tarea, el botón es **Versiones de esta página**.
 3. A la izquierda queda la lista, la más nueva primero. Cada fila dice:
    - cuándo se escribió esa versión (solo la hora si fue hoy),
@@ -907,14 +907,14 @@ Más en [Un día con tu agente](Agentes-y-MCP#un-día-con-tu-agente).
 
 ## Compartir
 
-![Comparte lo que sabes, cifrado: se cifra en tu equipo antes de salir y va firmado por ti, se abre en cualquier navegador sin cuenta y se va solo tras los días sin uso que elijas](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-08-folio.png)
+![Comparte lo que sabes, cifrado: se cifra en tu equipo antes de salir y va firmado por ti, se abre en cualquier navegador sin cuenta y se va solo tras los días sin uso que elijas](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/es-08-folio.png)
 
 Cuando otra persona necesita lo que sabes (tu PO, el QA que llega al proyecto, otro equipo), le entregas el documento.
 Compartir pasa por Folio, un servicio aparte de Tisty.
 
 **Compartir un documento**
 
-1. En el panel junto al documento, busca la fila **Compartido** y presiona **Compartir…**.
+1. En el panel junto al documento, en **Datos** (en Riel, en **Compartir**), busca la fila **Compartido** y presiona **Compartir…**.
 2. Tisty lee un archivo firmado pequeño para saber si Folio ya abrió.
 
 **Si Folio todavía no abrió**

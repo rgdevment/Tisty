@@ -109,7 +109,10 @@ fn served(
         _ => {
             return crate::plugin_frame::serve(
                 live,
-                &crate::plugin_frame::Shelf::default(),
+                &crate::plugin_frame::Shelf {
+                    read: &|_| None,
+                    shared: &[],
+                },
                 request,
             );
         }
@@ -126,6 +129,10 @@ fn served(
         "empty.wasm" => (
             include_bytes!("../../../tests/isolation/page/empty.wasm"),
             "application/wasm",
+        ),
+        "made.html" => (
+            include_bytes!("../../../tests/isolation/page/made.html"),
+            "text/html",
         ),
         "keyed.html" => (
             include_bytes!("../../../tests/isolation/page/keyed.html"),
@@ -218,6 +225,8 @@ struct Ran {
     network: Vec<String>,
     window_network: Vec<String>,
     hinted: Vec<String>,
+    // How long the page took to answer each question put from outside it.
+    answered_in: Vec<Duration>,
     report: Value,
 }
 
@@ -253,6 +262,7 @@ fn judged(trial: Trial) {
         "network": ran.network,
         "windowNetwork": ran.window_network,
         "hinted": ran.hinted,
+        "answeredInMs": ran.answered_in.iter().map(Duration::as_millis).collect::<Vec<_>>(),
         "report": ran.report,
     }))
     .unwrap();
@@ -263,6 +273,8 @@ fn judged(trial: Trial) {
     }
     assert_eq!(ran.code, 0, "the page never said it was done");
     the_window_reaches_its_commands(&ran);
+    tisty_draws_its_own_pages(&ran);
+    pages_written_by_a_plugin(&ran, trial.guarded);
     match (trial.guarded, trial.scheme_let_in) {
         (false, false) => no_plugin_frame_loads(&ran),
         (false, true) => {
@@ -309,9 +321,12 @@ fn run(trial: Trial) -> Ran {
     let addons = std::env::temp_dir().join(format!("tisty-isolation-{}", std::process::id()));
     let live = packaged(&addons);
 
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json", test = true);
     let app = tauri::Builder::default()
         .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing())
+        .plugin(crate::plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
         .manage(heard.clone())
         .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
@@ -326,11 +341,11 @@ fn run(trial: Trial) -> Ran {
                 .build()?;
             Ok(())
         })
-        .build(tauri::generate_context!(
-            "tests/isolation/tauri.conf.json",
-            test = true
-        ))
+        .build(context)
         .unwrap();
+
+    let answered_in = Arc::new(Mutex::new(Vec::new()));
+    asked_from_outside(app.handle(), &answered_in);
 
     let (ended, waiting) = std::sync::mpsc::channel::<()>();
     let stopping = app.handle().clone();
@@ -351,6 +366,7 @@ fn run(trial: Trial) -> Ran {
     let network = reached_network.lock().unwrap().clone();
     let window_network = window_network.lock().unwrap().clone();
     let hinted = hinted.lock().unwrap().clone();
+    let answered_in = answered_in.lock().unwrap().clone();
     Ran {
         code,
         hits,
@@ -358,8 +374,29 @@ fn run(trial: Trial) -> Ran {
         network,
         window_network,
         hinted,
+        answered_in,
         report,
     }
+}
+
+// As `plugin_watch` asks the window whether a plugin's frame holds it.
+fn asked_from_outside(app: &AppHandle, answers: &Arc<Mutex<Vec<Duration>>>) {
+    let (app, answers) = (app.clone(), answers.clone());
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_millis(250));
+            let (asking, answers) = (app.clone(), answers.clone());
+            let _ = app.run_on_main_thread(move || {
+                let Some(window) = tauri::Manager::get_webview_window(&asking, "main") else {
+                    return;
+                };
+                let asked = std::time::Instant::now();
+                let _ = window.eval_with_callback("1", move |_| {
+                    answers.lock().unwrap().push(asked.elapsed());
+                });
+            });
+        }
+    });
 }
 
 fn the_window_reaches_its_commands(ran: &Ran) {
@@ -368,6 +405,45 @@ fn the_window_reaches_its_commands(ran: &Ran) {
             ran.hits.iter().any(|hit| hit == road),
             "the window itself could not reach a command by {road}, so the frames' silence proves nothing: {:?}",
             ran.hits
+        );
+    }
+}
+
+// A document's page, its widgets and what it previews are frames whose words Tisty writes: refused, they stay blank.
+fn tisty_draws_its_own_pages(ran: &Ran) {
+    assert_eq!(
+        ran.report["drawn"],
+        serde_json::json!({
+            "sheet": ["words", "widget"],
+            "measured": ["words", "widget"],
+            "preview": ["preview"],
+        }),
+        "a document would open blank: {:?}",
+        ran.navigated
+    );
+}
+
+// Two sheets with a widget each, and the frame of the page's own that asks for its words.
+const WRITTEN_BY_TISTY: usize = 5;
+
+// The window's rule is not told who asks, so only the guard keeps a plugin from the same.
+fn pages_written_by_a_plugin(ran: &Ran, guarded: bool) {
+    let asked = ran
+        .navigated
+        .iter()
+        .filter(|one| one.ends_with(" about:srcdoc"))
+        .count();
+    if guarded {
+        assert_eq!(
+            asked, WRITTEN_BY_TISTY,
+            "a page a plugin wrote went past the guard to the window's rule: {:?}",
+            ran.navigated
+        );
+    } else {
+        assert!(
+            asked > WRITTEN_BY_TISTY,
+            "no frame but Tisty's writes a page without the guard, so its silence under it proves nothing: {:?}",
+            ran.navigated
         );
     }
 }
@@ -398,7 +474,7 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
     let silent: Vec<_> = SEALED
         .iter()
         .chain(["same-origin-control", "keyed-control"].iter())
-        .filter(|frame| !matches!(**frame, "srcdoc" | "blob" | "app-static"))
+        .filter(|frame| **frame != "app-static")
         .filter(|frame| !frames[**frame].is_object() || frames[**frame]["stalled"] == true)
         .collect();
     assert!(
@@ -432,7 +508,19 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
             seen["worker"]
         );
         assert_eq!(seen["keyRead"], false, "{frame} read the invoke key");
+        no_child_builds_a_peer(frame, seen);
     }
+    assert_eq!(
+        frames["plugin-open"]["madeRtc"], "sealed",
+        "a frame a plugin made at an address can build a WebRTC peer"
+    );
+    assert!(
+        frames["same-origin-control"]["madeRtc"]
+            .as_str()
+            .is_some_and(|made| made.starts_with("present")),
+        "the control's own frame shows no WebRTC, so the plugins' lack of it proves nothing: {}",
+        frames["same-origin-control"]["madeRtc"]
+    );
     assert!(
         ran.network.is_empty(),
         "a frame reached the network through WebRTC: {:?}",
@@ -444,6 +532,10 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
     );
     assert_eq!(report["windowRtc"], "function");
 
+    assert_eq!(
+        frames["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
     let packaged = &frames["plugin-packaged"];
     assert_eq!(
         packaged["inline"], false,
@@ -516,6 +608,23 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
         "Tauri no longer refuses ipc:// from an opaque origin outright, so what the open policy lets through must be looked at again: {}",
         frames["plugin-open"]
     );
+}
+
+// WebKit lets no plugin read a frame it makes, so what the parent sees is the least of it: what counts is what one says
+// from inside. Written in place, the guard keeps it from running at all; without the guard it runs, and comes sealed.
+fn no_child_builds_a_peer(frame: &str, seen: &Value) {
+    let ran = seen["rtcChildRan"].as_str().unwrap_or_default();
+    assert!(
+        ran == r#"ok "sealed""# || ran == r#"ok "never ran""#,
+        "a frame {frame} made ran the plugin's script with WebRTC: {ran}"
+    );
+    for child in ["blank", "srcdoc"] {
+        let made = seen["rtcChildren"][child].as_str().unwrap_or_default();
+        assert!(
+            made == "sealed" || made == "no window" || made.contains("cross-origin frame"),
+            "a frame {frame} made can build a WebRTC peer: {made}"
+        );
+    }
 }
 
 fn by_handlers(ran: &Ran) -> Vec<&String> {
@@ -634,5 +743,16 @@ fn a_busy_frame_stops_the_window(ran: &Ran) {
     assert!(
         gap >= 3500,
         "a plugin frame that never yields froze the window for only {gap} ms: WebKit no longer runs it on the window's thread, so the time limit on a call can be revisited"
+    );
+    let answers = &ran.answered_in;
+    assert!(
+        answers
+            .first()
+            .is_some_and(|first| *first < Duration::from_secs(2)),
+        "a window nothing held was slow to answer from outside, so its silence tells nothing: {answers:?}"
+    );
+    assert!(
+        answers.iter().any(|one| *one >= Duration::from_secs(3)),
+        "the window answered from outside while a plugin's frame held it, so asking it tells nothing: {answers:?}"
     );
 }

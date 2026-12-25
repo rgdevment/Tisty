@@ -13,6 +13,18 @@ use crate::{Admission, Refusal, admit, manifest};
 
 pub type Prints<'a> = &'a [(&'a str, &'a str)];
 
+/// The officials every Tisty carries, wherever a build takes each one from.
+pub const OFFICIALS: [&str; 5] = ["agents", "brainsty", "diagrams", "diary", "ideas"];
+
+/// The officials that are not among these, for a build to stop instead of going out without one.
+pub fn lacking<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
+    let found: Vec<&str> = ids.into_iter().collect();
+    OFFICIALS
+        .into_iter()
+        .filter(|id| !found.contains(id))
+        .collect()
+}
+
 /// The print of each official a build finds ready, for a build script to compile in.
 pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
     let mut all = Vec::new();
@@ -31,9 +43,6 @@ pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
     all.sort();
     Ok(all)
 }
-
-// What each official did in 1.60.0, before it was a plugin, without asking: named here one by one, so a new optional is asked for.
-const AS_BEFORE: &[(&str, &[&str])] = &[("agents", &["platform.wsl"]), ("brain", &["docs.locked"])];
 
 /// What this computer knows of an official before its copy is laid down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,14 +63,17 @@ pub enum Settled {
     Refused(Refusal),
 }
 
-fn answered_for(package: &Package, prints: Prints<'_>) -> Result<Provenance, Refusal> {
+/// The copy the installer carries, let in as Tisty's own only when it is the very one this Tisty was built with.
+pub fn carried(package: &Package, prints: Prints<'_>) -> Result<Admission, Refusal> {
     let (id, print) = (manifest::read(package.manifest())?.id, package.print());
-    let built_with = prints.contains(&(id.as_str(), print.as_str()));
-    Ok(if built_with {
-        Provenance::ReviewedToChangeTisty
-    } else {
-        Provenance::Loose
-    })
+    if !prints.contains(&(id.as_str(), print.as_str())) {
+        return Err(Refusal::ReservedId(id));
+    }
+    let admission = admit(package, Provenance::ReviewedToChangeTisty)?;
+    match admission.came_with_tisty() {
+        true => Ok(admission),
+        false => Err(Refusal::ReservedId(id)),
+    }
 }
 
 // The installer's copy of an official plugin: installed once, brought up to date, never back after the person removed it.
@@ -69,16 +81,13 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
     if before == Before::Removed {
         return Settled::Declined;
     }
-    let admission = match answered_for(package, prints).and_then(|by| admit(package, by)) {
+    let admission = match carried(package, prints) {
         Ok(admission) => admission,
         Err(why) => return Settled::Refused(why),
     };
-    if !admission.is_official() {
-        return Settled::Refused(Refusal::ReservedId(admission.manifest().id.clone()));
-    }
     match before {
         Before::Installed(was) if was.print == admission.print() => {
-            if was.is_official() {
+            if was.came_with_tisty() {
                 return Settled::Current;
             }
             Settled::Updated(Installed {
@@ -92,31 +101,47 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
             // Other bytes under the same version is a bundle that forgot its bump: said, not kept quiet.
             Err(Refusal::NotNewer(version))
-                if Version::parse(&was.version)
-                    .is_ok_and(|one| one == admission.manifest().version) =>
+                if was.sealed_by.is_none()
+                    && Version::parse(&was.version)
+                        .is_ok_and(|one| one == admission.manifest().version) =>
             {
                 Settled::Refused(Refusal::NotNewer(version))
             }
             Err(Refusal::NotNewer(_)) => Settled::Current,
             Err(why) => Settled::Refused(why),
         },
-        Before::Never => laid_down(&admission, &as_before(&admission)),
+        Before::Never => {
+            let all: Vec<Grant> = admission.optional().map(Grant::of).collect();
+            laid_down(&admission, &all)
+        }
+        // What the person had turned off is not known, so nothing they could have turned off comes back on.
         Before::Lost => laid_down(&admission, &[]),
         Before::Removed => Settled::Declined,
     }
 }
 
-pub(crate) fn as_before(admission: &Admission) -> Vec<Grant> {
-    let id = admission.manifest().id.as_str();
-    let named = AS_BEFORE
-        .iter()
-        .find(|(official, _)| *official == id)
-        .map_or(&[][..], |(_, all)| *all);
-    admission
-        .optional()
-        .filter(|one| named.contains(&one.rule.id))
-        .map(Grant::of)
-        .collect()
+/// As `settle` over one already here. A copy no newer takes its place only when this Tisty can no longer open it, and then
+/// its version counts for nothing: any copy that opens is better, and what the person allowed it goes on.
+pub fn settle_over(
+    package: &Package,
+    prints: Prints<'_>,
+    was: &Installed,
+    opens: impl FnOnce() -> bool,
+) -> Settled {
+    let settled = settle(package, prints, Before::Installed(was));
+    let kept = settled == Settled::Current && was.sealed_by.is_some();
+    if !kept || was.print == package.print() || opens() {
+        return settled;
+    }
+    settle(package, prints, Before::Installed(&giving_way(was)))
+}
+
+/// One this Tisty can no longer open, as weighed against the installer's copy: older than any, with all the person allowed it.
+pub fn giving_way(was: &Installed) -> Installed {
+    Installed {
+        version: "0.0.0".to_owned(),
+        ..was.clone()
+    }
 }
 
 fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {

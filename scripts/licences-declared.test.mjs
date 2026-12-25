@@ -33,3 +33,16 @@ test("a manifest under templates is left out, as it is for whoever starts from i
   const said = { "templates/plugin/package.json": '{ "license": "MIT" }', "other/package.json": '{ "license": "MIT" }' };
   assert.deepEqual(undeclared(Object.keys(said), (path) => said[path]), ["other/package.json"]);
 });
+
+test("what a plugin is made with says MIT", () => {
+  assert.ok(saysItsLicence("packages/tisty-api/package.json", '{ "license": "MIT" }'));
+  assert.ok(!saysItsLicence("packages/tisty-api/package.json", '{ "license": "AGPL-3.0-only" }'));
+  assert.ok(!saysItsLicence("packages/tisty-editor/package.json", '{ "license": "MIT" }'));
+});
+
+test("the plugins of Tisty say MIT with the AI Reciprocity Terms, and neither alone nor under the project's licence", () => {
+  for (const id of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
+    const says = (license) => saysItsLicence(`core-plugins/${id}/package.json`, JSON.stringify({ license }));
+    assert.deepEqual([says("MIT AND LicenseRef-ART-1.0"), says("MIT"), says("AGPL-3.0-only")], [true, false, false], id);
+  }
+});

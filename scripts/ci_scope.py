@@ -90,15 +90,18 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-locales/",
     "crates/tisty-plugin/",
     "crates/tisty-check-plugin/",
+    "crates/tisty-officials/",
 )
 
 # What the plugin template is made of, and what checks it as an author would.
 TEMPLATE_PREFIXES = (
     "templates/",
     "scripts/check-plugin",
+    "scripts/plugin-bridge",
     "scripts/community.",
     "scripts/plugin-kit.mjs",
     "scripts/plugin-away.mjs",
+    "scripts/plugin-create",
     "scripts/plugin-contract",
     "scripts/contract-apart",
     "scripts/fixtures/openrpc/",
@@ -107,6 +110,7 @@ TEMPLATE_PREFIXES = (
     "locales/en/app/plugins.json",
     "locales/es/app/plugins.json",
     "locales/fr/app/plugins.json",
+    "Cargo.toml",
     "crates/tisty-cli/Cargo.toml",
     "app/src-tauri/Cargo.toml",
     "crates/tisty-plugin/",
@@ -146,6 +150,7 @@ CI_CORE_ACTION_PREFIXES = (
     ".github/actions/browsers/",
     ".github/actions/dev-drive/",
     ".github/actions/gradle/",
+    ".github/actions/officials/",
     ".github/actions/prepare/",
     ".github/actions/sidecar/",
     ".github/actions/toolchain/",
@@ -188,11 +193,13 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
         # What an author checks a plugin with is what the window's own check on core-plugins/ uses.
-        if path.startswith("templates/plugin/tisty/"):
+        if path.startswith("templates/plugin/sdk/"):
             _mark(scope, "window")
+        if path.startswith("templates/plugin/.github/"):
+            _mark(scope, "workflows")
         return True
 
-    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs")):
+    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs", "scripts/plugin-create")):
         _mark(scope, "workflows")
         return True
 
@@ -289,7 +296,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
-            _mark(scope, "deps_rust", "notices")
+            # Any crate can turn on for the window what only the template's check keeps out of it.
+            _mark(scope, "deps_rust", "notices", "template")
+        # The window is what builds the shared libraries and holds them to their tables.
+        if path.startswith("crates/tisty-plugin/src/libraries/"):
+            _mark(scope, "window", "engines")
         if path.startswith("crates/tisty-markdown/"):
             _mark(
                 scope,
@@ -337,7 +348,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust", "rust_fmt")
         return True
 
-    # The phone's window is linted, built and tested by the window job, as `npm test` runs it.
+    # The phone's window is linted, built and tested by the window job, as `pnpm test` runs it.
     if path.startswith("app/mobile/"):
         _mark(scope, "window")
         return True
@@ -358,11 +369,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         )
         return True
 
-    if path in ("package.json", "package-lock.json", "app/package.json") or (
+    if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "app/package.json") or (
         path.startswith("packages/") and path.endswith("/package.json")
     ):
         _mark(scope, "deps_npm", "notices", "window", "engines", "guide_static")
-        if path in ("package.json", "package-lock.json"):
+        if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
             _mark(scope, "markdown")
         return True
 
@@ -405,6 +416,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
 
     if path in (
         "app/scripts/windows-apart.mjs",
+        "app/scripts/libraries.mjs",
+        "app/scripts/sharedLibraries.ts",
         "app/scripts/light-viewer.mjs",
         "app/scripts/layers-apart.mjs",
         "app/scripts/layers-apart.test.mjs",
@@ -418,7 +431,10 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "window")
         # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.
         shipped = path.split("/")
-        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
+        # npm create starts a plugin from the Diary too, as it is in its folder.
+        if len(shipped) >= 3 and (shipped[2] == "sdk" or (shipped[1] == "diary" and shipped[2] != "package")):
+            _mark(scope, "template")
+        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "sdk", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
             _mark(scope, "rust", "rust_os")
         return True
 

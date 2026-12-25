@@ -1,4 +1,5 @@
-import type { OpenPlugin, PluginTheme } from "tisty-api";
+import type { PluginTheme } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { stored, useStored } from "../stored";
 import { THEME_TOKENS } from "./look";
 

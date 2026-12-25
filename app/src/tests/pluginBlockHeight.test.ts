@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginBlocks } from "../plugins/blocks";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
@@ -37,7 +37,7 @@ it("hears from its own frame how tall a block wants to be", async () => {
     };
   });
   port.postMessage(
-    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "block.size", params: { height: 260 } }),
+    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "block.resize", params: { height: 260 } }),
   );
 
   expect(await answer).toEqual({ jsonrpc: "2.0", id: 1, result: null });

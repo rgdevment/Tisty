@@ -14,12 +14,12 @@ use tisty_plugin::record::Installed;
 
 use super::lacks::Doors;
 use super::{Refused, admitted, json, sight};
+use crate::answers::sharing::turned;
 use crate::finding::{changed_at, where_it_lies};
 use crate::{Session, held};
 
 pub const THUMB_LONGEST: u32 = 640;
 const READ_AT_MOST: u64 = 40 * 1024 * 1024;
-const SENT_AS_IS_AT_MOST: usize = 1024 * 1024;
 
 pub const fn answers(method: Method) -> bool {
     matches!(method, Method::LinksGetFile | Method::LinksGetPreview)
@@ -47,15 +47,15 @@ pub fn call(
         )
     };
     let bytes = state.kept.get(&id).map(|(_, bytes)| *bytes);
-    let sight = sight(&state, record);
+    let sight = sight(&state, record).in_the_brain(&paths.docs(), &state);
     drop(state);
-    let bytes = bytes.ok_or(Refused::Denied)?;
+    let bytes = bytes.ok_or(Refused::Missing)?;
     let seen = brainsty::file_seen(&paths, &id, |one| !stopped() && sight.shows(one));
     if stopped() {
         return Err(Refused::Cancelled.into());
     }
     if !seen {
-        return Err(Refused::Denied.into());
+        return Err(Refused::Missing.into());
     }
     let data = paths.data();
     match method {
@@ -94,30 +94,28 @@ pub fn shared_shut(private: &Path, shared: Option<&Path>) -> Option<super::lacks
     Doors::here(private).refused(home.as_deref(), shared, &why)
 }
 
-// Made anew from its pixels, so only what it shows reaches the frame; a hole a cloud left is never fetched.
+// Made anew from its pixels, so only what it shows reaches the frame, never the file; a hole a cloud left is never fetched.
 pub fn thumb(id: &str, data: &Path, shared: Option<&Path>) -> Option<String> {
     let at = where_it_lies(id, data, shared).filter(|at| !holes::a_hole(at))?;
     if std::fs::metadata(&at).ok()?.len() > READ_AT_MOST {
         return None;
     }
-    let given = std::fs::read(&at).ok()?;
-    let (bytes, kind) = match pictures::shrunk(&given, THUMB_LONGEST) {
-        Ok(made) => (made.bytes, made.kind.said()),
-        Err(_) if given.len() <= SENT_AS_IS_AT_MOST => (given, drawn_as_is(id)?),
-        Err(_) => return None,
+    let given = match ends_in_heic(id) {
+        true => turned(&at)?,
+        false => std::fs::read(&at).ok()?,
     };
-    Some(format!("data:{kind};base64,{}", STANDARD.encode(bytes)))
+    let made = pictures::shrunk(&given, THUMB_LONGEST).ok()?;
+    Some(format!(
+        "data:{};base64,{}",
+        made.kind.said(),
+        STANDARD.encode(made.bytes)
+    ))
 }
 
-fn drawn_as_is(id: &str) -> Option<&'static str> {
-    let ending = Path::new(id).extension()?.to_str()?.to_ascii_lowercase();
-    match ending.as_str() {
-        "svg" => Some("image/svg+xml"),
-        "avif" => Some("image/avif"),
-        "webp" => Some("image/webp"),
-        "gif" => Some("image/gif"),
-        _ => None,
-    }
+fn ends_in_heic(id: &str) -> bool {
+    Path::new(id)
+        .extension()
+        .is_some_and(|one| one.eq_ignore_ascii_case("heic"))
 }
 
 #[cfg(test)]

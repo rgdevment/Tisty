@@ -23,7 +23,7 @@ describe("adding a reminder to a repeating task", () => {
     const onPatch = vi.fn();
     render(<Fields task={habit()} lists={[]} known={[]} onPatch={onPatch} />);
 
-    fireEvent.click(screen.getByText(/⏰ reminder/));
+    fireEvent.click(screen.getByText(/^reminder$/));
     fireEvent.click(screen.getByText("At the time"));
 
     expect(onPatch).toHaveBeenCalledTimes(1);

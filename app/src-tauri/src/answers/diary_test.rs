@@ -339,3 +339,30 @@ fn an_entry_comes_off_its_day_only_while_it_is_the_one_the_page_showed() {
     assert!(!now.contains("Resumen."), "{now}");
     assert!(now.contains("Lluvia."), "{now}");
 }
+
+#[test]
+fn a_busy_store_leaves_no_loose_book_or_page_however_many_times_it_is_asked() {
+    let (_tmp, mut session) = session("en");
+    writing_held(&mut session, "before", day("2025-12-31")).unwrap();
+    let known: Vec<String> = session
+        .state
+        .docs
+        .values()
+        .map(|one| one.file.clone())
+        .collect();
+    let dir = session.paths.store().join(&session.config.device_id.0);
+    let theirs = std::fs::OpenOptions::new()
+        .write(true)
+        .open(dir.join(".lock"))
+        .unwrap();
+    theirs.lock().unwrap();
+    for _ in 0..2 {
+        let refused = writing_held(&mut session, "first", day("2026-01-01")).unwrap_err();
+        assert_eq!(refused.code, "storeBusy");
+    }
+    assert!(tisty_core::docs::strayed(&session.paths.docs(), &known).is_empty());
+
+    theirs.unlock().unwrap();
+    let kept = writing_held(&mut session, "first", day("2026-01-01")).unwrap();
+    assert!(body(&session, &kept.page).contains("first"));
+}

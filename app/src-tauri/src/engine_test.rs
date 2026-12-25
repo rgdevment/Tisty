@@ -228,20 +228,84 @@ fn only_the_plugin_frame_file_itself_is_spared_the_ban_on_scripts() {
     assert!(!the_plugin_frame(&elsewhere));
 }
 
+const WINDOWS: Home = Home {
+    served: "http://tauri.localhost",
+    frames_ask: false,
+};
+const MAC: Home = Home {
+    served: "tauri://localhost",
+    frames_ask: true,
+};
+
+#[test]
+fn a_window_is_home_only_where_its_own_engine_serves_tisty() {
+    let at = |said: &str| url::Url::parse(said).unwrap();
+    let on_windows = [
+        "http://tauri.localhost",
+        "http://tauri.localhost/index.html?a=1#b",
+        "HTTP://TAURI.LOCALHOST/",
+        "http://tauri.localhost:80/",
+    ];
+    let on_a_mac = [
+        "tauri://localhost",
+        "tauri://localhost/index.html?a=1#b",
+        "TAURI://localhost/",
+    ];
+    let nowhere = [
+        "http://tauri.localhost:1420/",
+        "http://tauri.localhost:8080/index.html",
+        "https://tauri.localhost/",
+        "https://tauri.localhost:8443/",
+        "http://me@tauri.localhost/",
+        "http://me:secret@tauri.localhost/",
+        "http://tauri.localhost@example.com/",
+        "http://a.tauri.localhost/",
+        "http://tauri.localhost.example.com/",
+        "http://tauri.localhost./",
+        "http://localhost/",
+        "http://127.0.0.1/",
+        "tauri://localhost:1420/",
+        "tauri://me@localhost/",
+        "tauri://me:secret@localhost/",
+        "tauri://LOCALHOST/",
+        "tauri://a.localhost/",
+        "tauri://tauri.localhost/",
+        "tauri:localhost",
+    ];
+    for label in ["main", "paper-01"] {
+        for said in on_windows {
+            assert!(at_home(&at(said), label, None, WINDOWS), "{said}");
+            assert!(!at_home(&at(said), label, None, MAC), "{said}");
+        }
+        for said in on_a_mac {
+            assert!(at_home(&at(said), label, None, MAC), "{said}");
+            assert!(!at_home(&at(said), label, None, WINDOWS), "{said}");
+        }
+        for said in nowhere {
+            assert!(!at_home(&at(said), label, None, WINDOWS), "{said}");
+            assert!(!at_home(&at(said), label, None, MAC), "{said}");
+        }
+    }
+}
+
+#[test]
+fn a_page_written_from_an_address_of_another_program_never_loads() {
+    for away in [
+        "blob:http://tauri.localhost/1",
+        "blob:http://tauri.localhost:8080/1",
+        "blob:https://tauri.localhost/1",
+        "blob:tauri://localhost:8080/1",
+        "blob:tauri://me@localhost/1",
+    ] {
+        let away = url::Url::parse(away).unwrap();
+        assert!(!at_home(&away, "main", None, MAC), "{away}");
+    }
+}
+
 #[test]
 fn a_window_never_leaves_the_app_for_a_plugin_page_or_any_other_scheme() {
     let at = |said: &str| url::Url::parse(said).unwrap();
     let dev = at("http://localhost:1420/");
-    assert!(stays_home(
-        &at("http://tauri.localhost/index.html"),
-        "main",
-        None
-    ));
-    assert!(stays_home(
-        &at("tauri://localhost/index.html"),
-        "main",
-        None
-    ));
     assert!(stays_home(&at("about:blank"), "main", None));
     assert!(stays_home(&at("file:///C:/paper.html"), "paper-01", None));
     for away in [
@@ -256,11 +320,50 @@ fn a_window_never_leaves_the_app_for_a_plugin_page_or_any_other_scheme() {
         "about:srcdoc",
         "javascript:alert(1)",
     ] {
-        assert!(!stays_home(&at(away), "main", Some(&dev)), "{away}");
+        assert!(!at_home(&at(away), "main", Some(&dev), WINDOWS), "{away}");
     }
     assert_eq!(
         stays_home(&at("http://localhost:1420/"), "main", Some(&dev)),
         cfg!(debug_assertions)
+    );
+}
+
+#[test]
+fn where_frames_ask_too_the_pages_tisty_writes_in_them_load_and_no_other_does() {
+    let at = |said: &str| url::Url::parse(said).unwrap();
+    for (own, label) in [
+        ("about:srcdoc", "main"),
+        ("about:srcdoc", "paper-01"),
+        ("about:srcdoc#a-heading", "main"),
+        ("blob:tauri://localhost/1", "main"),
+    ] {
+        assert!(at_home(&at(own), label, None, MAC), "{own} in {label}");
+    }
+    for away in [
+        "about:config",
+        "about:srcdoc?x",
+        "about:srcdocs",
+        "blob:null/1",
+        "blob:https://example.com/1",
+        "blob:tisty-plugin://localhost/1",
+        "blob:blob:tauri://localhost/1",
+        "blob:file:///C:/paper.html",
+        "tisty-plugin://localhost/demo/",
+        "https://example.com/",
+        "data:text/html,hi",
+    ] {
+        assert!(!at_home(&at(away), "main", None, MAC), "{away}");
+        assert!(!at_home(&at(away), "paper-01", None, MAC), "{away}");
+    }
+}
+
+#[test]
+fn the_window_lets_in_what_its_own_documents_are_drawn_with_wherever_it_is_asked() {
+    use crate::platform::{Current, PluginFrames};
+    let written = url::Url::parse("about:srcdoc").unwrap();
+    assert_eq!(
+        stays_home(&written, "main", None),
+        Current.frames_ask_the_window()
     );
 }
 
@@ -272,4 +375,19 @@ fn a_new_window_is_born_with_the_theme_the_config_saved() {
     assert_eq!(window_theme(Some(Theme::Dark)), Some(tauri::Theme::Dark));
     assert_eq!(window_theme(Some(Theme::Light)), Some(tauri::Theme::Light));
     assert_eq!(window_theme(None), None);
+}
+
+#[test]
+fn a_window_has_the_origin_it_is_served_from_and_never_leaves_it() {
+    use crate::platform::{Current, PluginFrames};
+
+    let shipped: tauri::Config = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    let probed: tauri::Config =
+        serde_json::from_str(include_str!("../tests/isolation/tauri.conf.json")).unwrap();
+    let served = Current.scheme_origin("tauri");
+    assert_eq!(origin_when(true, &shipped), "http://localhost:1420");
+    assert_eq!(origin_when(false, &shipped), served);
+    assert_eq!(origin_when(true, &probed), served);
+    assert!(stays_home(&url::Url::parse(&served).unwrap(), "main", None));
+    assert!(shipped.app.windows.iter().all(|one| !one.use_https_scheme));
 }

@@ -1,0 +1,60 @@
+{
+  "name": "Agents",
+  "description": "Règles, skills, hooks et mémoires pour chaque assistant, gardés dans le dossier AGENTS et écrits dans les fichiers de chacun seulement après ton accord.",
+  "keywords": ["règles", "skills", "hooks", "mémoire", "assistants", "AGENTS.md"],
+  "about": "Les règles, skills, hooks et mémoires de tes assistants, au même endroit.\n\nAu-dessus de chaque fichier, tu vois à qui il s'adresse, où il est écrit, s'il est à jour et combien il sert. Si un fichier a changé hors de Tisty, tu compares les deux versions et tu choisis celle qui reste.\n\nRien n'est écrit dans les fichiers d'un assistant avant que tu approuves ce que Tisty te montre. Si tu la désactives, ce qui était déjà écrit reste tel quel. Elle ne se connecte jamais à Internet.",
+  "permissions": {
+    "docs.read": "Lire les règles, skills et hooks du dossier AGENTS.",
+    "docs.locked": "Montrer aussi tes règles, skills et hooks verrouillés, sans les modifier.",
+    "agents.read": "Montrer où en sont tes règles, skills et hooks sur cet ordinateur et combien ils servent.",
+    "agents.resolve": "Comparer tes documents aux fichiers de tes assistants et te laisser choisir lequel reste.",
+    "agents.write": "Créer, copier et déplacer des règles et des skills, et les écrire dans les fichiers de tes assistants. Retire aussi un skill de cet ordinateur : supprime ses copies inchangées, avec une sauvegarde.",
+    "agents.hooks": "Inscrire tes hooks dans les fichiers de tes assistants et les retirer. Exécute aussi un hook sur cet ordinateur quand tu l'essaies, et supprime ou remet l'entrée que tu avais écrite toi-même.",
+    "platform.wsl": "Atteindre les assistants que tu utilises dans WSL.",
+    "ui.trees": "Ranger le dossier AGENTS de la barre latérale en règles, skills et hooks.",
+    "ui.cards": "Montrer au-dessus de chaque fichier qui le reçoit et ce que tu peux en faire.",
+    "ui.commands": "Créer une règle, une skill ou un hook depuis la barre latérale.",
+    "ui.open": "Ouvrir ce que tu viens de créer.",
+    "ui.copy": "Copier le chemin d'un fichier, ou le texte d'une règle pour le coller dans Cursor.",
+    "events.hear event:docs": "Tenir la barre latérale à jour quand un document change.",
+    "events.hear event:sync": "Tenir la barre latérale à jour quand quelque chose arrive d'un autre ordinateur.",
+    "mcp.guide": "Expliquer aux assistants le fonctionnement du dossier AGENTS."
+  },
+  "commands": {
+    "rule-new": "Nouvelle règle, sur tous tes ordinateurs",
+    "skill-new": "Nouvelle skill",
+    "skill-new-here": "Nouvelle skill pour cet ordinateur",
+    "hook-new": "Nouveau hook"
+  },
+  "trees": {
+    "agents": {
+      "sections": {
+        "skills": "Skills",
+        "rules": "Règles",
+        "hooks": "Hooks",
+        "rules-memory": "Règles et mémoire"
+      },
+      "states": {
+        "hook-on": "Enregistré partout où il s'exécute",
+        "hook-warns": "Lent ou avec des appels non vérifiés : ouvre-le pour voir",
+        "hook-waits": "En attente d'enregistrement",
+        "hook-failed": "Quelque chose a échoué : ouvre-le pour voir",
+        "hook-off": "Ne s'exécute pas ici"
+      },
+      "notes": {
+        "all": "tous",
+        "shared": "partagé",
+        "only": "seulement {name}"
+      },
+      "actions": {
+        "rule-new": "Nouvelle règle, sur tous tes ordinateurs",
+        "skill-new": "Nouvelle skill",
+        "skill-new-here": "Nouvelle skill",
+        "hook-new": "Nouveau hook"
+      }
+    }
+  },
+  "cards": {
+    "agent": "Agents"
+  }
+}

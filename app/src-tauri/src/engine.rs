@@ -29,6 +29,19 @@ pub fn cut_off(config: &mut tauri::Config) {
     }
 }
 
+/// The origin every window of the app's own pages has: the development server's, or where the engine serves `tauri`.
+pub fn origin(config: &tauri::Config) -> String {
+    origin_when(tauri::is_dev(), config)
+}
+
+fn origin_when(dev: bool, config: &tauri::Config) -> String {
+    use crate::platform::{Current, PluginFrames};
+    match &config.build.dev_url {
+        Some(url) if dev => url.origin().ascii_serialization(),
+        _ => Current.scheme_origin("tauri"),
+    }
+}
+
 pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
     manager: &'a M,
     label: impl Into<String>,
@@ -42,12 +55,51 @@ pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
 
 // Tauri counts any registered scheme as the app itself, so a window that left the app's own pages could reach every command.
 pub fn stays_home(url: &url::Url, label: &str, dev: Option<&url::Url>) -> bool {
-    let host = url.host_str().unwrap_or_default();
+    use crate::platform::{Current, PluginFrames};
+    let home = Home {
+        served: &Current.scheme_origin("tauri"),
+        frames_ask: Current.frames_ask_the_window(),
+    };
+    at_home(url, label, dev, home)
+}
+
+#[derive(Clone, Copy)]
+struct Home<'a> {
+    served: &'a str,
+    frames_ask: bool,
+}
+
+// Where another engine serves the app is no page of Tisty's here, but whatever program listens at that address.
+fn serves(served: &str, url: &url::Url) -> bool {
+    url::Url::parse(served).is_ok_and(|own| {
+        url.scheme() == own.scheme()
+            && url.host_str() == own.host_str()
+            && url.port() == own.port()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
+}
+
+fn at_home(url: &url::Url, label: &str, dev: Option<&url::Url>, home: Home<'_>) -> bool {
+    if serves(home.served, url) {
+        return true;
+    }
     match url.scheme() {
-        "http" | "https" if host == "tauri.localhost" => true,
-        "tauri" => host == "localhost",
         "file" => label.starts_with("paper-"),
-        "about" => url.as_str() == "about:blank",
+        "about" => {
+            url.as_str() == "about:blank"
+                || (home.frames_ask && url.path() == "srcdoc" && url.query().is_none())
+        }
+        // What the page's own words made, such as the PDF it previews: the address names the page that made it.
+        "blob" => {
+            let made = Home {
+                frames_ask: false,
+                ..home
+            };
+            home.frames_ask
+                && url::Url::parse(url.path())
+                    .is_ok_and(|made_by| made_by.has_host() && at_home(&made_by, label, dev, made))
+        }
         _ => cfg!(debug_assertions) && dev.is_some_and(|dev| dev.origin() == url.origin()),
     }
 }

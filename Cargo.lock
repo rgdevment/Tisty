@@ -80,9 +80,9 @@ dependencies = [
 
 [[package]]
 name = "ammonia"
-version = "4.2.6"
+version = "4.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89ff51a816ac1c26ca15222a619c97b5a88a6b5ffc6884d3c4fdd72bb210b7be"
+checksum = "46e8e86c5554732f3adf61fa85d9e5acd628c3399fce7211147b32a724532156"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -5691,7 +5691,7 @@ dependencies = [
 
 [[package]]
 name = "tisty-contracts"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -5819,6 +5819,7 @@ dependencies = [
  "proptest",
  "qrcode",
  "reqwest",
+ "rfd",
  "rustls",
  "rustls-native-certs",
  "schannel",
@@ -5861,6 +5862,7 @@ dependencies = [
  "url",
  "webpki-root-certs",
  "webview2-com",
+ "window-vibrancy",
  "windows",
  "windows-future",
  "winreg",
@@ -5954,6 +5956,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tisty-officials"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "tisty-plugin",
+]
+
+[[package]]
 name = "tisty-onedrive"
 version = "0.1.0"
 dependencies = [
@@ -5998,7 +6008,9 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tisty-core",
+ "tisty-markdown",
  "ulid",
+ "unicode-normalization",
  "url",
  "zip",
 ]

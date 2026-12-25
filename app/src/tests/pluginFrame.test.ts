@@ -1,6 +1,10 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { granted } from "../plugins/bridge";
+import { BridgeRefusal, granted } from "../plugins/bridge";
 import { mountPlugin, PLUGIN_ORIGIN, pluginAddress } from "../plugins/frame";
+import { handless } from "../plugins/gesture";
+import { answersKeys, KEYS_SAID } from "../plugins/keyed";
+import { forgetLacking, useLacking } from "../plugins/lacking";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
 
@@ -70,6 +74,33 @@ describe("mountPlugin", () => {
     expect(frame.parentElement).toBe(into);
   });
 
+  it("hears the page's search from a block's frame and from no other", () => {
+    answersKeys(false);
+    const asked = (["block", "view"] as const).map((page) => {
+      const into = document.createElement("div");
+      document.body.append(into);
+      const { frame } = mountPlugin(into, { id: "abc", page }, wiring());
+      const port = { postMessage: vi.fn(), close: vi.fn() };
+      const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
+      Object.defineProperties(event, {
+        source: { value: frame.contentWindow },
+        ports: { value: [port] },
+      });
+      window.dispatchEvent(event);
+      return port.postMessage.mock.calls.flatMap(([told]) =>
+        Array.isArray(told) ? told.map((one) => one.name) : [],
+      );
+    });
+    expect(asked).toEqual([["seek"], []]);
+  });
+
+  it("names the frame for a screen reader and gives it no title to hover over", () => {
+    const into = document.createElement("div");
+    const { frame } = mountPlugin(into, { id: "abc", page: "main" }, wiring());
+    expect(frame.getAttribute("aria-label")).toBe("abc");
+    expect(frame.hasAttribute("title")).toBe(false);
+  });
+
   it("uses the entry the plugin names", () => {
     const into = document.createElement("div");
     const { frame } = mountPlugin(
@@ -101,7 +132,6 @@ describe("mountPlugin", () => {
       unknown[],
     ];
     expect(message).toEqual({
-      tisty: 1,
       kind: "hello",
       api: "1.0",
       page: "main",
@@ -159,5 +189,46 @@ describe("mountPlugin", () => {
     mounted.stop();
     expect(mounted.frame.parentElement).toBeNull();
     expect(mounted.bridge.stopped).toBe(true);
+  });
+});
+
+describe("what a refused call shows the person", () => {
+  const offered = async (refusal: BridgeRefusal) => {
+    forgetLacking();
+    const into = document.createElement("div");
+    document.body.append(into);
+    const run = vi.fn(() => Promise.reject(refusal));
+    const { frame } = mountPlugin(
+      into,
+      { id: "abc", page: "view" },
+      {
+        methods: { m: { permission: "docs.read", run } },
+        grants: granted([{ permission: "docs.read" }], [{ permission: "docs.read" }]),
+        acting: () => true,
+      },
+    );
+    const post = vi
+      .spyOn(frame.contentWindow as Window, "postMessage")
+      .mockImplementation(() => {});
+    frame.dispatchEvent(new Event("load"));
+    const port = (post.mock.calls[0] as unknown as [unknown, string, MessagePort[]])[2][0];
+    const heard = new Promise((done) => {
+      port.onmessage = done;
+    });
+    port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "m" }));
+    await heard;
+    const shown = renderHook(() => useLacking()).result.current;
+    port.close();
+    forgetLacking();
+    return shown;
+  };
+
+  it("offers what can still be given", async () => {
+    const lacks = { by: "person", permission: "docs.read", ask: "settings" };
+    expect(await offered(new BridgeRefusal("denied", { data: { lacks } }))).toHaveLength(1);
+  });
+
+  it("offers nothing for a press that was missing", async () => {
+    expect(await offered(handless())).toEqual([]);
   });
 });

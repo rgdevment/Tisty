@@ -7,7 +7,7 @@ source: the Tisty guide
 This page is the guide's sample sheet.
 It holds one of everything a document can hold: a live example, how it's written and what it goes with.
 It's here for you to look at, edit and print.
-If something on this page looks wrong, tell us in [Issues](https://github.com/rgdevment/Tisty/issues).
+If something on this page looks wrong, tell us in [Issues](https://github.com/rgment-dev/Tisty/issues).
 
 You can read it three ways:
 
@@ -21,7 +21,7 @@ You can read it three ways:
 
 This sheet starts with a block of properties between two `---` lines, before the title.
 The page doesn't draw it.
-You find it in the panel beside the page, under **Details**.
+You find it in the panel beside the page, under **Info**.
 There, **Edit**, beside **Properties**, opens it in a window of its own, just as it's written.
 
 ```yaml title="The first lines of this sheet"
@@ -41,7 +41,7 @@ Any other, like `source:`, is kept as it is.
 
 A design changes how a document looks, with all its pages, without touching a word.
 This sheet is a page of the guide, so it wears the guide's design.
-To try another, press one of the colored lines in the panel of its cover, or press a name in its **Document designs** section.
+To try another, press one of the colors under **Design** in the panel of its cover, or press a name in its **Document designs** section.
 Then look at this sheet again.
 In a document of yours, a link like this one puts that design on it when you press it.
 
@@ -965,7 +965,7 @@ And on a task's page, each part is a card just the same, with its steps done and
 A link alone in its paragraph shows with its site's letter and colour.
 **Bring the preview** gives it the title and the picture the site offers.
 
-[Tisty on GitHub](https://github.com/rgdevment/Tisty)
+[Tisty on GitHub](https://github.com/rgment-dev/Tisty)
 
 A bare address does the same:
 
@@ -978,7 +978,7 @@ https://www.tisty.app
 **Page break**, in the `/` menu, or `Ctrl`/`⌘` + `Enter`: a line with only `---`.
 On screen it shows as a cut. When printed or in the PDF, what follows starts on the next sheet.
 This sheet has one between each part, and here goes another.
-Turn on **Sheets**, in the panel beside the page, and see where the last line lands.
+Choose a paper in the panel beside the page, under **Design**, and see where the last line lands.
 
 ---
 

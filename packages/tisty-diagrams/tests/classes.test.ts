@@ -137,6 +137,52 @@ const DONE: [string, () => readonly string[], string][] = [
   ],
 ];
 
+describe("the arrow between two classes", () => {
+  const joined = (line: string) =>
+    (readClasses(`classDiagram\n  ${line}`)?.links ?? []).map((one) => [
+      one.left,
+      one.leftCard,
+      one.arrow,
+      one.rightCard,
+      one.right,
+      one.label,
+    ]);
+
+  it.each([
+    "<|--",
+    "<|..",
+    "--|>",
+    "..|>",
+    "*--",
+    "--*",
+    "o--",
+    "--o",
+    "-->",
+    "<--",
+    "..>",
+    "<..",
+    "--",
+    "..",
+  ])("is read whole when it is %s, and as Mermaid takes it", async (arrow) => {
+    expect(joined(`A ${arrow} B`)).toEqual([["A", "", arrow, "", "B", ""]]);
+    expect(joined(`A "1" ${arrow} "0..*" B : tiene`)).toEqual([
+      ["A", "1", arrow, "0..*", "B", "tiene"],
+    ]);
+    expect(await valid(`classDiagram\n  A ${arrow} B`)).toBe(true);
+  });
+
+  it("is read with no space around it, the longest that fits", () => {
+    expect(joined("A-->B")).toEqual([["A", "", "-->", "", "B", ""]]);
+    expect(joined("A<|--B")).toEqual([["A", "", "<|--", "", "B", ""]]);
+    expect(joined("A--ooB")).toEqual([["A", "", "--o", "", "oB", ""]]);
+  });
+
+  it("is not read when it is none of them, so the diagram stays as text", () => {
+    for (const arrow of ["--->", "->", "--!>", "=="])
+      expect(readClasses(`classDiagram\n  A ${arrow} B`), arrow).toBeNull();
+  });
+});
+
 describe("changing a class diagram", () => {
   it("does each change, keeps the rest as written and leaves valid Mermaid", async () => {
     for (const [said, change, expected] of DONE) {

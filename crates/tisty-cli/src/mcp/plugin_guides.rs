@@ -2,11 +2,11 @@ use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::docs;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::approved::{self, Hold};
+use tisty_plugin::approved::{self, Hold, keeps_shut};
 use tisty_plugin::backing;
 use tisty_plugin::bundled::Prints;
 use tisty_plugin::guide::{self, GUIDE};
-use tisty_plugin::health::{HEALTH, Marks};
+use tisty_plugin::health::Marks;
 use tisty_plugin::manifest::{Manifest, id_well_formed};
 use tisty_plugin::package::{Package, sha256};
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
@@ -19,16 +19,16 @@ fn community_on(paths: &Paths) -> bool {
     tisty_core::Config::load(&paths.config_file())
         .ok()
         .flatten()
-        .and_then(|config| config.plugins_community)
-        .unwrap_or(false)
+        .is_some_and(|config| config.community_plugins())
 }
 
-// What the window opens offers a guide: a plugin removed, let in by no switch, or stopped for failing offers none.
+// What the window opens offers a guide: a plugin removed, let in by no switch, turned off, stopped for failing, withdrawn, or
+// waiting for the person to answer its new version offers none. Marks that do not read could hide any of these, so then none does.
 fn offering(paths: &Paths) -> Vec<Installed> {
     let community = community_on(paths);
-    let stopped = std::fs::read(paths.plugins().join(HEALTH))
-        .map(|bytes| Marks::read(&bytes))
-        .unwrap_or_default();
+    let Some(marks) = Marks::under(&paths.plugins()) else {
+        return Vec::new();
+    };
     let Ok(records) = std::fs::read_dir(paths.plugins().join(RECORDS)) else {
         return Vec::new();
     };
@@ -41,7 +41,9 @@ fn offering(paths: &Paths) -> Vec<Installed> {
             (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
                 .then_some(record)
         })
-        .filter(|record| stopped.stopped(&record.id).is_none())
+        .filter(|record| {
+            !keeps_shut(&paths.plugins(), &marks, record) && !marks.is_paused(&record.id)
+        })
         .filter(|record| record.offers_guide(SERVED, community))
         .collect();
     all.sort_by(|one, other| one.id.cmp(&other.id));
@@ -96,7 +98,8 @@ pub(super) fn speaking(paths: &Paths, id: &str) -> Speaking {
         Hold::Shut => return Speaking::Shut,
         Hold::Backed(held) => *held,
     };
-    let guided = record.offers_guide(SERVED, community)
+    let guided = Marks::under(&paths.plugins()).is_some_and(|marks| !marks.is_paused(id))
+        && record.offers_guide(SERVED, community)
         && package
             .guides()
             .get(GUIDE)
@@ -156,10 +159,7 @@ fn indexed(offering: &[Installed]) -> String {
         out.push_str("No plugin installed here offers a guide to agents.");
     }
     for record in offering {
-        out.push_str(&format!(
-            "- `{}`: {} ({:?})\n",
-            record.id, record.name, record.provenance
-        ));
+        out.push_str(&format!("- `{}` ({:?})\n", record.id, record.provenance));
     }
     out.trim_end().to_owned()
 }
@@ -173,15 +173,15 @@ fn read_guide(paths: &Paths, record: &Installed, lang: Option<&str>) -> Result<S
         true => held(paths, record)?.guides().get(&file).cloned(),
         false => std::fs::read(paths.plugins().join(PACKAGES).join(&record.id).join(&file)).ok(),
     }
-    .ok_or_else(|| format!("The guide of «{}» is missing on disk.", record.name))?;
+    .ok_or_else(|| format!("The guide of `{}` is missing on disk.", record.id))?;
     as_approved(record, &file, &bytes)
 }
 
 fn as_approved(record: &Installed, file: &str, bytes: &[u8]) -> Result<String, String> {
     if record.guides.get(file) != Some(&sha256(bytes)) {
         return Err(format!(
-            "The guide of «{}» changed since it was approved, so it is not served.",
-            record.name
+            "The guide of `{}` changed since it was approved, so it is not served.",
+            record.id
         ));
     }
     guide::read(file, bytes).map_err(|why| why.to_string())
@@ -203,7 +203,7 @@ fn sections(text: &str) -> Vec<(String, String, String)> {
 }
 
 fn answer(record: &Installed, text: &str, section: Option<&str>) -> String {
-    let framed = |said: &str| guide::framed(&record.name, &record.id, record.provenance, said);
+    let framed = |said: &str| guide::framed(&record.id, record.provenance, said);
     let parts = sections(text);
     match section {
         Some(asked) if asked.eq_ignore_ascii_case("whole") => framed(text),
@@ -213,8 +213,8 @@ fn answer(record: &Installed, text: &str, section: Option<&str>) -> String {
         {
             Some((_, _, body)) => framed(body),
             None => format!(
-                "The guide of «{}» has no section called {:?}.\n\n{}",
-                record.name,
+                "The guide of `{}` has no section called {:?}.\n\n{}",
+                record.id,
                 super::quoting::clip(asked),
                 outline(record, &parts)
             ),
@@ -232,12 +232,11 @@ fn outline(record: &Installed, parts: &[(String, String, String)]) -> String {
         })
         .collect();
     format!(
-        "The guide of «{}» (`{}`), written by its author, by section. Ask `workspace_help` \
-         (`kind: \"plugins\"`) for the one you need now, or `\"{}/whole\"`:\n{}",
-        record.name,
+        "The guide of `{}`, written by its author, by section. Ask `workspace_help` \
+         (`kind: \"plugins\"`) for the one you need now, or `\"{}/whole\"`.\n\n{}",
         record.id,
         record.id,
-        lines.join("\n")
+        guide::framed(&record.id, record.provenance, &lines.join("\n"))
     )
 }
 

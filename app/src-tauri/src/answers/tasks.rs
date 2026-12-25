@@ -402,22 +402,44 @@ pub struct Carried {
 }
 
 #[cfg(tisty_flag = "plugins")]
+pub(crate) fn planned_from_an_idea(
+    state: &tisty_core::State,
+    text: &str,
+    spoken: &str,
+    list: Option<tisty_core::model::ListId>,
+    makes_lists: bool,
+) -> Answer<tisty_core::api::tasks::capture::Plan> {
+    use tisty_core::api::tasks::capture::{Draft, Filing};
+
+    let now = jiff::ZonedDateTime::now();
+    let mut draft: Draft = tisty_nl::parse(text, &now, spoken).into();
+    if let Some(list) = list {
+        draft.filing = Some(Filing::Kept(list));
+    } else if let Some(Filing::Marked(name) | Filing::Named(name)) = &draft.filing {
+        match state.find_list(name).as_slice() {
+            [one] if !one.archived => draft.filing = Some(Filing::Kept(one.id)),
+            [] if makes_lists && matches!(draft.filing, Some(Filing::Marked(_))) => {}
+            // It names no list after all: said as a title, the idea loses none of its words.
+            _ => {
+                draft.title = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                draft.filing = None;
+            }
+        }
+    }
+    if let Some(spec) = &draft.deadline {
+        ahead(spec, &now, "pastDeadline")?;
+    }
+    Ok(tisty_core::api::tasks::capture::plan(state, draft)?)
+}
+
+#[cfg(tisty_flag = "plugins")]
 pub(crate) fn from_an_idea(
     session: &mut Session,
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
 ) -> Answer<crate::plugin_docs::Made> {
-    let now = jiff::ZonedDateTime::now();
-    let mut draft: tisty_core::api::tasks::capture::Draft =
-        tisty_nl::parse(text, &now, spoken).into();
-    if let Some(list) = list {
-        draft.filing = Some(tisty_core::api::tasks::capture::Filing::Kept(list));
-    }
-    if let Some(spec) = &draft.deadline {
-        ahead(spec, &now, "pastDeadline")?;
-    }
-    let plan = tisty_core::api::tasks::capture::plan(&session.state, draft)?;
+    let plan = planned_from_an_idea(&session.state, text, spoken, list, true)?;
     session.commit_all(plan.ops)?;
     let made = session.state.tasks.get(&plan.task);
     Ok(crate::plugin_docs::Made {

@@ -10,16 +10,6 @@ pub enum Class {
 }
 
 impl Class {
-    pub fn named(said: &str) -> Option<Self> {
-        match said {
-            "minimal" => Some(Self::Minimal),
-            "medium" => Some(Self::Medium),
-            "risky" => Some(Self::Risky),
-            "critical" => Some(Self::Critical),
-            _ => None,
-        }
-    }
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Minimal => "minimal",
@@ -38,6 +28,20 @@ pub enum Narrowing {
     RequiredHosts,
     RequiredEvent,
     RequiredType,
+}
+
+impl Narrowing {
+    /// The field of a permission in the manifest that says what it is narrowed to.
+    pub fn field(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::OptionalList => Some("list"),
+            Self::OptionalFolder => Some("folder"),
+            Self::RequiredHosts => Some("hosts"),
+            Self::RequiredEvent => Some("event"),
+            Self::RequiredType => Some("kind"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,19 +97,25 @@ pub const TABLE: &[Rule] = &[
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),
     rule("ui.blocks", Class::Minimal, Narrowing::Nothing),
     rule("ui.open", Class::Minimal, Narrowing::Nothing),
+    rule(crate::sheets::OWN, Class::Medium, Narrowing::RequiredType),
+    rule(crate::sheets::OTHERS, Class::Risky, Narrowing::RequiredType),
+    // The rows of a folder of Tisty's own: drawn by Tisty, with words the manifest declares.
+    rule(crate::trees::PERMISSION, Class::Minimal, Narrowing::Nothing),
     rule("ui.copy", Class::Medium, Narrowing::Nothing),
+    rule("ui.save", Class::Medium, Narrowing::Nothing),
+    rule(crate::cards::PERMISSION, Class::Minimal, Narrowing::Nothing),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
     rule("ui.capture", Class::Risky, Narrowing::Nothing),
     Rule {
         optional_only: true,
         ..rule("notices.show", Class::Medium, Narrowing::Nothing)
     },
-    rule("sync.status", Class::Medium, Narrowing::Nothing),
-    rule("sync.round", Class::Risky, Narrowing::Nothing),
+    rule("sync.read", Class::Medium, Narrowing::Nothing),
+    rule("sync.run", Class::Risky, Narrowing::Nothing),
     rule("sync.linked", Class::Critical, Narrowing::Nothing),
     rule("share.folio", Class::Risky, Narrowing::Nothing),
     rule("share.provider", Class::Risky, Narrowing::Nothing),
-    rule("network", Class::Risky, Narrowing::RequiredHosts),
+    rule("network.fetch", Class::Risky, Narrowing::RequiredHosts),
     rule("mcp.guide", Class::Risky, Narrowing::Nothing),
     rule("mcp.tools", Class::Risky, Narrowing::Nothing),
     rule("mcp.guard", Class::Critical, Narrowing::Nothing),
@@ -114,6 +124,10 @@ pub const TABLE: &[Rule] = &[
     rule("linked.write", Class::Critical, Narrowing::Nothing),
     rule("linked.resolve", Class::Critical, Narrowing::Nothing),
     rule("agents.read", Class::Medium, Narrowing::Nothing),
+    rule("agents.resolve", Class::Critical, Narrowing::Nothing),
+    rule("agents.write", Class::Critical, Narrowing::Nothing),
+    rule("agents.hooks", Class::Critical, Narrowing::Nothing),
+    rule("agents.import", Class::Medium, Narrowing::Nothing),
     Rule {
         optional_only: true,
         ..rule("agents.sessions", Class::Medium, Narrowing::Nothing)

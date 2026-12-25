@@ -173,18 +173,18 @@ La barra ofrece cuatro rotuladores (**amarillo**, **verde**, **azul** y **rosa**
 ## Enlaces
 
 ```markdown
-Un [enlace a una web](https://github.com/rgdevment/Tisty), una dirección
-entre ángulos <https://github.com/rgdevment/Tisty>, y un correo
+Un [enlace a una web](https://github.com/rgment-dev/Tisty), una dirección
+entre ángulos <https://github.com/rgment-dev/Tisty>, y un correo
 igual: <rina@example.com>.
 ```
 
 Un enlace solo en su propio párrafo se muestra como una tarjeta, con la letra y el color de su sitio:
 
 ```markdown
-https://github.com/rgdevment/Tisty
+https://github.com/rgment-dev/Tisty
 ```
 
-- Una dirección web escrita sola, `https://github.com/rgdevment/Tisty`, también es un enlace. Un punto, una coma o un paréntesis que cierra justo después no son parte de ella.
+- Una dirección web escrita sola, `https://github.com/rgment-dev/Tisty`, también es un enlace. Un punto, una coma o un paréntesis que cierra justo después no son parte de ella.
 - Un enlace también se puede escribir por referencia, con su dirección dicha una vez en una línea propia, en cualquier parte del documento:
 
   ```markdown
@@ -464,7 +464,7 @@ SELECT nombre, fecha FROM vacunas WHERE mascota = 'Rina' ORDER BY fecha DESC;
 Dentro de una frase, el código va entre comillas invertidas:
 
 ```markdown
-Corre `npm run guide` y abre `target/guide`.
+Corre `pnpm run guide` y abre `target/guide`.
 ```
 
 - El nombre va en `title="…"`; una `"` dentro se escribe `\"`. Los demás lectores lo ignoran.

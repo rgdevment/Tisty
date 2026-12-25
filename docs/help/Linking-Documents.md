@@ -85,7 +85,7 @@ The link does not break: it opens the document at the top.
 It confirms it is the one you meant.
 Or it lets you read a quick fact without losing the place you were writing in.
 
-![The preview of the link to «Vet», open over Rina's record: its sections Vaccines, Opening hours and Contact](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-preview.png)
+![The preview of the link to «Vet», open over Rina's record: its sections Vaccines, Opening hours and Contact](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-preview.png)
 
 **To open it, in a document you can write in**
 
@@ -100,12 +100,12 @@ A click is enough.
 ## Who links to it: Linked from
 
 1. Open the document.
-2. In the panel beside it, find the **Linked from** row.
+2. In the panel beside it, under **Info** (as a Rail, under **Links**), find the **Linked from** row.
 3. You see every document and every task that cites or mentions it.
 4. In a document, you also see under which section it does («In: Vaccines»).
 5. A click opens that document at that section.
 
-![The panel beside «What is Tisty?»: its outline at the top and, below it, Linked from with 4 documents, each with the section that links it, such as «Brainsty: everything joined», «In: The network»](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-linked-from.png)
+![The panel beside «What is Tisty?»: its outline at the top and, below it, Linked from with 4 documents, each with the section that links it, such as «Brainsty: everything joined», «In: The network»](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-linked-from.png)
 
 - **Both kinds count.** A link inside a sentence is a mention. A card, alone in its paragraph, is a citation. Both show here. A task's page has the same row.
 - **It is built in the background.** Tisty reads how your documents link without slowing what you do. A link you just wrote shows up a few seconds later.

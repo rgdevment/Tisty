@@ -71,7 +71,13 @@ const waitsAtTitle = async (page: Document) => {
 const opened = async (file: string, value: string) => {
   const writes: [string, string][] = [];
   const sheet = (file: string, value: string) => (
-    <Sheet file={file} value={value} label={file} onWrite={(text) => writes.push([file, text])} />
+    <Sheet
+      onAside={() => {}}
+      file={file}
+      value={value}
+      label={file}
+      onWrite={(text) => writes.push([file, text])}
+    />
   );
   const view = render(sheet(file, value));
   await waitFor(() => expect(view.container.querySelector("iframe")).not.toBeNull());
@@ -114,6 +120,7 @@ describe("a document with the same words as the one before it", () => {
     const writes: string[] = [];
     const sheet = (file: string, markdown: boolean) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value=""
         label={file}

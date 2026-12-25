@@ -119,8 +119,9 @@ jobs:
         with:
           path: earlier/downloaded
           key: earlier-cli-${{ runner.os }}-${{ matrix.downloaded }}
+      - uses: ./.github/actions/officials
       - name: The test that meets them, built once
-        run: cargo test -p tisty-cli --test versions --no-run
+        run: cargo test -p tisty-cli --test it --no-run
       - name: What each earlier release and this build do to each other
         shell: bash
         env:

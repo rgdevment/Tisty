@@ -19,8 +19,9 @@ one or your hundredth, you are welcome here, in English or in Spanish.
 Every pull request starts from an open issue, translations and documentation
 included, and a check looks for the link. For anything large, wait for a
 maintainer's answer before you write code, so nobody builds what would not be
-merged. Only the maintainer's own pull requests and the ones a bot opens are
-exempt.
+merged. Only the maintainer's own pull requests, the ones a bot opens and the ones
+that only add or update a plugin in
+[community-plugins](community-plugins/README.md) are exempt.
 
 Link it by writing `Refs #123` in the description. The check does not read links
 made from the sidebar. Do not write `Closes` or `Fixes` before the number: the
@@ -51,12 +52,14 @@ Tisty is built on Windows or macOS. You need:
 - `cargo-nextest` and `cargo-deny`
   (`cargo install --locked cargo-nextest cargo-deny`)
 - Node 22.18 or newer; CI runs 22
+- [pnpm](https://pnpm.io/installation) 12; CI installs the version
+  `package.json` names
 - Bash, for the hooks and the scripts: on Windows, Git Bash
 
 Working from a fork, start each branch from this repository's `main`:
 
 ```sh
-git remote add upstream https://github.com/rgdevment/Tisty.git
+git remote add upstream https://github.com/rgment-dev/Tisty.git
 git fetch upstream
 git switch --no-track -c fix/what-it-fixes upstream/main
 ```
@@ -66,9 +69,9 @@ compile until it is in place. Build it first, and again whenever you change that
 binary or the MCP server:
 
 ```sh
-npm ci
+pnpm install
 bash scripts/sidecar.sh
-cd app && npm run tauri dev   # opens Tisty with your own files
+cd app && pnpm run tauri dev   # opens Tisty with your own files
 ```
 
 Before you open the pull request, one command runs the formatting, the lints,
@@ -76,7 +79,7 @@ the build, the licences, the house rules, the documents and the tests, and stops
 at the first that fails:
 
 ```sh
-npm run check         # npm run check:quick leaves the tests to CI
+pnpm run check         # pnpm run check:quick leaves the tests to CI
 ```
 
 It leaves these out, so run the ones your change reaches:
@@ -84,13 +87,13 @@ It leaves these out, so run the ones your change reaches:
 | You changed | Run |
 | :-- | :-- |
 | Anything | `bash scripts/commits.sh upstream/main..HEAD` |
-| `locales/` | `npm run locales` |
+| `locales/` | `pnpm run locales` |
 | Rust | `node app/scripts/core-layers.mjs` |
 | `contracts/` | `cargo test --manifest-path contracts/dist/rust/Cargo.toml` |
 | `fuzz/` | `rustfmt --check --edition 2021 fuzz/fuzz_targets/*.rs` |
 | Code behind a flag | The commands in [Feature flags](#feature-flags) |
 
-A dependency you add or bump comes with the notices it moves: `npm run notices`
+A dependency you add or bump comes with the notices it moves: `pnpm run notices`
 writes them.
 
 On Linux the window does not build, but the crates do:
@@ -100,7 +103,7 @@ cargo nextest run --workspace --exclude tisty-gui --exclude tisty-mobile \
   --exclude tisty-reminders --exclude tisty-keystore
 ```
 
-An **installer** is `npm run tauri build`, inside `app/`. Signing in to Google
+An **installer** is `pnpm run tauri build`, inside `app/`. Signing in to Google
 Drive or OneDrive needs clients that only the release pipeline holds, so your
 own build does not offer them; everything else works the same.
 
@@ -112,7 +115,7 @@ maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
 without rewriting your commits or your authorship.
 
 A pull request from a fork that changes `.github/`, `scripts/`, `app/scripts/`,
-a `package.json` or a `package-lock.json` also waits for a maintainer to read
+a `package.json` or a `pnpm-lock.yaml` also waits for a maintainer to read
 those files and label it `ci: read`, again after every push. One that changes
 `AGENTS.md` is refused.
 
@@ -136,7 +139,7 @@ mentions of tools. A new advisory in a dependency is a warning.
 
 The maintainer's own pull requests leave macOS and SonarCloud to `main`, and
 Dependabot's skip SonarCloud. **Mutation testing** runs on no pull request: it
-goes through the whole code on Mondays and Thursdays.
+goes through the whole code on Saturdays.
 
 ## Style and tests
 
@@ -185,8 +188,8 @@ The pull request's description is yours: the squash leaves it out of the history
 To see yours as **Verified**, follow
 [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
-**The hooks** are set by `npm ci` at the root, unless git already has a hooks
-path of yours; without npm, `git config core.hooksPath hooks`. They take seconds
+**The hooks** are set by `pnpm install` at the root, unless git already has a hooks
+path of yours; without pnpm, `git config core.hooksPath hooks`. They take seconds
 and are a convenience: what counts is CI, which runs the same scripts.
 
 - `pre-commit` reads what is staged: the branch's name, the formatting and the
@@ -210,16 +213,16 @@ already here.
 ## Translations
 
 You can translate Tisty from the browser, with nothing to install and no code.
-Open a [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml)
+Open a [New translation](https://github.com/rgment-dev/Tisty/issues/new?template=translation_new.yml)
 issue first, or a
-[Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml)
+[Translation fix](https://github.com/rgment-dev/Tisty/issues/new?template=translation_fix.yml)
 one for a text that reads wrong.
 
 - [Translate Tisty](docs/help/Translate-Tisty.md)
   ([en español](docs/help/Traducir-Tisty.md)) goes step by step, for anyone who
   has never used git.
 - [locales/README.md](locales/README.md) has the rules for the files and
-  `npm run translate`, which checks them as you save.
+  `pnpm run translate`, which checks them as you save.
 
 One pull request per language, titled like
 `feat(i18n): translate Tisty into German`. When it comes from a fork and only
@@ -272,7 +275,7 @@ into this repository requires the agreement.
 - Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Do not open a public issue for a vulnerability: see [SECURITY.md](SECURITY.md).
 - Questions, ideas and bugs all go in the
-  [issues](https://github.com/rgdevment/Tisty/issues/new/choose).
+  [issues](https://github.com/rgment-dev/Tisty/issues/new/choose).
 - For sensitive matters, write to <rgdevment@tisty.app>.
 
 ## What Tisty leaves out
@@ -287,16 +290,36 @@ first.
 The interface keeps one scale, and `app/src/tests/manners.test.ts` fails when
 something falls outside it, so no view feels like another application.
 
-- **Six type sizes, one role each:** `21` a view title, `13` a task title or
-  emphasised body, `12.5` body, `11.5` secondary, `10.5` chips, pills and small
-  caps, `9` the smallest annotation. A sidebar may sit one role lower.
+- **Eight type sizes, one role each:** `27` a view title, `21` the title of a
+  task or a card and a large figure, `14.5` a task in a list and the name of a
+  priority, `13` a heading or emphasised body, `12.5` body, `11.5` secondary,
+  `10.5` chips, pills and small caps, `9` the smallest annotation. A sidebar may
+  sit one role lower.
 - **One hand:** an idea shown as a note is written in `--font-hand` at `16`, and
   nothing else uses either.
 - **Three corners:** `rounded-md` for controls, rows and chips, `rounded-[10px]`
   for cards, panels and windows, `rounded-full` for pills.
 - **Three veils:** `/10` a faint fill, `/40` a soft border, `/70` dimmed text.
-- **Colour** comes from the tokens in `app/src/index.css`. A literal hex is only
-  for somebody else's brand.
+- **Colour** comes from the tokens in `app/src/index.css` and `app/src/looks.css`.
+  A literal hex is only for somebody else's brand.
+- **Four looks and three tones:** Harmony, Serene, Symmetry and Classic lay the
+  window out; Cool, Neutral and Warm colour the first three, in light and in
+  dark. Classic wears no tone and shows the tokens as they are. The person picks
+  them in Settings, `app/src/windowLook.ts` marks them on `:root` as `data-look`
+  and `data-tone`, and only `app/src/looks.css` reads the tone.
+- **A look paints four places:** `--look-sides` the side columns, `--look-block`
+  a block on the right, `--look-ground` what lies behind everything and
+  `--look-shade` the edge of what rests on it. `--look-amber` is the amber the
+  side columns wear. A view takes its colours from these and the tokens, whichever
+  look is on.
+- **The sides may let the system's material through:** on Windows 11,
+  `app/src/material.css` lays `--look-sides` as a veil over it, thick enough to
+  keep every grey at 4.5. A side column paints no ground of its own.
+- **What a plugin's theme can colour, a tone sets as `--tisty-own-*`:** the
+  plugin sets `--tisty-*` and has to win. The names stay; only the values change.
+- **Every grey reads at 4.5** on every ground it can lie on, in the 18
+  combinations, and `app/src/tests/lookContrast.test.ts` measures them. Classic
+  keeps the greys it had, and the test names each one that falls short.
 - **Type** is the system's: `--font-small` under 12px, `--font-sans` in between,
   `--font-display` for titles. Below 12px, code keeps `font-mono`.
 
@@ -315,9 +338,11 @@ written, with what it turns off and why. The backend reads it as
 `scripts/flags-tested.test.mjs` fails if a test behind a flag is left out:
 
 ```sh
-TISTY_FLAGS=relay,phone,plugins cargo clippy -p tisty-flags -p tisty-core \
+TISTY_FLAGS=relay,phone,plugins,community_plugins cargo clippy -p tisty-flags -p tisty-core \
   -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-TISTY_FLAGS=relay,phone,plugins cargo nextest run -p tisty-flags \
+TISTY_FLAGS=relay,phone,plugins,community_plugins cargo nextest run -p tisty-flags \
+  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
+TISTY_FLAGS=plugins,-community_plugins cargo nextest run -p tisty-flags \
   -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
 TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
   -p tisty-flags -p tisty-core
@@ -325,6 +350,24 @@ TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
 
 Turning `relay` on for good also brings back what `PRIVACY.md` and the help said
 about it.
+
+## The official plugins
+
+An official comes from `core-plugins/<id>/package`, unless
+[`app/src-tauri/officials.json`](app/src-tauri/officials.json) fixes it at a
+version published from its own repository, with the sha256 of its `.zip`:
+
+```json
+{ "agents": { "version": "1.2.0", "sha256": "…" } }
+```
+
+With one fixed, run this once before you build with the `plugins` flag. It
+downloads the `.zip` and checks its signature; the build itself never reaches
+the network, and says so when the `.zip` is missing:
+
+```sh
+cargo run -p tisty-officials
+```
 
 ## The contract
 

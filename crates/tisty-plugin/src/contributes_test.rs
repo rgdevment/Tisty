@@ -64,8 +64,8 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
         "views":[{"id":"two","title":"Two","icon":"grid","entry":"v/two.html"},
                  {"id":"one","title":"One","icon":"bolt","entry":"one.html"}],
         "bars":[{"id":"go","title":"Go","where":"doc","command":"alpha"},
-                {"id":"run","title":"Run","where":"tasks","command":"zeta"}],
-        "blocks":[{"language":"kanban-board","title":"Main","entry":"main.html"},
+                {"id":"run","title":"Run","where":"task","command":"zeta"}],
+        "blocks":[{"language":"kanban-board:main","title":"Main","entry":"main.html"},
                   {"language":"kanban-board:chart","title":"Chart","entry":"chart.html"}]}"#,
     )
     .unwrap();
@@ -82,11 +82,11 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
     assert_eq!(got.views[0].icon, "grid");
     assert_eq!(got.views[0].entry, "v/two.html");
     assert_eq!(got.bars[0].at, Bar::Doc);
-    assert_eq!(got.bars[1].at, Bar::Tasks);
-    assert_eq!(got.bars[1].command, "zeta");
+    assert_eq!(got.bars[1].at, Bar::Task);
+    assert_eq!(got.bars[1].command.as_deref(), Some("zeta"));
     assert_eq!(
         ids(got.blocks.iter().map(|one| one.language.as_str()).collect()),
-        ["kanban-board", "kanban-board:chart"]
+        ["kanban-board:main", "kanban-board:chart"]
     );
     assert!(!got.is_empty());
 }
@@ -264,14 +264,14 @@ fn a_duplicate_id_is_refused_in_every_kind() {
         read_all(
             r#"{"commands":[{"id":"go","title":"A"}],
             "bars":[{"id":"b","title":"A","where":"doc","command":"go"},
-            {"id":"b","title":"B","where":"tasks","command":"go"}]}"#,
+            {"id":"b","title":"B","where":"task","command":"go"}]}"#,
         ),
         "bars",
     );
     bad_one(
         read_all(
-            r#"{"blocks":[{"language":"kanban-board","title":"A","entry":"a.html"},
-            {"language":"kanban-board","title":"B","entry":"b.html"}]}"#,
+            r#"{"blocks":[{"language":"kanban-board:main","title":"A","entry":"a.html"},
+            {"language":"kanban-board:main","title":"B","entry":"b.html"}]}"#,
         ),
         "blocks",
     );
@@ -351,7 +351,7 @@ fn an_entry_that_is_not_a_safe_html_path_is_refused() {
         bad_one(read_all(&view_with("entry", entry)), "views");
         bad_one(
             read_all(&format!(
-                r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"{entry}"}}]}}"#
+                r#"{{"blocks":[{{"language":"kanban-board:main","title":"T","entry":"{entry}"}}]}}"#
             )),
             "blocks",
         );
@@ -391,16 +391,12 @@ fn a_bar_where_other_than_doc_or_tasks_does_not_parse() {
 }
 
 #[test]
-fn a_block_language_is_the_plugin_id_or_its_id_a_colon_and_a_name() {
-    for language in [
-        "kanban-board",
-        "kanban-board:chart",
-        "kanban-board:a-1",
-        "mermaid",
-    ] {
+fn a_block_language_is_mermaid_or_the_plugin_id_a_colon_and_a_name() {
+    for language in ["kanban-board:chart", "kanban-board:a-1", "mermaid"] {
         assert!(read_all(&block(language)).is_ok(), "{language}");
     }
     for language in [
+        "kanban-board",
         "other-plugin",
         "other-plugin:chart",
         "python",
@@ -430,7 +426,7 @@ fn a_field_it_does_not_know_is_unreadable_in_contributes_and_in_every_item() {
         r#"{"commands":[{"id":"go","title":"G"}],
         "bars":[{"id":"b","title":"B","where":"doc","command":"go","colour":"red"}]}"#
             .to_owned(),
-        r#"{"blocks":[{"language":"kanban-board","title":"T","entry":"a.html","icon":"grid"}]}"#
+        r#"{"blocks":[{"language":"kanban-board:main","title":"T","entry":"a.html","icon":"grid"}]}"#
             .to_owned(),
     ];
     for one in cases {
@@ -446,7 +442,7 @@ fn a_missing_field_of_an_item_is_unreadable() {
     for one in [
         r#"{"commands":[{"id":"go"}]}"#,
         r#"{"views":[{"id":"v","title":"V","icon":"grid"}]}"#,
-        r#"{"blocks":[{"language":"kanban-board","title":"T"}]}"#,
+        r#"{"blocks":[{"language":"kanban-board:main","title":"T"}]}"#,
     ] {
         assert!(
             matches!(read_all(one), Err(Refusal::Unreadable(_))),
@@ -476,7 +472,7 @@ fn each_view_and_block_entry_is_listed_once() {
         r#"{"commands":[{"id":"go","title":"G"}],
         "views":[{"id":"a","title":"A","icon":"grid","entry":"shared.html"},
                  {"id":"b","title":"B","icon":"grid","entry":"b.html"}],
-        "blocks":[{"language":"kanban-board","title":"T","entry":"shared.html"},
+        "blocks":[{"language":"kanban-board:main","title":"T","entry":"shared.html"},
                   {"language":"kanban-board:x","title":"X","entry":"index.html"}]}"#,
     )
     .unwrap();
@@ -499,14 +495,24 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             id: "here".to_owned(),
             title: "Count here".to_owned(),
             at: Bar::Doc,
-            command: "count".to_owned(),
+            command: Some("count".to_owned()),
+            menu: false,
             icon: None,
             when: None,
             reason: None,
         }],
         blocks: vec![],
         captures: vec![],
+        sheets: vec![],
         create: vec![],
+        trees: vec![],
+        cards: vec![crate::cards::Card {
+            id: "file".to_owned(),
+            title: "Files".to_owned(),
+            root: crate::manifest::Root::Agents,
+            entry: "card.html".to_owned(),
+            ahead: Vec::new(),
+        }],
         settings: vec![crate::settings::Setting {
             id: "days".to_owned(),
             title: "Days".to_owned(),
@@ -570,7 +576,7 @@ fn the_probe_plugin_declares_a_window_for_its_block_and_may_write_to_it() {
 
 fn block_with_picture(picture: &str) -> String {
     format!(
-        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","picture":"{picture}"}}]}}"#
+        r#"{{"blocks":[{{"language":"kanban-board:main","title":"T","entry":"a.html","picture":"{picture}"}}]}}"#
     )
 }
 
@@ -601,7 +607,7 @@ fn the_probe_plugin_declares_a_picture_for_its_block() {
 
 fn block_with_window(window: &str) -> String {
     format!(
-        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","window":"{window}"}}]}}"#
+        r#"{{"blocks":[{{"language":"kanban-board:main","title":"T","entry":"a.html","window":"{window}"}}]}}"#
     )
 }
 
@@ -643,7 +649,7 @@ fn a_block_window_is_listed_among_the_entries_once() {
 
 #[test]
 fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
-    let got = read_all(&block("kanban-board")).unwrap();
+    let got = read_all(&block("kanban-board:main")).unwrap();
 
     assert_eq!(got.blocks[0].window, None);
     let written = serde_json::to_string(&got).unwrap();
@@ -657,7 +663,7 @@ fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
 
 fn block_with_starter(starter: &str) -> String {
     let said = serde_json::json!({"blocks": [{
-        "language": "kanban-board", "title": "T", "entry": "a.html", "starter": starter
+        "language": "kanban-board:main", "title": "T", "entry": "a.html", "starter": starter
     }]});
     said.to_string()
 }
@@ -677,7 +683,7 @@ fn a_block_starter_is_kept_with_its_trailing_newlines_trimmed() {
 
 #[test]
 fn a_block_without_a_starter_has_none_and_does_not_write_one() {
-    let got = read_all(&block("kanban-board")).unwrap();
+    let got = read_all(&block("kanban-board:main")).unwrap();
 
     assert_eq!(got.blocks[0].starter, None);
     let said = serde_json::to_value(&got.blocks[0]).unwrap();
@@ -730,4 +736,33 @@ fn a_block_named_mmd_widget_or_math_is_refused_for_every_plugin() {
     for language in ["mmd", "widget", "math"] {
         bad_one(read_all(&block(language)), "blocks");
     }
+}
+
+const BLOCK_BUTTON: &str = r#"{"id":"send","title":"Send","where":"block","command":"send"}"#;
+
+#[test]
+fn a_bar_of_a_block_window_needs_a_block_with_a_window() {
+    for blocks in [
+        "",
+        r#","blocks":[{"language":"kanban-board:main","title":"T","entry":"a.html"}]"#,
+    ] {
+        bad_one(
+            read_all(&format!(r#"{{"bars":[{BLOCK_BUTTON}]{blocks}}}"#)),
+            "bars",
+        );
+    }
+}
+
+#[test]
+fn buttons_of_a_block_window_alone_need_no_main_page() {
+    let got = read_all(&format!(
+        r#"{{"bars":[{BLOCK_BUTTON}],
+        "blocks":[{{"language":"kanban-board:main","title":"T","entry":"a.html","window":"w.html"}}]}}"#
+    ))
+    .unwrap();
+
+    assert_eq!(
+        got.entries().into_iter().collect::<Vec<_>>(),
+        ["a.html", "w.html"]
+    );
 }

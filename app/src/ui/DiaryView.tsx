@@ -27,6 +27,7 @@ interface Props {
   book?: string;
   fresh: number;
   writable: boolean;
+  above?: React.ReactNode;
   onDoc: (file: string) => void;
   onTask: (id: string) => void;
   onBefore: () => Promise<unknown>;
@@ -208,10 +209,13 @@ export default function DiaryView(props: Readonly<Props>) {
           asks={PLUGINS && kept?.asks}
           onTurn={turn}
         />
-        <DiaryComposer onBefore={props.onBefore} onWritten={props.onWritten} onError={onError} />
+        {props.above ?? (
+          <DiaryComposer onBefore={props.onBefore} onWritten={props.onWritten} onError={onError} />
+        )}
       </div>
       {paged && (
         <Page
+          file={file}
           body={body}
           draw={draw}
           again={String(restrips)}

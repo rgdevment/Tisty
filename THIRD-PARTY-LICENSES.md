@@ -1,9 +1,9 @@
 # Licence texts — what the crates inside Tisty carry
 
-<!-- Written by `npm run notices`. Do not edit by hand. -->
+<!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
 The licence texts of the 372 crates named in
-[THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
+[THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 252 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
 LICENSES folder. A crate that publishes none gets the licence its manifest
@@ -907,7 +907,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 14
 
-Carried by `ammonia` 4.2.6, `crc32fast` 1.5.6, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1, `json-patch` 5.0.0, `kstring` 2.0.5, `notify-rust` 4.19.0, `quick-error` 2.0.1, `tao` 0.38.0, `winapi` 0.3.9.
+Carried by `ammonia` 4.2.7, `crc32fast` 1.5.6, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1, `json-patch` 5.0.0, `kstring` 2.0.5, `notify-rust` 4.19.0, `quick-error` 2.0.1, `tao` 0.38.0, `winapi` 0.3.9.
 
 ```text
 Apache License
@@ -1115,7 +1115,7 @@ Apache License
 
 ## Text 15
 
-Carried by `ammonia` 4.2.6.
+Carried by `ammonia` 4.2.7.
 
 ```text
 Copyright (c) 2015-2022 The ammonia Developers

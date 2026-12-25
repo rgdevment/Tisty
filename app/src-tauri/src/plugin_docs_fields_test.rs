@@ -31,12 +31,12 @@ fn a_field_the_method_does_not_know_is_invalid_and_writes_nothing() {
         (Method::DocsAppend, json!({"id": doc.file, "text": "more"})),
         (
             Method::DocsAddEntry,
-            json!({"type": "ideas", "title": "Ideas", "text": "another"}),
+            json!({"kind": "ideas", "title": "Ideas", "text": "another"}),
         ),
         (Method::DocsCreate, json!({"text": "made"})),
         (
             Method::DocsUnflag,
-            json!({"id": sheet.file, "heading": idea.heading, "text": idea.text}),
+            json!({"doc": sheet.file, "heading": idea.heading, "text": idea.text}),
         ),
     ];
 
@@ -96,7 +96,7 @@ fn an_entry_takes_neither_the_old_fields_nor_an_id() {
     let room = room();
 
     for field in ["kind", "as", "id"] {
-        let mut args = json!({"type": "diary", "text": "x"});
+        let mut args = json!({"kind": "diary", "text": "x"});
         args[field] = json!("note");
 
         let refused = room.run(&diary_only(), Method::DocsAddEntry, args);
@@ -111,7 +111,7 @@ fn a_note_that_is_not_a_boolean_is_invalid() {
     let room = room();
 
     for note in [json!("note"), json!("true"), json!(1), json!([true])] {
-        let args = json!({"type": "diary", "note": note, "text": "x"});
+        let args = json!({"kind": "diary", "note": note, "text": "x"});
 
         let refused = room.run(&diary_only(), Method::DocsAddEntry, args);
 
@@ -123,8 +123,8 @@ fn a_note_that_is_not_a_boolean_is_invalid() {
 #[test]
 fn a_note_said_false_is_the_same_as_not_sent() {
     let room = room();
-    let day = json!({"type": "diary", "note": false, "text": "a plain entry"});
-    let ideas = json!({"type": "ideas", "note": false, "title": "Ideas", "text": "an idea"});
+    let day = json!({"kind": "diary", "note": false, "text": "a plain entry"});
+    let ideas = json!({"kind": "ideas", "note": false, "title": "Ideas", "text": "an idea"});
 
     let page = room
         .run(&diary_only(), Method::DocsAddEntry, day)
@@ -142,17 +142,17 @@ fn a_note_said_false_is_the_same_as_not_sent() {
 }
 
 #[test]
-fn an_entry_with_a_text_over_the_most_a_document_holds_is_invalid_not_too_big() {
+fn an_entry_with_a_text_over_the_most_a_document_holds_is_too_big() {
     let room = room();
     let huge = "a".repeat(BODY_AT_MOST as usize + 1);
 
     assert_eq!(
         room.diary(&diary_only(), &huge).unwrap_err(),
-        Refused::Invalid
+        Refused::TooBig
     );
     assert_eq!(
         room.jot(&scribe(), "Ideas", &huge).unwrap_err(),
-        Refused::Invalid
+        Refused::TooBig
     );
     assert_eq!(room.count(), 0);
 }
@@ -192,7 +192,7 @@ fn a_document_whose_file_cannot_be_read_is_failed_not_missing() {
 }
 
 fn lift(doc: &Doc, idea: &Idea) -> Value {
-    json!({"id": doc.file, "heading": idea.heading, "text": idea.text})
+    json!({"doc": doc.file, "heading": idea.heading, "text": idea.text})
 }
 
 #[test]
@@ -274,6 +274,37 @@ fn the_print_comes_only_with_the_whole_document_and_never_with_a_part_of_it() {
 }
 
 #[test]
+fn a_mark_on_an_idea_names_who_left_it_as_the_person_reads_it() {
+    let named = [
+        (Some("codex-mcp-client"), json!("Codex")),
+        (Some("some-new-hand"), json!("Some New Hand")),
+        (Some("plugin:kanban-board"), json!("kanban-board")),
+        (None, Value::Null),
+    ];
+    for (via, said) in named {
+        let room = room();
+        let who = official("ideas", Reach::Everything);
+        let doc = ideas_sheet(&room, &who);
+        let idea = brainstorm::ideas_on(&room.body(&doc)).remove(0);
+        let d = Flag {
+            via: via.map(str::to_owned),
+            ..Flag::new("Is this still so?")
+        };
+        crate::held(&room.session)
+            .commit(Op::IdeaFlag {
+                id: doc.id,
+                idea,
+                d,
+            })
+            .unwrap();
+
+        let read = room.read(&who, &doc);
+
+        assert_eq!(read["ideasFlagged"][0]["mark"]["via"], said, "{via:?}");
+    }
+}
+
+#[test]
 fn an_update_with_an_old_print_tells_the_current_one_and_writes_when_sent_again_with_it() {
     let room = room();
     let who = scribe();
@@ -333,18 +364,18 @@ fn an_entry_that_is_invalid_names_the_argument() {
     let who = scribe();
 
     for (args, field) in [
-        (json!({"type": "letters", "text": "x"}), "type"),
+        (json!({"kind": "letters", "text": "x"}), "kind"),
         (
-            json!({"type": "ideas", "title": "Ideas", "note": true, "text": "x"}),
+            json!({"kind": "ideas", "title": "Ideas", "note": true, "text": "x"}),
             "note",
         ),
-        (json!({"type": "ideas", "text": "x"}), "title"),
+        (json!({"kind": "ideas", "text": "x"}), "title"),
         (
-            json!({"type": "ideas", "title": "Ide\u{7}as", "text": "x"}),
+            json!({"kind": "ideas", "title": "Ide\u{7}as", "text": "x"}),
             "title",
         ),
         (
-            json!({"type": "ideas", "title": "Ide\nas", "text": "x"}),
+            json!({"kind": "ideas", "title": "Ide\nas", "text": "x"}),
             "title",
         ),
     ] {

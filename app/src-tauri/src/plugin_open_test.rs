@@ -113,6 +113,34 @@ fn listed_returns_the_plugin_with_its_contributes_and_granted_ids() {
 }
 
 #[test]
+fn the_window_is_told_which_page_may_sleep_and_nothing_of_the_rest() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "sleepy-board");
+    let said = String::from_utf8(manifest_for("awake-board")).unwrap();
+    let mut files = files_of("awake-board");
+    files.insert(
+        "manifest.json".to_owned(),
+        said.replacen('{', r#"{"awake":true,"#, 1).into_bytes(),
+    );
+    write_package(tmp.path(), "awake-board", &files);
+    write_record(
+        tmp.path(),
+        "awake-board",
+        &record_for("awake-board", &files),
+    );
+
+    let told: Vec<_> = listed(tmp.path())
+        .iter()
+        .map(|(_, one)| serde_json::to_value(one).unwrap().get("sleeps").cloned())
+        .collect();
+
+    assert_eq!(
+        told,
+        [false, true].map(|one| Some(serde_json::Value::Bool(one)))
+    );
+}
+
+#[test]
 fn a_changed_file_leaves_the_plugin_out() {
     let tmp = tempfile::tempdir().unwrap();
     install(tmp.path(), "kanban-board");
@@ -196,7 +224,7 @@ fn a_manifest_id_different_from_the_record_id_is_skipped() {
 fn a_grant_above_the_provenance_ceiling_is_dropped() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install(tmp.path(), "kanban-board");
-    record.granted.push(grant("sync.round"));
+    record.granted.push(grant("docs.protect"));
     write_record(tmp.path(), "kanban-board", &record);
 
     let all = listed(tmp.path());
@@ -208,7 +236,7 @@ fn a_grant_above_the_provenance_ceiling_is_dropped() {
 fn what_the_person_left_off_is_listed_only_when_they_could_turn_it_on() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install(tmp.path(), "kanban-board");
-    for id in ["tasks.read", "sync.round"] {
+    for id in ["tasks.read", "docs.protect"] {
         record.declared.push(Grant {
             required: false,
             ..grant(id)
@@ -301,15 +329,21 @@ fn a_plugin_s_locales_reach_the_window_by_language() {
 }
 
 #[test]
-fn a_locale_that_does_not_read_leaves_the_plugin_out() {
+fn a_language_that_does_not_read_is_left_out_and_the_plugin_opens() {
     let tmp = tempfile::tempdir().unwrap();
     install_with(
         tmp.path(),
         "kanban-board",
-        &[("locales/es.json", r#"{"views":{"ghost":"X"}}"#)],
+        &[
+            ("locales/es.json", r#"{"views":{"ghost":"X"}}"#),
+            ("locales/fr.json", r#"{"views":{"board":"Tableau"}}"#),
+        ],
     );
 
-    assert!(listed(tmp.path()).is_empty());
+    let all = listed(tmp.path());
+
+    let tongues: Vec<&String> = all[0].1.locales.keys().collect();
+    assert_eq!(tongues, ["fr"]);
 }
 
 #[test]
@@ -352,12 +386,36 @@ fn a_plugin_hears_the_kinds_its_grants_name_once_each_and_nothing_else() {
             reach: Reach::Event("docs".to_owned()),
             within: None,
         },
+        grant("links.read"),
     ];
     write_record(tmp.path(), "kanban-board", &record);
 
     let all = listed(tmp.path());
 
     assert_eq!(all[0].1.hears, vec!["links".to_owned(), "tasks".to_owned()]);
+}
+
+#[test]
+fn a_plugin_hears_only_of_what_it_may_read() {
+    let hearing = |reads: &[&str]| {
+        let mut record = record_for("kanban-board", &files_of("kanban-board"));
+        let events = EVENTS.iter().map(|kind| Grant {
+            id: HEAR.to_owned(),
+            required: true,
+            reach: Reach::Event((*kind).to_owned()),
+            within: None,
+        });
+        record.granted = events.chain(reads.iter().map(|one| grant(one))).collect();
+        heard(&record)
+    };
+
+    assert!(hearing(&[]).is_empty());
+    assert!(hearing(&["ui.views"]).is_empty());
+    assert_eq!(hearing(&["tasks.read"]), ["sync", "tasks"]);
+    assert_eq!(hearing(&["docs.read"]), ["docs", "sync"]);
+    assert_eq!(hearing(&["links.read"]), ["links", "sync"]);
+    assert_eq!(hearing(&["agents.read"]), ["sync"]);
+    assert_eq!(hearing(&["sync.read"]), ["sync"]);
 }
 
 #[test]
@@ -617,10 +675,10 @@ fn only_the_officials_settled_as_paused_are_given_as_paused() {
 #[test]
 fn a_paused_official_is_left_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
 
-    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brain"]);
+    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brainsty"]);
 
     assert_eq!(ids_of(kept), ["kanban-board"]);
 }
@@ -628,7 +686,7 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
 #[test]
 fn after_a_safe_start_only_officials_open_though_community_is_on() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: true,
@@ -637,17 +695,17 @@ fn after_a_safe_start_only_officials_open_though_community_is_on() {
 
     let kept = let_open(listed(tmp.path()), true, &spared, &[]);
 
-    assert_eq!(ids_of(kept), ["brain"]);
+    assert_eq!(ids_of(kept), ["brainsty"]);
 }
 
 #[test]
 fn an_official_left_out_stays_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brainsty", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: false,
-        without: vec!["brain".to_owned()],
+        without: vec!["brainsty".to_owned()],
     };
 
     let kept = let_open(listed(tmp.path()), true, &spared, &[]);
@@ -789,22 +847,37 @@ fn two_that_claim_it_and_nobody_chose_leave_it_to_none() {
 }
 
 #[test]
-fn the_only_claimant_draws_it_when_the_choice_is_not_valid() {
+fn the_only_claimant_never_takes_it_without_the_person_choosing() {
     let tmp = tempfile::tempdir().unwrap();
     install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
-    install(tmp.path(), "kanban-board");
+    for chosen in [None, Some("gone-for-good")] {
+        let mut all = opened_ones(tmp.path());
+
+        let kept = drawn_keeping(tmp.path(), &mut all, chosen);
+
+        assert!(kept.is_empty(), "{chosen:?}");
+        assert!(drawers(&all).is_empty(), "{chosen:?}");
+        assert!(all[0].1.draws_mermaid);
+    }
+}
+
+#[test]
+fn tistys_own_takes_it_the_first_time_beside_another_that_claims_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
+    install_drawing(tmp.path(), "another-one", Provenance::Reviewed);
     let mut all = opened_ones(tmp.path());
 
-    let kept = drawn_keeping(tmp.path(), &mut all, Some("gone-for-good"));
+    let kept = drawn_keeping(tmp.path(), &mut all, None);
 
-    assert_eq!(kept, ["diagrams-a"]);
-    assert_eq!(drawers(&all), ["diagrams-a"]);
+    assert_eq!(kept, ["diagrams"]);
+    assert_eq!(drawers(&all), ["diagrams"]);
 }
 
 #[test]
 fn the_first_to_draw_it_leaves_it_as_code_when_it_could_not_be_kept() {
     let tmp = tempfile::tempdir().unwrap();
-    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
     let mut all = opened_ones(tmp.path());
 
     drawn_by_one(tmp.path(), &mut all, None, &as_it_says, |_| false);
@@ -825,7 +898,7 @@ fn turning_on_a_second_reviewed_plugin_does_not_take_the_fence_from_the_first() 
 }
 
 #[test]
-fn removing_the_drawer_hands_the_fence_to_the_only_one_left() {
+fn removing_the_drawer_hands_the_fence_to_nobody_by_itself() {
     let tmp = tempfile::tempdir().unwrap();
     two_drawing(tmp.path());
     std::fs::remove_file(tmp.path().join(RECORDS).join("diagrams-a.json")).unwrap();
@@ -833,8 +906,8 @@ fn removing_the_drawer_hands_the_fence_to_the_only_one_left() {
 
     let kept = drawn_keeping(tmp.path(), &mut all, Some("diagrams-a"));
 
-    assert_eq!(kept, ["diagrams-b"]);
-    assert_eq!(drawers(&all), ["diagrams-b"]);
+    assert!(kept.is_empty());
+    assert!(drawers(&all).is_empty());
 }
 
 #[test]
@@ -888,10 +961,11 @@ fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
 
     assert!(said[1].get("drawsMermaid").is_none(), "{said:?}");
     assert_eq!(said[0]["drawsMermaid"], true);
+    assert_eq!(said[0]["provenance"], "reviewed");
 }
 
 fn forced(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<String> {
-    in_force(cache, approved, drawer, &as_it_says)
+    in_force(cache, approved, drawer, true, &as_it_says)
         .into_iter()
         .map(|one| one.id)
         .collect()
@@ -932,7 +1006,7 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
         assert!(approved.open(record));
     }
     let blocks = |chosen: Option<&str>| -> Vec<(String, usize)> {
-        in_force(tmp.path(), &approved, chosen, &as_it_says)
+        in_force(tmp.path(), &approved, chosen, true, &as_it_says)
             .into_iter()
             .map(|one| (one.id, one.contributes.blocks.len()))
             .collect()
@@ -946,6 +1020,39 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
         blocks(Some("diagrams-b")),
         [("diagrams-a".into(), 0), ("diagrams-b".into(), 2)]
     );
+}
+
+#[test]
+fn while_the_window_draws_mermaid_no_plugin_claims_it_nor_is_kept_for_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
+    let others = |all: &[(Installed, Opened)]| all[0].1.contributes.views.len();
+    let mut all = opened_ones(tmp.path());
+    let before = others(&all);
+
+    shared_out(
+        tmp.path(),
+        &mut all,
+        Some("diagrams"),
+        false,
+        &as_it_says,
+        |_| panic!("kept one"),
+    );
+
+    assert!(!all[0].1.draws_mermaid);
+    assert!(languages_of(&all[0].1).is_empty());
+    assert!(all[0].1.contributes.create.is_empty());
+    assert_eq!(others(&all), before);
+
+    let mut kept = None;
+    let mut all = opened_ones(tmp.path());
+    shared_out(tmp.path(), &mut all, None, true, &as_it_says, |first| {
+        kept = Some(first.to_owned());
+        true
+    });
+
+    assert_eq!(kept.as_deref(), Some("diagrams"));
+    assert_eq!(languages_of(&all[0].1), ["mermaid", "mmd"]);
 }
 
 #[test]
@@ -979,13 +1086,37 @@ fn listing(root: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
 }
 
 #[test]
+fn a_plugin_is_named_in_the_tongue_asked_for_else_in_english_else_as_its_manifest_says() {
+    let cache = tempfile::tempdir().unwrap();
+    install(cache.path(), "kanban");
+    let (_, mut open) = listed(cache.path()).pop().unwrap();
+    let said = |name: Option<&str>| locale::Said {
+        name: name.map(str::to_owned),
+        ..locale::Said::default()
+    };
+
+    assert_eq!(open.named_in("es"), "Kanban");
+
+    open.locales.insert("es".to_owned(), said(Some("Tablero")));
+    assert_eq!(open.named_in("es"), "Tablero");
+    assert_eq!(open.named_in("fr"), "Kanban");
+
+    open.locales.insert("en".to_owned(), said(Some("Board")));
+    assert_eq!(open.named_in("es"), "Tablero");
+    assert_eq!(open.named_in("fr"), "Board");
+
+    open.locales.insert("es".to_owned(), said(None));
+    assert_eq!(open.named_in("es"), "Board");
+}
+
+#[test]
 fn a_level_raised_by_hand_in_the_record_opens_nothing_and_the_rest_open_the_same() {
     let tmp = tempfile::tempdir().unwrap();
     install(tmp.path(), "kanban-board");
     install_as(tmp.path(), "raised-board", Provenance::Reviewed);
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     install_as(tmp.path(), "agents", Provenance::ReviewedToChangeTisty);
-    install_as(tmp.path(), "brain", Provenance::Loose);
+    install_as(tmp.path(), "brainsty", Provenance::Loose);
     install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
     let backs = crate::plugin_bundled::backs_at(tmp.path());
 
@@ -1007,4 +1138,45 @@ fn what_is_opened_names_the_hash_of_every_file_of_its_package() {
     assert_eq!(open.files.get("board.html"), Some(&hash));
     assert_eq!(open.files.len(), 2);
     assert!(serde_json::to_value(&open).unwrap().get("files").is_none());
+}
+
+#[test]
+fn a_plugin_made_for_another_major_version_of_the_api_does_not_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    record.api = "2.0.0".to_owned();
+    write_record(tmp.path(), "kanban-board", &record);
+
+    assert!(listed(tmp.path()).is_empty());
+    assert!(record_now(tmp.path(), "kanban-board").is_none());
+}
+
+#[test]
+fn a_plugin_the_directory_withdrew_stays_out_until_turned_on_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kanban = install(tmp.path(), "kanban-board");
+    install(tmp.path(), "calendar-view");
+    let directory = tisty_plugin::directory::Directory {
+        issued: 5,
+        entries: Vec::new(),
+        abouts: None,
+        withdrawn: vec![tisty_plugin::directory::Withdrawn {
+            id: "kanban-board".to_owned(),
+            versions: vec!["*".to_owned()],
+            reason: tisty_plugin::directory::Reason::Security,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: "2026-12-21".to_owned(),
+        }],
+    };
+    let installed = vec![kanban];
+
+    let paused =
+        crate::plugin_health::withdrawn(tmp.path(), installed.clone(), &directory).unwrap();
+
+    assert_eq!(paused, installed);
+    assert_eq!(ids(tmp.path()), ["calendar-view"]);
+    assert!(record_now(tmp.path(), "kanban-board").is_none());
+    assert!(crate::plugin_health::cleared(tmp.path(), "kanban-board").unwrap());
+    assert_eq!(ids(tmp.path()), ["calendar-view", "kanban-board"]);
+    assert!(record_now(tmp.path(), "kanban-board").is_some());
 }

@@ -1,48 +1,46 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type {
-  Advice,
-  Counts,
-  Day,
-  Meter,
-  Outcome,
-  PartKind,
-  Rest,
-  ScorePart,
-  Signal,
-  SignalKind,
-  Slow,
-  Times,
-  Tool,
+  MeterAdvice as Advice,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterOutcome as Outcome,
+  MeterPartKind as PartKind,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
 } from "tisty-api";
 import { AGENTS_CHANGED } from "./agentsSync";
+import type { Meter, Times, Tool } from "./api/agentShapes";
 import { agentHookMeters, agentSkillUse } from "./api/linkedFiles";
 import { numbered, stamped } from "./format";
-import { TOOLS_WORD } from "./hookWords";
+import { signalSaid, TOOLS_WORD } from "./hookWords";
 import { type Counted, fill, locale, perCount, t, type Word } from "./locales";
 import { stored } from "./stored";
 import { type HookEvent, type HookTools, hookAgentNamed } from "./userHooks";
 
 export type {
-  Advice,
-  Counts,
-  Day,
-  Graded,
+  MeterAdvice as Advice,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterGraded as Graded,
+  MeterOutcome as Outcome,
+  MeterPartKind as PartKind,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
+  MeterWait as Wait,
+  MeterWhy as Why,
+} from "tisty-api";
+export type {
   Meter,
-  Outcome,
   Part,
-  PartKind,
-  Rest,
   Score,
-  ScorePart,
   Signal,
   SignalKind,
-  Slow,
   Times,
   Tool,
-  Wait,
   Warning,
-  Why,
-} from "tisty-api";
+} from "./api/agentShapes";
 
 const COUNTED: readonly (readonly [keyof Counts, Counted])[] = [
   ["timedOut", "hookMeterTimedOut"],
@@ -256,16 +254,6 @@ const PART_WORD: Record<PartKind, Word> = {
 };
 
 export const partNamed = (kind: PartKind): string => t(PART_WORD[kind]);
-
-const SIGNAL_WORD: Record<SignalKind, Word> = {
-  secret: "hookSafeSecret",
-  fetched: "hookSafeFetched",
-  network: "hookSafeNetwork",
-  credentials: "hookSafeCreds",
-  thirdParty: "agentHookFoundThirdParty",
-};
-
-export const signalSaid = (signal: Signal): string => t(SIGNAL_WORD[signal.kind]);
 
 const ADVICE_WORD: Record<Exclude<Advice, "narrow">, Word> = {
   verify: "hookDoVerify",

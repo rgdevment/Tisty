@@ -14,6 +14,7 @@ const FELL_WITHIN: Duration = Duration::from_millis(700);
 pub struct Ran {
     pub code: Option<i32>,
     pub said: String,
+    pub said_more: bool,
     pub timed_out: bool,
     pub took: Duration,
 }
@@ -25,12 +26,25 @@ pub struct Started {
     pub asked_at: Instant,
 }
 
-pub fn run(started: Started) -> std::io::Result<Ran> {
+/// Why a program gave no answer.
+#[derive(Debug)]
+pub enum NotRan {
+    Unstarted(std::io::Error),
+    /// It had started, so it was ended at once: it may have done something already.
+    Untied(std::io::Error),
+}
+
+pub fn run(started: Started) -> Result<Ran, NotRan> {
     ran(started, None)
 }
 
 /// Dropping it ends the child and all it started.
-pub type Tied = Box<dyn Send>;
+pub trait Tie: Send {
+    /// Lets go of what is left running and ends none of it.
+    fn loosed(self: Box<Self>);
+}
+
+pub type Tied = Box<dyn Tie>;
 
 /// What a run is held by, beside its time.
 pub struct Held<'a> {
@@ -38,13 +52,15 @@ pub struct Held<'a> {
     pub stopped: &'a dyn Fn() -> bool,
     /// Ties the child as it starts, so nothing it started outlives it. One that cannot be tied does not run.
     pub tied: &'a dyn Fn(&Child) -> std::io::Result<Tied>,
+    /// Whether what it leaves running goes on when it ends by itself. Cut short, it always takes all with it.
+    pub lets_go: bool,
 }
 
-pub fn run_held(started: Started, held: Held<'_>) -> std::io::Result<Ran> {
+pub fn run_held(started: Started, held: Held<'_>) -> Result<Ran, NotRan> {
     ran(started, Some(held))
 }
 
-fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
+fn ran(started: Started, held: Option<Held<'_>>) -> Result<Ran, NotRan> {
     let stopped = || held.as_ref().is_some_and(|held| (held.stopped)());
     let Started {
         mut command,
@@ -58,12 +74,12 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
         .stderr(Stdio::piped());
     Current.alone(&mut command);
     let began = Instant::now();
-    let mut child = command.spawn()?;
+    let mut child = command.spawn().map_err(NotRan::Unstarted)?;
     let tied = match held.as_ref().map(|held| (held.tied)(&child)).transpose() {
         Ok(tied) => tied,
         Err(why) => {
             Current.felled(&mut child);
-            return Err(why);
+            return Err(NotRan::Untied(why));
         }
     };
     if let Some(mut into) = child.stdin.take() {
@@ -81,7 +97,7 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
             while let Ok(read @ 1..) = from.read(&mut chunk) {
                 // Read to its end past what is kept: a program whose pipe closes under it breaks off midway.
                 if let Ok(mut said) = into.lock() {
-                    let room = SAID_AT_MOST.saturating_sub(said.len());
+                    let room = (SAID_AT_MOST + 1).saturating_sub(said.len());
                     said.extend_from_slice(&chunk[..read.min(room)]);
                 }
             }
@@ -120,15 +136,22 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
             Err(_) => break None,
         }
     };
-    drop(tied);
+    let lets_go = status.is_some() && held.as_ref().is_some_and(|held| held.lets_go);
+    match tied.flatten() {
+        Some(tied) if lets_go => tied.loosed(),
+        tied => drop(tied),
+    }
     if !cut {
         let left = timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
         let _ = ended.recv_timeout(SAID_AFTER.min(left));
     }
-    let said = kept.lock().map(|said| said.clone()).unwrap_or_default();
+    let mut said = kept.lock().map(|said| said.clone()).unwrap_or_default();
+    let said_more = said.len() > SAID_AT_MOST;
+    said.truncate(SAID_AT_MOST);
     Ok(Ran {
         code: status.and_then(|it| it.code()),
         said: String::from_utf8_lossy(&said).trim().to_string(),
+        said_more,
         timed_out,
         took: began.elapsed(),
     })

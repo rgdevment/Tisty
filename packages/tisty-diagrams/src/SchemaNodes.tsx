@@ -8,7 +8,6 @@ export type TableData = {
   readonly table: Table;
   readonly wide: number;
   readonly tall: number;
-  // The column chosen in this table, if one is.
   readonly column: number | null;
   readonly naming: boolean;
   readonly label: string;
@@ -21,16 +20,13 @@ export type TableData = {
 
 export type TableNode = Node<TableData, "table">;
 
-/** The id a column's dot carries, which says which column a relation is drawn from. */
 export const columnHandle = (index: number) => `column-${index}`;
 
-/** The column a dot stands for, or null for a dot on a side of the card. */
 export const columnOfHandle = (handle: string | null | undefined): number | null => {
   const found = /^column-(\d+)$/.exec(handle ?? "");
   return found ? Number(found[1]) : null;
 };
 
-/** The handles React Flow measures a card by: a dot for each column, and the sides relations meet. */
 export const tableHandles = (wide: number, tall: number, columns: number) => [
   ...SIDES.map((side) => ({
     id: side,
@@ -52,7 +48,6 @@ export const tableHandles = (wide: number, tall: number, columns: number) => [
   })),
 ];
 
-/** A table as a card: its name to drag it by, its columns to choose, and a dot on each to relate it. */
 export function TableCard({ id, data, selected }: NodeProps<TableNode>) {
   const { table } = data;
   return (

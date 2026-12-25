@@ -1,12 +1,22 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-editor/read";
+import {
+  asCode,
+  asDiagrams,
+  type Design,
+  diagrams,
+  fontWorn,
+  type Sheet,
+  sheeting,
+} from "tisty-editor/read";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
 import { pluginBlocksAgain } from "../plugins/blocks";
-import { useHosted } from "../plugins/host";
+import { drawsMermaid } from "../plugins/handed";
+import { lentAnywhere } from "../plugins/lending";
 import { unnavigated } from "../unnavigated";
-import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
+import { diagramBars, fitted, languaged, type Reaching, type Worn, wired, worn } from "./dressing";
 import { dressedAsWindow, framed } from "./framed";
 import { wornLaid } from "./pageDressing";
 import { followTheme } from "./theming";
@@ -30,6 +40,8 @@ type Props = {
   /** The document's own language, so the speller and the glyphs follow it and not the window's. */
   readonly lang?: string | null;
   readonly reach: () => Reaching;
+  /** The plugins its blocks go to, as `reach` says them: another list, and the page is lent again. */
+  readonly lent?: readonly OpenPlugin[];
   readonly onReady: (frame: HTMLIFrameElement) => void;
   /** Hands over how blocks drawn again in place are dressed, as the page they join was. */
   readonly onDresser?: (dress: (blocks: readonly Element[]) => void) => void;
@@ -117,16 +129,28 @@ export default function Frame(props: Readonly<Props>) {
       const mine = drawing;
       dressedUp = worn(page, () => live && drawing === mine, said.current.reach());
     };
-    const retheme = () => {
-      const page = held.contentDocument;
-      if (!page?.documentElement) return;
-      dressedAsWindow(page, said.current.design);
+    const diagramsDrawn = (page: Document) => {
+      const { file, onLanguage, onDiagram, onDiagramExport } = said.current.reach();
+      if (!drawsMermaid(file)) {
+        asCode(page);
+        if (onLanguage) languaged(page);
+        return;
+      }
+      asDiagrams(page);
+      if (onDiagram || onDiagramExport)
+        diagramBars(page, { open: Boolean(onDiagram), out: Boolean(onDiagramExport) });
       const mine = drawing;
       void diagrams(
         page,
         page.documentElement.classList.contains("dark"),
         () => live && drawing === mine,
       );
+    };
+    const retheme = () => {
+      const page = held.contentDocument;
+      if (!page?.documentElement) return;
+      dressedAsWindow(page, said.current.design);
+      diagramsDrawn(page);
     };
     // A frame moved in the page loads its first words again, so whatever is newer is put back.
     const loaded = () => {
@@ -194,8 +218,10 @@ export default function Frame(props: Readonly<Props>) {
       const page = held.contentDocument;
       if (!page?.documentElement?.hasAttribute("data-wired")) return;
       steady(() => {
-        dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().onBlock));
+        const { lent = lentAnywhere(), blocks } = said.current.reach();
+        dressedUp.lent.push(...pluginBlocksAgain(page, lent, blocks));
       });
+      diagramsDrawn(page);
       laid.current();
     };
     const unfollow = followTheme(retheme);
@@ -217,9 +243,8 @@ export default function Frame(props: Readonly<Props>) {
   // Every drawing is dressed anew before it is painted, even one drawn the same: what it leans on may have changed.
   useLayoutEffect(() => swap.current(html), [html, turn]);
 
-  const { plugins } = useHosted();
-  // The page is lent to the plugins open, so it follows them.
-  useEffect(() => lendAgain.current(), [plugins]);
+  const { lent } = props;
+  useEffect(() => lendAgain.current(), [lent]);
 
   useEffect(() => {
     frame.current?.contentDocument?.documentElement?.classList.toggle("shaping", shaping);

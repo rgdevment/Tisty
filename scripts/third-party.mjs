@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "THIRD-PARTY-BUNDLED.md");
 const texts = join(root, "THIRD-PARTY-LICENSES.md");
-const REPO = "https://github.com/rgdevment/Tisty/blob/main";
+const REPO = "https://github.com/rgment-dev/Tisty/blob/main";
 
 const TABLE =
   "Tisty carries a modified table derived from it in `resources/brain/dictionary.tsv`, made by " +
@@ -57,21 +57,42 @@ const data = () =>
     (one) => `### [${one.name}](${one.source}) — ${one.licence}\n\n${one.version}. ${one.said}`,
   ).join("\n\n");
 
-const shipped = () => {
-  const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
-  const seen = new Map();
-  for (const [at, one] of Object.entries(lock.packages ?? {})) {
-    if (!at.includes("node_modules/") || one.link || one.dev || one.devOptional || one.extraneous) continue;
-    // Pinned to an os or a cpu is a native binary, which a web bundle never carries.
-    if (one.os || one.cpu) continue;
-    const name = one.name ?? at.slice(at.lastIndexOf("node_modules/") + 13);
-    if (!name || seen.has(name)) continue;
-    seen.set(name, {
-      version: one.version ?? "?",
-      licence: one.license ?? "see the package",
-      notice: noticed(join(root, at)),
-    });
+const placed = (from, name) => {
+  for (let at = from; at.length >= root.length; at = dirname(at)) {
+    const one = join(at, "node_modules", name);
+    if (existsSync(join(one, "package.json"))) return realpathSync(one);
   }
+  return null;
+};
+
+const manifest = (at) => JSON.parse(readFileSync(join(at, "package.json"), "utf8"));
+
+const shipped = () => {
+  const met = new Set();
+  const seen = new Map();
+  const visit = (at) => {
+    if (met.has(at)) return;
+    met.add(at);
+    const one = manifest(at);
+    // Pinned to an os or a cpu is a native binary, which a web bundle never carries.
+    if (one.os || one.cpu) return;
+    const key = `${one.name}@${one.version}`;
+    if (at.includes("node_modules") && !seen.has(key)) {
+      seen.set(key, { name: one.name, version: one.version ?? "?", licence: told(one), notice: noticed(at) });
+    }
+    for (const name of Object.keys({ ...one.dependencies, ...one.optionalDependencies, ...one.peerDependencies })) {
+      if (one.peerDependenciesMeta?.[name]?.optional) continue;
+      const next = placed(at, name);
+      if (next) visit(next);
+      else if (one.dependencies?.[name] && !one.optionalDependencies?.[name]) {
+        throw new Error(`${name} is not installed, so its notice cannot be read: run pnpm install`);
+      }
+    }
+  };
+  const packages = join(root, "packages");
+  const ours = readdirSync(packages).map((one) => join(packages, one));
+  // A package gone from the branch leaves its ignored node_modules behind.
+  for (const at of [join(root, "app"), ...ours]) if (existsSync(join(at, "package.json"))) visit(at);
   return seen;
 };
 
@@ -120,10 +141,13 @@ PERFORMANCE OF THIS SOFTWARE.`;
 
 const STANDARD = { MIT, ISC };
 
+// Its name alone, with no address: `Ana <ana@example.com>` is Ana.
+const nameIn = (author) => author.split("<").map((one, at) => (at === 0 ? one : one.split(">").slice(1).join(">")).trim()).join("");
+
 const authored = (pkg) => {
   const who = typeof pkg.author === "string" ? pkg.author : pkg.author?.name;
   const named = who ?? pkg.contributors?.[0]?.name ?? pkg.maintainers?.[0]?.name;
-  return named ? named.replace(/\s*<[^>]*>\s*/g, "").trim() : null;
+  return named ? nameIn(named) : null;
 };
 
 const homed = (pkg) => {
@@ -319,10 +343,10 @@ const listed = (seen) =>
 const js = shipped();
 const rs = crates();
 
-const kept = [...js.entries()]
-  .filter(([, one]) => one.notice)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([name, one]) => `### \`${name}\` — ${one.licence}\n\n\`\`\`text\n${one.notice}\n\`\`\``)
+const kept = [...js.values()]
+  .filter((one) => one.notice)
+  .sort(inOrder)
+  .map((one) => `### \`${one.name}\` — ${one.licence}\n\n\`\`\`text\n${one.notice}\n\`\`\``)
   .join("\n\n");
 
 const named = (all) => all.map((one) => `\`${one.name}\` ${one.version}`).join(", ");
@@ -368,7 +392,7 @@ writeFileSync(
   out,
   asWritten(`# Third-party notices — what ships inside Tisty
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 Tisty is AGPL-3.0-only. The binary carries the work below, each under its own
 licence. Anything copied into Tisty's own source rather than bundled is in
@@ -404,7 +428,7 @@ writeFileSync(
   texts,
   asWritten(`# Licence texts — what the crates inside Tisty carry
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 The licence texts of the ${rs.size} crates named in
 [THIRD-PARTY-BUNDLED.md](${REPO}/THIRD-PARTY-BUNDLED.md), each written once with

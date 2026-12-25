@@ -58,7 +58,6 @@ export const fitted = (text: string, room: number, perChar: number): string => {
   return text.length <= most ? text : `${text.slice(0, Math.max(1, most - 1))}…`;
 };
 
-// How a label says a line ends, in the same forms Mermaid takes.
 const LINE_BREAK = /<br\s*\/?>/gi;
 export const linesSaid = (text: string): string[] => text.split(LINE_BREAK);
 
@@ -102,7 +101,6 @@ export const cut = (polygon: string, rect: Rect, look: Look): string => {
   return `<polygon points="${points.join(" ")}" ${stroked(look)}/>`;
 };
 
-/** The heads a line may end in, each a marker of the picture by the same name. */
 export type Ends = { readonly start?: string | null; readonly end?: string | null };
 
 export const stroke = (d: string, color: string, width: number, dashed?: string, ends: Ends = {}) =>

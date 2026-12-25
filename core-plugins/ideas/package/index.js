@@ -1,0 +1,1 @@
+import{d as e,m as t,n,p as r,r as i}from"./words.js";async function a(n,r){try{await i(n,r.ideas)}catch(n){let i={...r.reasons,unfit:r.takesNoMore};e(`unfit`,{reason:t(n,i)??r.lost})}}r(`capture.keep`,({text:e})=>a(e,n(document.documentElement.lang)));

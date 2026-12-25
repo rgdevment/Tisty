@@ -16,6 +16,7 @@ pub const MOST_KEYS: usize = 1000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kept {
     Invalid,
+    TooBig,
     Full,
 }
 
@@ -30,6 +31,10 @@ pub fn key_ok(key: &str) -> bool {
 
 fn size(value: &Value) -> usize {
     serde_json::to_vec(value).map_or(usize::MAX, |bytes| bytes.len())
+}
+
+pub fn value_ok(value: &Value) -> bool {
+    size(value) <= LARGEST_VALUE
 }
 
 impl Own {
@@ -52,8 +57,11 @@ impl Own {
     }
 
     pub fn set(&mut self, key: &str, value: Value) -> Result<(), Kept> {
-        if !key_ok(key) || size(&value) > LARGEST_VALUE {
+        if !key_ok(key) {
             return Err(Kept::Invalid);
+        }
+        if !value_ok(&value) {
+            return Err(Kept::TooBig);
         }
         let was = self.0.insert(key.to_owned(), value);
         if self.0.len() > MOST_KEYS || self.written().len() > LARGEST_STORE {

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Seen } from "../api/plugins";
 import type { Task } from "../core";
 import { detailOf, type Hands } from "../detailing";
@@ -45,7 +45,7 @@ const plugin: OpenPlugin = {
     views: [],
     bars: [
       { id: "send", title: "Send the document", where: "doc", command: "run" },
-      { id: "time", title: "Time the task", where: "tasks", command: "run" },
+      { id: "time", title: "Time the task", where: "task", command: "run" },
     ],
     blocks: [],
   },
@@ -161,7 +161,7 @@ describe("the menu of an open task", () => {
     render(detail("01T"));
     await press(t("more"));
 
-    expect(rust.asked).toEqual([["tasks", "01T"]]);
+    expect(rust.asked).toEqual([["task", "01T"]]);
     expect(rows().slice(-1)[0]).toContain("Time the task");
     expect(rows().join()).toContain(t("copyLink"));
     fireEvent.click(within(screen.getByRole("group", { name: "Alpha" })).getByRole("menuitem"));

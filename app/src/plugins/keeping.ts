@@ -6,11 +6,9 @@ import type {
   Place,
   Provenance,
   Row,
-  Shelved,
   Warning,
-  Way,
 } from "../api/pluginKeeping";
-import { fill, t, type Word } from "../locales";
+import { chainOf, fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 
 const capital = (part: string): string => part.charAt(0).toUpperCase() + part.slice(1);
@@ -20,7 +18,7 @@ const keyOf = (prefix: string, parts: string[]): string => prefix + parts.map(ca
 const known = (key: string): key is Word => t(key as Word) !== key;
 
 export const canOf = (id: string): string => {
-  const key = keyOf("pluginCan", id.split("."));
+  const key = keyOf("pluginCan", id.split(/[.-]/));
   return known(key) ? t(key) : id;
 };
 
@@ -87,6 +85,10 @@ export const reachSaid = (asked: Asked): string | undefined => {
 export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
 
+export const mayLeave = (asked: readonly Asked[]): boolean =>
+  asked.some((one) => one.id === "ui.sheets-others") &&
+  asked.some((one) => one.id === "network.fetch");
+
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;
   if (reach === "everything" || reach === "diary") return undefined;
@@ -107,8 +109,16 @@ export const firstPick = (asked: Asked, places: Place[]): string | undefined => 
   return leaves.length === 1 ? leaves[0].id : undefined;
 };
 
-export const taken = (card: Card, way: Way, marked: readonly string[]): Asked[] =>
-  card.optional.filter((one) => way === "all" || marked.includes(one.key));
+/** What a card says of itself in the language Tisty speaks, then in English, then in the manifest's words. */
+export const saidOf = (card: Card, what: "name" | "description"): string =>
+  chainOf()
+    .map((tag) => card.locales?.[tag]?.[what])
+    .find((one) => one !== undefined) ?? card[what];
+
+export const taken = (card: Card, marked: readonly string[]): Asked[] =>
+  card.optional.filter((one) => marked.includes(one.key));
+
+export const basic = (asked: Asked): boolean => asked.class === "minimal" && !asked.chosen;
 
 export const placed = (asked: Asked[], within: Record<string, string>): boolean =>
   asked.every((one) => !mustPick(one) || Boolean(within[one.key]));
@@ -118,8 +128,10 @@ export const kept = (asked: Asked[], within: Record<string, string>): Record<str
     asked.flatMap((one) => (one.chosen && within[one.key] ? [[one.key, within[one.key]]] : [])),
   );
 
-export const warnTitle = (warning: Warning): Word =>
-  warning.class === "critical" ? "pluginWarnTitleCritical" : "pluginWarnTitleRisky";
+export const allowing = (plugin: string, permission: string): string => {
+  const can = canOf(permission);
+  return fill("pluginAllowTitle", plugin, can.charAt(0).toLocaleLowerCase() + can.slice(1));
+};
 
 export const warnSaid = (warning: Warning): Word =>
   warning.class === "critical" ? "pluginWarnCritical" : "pluginWarnRisky";
@@ -129,24 +141,75 @@ export const warningFor = (official: boolean, asked: Asked): Warning | null =>
     ? { class: asked.class, ids: [asked.id] }
     : null;
 
-const plain = (said: string): string =>
-  said
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-// Searched here, on the directory already kept: nothing of what the person types leaves the computer.
-export const matching = (entries: Shelved[], asked: string): Shelved[] => {
-  const words = plain(asked).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return entries;
-  return entries.filter((entry) => {
-    const said = plain([entry.name, entry.description ?? "", ...entry.tags].join(" "));
-    return words.every((word) => said.includes(word));
-  });
-};
-
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;
+
+export const turnedOffNow = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.turnedOff === true && row.standing === "ready" && !paused;
+
+export const withdrawnNow = (row: Row): Row["withdrawn"] =>
+  row.standing === "ready" ? row.withdrawn : null;
+
+export interface Shut {
+  readonly state: Word;
+  readonly urgent: boolean;
+  readonly why: string;
+}
+
+const WITHDRAWN = {
+  security: "pluginWithdrawnSecurity",
+  terms: "pluginWithdrawnTerms",
+} as const satisfies Record<NonNullable<Row["withdrawn"]>["reason"], Word>;
+
+export const lackedBy = (row: Row): Asked[] =>
+  row.standing === "short" ? row.off.filter((one) => one.required) : [];
+
+/** Why this one is not open, in the words its settings give; nothing when it is, or when it only waits with the rest. */
+export const shutFor = (row: Row, paused: PausedUpdate | null): Shut[] => {
+  const withdrawn = withdrawnNow(row);
+  const waits = (why: string): Shut => ({ state: "pluginPaused", urgent: false, why });
+  return [
+    ...(row.standing === "disabled" && row.why && !paused
+      ? [waits(refusedAs(row.why, row.about))]
+      : []),
+    ...(row.standing === "short" && !paused
+      ? [
+          waits(
+            fill(
+              "pluginShortWhy",
+              lackedBy(row)
+                .map((one) => canOf(one.id))
+                .join(" · "),
+            ),
+          ),
+        ]
+      : []),
+    ...(row.failed
+      ? [{ state: "pluginFailed", urgent: true, why: t("pluginFailedWhy") } as const]
+      : []),
+    ...(paused ? [waits(fill("pluginPausedWhy", paused.version))] : []),
+    ...(withdrawn ? [waits(fill(WITHDRAWN[withdrawn.reason], withdrawn.why))] : []),
+    ...(turnedOffNow(row, paused)
+      ? [{ state: "pluginTurnedOff", urgent: false, why: t("pluginTurnedOffWhy") } as const]
+      : []),
+    ...(stoppedNow(row, paused)
+      ? [{ state: "pluginStopped", urgent: true, why: t("pluginStoppedWhy") } as const]
+      : []),
+  ];
+};
+
+/** Running, or about to with the next list: what its switch says. */
+export const isOn = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" &&
+  !row.failed &&
+  !row.stopped &&
+  row.turnedOff !== true &&
+  !row.withdrawn &&
+  !paused;
+
+/** Its switch does something: what waits for an answer or does not fit here is not mended by turning it on. */
+export const mayTurn = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" && !paused && (!row.failed || row.official);
 
 export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.failed && row.official && row.standing === "ready" && !paused;

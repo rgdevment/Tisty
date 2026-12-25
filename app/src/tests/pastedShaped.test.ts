@@ -23,6 +23,7 @@ const onPage = () => {
     here.told.push((event as CustomEvent<PastedShaped>).detail),
   );
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => here.text,
     write: (next) => {
       here.text = next;

@@ -25,7 +25,8 @@ vi.mock("../api/plugins", () => ({
   pluginsOpen: vi.fn(async () => []),
 }));
 
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   get PLUGINS() {
     return mocks.flags.plugins;
   },
@@ -75,7 +76,11 @@ function plugin(hears: EventKind[]) {
 const told = (word: string, payload?: unknown) => mocks.handlers.get(word)?.({ payload });
 const kindsSeen = (one: { seen: Asked[] }) => one.seen.map((message) => message.params.kind);
 const CHANGES = { items: [{ id: "t1", change: "created" }], more: false };
-const saved = (...kinds: unknown[]) => ({ kinds, tasks: { "hearing-plugin": CHANGES } });
+const saved = (...kinds: unknown[]) => ({
+  kinds,
+  tasks: { "hearing-plugin": CHANGES },
+  docs: ["hearing-plugin"],
+});
 
 describe("hearing the core", () => {
   it("subscribes to nothing until a plugin joins", async () => {
@@ -85,15 +90,37 @@ describe("hearing the core", () => {
     expect(pluginsHear).not.toHaveBeenCalled();
   });
 
-  it("tells the core what is heard and subscribes to saved, brain and brought once", async () => {
+  it("tells the core what is heard and subscribes to each word once", async () => {
     const hall = hearTheCore();
     hall.join("one", plugin(["tasks"]).listener);
     hall.join("two", plugin(["tasks", "docs"]).listener);
     await nap(20);
     expect(pluginsHear).toHaveBeenLastCalledWith(["tasks", "docs"]);
     for (const [sent] of vi.mocked(pluginsHear).mock.calls) expect(sent).toEqual(["tasks", "docs"]);
-    expect(mocks.subscribed.sort()).toEqual(["brain", "brought", "saved"]);
+    expect(mocks.subscribed.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
   });
+
+  it.each(["brought", "agentsDoor", "agentsTurned"])(
+    "tells who hears of the sync when Rust says %s",
+    async (word) => {
+      const hall = hearTheCore();
+      const sync = plugin(["sync"]);
+      const docs = plugin(["docs"]);
+      hall.join("sync", sync.listener);
+      hall.join("docs", docs.listener);
+      await nap(20);
+      told(word);
+      await nap(30);
+      expect(kindsSeen(sync)).toEqual(["sync"]);
+      expect(docs.seen).toEqual([]);
+    },
+  );
 
   it("delivers a saved payload only to the plugins that hear those kinds", async () => {
     const hall = hearTheCore();
@@ -140,6 +167,17 @@ describe("hearing the core", () => {
     hall.join("one", one.listener);
     await nap(20);
     told("saved", { kinds: ["tasks"], tasks: { "another-plugin": CHANGES } });
+    await nap(30);
+    expect(one.seen).toEqual([]);
+  });
+
+  it("tells nothing of documents to a plugin that reaches none of those saved", async () => {
+    const hall = hearTheCore();
+    const one = plugin(["docs"]);
+    hall.join("one", one.listener);
+    await nap(20);
+    told("saved", { kinds: ["docs"], tasks: {}, docs: ["another-plugin"] });
+    told("saved", { kinds: ["docs"], tasks: {}, docs: [] });
     await nap(30);
     expect(one.seen).toEqual([]);
   });
@@ -192,7 +230,13 @@ describe("hearing the core", () => {
     expect(mocks.unlistened).toEqual([]);
     leaveTwo();
     await nap(20);
-    expect(mocks.unlistened.sort()).toEqual(["brain", "brought", "saved"]);
+    expect(mocks.unlistened.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
     expect(pluginsHear).toHaveBeenLastCalledWith([]);
   });
 
@@ -202,8 +246,8 @@ describe("hearing the core", () => {
     await nap(20);
     hall.join("two", plugin(["tasks"]).listener);
     await nap(20);
-    expect(mocks.subscribed).toHaveLength(6);
-    expect(mocks.handlers.size).toBe(3);
+    expect(mocks.subscribed).toHaveLength(10);
+    expect(mocks.handlers.size).toBe(5);
   });
 
   it("unsubscribes when the last plugin is found stopped", async () => {
@@ -214,7 +258,13 @@ describe("hearing the core", () => {
     one.bridge.stop();
     hall.tell("tasks");
     await nap(20);
-    expect(mocks.unlistened.sort()).toEqual(["brain", "brought", "saved"]);
+    expect(mocks.unlistened.sort()).toEqual([
+      "agentsDoor",
+      "agentsTurned",
+      "brain",
+      "brought",
+      "saved",
+    ]);
     expect(pluginsHear).toHaveBeenLastCalledWith([]);
   });
 

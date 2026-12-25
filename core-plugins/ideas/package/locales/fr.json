@@ -1,0 +1,24 @@
+{
+  "name": "Idées",
+  "description": "Des idées en vrac sur une seule feuille : note-les, trie-les et fais de chacune une tâche ou range-la dans son document.",
+  "keywords": ["notes", "remue-méninges", "capture", "mur"],
+  "about": "Un mur pour les idées en vrac : note chacune en quelques mots, trie-les et enlève celles qui ne servent plus.\n\nQuand une idée grandit, fais-en une tâche, ou range-la dans un document ou à un jour du journal, et ouvre l'endroit où elle est allée. Depuis la capture rapide, le mode Idée en laisse une sans ouvrir le mur.\n\nSi tu la désactives, tes idées restent dans leur document, en Markdown. Elle ne se connecte jamais à Internet.",
+  "captures": {
+    "idea": {
+      "title": "Idée",
+      "hint": "Noter une idée en vrac",
+      "to": "Idées"
+    }
+  },
+  "permissions": {
+    "ui.sheets-others": "Montrer les idées comme des notes sur un mur.",
+    "docs.read": "Ouvrir les idées et nommer les documents où en classer une.",
+    "docs.write": "Garder ce qui change dans Idées et classer une idée dans le document choisi.",
+    "docs.write kind:diary": "Porter une idée à la page du journal choisie.",
+    "docs.locked": "Montrer les idées sur le mur, en lecture seule, quand leur document est verrouillé ou archivé.",
+    "tasks.write": "Transformer une idée en tâche.",
+    "tasks.read": "Nommer et ouvrir la tâche où une idée est passée. Seule celle-ci est lue, jamais la liste.",
+    "ui.open": "Ouvrir la tâche ou le document où une idée est passée.",
+    "ui.capture": "Ajouter le mode Idée à la saisie rapide."
+  }
+}

@@ -1,12 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import type { OpenPlugin } from "tisty-api";
 import type { Finished } from "tisty-editor/read";
 import type { PieceShowing } from "../pieceWindow";
+import type { OpenPlugin } from "./pluginOpened";
 
 export interface Unfinished {
   name: string;
   html: string;
+  /** The plugins its blocks may go to. */
+  lent?: readonly string[];
 }
 
 export const finishingAsked = (): Promise<Unfinished[]> => invoke("finishing_asked");
@@ -27,13 +29,14 @@ export type BlockShowing = {
   language: string;
   window: string;
   plugin: OpenPlugin;
+  asks: boolean;
 };
 
 export type Showing =
   | PieceShowing
   | { kind: "diagram"; paper: Viewed; source: string }
   | BlockShowing
-  | { kind: "plugin"; id: string };
+  | { kind: "plugin"; id: string; permission: string | null };
 
 export const viewShown = (): Promise<Showing> => invoke("view_shown");
 

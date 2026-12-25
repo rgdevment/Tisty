@@ -11,6 +11,8 @@ workspace = true
 
 [features]
 contract = ["dep:schemars"]
+# Downloads an official for a build to carry, which no running Tisty does: only tisty-officials turns it on.
+officials = []
 
 # What a plugin may ask for and who vouches for it: data alone, so nothing here loads or runs a plugin.
 [dependencies]
@@ -23,7 +25,9 @@ semver.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 schemars = { workspace = true, optional = true }
+tisty-markdown = { workspace = true, default-features = false }
 ulid.workspace = true
+unicode-normalization.workspace = true
 url.workspace = true
 zip.workspace = true
 

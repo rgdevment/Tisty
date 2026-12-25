@@ -7,15 +7,16 @@ use tisty_core::api::syncing::agents::{Ledger, Seen, Standing, Target};
 use tisty_core::model::{FolderId, Kept};
 use tisty_core::{Op, State};
 
+pub(crate) use super::agent_rewrite::{rewritten, rewritten_by};
 use super::agents_gate::gate_of;
 use super::agents_homes::{self, Rooms, cannot, subfolders_made};
+use crate::plugin_native::{AGENTS, went};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
-use tisty_core::api::documents::history;
 
 // Past 2,000 lines a side the line matcher gives up, and every line would read as changed.
-const LINES_AT_MOST: usize = 2_000;
+pub(crate) const LINES_AT_MOST: usize = 2_000;
 
 pub(crate) fn here() -> String {
     tisty_core::machine::here().unwrap_or_default()
@@ -783,6 +784,19 @@ fn led_in(
     }
 }
 
+/// Without its plugin Tisty writes in no agent's file, and what it wrote stays as it is.
+pub(crate) fn agents_write(session: &Session) -> bool {
+    !went(&session.paths.plugins(), AGENTS)
+}
+
+// Said rather than skipped where the person asks for a write.
+pub(crate) fn asked_to_write(session: &Session) -> Answer<()> {
+    match agents_write(session) {
+        true => Ok(()),
+        false => Err(Refusal::of("pluginWentAgents")),
+    }
+}
+
 pub(crate) fn round_now(session: &Session, homes: &Homes, ledger: &mut Ledger) -> Rounded {
     round_through(session, homes, ledger, gated(session, ledger))
 }
@@ -798,7 +812,7 @@ pub(crate) fn round_through(
 }
 
 // An earlier build marked no line: a file it wrote nothing but its line into, or one still holding it, had it put there.
-fn marked_led(data: &Path, ledger: &mut Ledger, placed: &[Placed]) {
+pub(crate) fn marked_led(ledger: &mut Ledger, placed: &[Placed]) -> bool {
     let mut marked = false;
     let legacy = placed
         .iter()
@@ -814,9 +828,7 @@ fn marked_led(data: &Path, ledger: &mut Ledger, placed: &[Placed]) {
             marked = true;
         }
     }
-    if marked {
-        let _ = ledger.keep(data);
-    }
+    marked
 }
 
 // Files just brought are taken as they stand before the round, so what joins them is written over them with a backup.
@@ -827,6 +839,10 @@ fn round_after(
     brought: &[(String, PathBuf)],
     gate: Gate,
 ) -> Rounded {
+    // Skipped whole: a round with nothing let in would take out the hooks and copies that stay.
+    if !agents_write(session) {
+        return Rounded::default();
+    }
     let data = session.paths.data();
     let taken = ledger.taken_all(gate.admitted().iter().map(agents::Admitted::file));
     let let_in = agents_homes::let_in(&gate, ledger);
@@ -840,13 +856,15 @@ fn round_after(
     let mut adopted = false;
     for (file, at) in brought {
         if let Some(one) = placed.iter().find(|one| one.target.at == *at) {
-            adopted |= agents::adopted(ledger, &one.target, file);
+            adopted |= agents::adopted(data, ledger, &one.target, file);
         }
     }
     if adopted {
         let _ = ledger.keep(data);
     }
-    marked_led(data, ledger, &placed);
+    if marked_led(ledger, &placed) {
+        let _ = ledger.keep(data);
+    }
     let rooted = root_of(&session.state).is_some();
     let loose = loose_in(homes, &gate, ledger, &placed, rooted)
         .into_iter()
@@ -1078,6 +1096,9 @@ pub fn consented_here(
     here: &str,
     sync: Option<bool>,
 ) -> Answer<Known> {
+    if sync == Some(true) {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     let syncs = sync.unwrap_or(ledger.consented() && ledger.syncs(""));
     ledger.consent(true);
@@ -1121,6 +1142,9 @@ pub fn kept_side(
     at: &str,
     tisty: bool,
 ) -> Answer<Rounded> {
+    if tisty {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     let placed = placed_at(session, homes, &ledger, at)?;
     match tisty {
@@ -1164,37 +1188,6 @@ pub(crate) fn rewritten_twins(
     Ok(())
 }
 
-// The document's former words stay in its history, which is Tisty's side of the backup.
-pub(crate) fn rewritten(session: &mut Session, file: &str, body: &str) -> Answer<()> {
-    rewritten_by(session, file, body, None)
-}
-
-/// Written as `via`, so the document's history keeps what it said before whoever wrote it last.
-pub(crate) fn rewritten_by(
-    session: &mut Session,
-    file: &str,
-    body: &str,
-    via: Option<String>,
-) -> Answer<()> {
-    let docs = session.paths.docs();
-    let at = tisty_core::api::documents::docs::resolve(&docs, file).map_err(cannot)?;
-    let print = tisty_core::api::documents::docs::print_of(&at)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?
-        .unwrap_or_default();
-    let writer = history::Writer::now(session.paths.data(), via.clone());
-    let made = tisty_core::api::documents::docs::rewrite(&docs, &writer, file, body, &print)
-        .map_err(cannot)?;
-    match made {
-        tisty_core::api::documents::docs::Rewrite::Made { .. } => {
-            session.retell_written(file, body, via);
-            Ok(())
-        }
-        tisty_core::api::documents::docs::Rewrite::Moved => {
-            Err(Refusal::about("documentMoved", file.to_string()))
-        }
-    }
-}
-
 pub fn turned(
     session: &Session,
     homes: &Homes,
@@ -1202,6 +1195,9 @@ pub fn turned(
     assistant: Option<&str>,
     on: bool,
 ) -> Answer<Rounded> {
+    if on {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     match assistant {
         Some(id) => ledger.turn(id, on),
@@ -1227,7 +1223,7 @@ fn adopted_as_they_stand(session: &Session, homes: &Homes, ledger: &mut Ledger) 
             .iter()
             .find(|piece| places::own(piece.card(), &one.target.assistant));
         if let Some(piece) = own {
-            agents::adopted(ledger, &one.target, piece.file());
+            agents::adopted(session.paths.data(), ledger, &one.target, piece.file());
         }
     }
 }
@@ -1256,8 +1252,7 @@ pub fn loosened(
             unlead(data, &mut ledger, &target);
         }
         false => {
-            ledger.forget(&target.at);
-            ledger.keep(data).map_err(refused)?;
+            agents::let_go(data, &mut ledger, &target).map_err(refused)?;
         }
     }
     Ok(round_now(session, homes, &mut ledger))
@@ -1304,6 +1299,7 @@ pub fn emptied(session: &mut Session, homes: &Homes, here: &str) -> Answer<bool>
 }
 
 pub fn led_again(session: &Session, homes: &Homes, here: &str) -> Answer<Rounded> {
+    asked_to_write(session)?;
     let data = session.paths.data();
     let mut ledger = Ledger::open(data, here);
     let placed = places::targets(homes, &gated(session, &ledger), &ledger);
@@ -1431,14 +1427,19 @@ pub fn agents_keep(
 
 #[tauri::command(async)]
 pub fn agents_turn(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     assistant: Option<String>,
     on: bool,
 ) -> Answer<Rounded> {
     let homes = homes()?;
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    turned(&session, &homes, &here(), assistant.as_deref(), on)
+    let round = {
+        let mut session = held(&session);
+        joined_here(&mut session)?;
+        turned(&session, &homes, &here(), assistant.as_deref(), on)?
+    };
+    let _ = crate::to_window::ToWindow::AgentsTurned.everywhere(&app);
+    Ok(round)
 }
 
 #[tauri::command(async)]
@@ -1450,6 +1451,9 @@ pub fn agents_round(session: tauri::State<'_, Mutex<Session>>) -> Answer<Rounded
 }
 
 pub(crate) fn round_here(session: &mut Session, homes: &Homes, here: &str) -> Answer<Rounded> {
+    if !agents_write(session) {
+        return Ok(Rounded::default());
+    }
     joined_here(session)?;
     untagged(session);
     uncarded_let_go(session)?;

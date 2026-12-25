@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::directory::{self, Directory, Entry, Index, Shown};
+use crate::directory::{self, Directory, Entry, Index, Release, Shown};
 use crate::keys::{self, Keys, Roots};
 use crate::manifest;
 use crate::package::Package;
@@ -22,6 +22,8 @@ pub struct Samples {
     pub roots: Roots,
     pub community: Key,
     pub next: Key,
+    pub officials: Key,
+    pub next_officials: Key,
     pub ed25519: Key,
     pub signed: BTreeMap<String, Sealed>,
 }
@@ -65,9 +67,22 @@ pub fn entry(id: &str) -> Entry {
     Entry {
         id: id.to_owned(),
         name: "Kanban".to_owned(),
-        version: "1.0.0".to_owned(),
         description: Some("A board for tasks".to_owned()),
-        tags: vec!["board".to_owned()],
+        author: "Ana".to_owned(),
+        categories: vec!["planning".to_owned()],
+        keywords: vec!["board".to_owned()],
+        locales: BTreeMap::new(),
+        versions: vec![release("1.0.0")],
+    }
+}
+
+pub fn release(version: &str) -> Release {
+    Release {
+        version: version.to_owned(),
+        on: "2026-12-24".to_owned(),
+        api: "1.0.0".to_owned(),
+        tisty: ">=1.0.0".to_owned(),
+        platforms: ["windows", "macos", "linux"].map(str::to_owned).to_vec(),
         permissions: vec![Shown {
             id: "store.own".to_owned(),
             required: true,
@@ -75,7 +90,7 @@ pub fn entry(id: &str) -> Entry {
         zip: "https://example.com/kanban.zip".to_owned(),
         sha256: "a".repeat(64),
         size: 100,
-        prints: vec!["b".repeat(64)],
+        print: "b".repeat(64),
     }
 }
 
@@ -84,6 +99,7 @@ pub fn directory(issued: u64) -> Directory {
         issued,
         entries: vec![entry("kanban-board")],
         withdrawn: Vec::new(),
+        abouts: None,
     }
 }
 
@@ -126,8 +142,15 @@ fn makes_the_samples() {
     let made = Made {
         at: tempfile::tempdir().unwrap(),
     };
-    let [main, spare, community, next] =
-        ["main", "spare", "community", "next"].map(|name| made.key(name, &[]));
+    let [main, spare, community, next, officials, next_officials] = [
+        "main",
+        "spare",
+        "community",
+        "next",
+        "officials",
+        "next-officials",
+    ]
+    .map(|name| made.key(name, &[]));
     let ed25519 = made.key("ed25519", &["-E"]);
     let roots = Roots { main, spare };
     let mut signed = BTreeMap::new();
@@ -139,7 +162,9 @@ fn makes_the_samples() {
         serial: 1,
         until: UNTIL,
         community: Some(community.clone()),
+        officials: None,
         revoked: Vec::new(),
+        packages: Vec::new(),
     };
     let rotated = Keys {
         serial: 2,
@@ -175,6 +200,31 @@ fn makes_the_samples() {
         "main",
         keys::to_sign(&roots.main, &naming(&ed25519)),
     );
+    keep(
+        "naming-officials",
+        "main",
+        keys::to_sign(
+            &roots.main,
+            &Keys {
+                serial: 5,
+                officials: Some(officials.clone()),
+                ..first.clone()
+            },
+        ),
+    );
+    keep(
+        "officials-rotated",
+        "main",
+        keys::to_sign(
+            &roots.main,
+            &Keys {
+                serial: 6,
+                officials: Some(next_officials.clone()),
+                revoked: vec![officials.clone()],
+                ..first.clone()
+            },
+        ),
+    );
     keep("list-ed25519", "ed25519", keys::to_sign(&ed25519, &first));
     keep("not-a-root", "next", keys::to_sign(&roots.main, &rotated));
     let mut later = serde_json::to_value(&first).unwrap();
@@ -186,11 +236,12 @@ fn makes_the_samples() {
         worded("tisty.plugin.keys.v1", &roots.main, later),
     );
 
-    let sealing = |by: &Key, level: Level, id: &str| {
-        let package = package(id, "1.0.0", b"x");
+    let sealing_at = |by: &Key, level: Level, id: &str, version: &str| {
+        let package = package(id, version, b"x");
         let said = manifest::read(package.manifest()).unwrap();
         trust::to_sign(by, level, &said, &package)
     };
+    let sealing = |by: &Key, level: Level, id: &str| sealing_at(by, level, id, "1.0.0");
     keep(
         "listed",
         "community",
@@ -204,7 +255,42 @@ fn makes_the_samples() {
     keep(
         "posing",
         "community",
-        sealing(&community, Level::Reviewed, "brain"),
+        sealing(&community, Level::Reviewed, "brainsty"),
+    );
+    keep(
+        "own-listed",
+        "officials",
+        sealing(&officials, Level::Listed, "brainsty"),
+    );
+    keep(
+        "own",
+        "officials",
+        sealing(&officials, Level::Reviewed, "brainsty"),
+    );
+    keep(
+        "own-far-ahead",
+        "officials",
+        sealing_at(&officials, Level::Reviewed, "brainsty", "99.0.0"),
+    );
+    keep(
+        "own-far-behind",
+        "officials",
+        sealing_at(&officials, Level::Reviewed, "brainsty", "0.0.1"),
+    );
+    keep(
+        "own-later",
+        "officials",
+        sealing(&officials, Level::Reviewed, "tisty-notes"),
+    );
+    keep(
+        "own-over-another",
+        "officials",
+        sealing(&officials, Level::Reviewed, "kanban-board"),
+    );
+    keep(
+        "own-sealed-again",
+        "next-officials",
+        sealing(&next_officials, Level::Reviewed, "brainsty"),
     );
     keep(
         "listed-ed25519",
@@ -242,6 +328,8 @@ fn makes_the_samples() {
         roots,
         community,
         next,
+        officials,
+        next_officials,
         ed25519,
         signed,
     };

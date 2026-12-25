@@ -12,7 +12,7 @@ This page covers three things:
 
 Linking one document to another is in [[Linking documents|Linking-Documents]].
 
-![The cards of «Renew the car insurance» and «Change the car tyres» in the «Car» document, each with its list, Finance, and «1 of 3 steps»; the second one also with its date](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/en/card.png)
+![The cards of «Renew the car insurance» and «Change the car tyres» in the «Car» document, each with its list, Finance, and «1 of 3 steps»; the second one also with its date](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/en/card.png)
 
 ## When it helps
 
@@ -60,7 +60,7 @@ The card is `![Change the tyres](tisty:task/…)`.
    The marks are painted as you type. `/` inside the field offers what it offers in the quick capture: a date, a list, a priority.
 5. Press `Enter`. The task is created with its date, its list, its tags and its priority. Its card stays in that place of the document.
 
-![The «A new task» field open in the building's November minutes: «Call the administrator tomorrow 10am #condominium !», with the tag and the date already painted below](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-new-task.png)
+![The «A new task» field open in the building's November minutes: «Call the administrator tomorrow 10am #condominium !», with the tag and the date already painted below](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-new-task.png)
 
 - **`Esc` lets it go** without creating anything.
 - `Enter` on an empty line creates nothing. The field says «A title is required» and stays open.
@@ -78,7 +78,7 @@ A task created from a document remembers the document and the section you wrote 
 
 A task that came from an idea in Ideas shows the same.
 
-![The page of «Check the gate hinges», already done: its description with the link to the November minutes, its history and Born in, which names the November minutes](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-born-in.png)
+![The page of «Check the gate hinges», already done: its description with the link to the November minutes, its history and Born in, which names the November minutes](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-born-in.png)
 
 **Linked from**
 
@@ -103,7 +103,7 @@ How parts work is in [[Tasks|Tasks#steps-and-parts]].
 
 ## A document that goes with its task
 
-A project's document can name its parent task, in a line of its front matter: `with_task: <the task's id>`. Tisty's skills write it when they make the project. You can also name it yourself, in **About the document**, under «Parent task», with **Name a task**.
+A project's document can name its parent task, in a line of its front matter: `with_task: <the task's id>`. Tisty's skills write it when they make the project. You can also name it yourself, in the document's panel, in **Info**, under «Parent task», with **Name a task**.
 
 - While the task is open, the document stays in the library.
 - When the task is closed, the document goes to the archive with it.

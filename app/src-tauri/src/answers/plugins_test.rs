@@ -1,8 +1,13 @@
+use super::asked::granted;
+use super::asked::offered;
+use super::rows::standing;
 use super::*;
 use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
 use tisty_plugin::package::sha256;
+use tisty_plugin::permission::rule_of;
+use tisty_plugin::runs::Stated;
 
 #[path = "plugins_unserved_test.rs"]
 mod unserved;
@@ -53,6 +58,7 @@ fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
         package,
         source: Source::Folder(folder.path().to_path_buf()),
         backing: None,
+        replaces: None,
     };
     (folder, judged)
 }
@@ -120,6 +126,7 @@ fn chosen(
         },
         accepted: if warning_read { every } else { Vec::new() },
         within: BTreeMap::new(),
+        unverified: true,
     };
     chosen_record(judged, &marked, community, cache, &state)
 }
@@ -204,6 +211,39 @@ fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
 }
 
 #[test]
+fn a_package_that_names_tistys_own_folders_is_refused_naming_them() {
+    use tisty_platform::{Current, Folders};
+    let home = Current.home().unwrap();
+    let data = Current.defaults().unwrap().data;
+    let Ok(under) = data.strip_prefix(&home) else {
+        return;
+    };
+    let names: Vec<_> = under
+        .components()
+        .map(|one| one.as_os_str().to_string_lossy())
+        .collect();
+    let own = format!("{{home}}/{}/docs/**", names.join("/"));
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, &perm("linked.read", false));
+    let linked = format!(r#""linked":["{{home}}/.claude/skills/**","{own}"],"contributes""#);
+    std::fs::write(
+        folder.path().join("manifest.json"),
+        text.replace(r#""contributes""#, &linked),
+    )
+    .unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    let told = said(&looked);
+    assert_eq!(told["kind"], "refused");
+    assert_eq!(told["code"], "ownFolder");
+    assert_eq!(told["about"], own);
+    assert!(judged.is_none());
+}
+
+#[test]
 fn a_card_without_outside_files_has_an_empty_list() {
     let folder = loose(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
@@ -219,7 +259,7 @@ fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to(
         serde_json::json!({
             "kind": format!("{ID}/{name}"),
             "marker": { "field": "kind", "value": format!("{ID}/{name}") },
-            "made_by": made_by,
+            "madeBy": made_by,
             "write": { "mode": mode, "signed": false, "rewrite": rewrite, "attach": attach },
         })
     };
@@ -294,7 +334,7 @@ fn a_loose_package_is_refused_while_community_plugins_are_off() {
 }
 
 #[test]
-fn a_package_whose_id_is_already_recorded_is_already_installed() {
+fn one_recorded_with_no_package_left_takes_no_other_in_its_place() {
     let folder = loose(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
     let records = cache.path().join(RECORDS);
@@ -308,28 +348,27 @@ fn a_package_whose_id_is_already_recorded_is_already_installed() {
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
-    assert_eq!(said(&looked)["code"], "alreadyInstalled");
-    assert_eq!(said(&looked)["about"], ID);
+    assert_eq!(said(&looked)["code"], "unbacked");
     assert!(judged.is_none());
 }
 
 #[test]
-fn a_critical_permission_required_of_a_loose_package_is_over_the_ceiling() {
-    let folder = loose(&[perm("processes.run", true)]);
+fn a_loose_package_that_has_to_change_tisty_is_over_the_ceiling() {
+    let folder = loose(&[perm("settings.tisty", true)]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "overCeiling");
-    assert_eq!(said(&looked)["about"], "processes.run");
+    assert_eq!(said(&looked)["about"], "settings.tisty");
     assert!(judged.is_none());
 }
 
 #[test]
-fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_warned() {
+fn a_loose_package_is_offered_its_risks_and_nothing_is_held_back() {
     let folder = loose(&[
-        perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        perm("processes.run", true),
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
@@ -337,10 +376,9 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
     let (looked, _) = looked_at(folder.path(), true, cache.path());
 
     let card = said(&looked);
-    assert_eq!(card["withheld"][0]["id"], "network");
-    assert_eq!(card["withheld"][0]["class"], "risky");
-    assert_eq!(card["optional"].as_array().unwrap().len(), 0);
-    assert!(card["warnedRequired"].is_null());
+    assert_eq!(card["warnedRequired"]["ids"][0], "processes.run");
+    assert_eq!(card["optional"][0]["id"], "network.fetch");
+    assert!(card["withheld"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -359,9 +397,82 @@ fn a_folder_is_loose_even_with_a_seal_beside_what_it_holds() {
 }
 
 #[test]
+fn a_package_taken_back_does_not_come_in_loose_from_a_folder_nor_a_zip() {
+    let folder = loose(&[perm("processes.run", true)]);
+    let (_room, zipped) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+    let print = looked_at(folder.path(), true, cache.path())
+        .1
+        .unwrap()
+        .package
+        .print();
+    let keys = tisty_plugin::keys::Keys {
+        packages: vec![print],
+        ..crate::plugin_samples::samples().list("list")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: 1,
+    };
+
+    for at in [folder.path(), &zipped] {
+        let (looked, judged) = looked_trusting(at, true, cache.path(), trust);
+
+        assert_eq!(said(&looked)["code"], "sealTakenBack");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sends() {
+    let (_folder, judged) = judged_loose(&[
+        perm("store.own", true),
+        perm("processes.run", true),
+        perm("platform.wsl", true),
+    ]);
+    let cache = tempfile::tempdir().unwrap();
+    let key = |id: &str| key_of(id, &Reach::Everything);
+    let installing = |accepted: &[&str]| {
+        let marked = Marked {
+            taken: Vec::new(),
+            accepted: accepted.iter().map(|id| key(id)).collect(),
+            within: BTreeMap::new(),
+            unverified: true,
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    for some in [&[][..], &["processes.run"], &["platform.wsl"]] {
+        let unread = installing(some).unwrap_err();
+        assert_eq!(unread.code, "warningUnread", "{some:?}");
+    }
+    let record = installing(&["processes.run", "platform.wsl"]).unwrap();
+    assert_eq!(
+        granted_ids(&record),
+        ["store.own", "processes.run", "platform.wsl"]
+    );
+}
+
+#[test]
+fn a_loose_package_installs_only_past_the_last_warning() {
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let install = |unverified| {
+        let marked = Marked {
+            unverified,
+            ..Marked::default()
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    assert_eq!(install(false).unwrap_err().code, "unverified");
+    assert_eq!(granted_ids(&install(true).unwrap()), ["store.own"]);
+}
+
+#[test]
 fn one_of_tistys_own_never_installs_from_a_folder() {
     let folder = tempfile::tempdir().unwrap();
-    write_package(folder.path(), "brain", &[]);
+    write_package(folder.path(), "brainsty", &[]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
@@ -374,7 +485,7 @@ fn one_of_tistys_own_never_installs_from_a_folder() {
 fn a_listed_package_asking_a_risky_permission_warns_with_the_risky_class() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let admission = &judged.admission;
@@ -383,7 +494,7 @@ fn a_listed_package_asking_a_risky_permission_warns_with_the_risky_class() {
     let required = warning(admission.is_official(), admission.required());
 
     assert_eq!(all.class, "risky");
-    assert_eq!(all.ids, ["network"]);
+    assert_eq!(all.ids, ["network.fetch"]);
     assert!(required.is_none());
 }
 
@@ -398,14 +509,14 @@ fn the_warning_takes_the_highest_class_among_the_risky_and_critical() {
     };
     let asked = [
         permission("store.own"),
-        permission("sync.round"),
+        permission("sync.run"),
         permission("sync.linked"),
     ];
 
     let warned = warning(false, asked.iter()).unwrap();
 
     assert_eq!(warned.class, "critical");
-    assert_eq!(warned.ids, ["sync.round", "sync.linked"]);
+    assert_eq!(warned.ids, ["sync.run", "sync.linked"]);
 }
 
 #[test]
@@ -578,6 +689,7 @@ fn only_what_was_marked_is_granted_beside_the_required() {
     let taking = |id: &str| {
         let marked = Marked {
             taken: vec![key_of(id, &Reach::Everything)],
+            unverified: true,
             ..Marked::default()
         };
         chosen_record(&judged, &marked, true, cache.path(), &state)
@@ -598,7 +710,7 @@ fn only_what_was_marked_is_granted_beside_the_required() {
 fn a_risky_grant_whose_warning_was_not_read_is_refused() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
@@ -608,7 +720,7 @@ fn a_risky_grant_whose_warning_was_not_read_is_refused() {
     let required_only = chosen(&judged, "required", false, true, cache.path()).unwrap();
 
     assert_eq!(unread.code, "warningUnread");
-    assert_eq!(granted_ids(&read), ["store.own", "network"]);
+    assert_eq!(granted_ids(&read), ["store.own", "network.fetch"]);
     assert_eq!(granted_ids(&required_only), ["store.own"]);
 }
 
@@ -634,6 +746,7 @@ fn a_pick_for_a_list_that_is_gone_refuses_the_install() {
 
     let marked = Marked {
         within,
+        unverified: true,
         ..Marked::default()
     };
 
@@ -724,15 +837,15 @@ fn a_package_written_again_replaces_the_one_before() {
 
 #[test]
 fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
-    let kept = record(ID, "2.0.0", Provenance::Loose);
+    let kept = record(ID, "0.9.0", Provenance::Loose);
 
     assert_eq!(
         standing(&kept, true, false, true),
-        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
+        ("disabled", Some("apiOther"), Some("0.9.0".to_owned()))
     );
     assert_eq!(
         standing(&kept, false, false, true),
-        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
+        ("disabled", Some("apiOther"), Some("0.9.0".to_owned()))
     );
 }
 
@@ -785,7 +898,7 @@ fn a_plugin_nothing_backs_waits_and_says_why_whatever_else_is_on() {
             );
         }
     }
-    let old = record(ID, "2.0.0", Provenance::Loose);
+    let old = record(ID, "0.9.0", Provenance::Loose);
     assert_eq!(standing(&old, true, false, false).1, Some("apiOther"));
 }
 
@@ -815,15 +928,56 @@ fn a_doubted_plugin_is_read_again_unless_its_new_version_waits_for_an_answer() {
 }
 
 #[test]
+fn a_row_tells_what_its_package_says_and_nothing_once_the_package_is_another() {
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+
+    let said = says_of(cache.path(), &record, "es").unwrap();
+    assert_eq!((&*said.description, &*said.author), ("A board.", "Ana"));
+
+    record.print = "another".to_owned();
+    assert_eq!(says_of(cache.path(), &record, "es"), None);
+}
+
+#[test]
+fn a_row_tells_what_it_is_filed_under_and_found_by_in_the_language_of_the_person() {
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let package = cache.path().join(PACKAGES).join(ID);
+    let manifest = package.join("manifest.json");
+    let mut said: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    said["categories"] = serde_json::json!(["planning"]);
+    said["keywords"] = serde_json::json!(["board"]);
+    std::fs::write(&manifest, said.to_string()).unwrap();
+    std::fs::create_dir_all(package.join("locales")).unwrap();
+    std::fs::write(
+        package.join("locales/es.json"),
+        r#"{"keywords":["tablero"]}"#,
+    )
+    .unwrap();
+    record.print = tisty_plugin::approved::laid(&package).unwrap().print();
+
+    for (tongue, word) in [("es", "tablero"), ("en", "board")] {
+        let said = says_of(cache.path(), &record, tongue).unwrap();
+        assert_eq!(said.categories, ["planning"]);
+        assert_eq!(said.keywords, [word]);
+    }
+}
+
+#[test]
 fn an_official_nothing_backs_is_not_told_as_tistys_own() {
     let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
+    let cache = tempfile::tempdir().unwrap();
     let told = |backed: bool| {
         let row = row_of(
+            cache.path(),
             &kept,
             true,
             &tisty_plugin::safe::Launches::default(),
             &tisty_plugin::health::Marks::default(),
             backed,
+            &Locales::new(),
         );
         (row.official, row.standing, row.why)
     };
@@ -852,7 +1006,7 @@ fn refusals_that_say_the_package_is_unsound_all_say_malformed() {
         Refused::GuideMissing,
         Refused::GuideUnasked,
         Refused::Unfitting {
-            id: "network".to_owned(),
+            id: "network.fetch".to_owned(),
             field: "hosts",
         },
     ] {
@@ -876,12 +1030,16 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("reserved", Some("agents".to_owned()))
     );
     assert_eq!(
+        code(&Refused::TistysName("Diario".to_owned())),
+        ("reserved", Some("Diario".to_owned()))
+    );
+    assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),
         ("reviewedFence", Some("mermaid".to_owned()))
     );
     assert_eq!(
-        code(&Refused::WarningUnread("network".to_owned())),
-        ("warningUnread", Some("network".to_owned()))
+        code(&Refused::WarningUnread("network.fetch".to_owned())),
+        ("warningUnread", Some("network.fetch".to_owned()))
     );
     assert_eq!(
         code(&Refused::AlreadyInstalled(ID.to_owned())),
@@ -909,6 +1067,7 @@ fn the_ceiling_the_seal_and_the_update_refusals_have_their_own_words() {
     assert_eq!(code(&seal(SealFault::Broken)), ("seal", None));
     assert_eq!(code(&seal(SealFault::Expired)), ("sealExpired", None));
     assert_eq!(code(&seal(SealFault::Revoked)), ("sealRevoked", None));
+    assert_eq!(code(&seal(SealFault::TakenBack)), ("sealTakenBack", None));
     assert_eq!(
         code(&Refused::NotNewer("1.0.0".to_owned())),
         ("notAnUpdate", None)
@@ -1021,6 +1180,62 @@ fn what_backed_a_plugin_is_kept_when_it_installs_and_goes_when_it_is_removed() {
 }
 
 #[test]
+fn one_the_community_vouches_for_goes_in_by_no_path_while_the_switch_is_off() {
+    let (samples, cache) = (
+        crate::plugin_samples::samples(),
+        tempfile::tempdir().unwrap(),
+    );
+    let (folder, list) = (loose(&[]), samples.list("list"));
+    let (_room, zip) = zip_of(folder.path());
+    let trust = Trust {
+        keys: Some(&list),
+        now: 1,
+    };
+    for (seal, provenance) in [
+        ("listed", Provenance::Listed),
+        ("reviewed", Provenance::Reviewed),
+    ] {
+        let seal = samples.seal(seal);
+        let judge = |community| {
+            let at = LookingAt {
+                seal: Some(&seal),
+                list: Some(&samples.signed["list"]),
+                trust,
+                expected: None,
+                community,
+                cache: cache.path(),
+            };
+            let contents = read_folder(folder.path()).unwrap().unwrap();
+            let mut judged = None;
+            let looked = judged_from(contents, None, &at, &mut judged);
+            (looked, judged)
+        };
+
+        let (looked, judged) = judge(false);
+        assert_eq!(said(&looked)["code"], "communityOff");
+        assert!(judged.is_none());
+
+        let judged = judge(true).1.expect("its seal holds");
+        assert_eq!(judged.admission.provenance(), provenance);
+        let install = chosen(&judged, "all", true, false, cache.path()).unwrap_err();
+        assert_eq!(install.code, "communityOff");
+        let marked = Marked {
+            unverified: true,
+            ..Marked::default()
+        };
+        let state = tisty_core::State::default();
+        let update = updates::answered(&judged, &marked, false, cache.path(), &state).unwrap_err();
+        assert_eq!(update.code, "communityOff");
+    }
+    for at in [folder.path(), &zip] {
+        let (looked, judged) = looked_trusting(at, false, cache.path(), trust);
+        assert_eq!(said(&looked)["code"], "communityOff");
+        assert!(judged.is_none());
+    }
+    assert!(installed(cache.path()).is_empty());
+}
+
+#[test]
 fn a_loose_plugin_leaves_nothing_of_what_backed_the_one_before_it() {
     let samples = crate::plugin_samples::samples();
     let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
@@ -1062,6 +1277,11 @@ fn a_held_package_missing_a_judged_file_asks_to_look_again() {
     assert!(!cache.path().join(PACKAGES).join(ID).exists());
 }
 
+pub(crate) fn installed_and_removed(paths: &tisty_core::Paths, record: &Installed) {
+    laid(paths, &record.id);
+    removed(paths, record).unwrap();
+}
+
 fn laid(paths: &tisty_core::Paths, id: &str) -> Installed {
     let one = record(id, "1.0.0", Provenance::Loose);
     let home = paths.plugins().join(PACKAGES).join(id);
@@ -1100,6 +1320,25 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 }
 
 #[test]
+fn a_removal_that_cannot_let_go_of_the_secrets_loses_nothing_of_the_plugin() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, ID);
+    let private = paths.private();
+    crate::plugin_secrets::unreadable_for(&private, ID);
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert!(crate::plugin_own::file(&private, ID).exists());
+    assert!(
+        records_at(&paths.plugins())
+            .join(format!("{ID}.json"))
+            .exists()
+    );
+    assert!(paths.plugins().join(PACKAGES).join(ID).exists());
+}
+
+#[test]
 fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_stopped_it() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
@@ -1123,16 +1362,16 @@ fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_st
 fn a_removed_official_loses_its_store_and_is_kept_away() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let gone = laid(&paths, "brain");
+    let gone = laid(&paths, "brainsty");
 
     removed(&paths, &gone).unwrap();
 
-    assert!(!crate::plugin_own::file(&paths.private(), "brain").exists());
+    assert!(!crate::plugin_own::file(&paths.private(), "brainsty").exists());
     assert!(
         paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("brain")
+            .join("brainsty")
             .exists()
     );
 }
@@ -1203,8 +1442,8 @@ fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
 fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let kept = laid(&paths, "brain");
-    let store = crate::plugin_own::file(&paths.private(), "brain");
+    let kept = laid(&paths, "brainsty");
+    let store = crate::plugin_own::file(&paths.private(), "brainsty");
     std::fs::remove_file(&store).unwrap();
     std::fs::create_dir_all(store.join("held")).unwrap();
 
@@ -1214,7 +1453,7 @@ fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
         !paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("brain")
+            .join("brainsty")
             .exists()
     );
 }
@@ -1338,7 +1577,7 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
 #[test]
 fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let theirs = record(ID, "1.0.0", Provenance::Loose);
-    let ours = record("brain", "1.0.0", Provenance::ReviewedToChangeTisty);
+    let ours = record("brainsty", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(
         standing(&theirs, true, true, true),
@@ -1492,16 +1731,12 @@ fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_
 }
 
 #[test]
-fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_above_the_medium_ceiling() {
+fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_changes_tisty() {
     let cache = tempfile::tempdir().unwrap();
     let (folder, _) = judged_listed(&[perm("store.own", true)]);
     let (_room, at) = zip_of(folder.path());
-    let (risky, _) = judged_listed(&[
-        perm("store.own", true),
-        r#"{"id":"network","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
-            .to_owned(),
-    ]);
-    let (_other, over) = zip_of(risky.path());
+    let changing = loose(&[perm("store.own", true), perm("docs.protect", true)]);
+    let (_other, over) = zip_of(changing.path());
 
     let (looked, _) = looked_at(&at, true, cache.path());
     let (refused, judged) = looked_at(&over, true, cache.path());
@@ -1589,6 +1824,40 @@ fn turning_community_off_closes_its_bridge_and_frame_at_once_and_keeps_the_offic
     assert_eq!(held(&session).config.plugins_community, Some(false));
 }
 
+#[cfg(not(tisty_flag = "community_plugins"))]
+#[test]
+fn a_build_that_takes_no_community_plugins_never_lets_them_in() {
+    let (_room, session, approved, live) = opened_both();
+
+    let refused = community_turned(true, &session, &approved, Some(&live)).unwrap_err();
+    assert_eq!(refused.code, "communityOff");
+    assert_eq!(held(&session).config.plugins_community, None);
+
+    held(&session)
+        .keep(|config| config.plugins_community = Some(true))
+        .unwrap();
+    assert!(!community_on(&held(&session)));
+    assert!(!community_waits(&held(&session)));
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn a_community_plugin_turned_off_is_no_reason_for_a_start_that_fails() {
+    let (_room, session, approved, _) = opened_both();
+    held(&session)
+        .keep(|config| config.plugins_community = Some(true))
+        .unwrap();
+    let home = held(&session).paths.plugins();
+    std::fs::create_dir_all(home.join(RECORDS)).unwrap();
+    recorded(&home, record("acme-tidy", "1.0.0", Provenance::Reviewed)).unwrap();
+    assert!(community_waits(&held(&session)));
+
+    crate::plugin_health::turned_off(&home, &approved, None, "acme-tidy").unwrap();
+
+    assert!(!community_waits(&held(&session)));
+}
+
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn turning_community_on_closes_nothing_and_answers_empty() {
     let (_room, session, approved, live) = opened_both();
@@ -1619,69 +1888,6 @@ fn a_pattern_the_person_takes_back_leaves_the_record_at_once() {
 
     let refusal = withdrawn_linked(cache.path(), ID, "{home}/.claude/CLAUDE.md").unwrap_err();
     assert_eq!(refusal.code, "notOffered");
-}
-
-fn paused_with(was: Vec<Grant>, asks: Vec<Grant>) -> Paused {
-    let mut kept = record(ID, "1.0.0", Provenance::Loose);
-    kept.version = "1.1.0".to_owned();
-    kept.print = "new".to_owned();
-    kept.granted = was;
-    Paused { record: kept, asks }
-}
-
-#[test]
-fn taking_a_paused_update_keeps_the_choice_already_there_and_sets_the_one_picked() {
-    let (state, list, folder) = world();
-    let mut before = grant("docs.read", Reach::Everything);
-    before.within = Some(folder.clone());
-    let paused = paused_with(vec![before], vec![grant("tasks.write", Reach::Everything)]);
-    let within = BTreeMap::from([(key_of("tasks.write", &Reach::Everything), list.clone())]);
-
-    let record = taken(paused, &within, &state).unwrap();
-
-    assert_eq!(granted_ids(&record), ["docs.read", "tasks.write"]);
-    assert_eq!(record.granted[0].within, Some(folder));
-    assert_eq!(record.granted[1].within, Some(list));
-}
-
-#[test]
-fn taking_a_paused_update_asks_nothing_again_of_what_was_already_narrowed() {
-    let (state, _, folder) = world();
-    let mut before = grant("docs.read", Reach::Everything);
-    before.within = Some(folder.clone());
-    let paused = paused_with(vec![before], vec![grant("links.read", Reach::Everything)]);
-
-    let record = taken(paused, &BTreeMap::new(), &state).unwrap();
-
-    assert_eq!(record.granted[0].within, Some(folder));
-    assert!(record.granted[1].within.is_none());
-}
-
-#[test]
-fn a_new_ask_that_must_be_narrowed_with_no_pick_refuses_with_scope_missing() {
-    let (state, _, _) = world();
-    let paused = paused_with(
-        Vec::new(),
-        vec![grant("tasks.read", Reach::List("Work".to_owned()))],
-    );
-
-    let refusal = taken(paused, &BTreeMap::new(), &state).unwrap_err();
-
-    assert_eq!(refusal.code, "scopeMissing");
-}
-
-#[test]
-fn a_new_ask_narrowed_to_a_place_that_does_not_exist_refuses_with_scope_gone() {
-    let (state, _, _) = world();
-    let paused = paused_with(Vec::new(), vec![grant("tasks.write", Reach::Everything)]);
-    let within = BTreeMap::from([(
-        key_of("tasks.write", &Reach::Everything),
-        ulid::Ulid::generate().to_string(),
-    )]);
-
-    let refusal = taken(paused, &within, &state).unwrap_err();
-
-    assert_eq!(refusal.code, "scopeGone");
 }
 
 fn asking_twice(list: &str) -> (Installed, String, String) {
@@ -1792,7 +1998,7 @@ fn only_what_is_asked_and_off_turns_on_and_only_what_is_on_turns_off() {
 }
 
 #[test]
-fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_was_read() {
+fn a_critical_permission_turns_on_only_once_its_warning_was_read() {
     let (state, _, _) = world();
     let key = key_of("linked.read", &Reach::Everything);
     let switch = |provenance, read| {
@@ -1801,39 +2007,12 @@ fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_w
         switched(kept, &key, true, read, None, &state)
     };
 
-    for provenance in [Provenance::Loose, Provenance::Listed] {
-        assert_eq!(switch(provenance, true).unwrap_err().code, "notOffered");
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        let unread = switch(provenance, false).unwrap_err();
+        assert_eq!(unread.code, "warningUnread");
+        let after = switch(provenance, true).unwrap();
+        assert_eq!(granted_ids(&after), ["linked.read"]);
     }
-    let unread = switch(Provenance::Reviewed, false).unwrap_err();
-    assert_eq!(unread.code, "warningUnread");
-    let after = switch(Provenance::Reviewed, true).unwrap();
-    assert_eq!(granted_ids(&after), ["linked.read"]);
-}
-
-#[test]
-fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_asks() {
-    let inbox = Reach::List("Inbox".to_owned());
-    let paused = paused_with(
-        Vec::new(),
-        vec![
-            grant("links.read", Reach::Everything),
-            grant("tasks.read", inbox.clone()),
-        ],
-    );
-
-    let shown = paused_update(&paused);
-
-    assert_eq!(shown.id, ID);
-    assert_eq!(shown.version, "1.1.0");
-    assert_eq!(shown.print, "new");
-    let keys: Vec<&str> = shown.asks.iter().map(|one| one.key.as_str()).collect();
-    assert_eq!(
-        keys,
-        [
-            key_of("links.read", &Reach::Everything),
-            key_of("tasks.read", &inbox)
-        ]
-    );
 }
 
 // Bytes deflate cannot shrink, so a file of them weighs what it holds once zipped.
@@ -1955,6 +2134,11 @@ fn the_new_refusals_have_their_own_words() {
         code(&Refused::UnknownLibrary("d3@7".to_owned())),
         ("library", Some("d3@7".to_owned()))
     );
+    let lent = Refused::NotLent {
+        library: "mermaid@12",
+        fence: "mermaid",
+    };
+    assert_eq!(code(&lent), ("libraryLent", Some("mermaid@12".to_owned())));
     for refusal in [
         Refused::BadField("tisty"),
         Refused::BundlesShared("mermaid".to_owned()),
@@ -2003,8 +2187,12 @@ fn a_folder_for_another_system_is_refused_naming_the_systems() {
 #[test]
 fn the_refusals_for_another_tisty_and_system_say_what_they_are_about() {
     assert_eq!(
-        code(&Refused::OtherTisty(">=1.70.0".to_owned())),
-        ("tistyOther", Some(">=1.70.0".to_owned()))
+        code(&Refused::OtherTisty("1.70.0".to_owned())),
+        ("tistyOther", Some("1.70.0".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::TistyEnds("<2.0.0".to_owned())),
+        ("tistyEnds", Some("<2.0.0".to_owned()))
     );
     assert_eq!(
         code(&Refused::OtherSystem("Windows, macOS".to_owned())),
@@ -2068,38 +2256,20 @@ fn what_a_row_has_off_carries_the_why_and_what_it_was_granted_does_not() {
 
     assert_eq!(off.len(), 1);
     assert_eq!(
-        serde_json::to_value(offered(off[0], &kept.stated)).unwrap()["why"],
+        serde_json::to_value(offered(off[0], &kept.stated, &Locales::new())).unwrap()["why"],
         "To add cards."
     );
     assert!(serde_json::to_value(granted(&one)).unwrap()["why"].is_null());
 }
 
-#[test]
-fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
-    let new = Grant {
-        required: true,
-        ..grant("tasks.write", Reach::Everything)
-    };
-    let mut record = record(ID, "1.0.0", Provenance::Loose);
-    record.stated = Stated::of(
-        &manifest::read(
-            manifest_text(
-                ID,
-                r#"{"id":"tasks.write","why":"To add cards, now.","required":true}"#,
-            )
-            .as_bytes(),
-        )
-        .unwrap(),
-    );
-    let paused = Paused {
-        record,
-        asks: vec![new],
-    };
-
-    let said = serde_json::to_value(paused_update(&paused)).unwrap();
-
-    assert_eq!(said["asks"][0]["why"], "To add cards, now.");
-}
-
 #[path = "plugins_mermaid_test.rs"]
 mod mermaid;
+
+#[path = "plugins_asked_test.rs"]
+mod asked_words;
+
+#[path = "plugins_own_test.rs"]
+mod own;
+
+#[path = "plugins_updates_test.rs"]
+mod updates_over;

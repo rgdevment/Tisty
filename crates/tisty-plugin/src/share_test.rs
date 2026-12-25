@@ -119,9 +119,9 @@ fn grants_declared_but_not_granted_do_not_make_a_provider() {
 }
 
 #[test]
-fn a_loose_plugin_holding_risky_grants_beyond_its_ceiling_is_no_provider() {
+fn a_loose_plugin_whose_risks_were_accepted_is_a_provider() {
     let one = record("sender-plugin", Provenance::Loose, full());
-    assert_eq!(provider(&one, &[(1, 0)]), Err(Withheld::NoProvider));
+    assert!(provider(&one, &[(1, 0)]).is_ok());
 }
 
 #[test]

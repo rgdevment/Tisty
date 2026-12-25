@@ -452,7 +452,7 @@ pub(in crate::mcp) fn folder(paths: &Paths, args: &Value) -> Result<Value, Refus
     if let Some(one) = state.folders.values().find(|one| {
         tisty_core::text::folded(&one.name) == wanted && (parent.is_none() || one.parent == parent)
     }) {
-        super::super::agents_kept::folder_left_out(&state, Some(one.id), &name)?;
+        super::super::agents_kept::folder_left_out(paths, &state, Some(one.id), &name)?;
         if state.folder_away(one.id) && (icon.is_some() || color.is_some()) {
             return Err(Refused::Tool(format!(
                 "{:?} is in the archive, and what it looks like is not changed while it is there.",
@@ -485,7 +485,7 @@ pub(in crate::mcp) fn folder(paths: &Paths, args: &Value) -> Result<Value, Refus
              instead of making another."
         )));
     }
-    super::super::agents_kept::folder_left_out(&state, parent, &name)?;
+    super::super::agents_kept::folder_left_out(paths, &state, parent, &name)?;
     let id = Ulid::generate();
     let order =
         tisty_core::order::last_of(state.under(parent).iter().map(|one| one.order.as_str()));

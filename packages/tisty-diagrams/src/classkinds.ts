@@ -12,7 +12,6 @@ export const KINDS: readonly (readonly [string, Word, string])[] = [
   ["..", "classDashed", "links"],
 ];
 
-/** The kinds of class the palette and the panel offer, by the `<<…>>` Mermaid writes them with. */
 export const SORTS: readonly (readonly [string | null, Word])[] = [
   [null, "classPlain"],
   ["interface", "classInterface"],

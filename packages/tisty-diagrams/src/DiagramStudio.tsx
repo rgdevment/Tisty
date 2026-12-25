@@ -12,8 +12,12 @@ export interface StudioProps {
   readonly locale: string;
   readonly draw: Draw;
   readonly copy: (text: string) => Promise<void>;
+  /** Told whether a field holds words the text does not have yet. One function for its life. */
+  readonly onTyping?: (typing: boolean) => void;
   readonly looks: Looks;
 }
+
+const unheard = () => {};
 
 function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onText" | "dark">>) {
   const t = useSay();
@@ -45,7 +49,6 @@ function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onTe
   );
 }
 
-/** The drawing to work on beside the Mermaid text it is made of; the app around it saves the text. */
 export function DiagramStudio({
   text,
   onText,
@@ -53,11 +56,12 @@ export function DiagramStudio({
   locale,
   draw,
   copy,
+  onTyping = unheard,
   looks,
 }: Readonly<StudioProps>) {
   const hands = useMemo(
-    () => ({ say: sayIn(dictionaryOf(locale)), draw, copy, looks }),
-    [locale, draw, copy, looks],
+    () => ({ say: sayIn(dictionaryOf(locale)), draw, copy, onTyping, looks }),
+    [locale, draw, copy, onTyping, looks],
   );
   return (
     <HandsGiven value={hands}>

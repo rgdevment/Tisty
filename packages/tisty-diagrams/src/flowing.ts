@@ -7,12 +7,11 @@ import {
   statementsOf,
   writeFlow,
 } from "./flow";
-import { formedNode, type Shape } from "./flowshapes";
+import { formedNode, type Shape, wordsOf } from "./flowshapes";
 import type { Direction } from "./graphlayout";
 import { names } from "./naming";
 import { placed as placedIn, type Spot } from "./places";
 
-/** What is chosen: a node by its id, an edge by its place among them, a group by its id. */
 export type FlowPicked =
   | { readonly kind: "node"; readonly id: string }
   | { readonly kind: "edge"; readonly index: number }
@@ -20,12 +19,11 @@ export type FlowPicked =
   | { readonly kind: "nodes"; readonly ids: readonly string[] }
   | null;
 
-/** A change is new text for the body of the flowchart, read again by whoever shows it. */
 export interface FlowAltered {
   readonly body: readonly string[];
-  // Left out when the places stay as they were.
+  /** Left out when the places stay as they were. */
   readonly places?: readonly Place[];
-  // Left out when the chart runs the way it did.
+  /** Left out when the chart runs the way it did. */
   readonly head?: readonly string[];
   readonly picked: FlowPicked;
 }
@@ -47,7 +45,6 @@ const indentOf = (line: string | undefined) =>
 
 const bodyIndent = (flow: Flow) => indentOf(flow.body.find((one) => one.trim())) || "  ";
 
-// New lines go at the end, or inside a group just before its `end`, indented like what is around them.
 export const inserted = (
   flow: Flow,
   lines: readonly string[],
@@ -72,13 +69,10 @@ export const placed = (flow: Flow, id: string, at: Spot): readonly Place[] =>
 
 const AUTO = /^\s*%% tisty: auto\s*$/;
 
-/** Whether the flowchart lays itself out after every change, keeping no places. */
 export const isAuto = (body: readonly string[]) => body.some((line) => AUTO.test(line));
 
-/** The body without the line that keeps it laid out by itself. */
 export const manual = (body: readonly string[]) => body.filter((line) => !AUTO.test(line));
 
-/** Laying out after every change turned on, its places let go, or off, every shape written where it stands. */
 export const autoTurned = (
   flow: Flow,
   on: boolean,
@@ -92,7 +86,6 @@ export const autoTurned = (
       }
     : { body: manual(flow.body), places: pinned(flow, at).places, picked: null };
 
-/** Nodes put where the window was told, without touching the lines that say what they are. */
 export const nodesPlaced = (
   flow: Flow,
   moves: readonly { id: string; x: number; y: number }[],
@@ -122,7 +115,6 @@ export const nodeChanged = (
   const text = change.text?.trim() ? change.text.trim() : node.text;
   const shape = change.shape ?? node.shape;
   const span = node.def ?? node.first;
-  // A `:::class` after the shape stays as it was written.
   const kind = /:::[\w-]+$/.exec(flow.body[span.line].slice(span.start, span.end))?.[0] ?? "";
   return {
     body: spliced(flow.body, span, `${formedNode(id, text, shape, node.keys)}${kind}`),
@@ -162,7 +154,6 @@ export const pinned = (
   return { ...flow, places: nodesPlaced(flow, moves, null).places ?? flow.places };
 };
 
-/** A new node joined from another, as when an arrow is let go where nothing is. */
 export const nodeAddedFrom = (
   flow: Flow,
   from: string,
@@ -180,7 +171,6 @@ export const nodeAddedFrom = (
   };
 };
 
-/** An arrow from one node to another, or the one already there. */
 export const linked = (flow: Flow, from: string, to: string): FlowAltered => {
   const already = flow.edges.findIndex((one) => one.from === from && one.to === to);
   if (already >= 0) return { body: flow.body, picked: { kind: "edge", index: already } };
@@ -193,7 +183,7 @@ export const linked = (flow: Flow, from: string, to: string): FlowAltered => {
 export const ARROWS = ["-->", "---", "-.->", "==>"] as const;
 
 const linkText = (arrow: string, label: string) =>
-  label ? `${arrow}|${label.replace(/\|/g, "/")}|` : arrow;
+  label ? `${arrow}|${wordsOf(label.replace(/\|/g, "/"))}|` : arrow;
 
 export const edgeChanged = (
   flow: Flow,
@@ -243,7 +233,6 @@ const restyled = (line: string, removed: readonly number[]): string | null => {
   return kept.length ? `${found[1]}${kept.join(",")}${found[3]}` : null;
 };
 
-// Lines replaced or dropped by place, `linkStyle` renumbered for the edges that went.
 const rewritten = (
   flow: Flow,
   instead: ReadonlyMap<number, readonly string[]>,
@@ -264,7 +253,6 @@ export const edgeRemoved = (flow: Flow, index: number): FlowAltered | null => {
   return { body: rewritten(flow, new Map([[at, kept]]), [index]), picked: null };
 };
 
-// A line goes with a node when it names that node alone: its own line, a lone edge from or to it, its style.
 const goesWith = (flow: Flow, at: number, id: string): boolean | null => {
   const line = flow.body[at];
   if (!names(line, id)) return false;
@@ -303,11 +291,14 @@ export const nodeRemoved = (flow: Flow, id: string): FlowAltered | null => {
   };
 };
 
-export const groupAdded = (flow: Flow, title: string): FlowAltered => {
-  const id = unique(
+const unusedGroup = (flow: Flow) =>
+  unique(
     "g",
-    flow.groups.map((one) => one.id),
+    [...flow.groups, ...flow.nodes].map((one) => one.id),
   );
+
+export const groupAdded = (flow: Flow, title: string): FlowAltered => {
+  const id = unusedGroup(flow);
   const lines = [`subgraph ${id} [${title}]`, "end"];
   return { body: inserted(flow, lines, null), picked: { kind: "group", id } };
 };
@@ -315,15 +306,15 @@ export const groupAdded = (flow: Flow, title: string): FlowAltered => {
 export const groupRenamed = (flow: Flow, id: string, title: string): FlowAltered => {
   const group = flow.groups.find((one) => one.id === id);
   if (!group || !title.trim()) return { body: flow.body, picked: { kind: "group", id } };
-  const plain = !/["[\]]/.test(title);
-  const said = `${indentOf(flow.body[group.open])}subgraph ${id} [${plain ? title.trim() : `"${title.replace(/"/g, "#quot;").trim()}"`}]`;
+  // A lane named only by its title has it for an id, which Mermaid takes before `[…]` only when it is one word.
+  const own = /^[\p{L}\p{N}_-]+$/u.test(id) ? id : unusedGroup(flow);
+  const said = `${indentOf(flow.body[group.open])}subgraph ${own} [${wordsOf(title.trim())}]`;
   return {
     body: flow.body.map((line, at) => (at === group.open ? said : line)),
-    picked: { kind: "group", id },
+    picked: { kind: "group", id: own },
   };
 };
 
-/** A group taken apart: its frame goes, what was inside stays. */
 export const groupRemoved = (flow: Flow, id: string): FlowAltered => {
   const group = flow.groups.find((one) => one.id === id);
   if (!group) return { body: flow.body, picked: null };
@@ -333,7 +324,6 @@ export const groupRemoved = (flow: Flow, id: string): FlowAltered => {
   };
 };
 
-/** A node moved into a group, or out of every group, by moving the lines that name it alone. */
 export const nodeMoved = (flow: Flow, id: string, group: string | null): FlowAltered | null => {
   const node = flow.nodes.find((one) => one.id === id);
   if (!node || node.group === group)

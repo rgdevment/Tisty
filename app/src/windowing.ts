@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLeavesRoom } from "./breadth";
 import type { carrying } from "./carrying";
 import {
   type Afoot,
@@ -16,7 +17,7 @@ import { useFleetingHeld, useFleetingOf } from "./fleeting";
 import { freshness } from "./freshness";
 import { useNote } from "./glance";
 import { chosenAtStart, useLeftDoc } from "./lastDoc";
-import { DOC_ASIDE_FROM } from "./layout";
+import { DOC_ASIDE_FROM, SPREAD_ROOM } from "./layout";
 import { useListening } from "./listening";
 import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive, useWholesAlive } from "./only";
@@ -28,14 +29,17 @@ import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
 import { useSettingsDesk } from "./settingsDesk";
 import { useSnapshot } from "./snapshotting";
+import { useStored } from "./stored";
 import { asksSure } from "./sure";
 import type { Cheered } from "./ui/Cheer";
 import type { Asked, MenuOpen, Shaping, Torn } from "./ui/Layers";
 import { useParcels } from "./ui/Parcels";
 import { SETTLING_MS } from "./ui/Sure";
+import { upcomingKept } from "./upcoming";
 import { usePapers } from "./usePapers";
 import { type Chosen, useReach } from "./views";
 import { useAloneOffer, useAloud, useTight, useUpdates } from "./watching";
+import { useDress } from "./windowLook";
 
 export type Mode = "columns" | "sheet";
 
@@ -50,6 +54,7 @@ const modeKept = (): Mode => {
 export function useWindow() {
   const { ready, lookAgain, underway, setUnderway, behind, setBehind } = useUpdates();
   const tight = useTight();
+  const cramped = !useLeavesRoom(SPREAD_ROOM);
   const { aloud, say } = useAloud();
   const [error, setError] = useState<string | null>(null);
   const [loss, setLoss] = useState<string | null>(null);
@@ -80,6 +85,8 @@ export function useWindow() {
   const [renaming, setRenaming] = useState<Folded | null>(null);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [docRoom, setDocRoom] = useState(DOC_ASIDE_FROM);
+  const side = useDress().rightBar;
+  const upcomingHidden = useStored(upcomingKept).hidden;
   const { note, noted, said } = useNote();
   const afoot = useFleetingHeld<Afoot | null>(null);
   const setAfoot = afoot.set;
@@ -229,6 +236,9 @@ export function useWindow() {
     behind,
     setBehind,
     tight,
+    cramped,
+    side,
+    upcomingHidden,
     aloud,
     say,
     error,

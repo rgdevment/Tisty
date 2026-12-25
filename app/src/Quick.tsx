@@ -4,7 +4,7 @@ import { onTold, tellWindows } from "./api/events";
 import { pluginCapture, pluginCaptures } from "./api/plugins";
 import { jot } from "./brainstorm";
 import { capture } from "./capturing";
-import { type Priority, type Snapshot, shortcut, snapshot } from "./core";
+import { copied, type Priority, type Snapshot, shortcut, snapshot } from "./core";
 import { diaryWrite } from "./diary";
 import { every, turnOf } from "./examples";
 import { adopt, fill, t } from "./locales";
@@ -14,11 +14,17 @@ import {
   holdWords,
   isPluginMode,
   letWordsGo,
+  letWrittenIdeasGo,
   type ModeKey,
   modesOf,
+  type OwnMode,
+  ownFor,
+  STANDS_FOR,
+  standing,
   unkept,
   withUnkept,
 } from "./plugins/captures";
+import { type Official, seeWent, useAllWent } from "./plugins/went";
 import { said } from "./quadrants";
 import { type Refusal, saidPlainly } from "./refusal";
 import { useStored } from "./stored";
@@ -30,10 +36,15 @@ import { winksNow } from "./wink";
 
 const invited = (): string => (winksNow() ? t("taskWink") : turnOf(every(), Math.random()));
 
-type Own = "task" | "idea" | "diary";
-type Mode = Own | ModeKey;
+type Mode = OwnMode | ModeKey;
 
-const MODES: readonly Own[] = ["task", "idea", "diary"];
+const MODES: readonly OwnMode[] = ["task", "idea", "diary"];
+
+// The mode of an official the person turned off or removed goes with it.
+const NEEDS: Partial<Record<OwnMode, Official>> = { idea: "ideas", diary: "diary" };
+
+const ownModes = (went: readonly Official[]): readonly OwnMode[] =>
+  MODES.filter((one) => !went.some((official) => official === NEEDS[one]));
 
 const turned = (modes: readonly Mode[], was: Mode, back: boolean): Mode =>
   modes[(modes.indexOf(was) + (back ? modes.length - 1 : 1)) % modes.length] ?? "task";
@@ -51,6 +62,11 @@ const GLYPHS: Readonly<Record<string, string>> = { pencil: "✎", leaf: "❧" };
 
 const NAMED = { task: "modeTask", idea: "modeIdea", diary: "modeDiary" } as const;
 
+const keptHere = (own: OwnMode, text: string): Promise<void> =>
+  (own === "idea" ? jot(text, t("brainstorm")) : diaryWrite(text)).then(
+    () => void tellWindows("jotted"),
+  );
+
 export default function Quick() {
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +77,24 @@ export default function Quick() {
   const [added, setAdded] = useState<readonly CaptureMode[]>([]);
   const held = useStored(unkept);
   const plugged = withUnkept(added, held);
-  const modes: readonly Mode[] = [...MODES, ...plugged.map((one) => one.key)];
+  const stands = standing(added);
+  const standIns = [...stands.values()];
+  const ours = ownModes(useAllWent());
+  const modes: readonly Mode[] = [
+    ...ours.map((one) => stands.get(one) ?? one),
+    ...plugged.map((one) => one.key).filter((key) => !standIns.includes(key)),
+  ];
   const modesNow = useRef(modes);
   modesNow.current = modes;
-  // A mode whose plugin went away while it was chosen gives way to a task.
-  const mode = modes.includes(chosen) ? chosen : "task";
+  // A mode whose plugin went away while it was chosen gives way to Tisty's own, or to a task.
+  const meant = isPluginMode(chosen) ? STANDS_FOR[chosen] : stands.get(chosen);
+  const mode = [chosen, meant].find((one) => one && modes.includes(one)) ?? "task";
+  const place = [...stands].find(([, key]) => key === mode)?.[0] ?? mode;
   const plugin = plugged.find((one) => one.key === mode);
+  // Its plugin is gone, and only the words it did not keep hold the mode here.
+  const gone = (one?: CaptureMode) =>
+    one !== undefined && !added.some(({ key }) => key === one.key);
+  const own = plugin && gone(plugin) ? ownFor(plugin) : undefined;
   const coming = plugin?.plugin;
   useEffect(() => {
     if (coming && round >= 0) void tellWindows("capturing", coming).catch(() => undefined);
@@ -76,17 +104,26 @@ export default function Quick() {
   const finished = useRef((_said: string) => {});
   const modeNow = useRef<Mode>("task");
   modeNow.current = mode;
+  const oursNow = useRef(ours);
+  oursNow.current = ours;
+  const placeNow = useRef<Mode>("task");
+  placeNow.current = place;
   roundNow.current = round;
   const going = useRef<ReturnType<typeof setTimeout>>(null);
   const [keys, setKeys] = useState<string | null>(null);
   useEffect(() => {
     if (round < 0) return;
-    if (mode === "diary" || isPluginMode(mode)) return setKeys(null);
-    shortcut(mode)
+    if (place === "diary" || isPluginMode(place)) return setKeys(null);
+    shortcut(place)
       .then(setKeys)
       .catch(() => setKeys(null));
-  }, [mode, round]);
+  }, [place, round]);
   const [example, setExample] = useState(() => t("addTask"));
+
+  useEffect(() => {
+    // Once, as Tisty opens: what was held until now is what may already be written.
+    void letWrittenIdeasGo().catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const window = getCurrentWindow();
@@ -101,8 +138,8 @@ export default function Quick() {
         })
         .catch((e) => setError(saidPlainly(e)))
         // After the language is known, so each mode is said in it. Without them, Tisty's own are still there.
-        .then(() => pluginCaptures())
-        .then((open) => setAdded(modesOf(open)))
+        .then(() => Promise.all([pluginCaptures(), seeWent()]))
+        .then(([open]) => setAdded(modesOf(open)))
         .catch(() => setAdded([]));
 
     const stop = window.onFocusChanged(({ payload: focused }) => {
@@ -130,11 +167,12 @@ export default function Quick() {
 
     const opened = onTold("door", ({ payload }) => {
       const asked: Mode = payload.door === "idea" ? "idea" : "task";
-      if (payload.again && modeNow.current === asked) {
+      const lands = asked === "idea" && !oursNow.current.includes(asked) ? "task" : asked;
+      if (payload.again && placeNow.current === lands) {
         away();
         return;
       }
-      setMode(asked);
+      setMode(lands);
       setWhere("unset");
       setKept(undefined);
       setError(null);
@@ -161,18 +199,19 @@ export default function Quick() {
   }, []);
 
   // Held on this computer before it is handed over, and let go only once the plugin says it wrote it.
-  const hand = useCallback((to: CaptureMode, text: string): Promise<void> => {
+  const hand = useCallback((to: CaptureMode, text: string, own?: OwnMode): Promise<void> => {
     if (!text.trim()) return Promise.reject({ code: "untitled" });
     const began = roundNow.current;
     const here = () => roundNow.current === began && modeNow.current === to.key;
     holdWords(to, text);
     setHanding((was) => new Set(was).add(to.key));
-    return pluginCapture(to.plugin, to.id, text)
+    return (own ? keptHere(own, text) : pluginCapture(to.plugin, to.id, text))
       .then(
         () => {
+          const shown = here();
           letWordsGo(to.key);
           tipUsed("quick-capture").catch(() => {});
-          if (here()) finished.current(text.trim());
+          if (shown) finished.current(text.trim());
         },
         (problem) => {
           if (here()) setError(whyNotKept(problem, to));
@@ -207,11 +246,25 @@ export default function Quick() {
     setError(null);
   };
   const waiting = plugged.find((one) => held[one.key] && one.key !== mode && !handing.has(one.key));
+  const unsaved =
+    !kept && plugin && held[plugin.key] && !handing.has(plugin.key) ? plugin : undefined;
+  const orphan = gone(unsaved) ? unsaved : undefined;
   const left = error || kept || (plugin && held[plugin.key]) ? undefined : waiting;
 
   return (
     <Frame>
-      {!kept && <Modes mode={mode} plugged={plugged} keys={keys} onSwitch={switched} />}
+      {!kept && (
+        <Modes
+          mode={mode}
+          place={place}
+          modes={modes}
+          ours={ours.length}
+          plugged={plugged}
+          gone={gone}
+          keys={keys}
+          onSwitch={switched}
+        />
+      )}
       {kept ? (
         <p className="flex items-baseline gap-2.5 text-[21px] leading-snug -tracking-[0.011em]">
           <span className="text-[13px] text-accent">✓</span> {kept}
@@ -222,7 +275,7 @@ export default function Quick() {
         </p>
       ) : plugin ? (
         <QuickField
-          key={`${plugin.key}-${round}`}
+          key={`${held[plugin.key] ? plugin.key : place}-${round}`}
           icon={GLYPHS[plugin.icon] ?? <Glyph name={plugin.icon} />}
           hint={plugin.hint}
           most={plugin.most}
@@ -234,7 +287,7 @@ export default function Quick() {
           }}
           onKeep={(text) => {
             setError(null);
-            return hand(plugin, text);
+            return hand(plugin, text, own);
           }}
           onError={setError}
         />
@@ -246,10 +299,8 @@ export default function Quick() {
           most={mode === "idea" ? IDEA_AT_MOST : undefined}
           onKeep={(text) => {
             setError(null);
-            const kept = mode === "idea" ? jot(text, t("brainstorm")) : diaryWrite(text);
-            return kept.then(() => {
+            return keptHere(mode === "idea" ? "idea" : "diary", text).then(() => {
               tipUsed("quick-capture").catch(() => {});
-              void tellWindows("jotted");
               done(text.trim());
             });
           }}
@@ -261,7 +312,7 @@ export default function Quick() {
           invite={where === "unset" ? example : fill("addTo", said(where))}
           lists={data.lists}
           tags={data.tags}
-          hushed={Boolean(left)}
+          hints={left ? "never" : "always"}
           onCapture={(written, edits) => {
             setError(null);
             const asked = where === "unset" ? edits : { ...edits, priority: where };
@@ -275,9 +326,24 @@ export default function Quick() {
           onError={setError}
         />
       )}
-      {error && <p className="pt-1 text-[11.5px] text-urgent">{error}</p>}
-      {!error && !kept && plugin && held[plugin.key] && !handing.has(plugin.key) && (
+      {error && !orphan && <p className="pt-1 text-[11.5px] text-urgent">{error}</p>}
+      {!error && unsaved && !orphan && (
         <p className="pt-1 text-[11.5px] text-soft">{t("captureHeld")}</p>
+      )}
+      {orphan && (
+        <Unsaved
+          key={orphan.key}
+          text={held[orphan.key].text}
+          error={error}
+          own={own}
+          onOwn={(to) => {
+            setError(null);
+            void hand(orphan, held[orphan.key].text, to).catch((problem) =>
+              setError(saidPlainly(problem)),
+            );
+          }}
+          onError={setError}
+        />
       )}
       {left && (
         <button
@@ -294,12 +360,20 @@ export default function Quick() {
 
 function Modes({
   mode,
+  place,
+  modes,
+  ours,
   plugged,
+  gone,
   keys,
   onSwitch,
 }: Readonly<{
   mode: Mode;
+  place: Mode;
+  modes: readonly Mode[];
+  ours: number;
   plugged: readonly CaptureMode[];
+  gone: (one?: CaptureMode) => boolean;
   keys: string | null;
   onSwitch: (mode: Mode) => void;
 }>) {
@@ -308,30 +382,31 @@ function Modes({
     `rounded-md px-2 py-px ${on ? "bg-accent-soft text-accent" : "text-faint hover:text-soft"}`;
   return (
     <div className="mb-2 flex items-center gap-1 px-1 text-[11.5px]">
-      {MODES.map((one) => (
-        <button
-          key={one}
-          type="button"
-          aria-pressed={one === mode}
-          title={t(plugged.length > 0 ? "modeNext" : "modeSwitch")}
-          onClick={() => onSwitch(one)}
-          className={pill(one === mode)}
-        >
-          {t(NAMED[one])}
-        </button>
-      ))}
-      {plugged.map((one) => (
-        <button
-          key={one.key}
-          type="button"
-          aria-pressed={one === chosen}
-          title={`${one.name} · ${one.to}`}
-          onClick={() => onSwitch(one.key)}
-          className={`max-w-32 shrink truncate ${pill(one === chosen)}`}
-        >
-          {one.title}
-        </button>
-      ))}
+      {modes.map((one, at) => {
+        const added = plugged.find((mode) => mode.key === one);
+        const extra = at >= ours;
+        const called = isPluginMode(one) ? (added?.title ?? "") : t(NAMED[one]);
+        return (
+          <button
+            key={one}
+            type="button"
+            aria-pressed={one === mode}
+            title={
+              added && extra
+                ? `${added.name} · ${added.to}`
+                : t(
+                    modes.length === MODES.length && ours === MODES.length
+                      ? "modeSwitch"
+                      : "modeNext",
+                  )
+            }
+            onClick={() => onSwitch(one)}
+            className={`${extra ? "max-w-32 shrink truncate " : ""}${pill(one === mode)}`}
+          >
+            {gone(added) ? fill("captureUnsaved", called) : called}
+          </button>
+        );
+      })}
       {/* Whose mode it is and where the words go, so none passes for one of Tisty's. */}
       {chosen && !chosen.official && (
         <span className="min-w-16 flex-1 truncate text-right text-soft">
@@ -340,13 +415,55 @@ function Modes({
       )}
       {keys && (
         <kbd
-          title={t(mode === "idea" ? "quickIdeaKeys" : "quickKeys")}
+          title={t(place === "idea" ? "quickIdeaKeys" : "quickKeys")}
           className="ml-auto rounded-md bg-hover px-1.5 py-px font-sans text-[11.5px] text-soft"
         >
           {keys}
         </kbd>
       )}
     </div>
+  );
+}
+
+// The words of a plugin that is gone: nothing sends them to it any more, so they can be taken elsewhere from here.
+// One line for all of it: the capture is no taller.
+function Unsaved({
+  text,
+  error,
+  own,
+  onOwn,
+  onError,
+}: Readonly<{
+  text: string;
+  error: string | null;
+  own?: OwnMode;
+  onOwn: (own: OwnMode) => void;
+  onError: (message: string) => void;
+}>) {
+  const [taken, setTaken] = useState<string>();
+  const action = "shrink-0 text-accent hover:underline";
+  return (
+    <p className="flex items-baseline gap-3 pt-1 text-[11.5px] text-soft">
+      <span title={error ?? undefined} className={`min-w-0 truncate ${error ? "text-urgent" : ""}`}>
+        {error ?? t("captureWasHeld")}
+      </span>
+      {own && (
+        <button type="button" className={action} onClick={() => onOwn(own)}>
+          {fill("captureToOwn", t(NAMED[own]))}
+        </button>
+      )}
+      <button
+        type="button"
+        className={action}
+        onClick={() =>
+          void copied(text)
+            .then(() => setTaken(text))
+            .catch((problem) => onError(saidPlainly(problem)))
+        }
+      >
+        {t(taken === text ? "asideCopied" : "copyIt")}
+      </button>
+    </p>
   );
 }
 

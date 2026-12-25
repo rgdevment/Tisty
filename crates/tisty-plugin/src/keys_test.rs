@@ -99,3 +99,57 @@ fn a_revoked_key_is_told_by_its_print() {
     assert!(!list("list").has_revoked(&print));
     assert!(!list("rotated").has_revoked(&SAMPLES.next.print().unwrap()));
 }
+
+fn naming(packages: &[&str]) -> Keys {
+    Keys {
+        packages: packages.iter().map(|one| (*one).to_owned()).collect(),
+        ..list("list")
+    }
+}
+
+#[test]
+fn a_list_names_the_packages_taken_back_by_their_print_and_once_each() {
+    let print = "a".repeat(64);
+
+    assert!(well_formed(&naming(&[&print]), &SAMPLES.roots));
+    for wrong in [
+        vec![""],
+        vec!["kanban-board"],
+        vec![print.as_str(), print.as_str()],
+    ] {
+        assert!(!well_formed(&naming(&wrong), &SAMPLES.roots), "{wrong:?}");
+    }
+    assert!(naming(&[&print]).has_taken_back(&print));
+    assert!(!naming(&[&print]).has_taken_back(&"b".repeat(64)));
+}
+
+#[test]
+fn a_list_with_no_package_taken_back_reads_as_before_and_one_with_some_names_them() {
+    let print = "a".repeat(64);
+    let said = serde_json::to_value(naming(&[&print])).unwrap();
+
+    assert!(list("list").packages.is_empty());
+    assert!(
+        serde_json::to_value(list("list"))
+            .unwrap()
+            .get("packages")
+            .is_none()
+    );
+    assert_eq!(said["packages"], serde_json::json!([print]));
+}
+
+#[test]
+fn sixteen_packages_taken_back_fit_in_a_list_beside_a_revoked_key() {
+    let prints: Vec<String> = (0..16).map(|n| format!("{n:064}")).collect();
+    let keys = Keys {
+        packages: prints,
+        ..list("rotated")
+    };
+    let list = Sealed {
+        body: to_sign(&SAMPLES.roots.spare, &keys).unwrap(),
+        signature: sample("rotated").signature.clone(),
+    };
+
+    let weight = serde_json::to_string(&list).unwrap().len();
+    assert!(weight <= LIST_AT_MOST, "{weight}");
+}

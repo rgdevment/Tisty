@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { Contributes, OpenPlugin, PluginBarItem } from "tisty-api";
+import type { PluginBarItem } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import type { ItemNow, Seen } from "../api/plugins";
 import { setOpen, setRunner } from "../plugins/host";
 import { countSaid, forgetItems, readItems, shownViewsOf } from "../plugins/items";
@@ -113,11 +114,11 @@ describe("the options of a plugin in a menu", () => {
     setOpen([
       plugin("alpha", {
         bars: [
-          bar("cards", { when: { types: ["alpha/card", "ideas"] } }),
+          bar("cards", { when: { kinds: ["alpha/card", "ideas"] } }),
           bar("open", { when: { locked: false } }),
           bar("shut", { when: { locked: true } }),
           bar("kept", { when: { archived: true } }),
-          bar("both", { when: { types: ["doc"], archived: false } }),
+          bar("both", { when: { kinds: ["doc"], archived: false } }),
           bar("always"),
         ],
       }),

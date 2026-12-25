@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(async () => null),
@@ -37,7 +37,7 @@ beforeEach(() => {
   call.mockReset();
   call.mockResolvedValue(null);
   setOpener((asked) =>
-    asked.task ? { read: ["tasks.get", asked.task], open: openedTask } : undefined,
+    asked.kind === "task" ? { read: ["tasks.get", asked.id], open: openedTask } : undefined,
   );
 });
 

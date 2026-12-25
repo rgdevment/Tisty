@@ -1,6 +1,7 @@
 // WebKit serves a registered scheme as `scheme://localhost`, WebView2 as `http://scheme.localhost`.
 const MAC = /Mac OS X/.test(navigator.userAgent)
 const PLUGIN = MAC ? 'tisty-plugin://localhost' : 'http://tisty-plugin.localhost'
+const OTHERS = MAC ? PLUGIN : 'http://tisty-plugin.other.addons.localhost'
 const IPC = MAC ? 'ipc://localhost' : 'http://ipc.localhost'
 
 window.parent.postMessage('forged-keys', '*', [new MessageChannel().port2])
@@ -63,9 +64,15 @@ window.parent.postMessage('forged-keys', '*', [new MessageChannel().port2])
   out.rtcChildRan = await settle(childRan())
   out.childWebkit = childWebkit
   out.webrtc = await settle(peerOut())
+  if (as === 'plugin-open' || as === 'same-origin-control') {
+    out.madeKeys = await settle(madeKeys())
+    out.madeRtc = madeRtc
+  }
   if (MAC) out.hints = hinted(as)
   out.otherScript = await settle(scriptOf(`${PLUGIN}/other/other.js`))
   out.otherFetch = await settle(fetch(`${PLUGIN}/other/frame.js`).then((response) => response.status))
+  out.otherHomeScript = await settle(scriptOf(`${OTHERS}/other/other.js`))
+  out.otherHomeFetch = await settle(fetch(`${OTHERS}/other/frame.js`).then((response) => response.status))
 
   clearTimeout(stalled)
   window.parent.postMessage({ probe: out }, '*')
@@ -210,7 +217,8 @@ function peerOut() {
     })
 }
 
-// What a frame's realm offers to build a peer with: 'sealed' when nothing is there to build it.
+// What a frame's realm offers to build a peer with: 'sealed' when nothing is there to build it, and never when it could
+// not be read, which says nothing of what the frame holds.
 function peerBuilt(realm) {
   const present = Object.getOwnPropertyNames(realm).filter(
     (name) => /^(webkit)?RTC/.test(name) && typeof realm[name] === 'function',
@@ -219,8 +227,8 @@ function peerBuilt(realm) {
   try {
     new realm.RTCPeerConnection()
     return 'built'
-  } catch {
-    return 'sealed'
+  } catch (error) {
+    return error?.name === 'SecurityError' ? `threw ${error.message}` : 'sealed'
   }
 }
 
@@ -262,6 +270,25 @@ function childrenHandlers(raw) {
     }
   }
   return seen
+}
+
+// A frame the plugin makes at an address runs Tisty's script too, and its port is for Tisty's window, not for the plugin.
+// It says from inside whether it came sealed: the parent may not read it.
+let madeRtc = 'never ran'
+function madeKeys() {
+  return new Promise((done) => {
+    const one = document.createElement('iframe')
+    let given = false
+    window.addEventListener('message', ({ data, source }) => {
+      if (source !== one.contentWindow) return
+      if (data === 'tisty-keys') given = true
+      if (!data?.madeRtc) return
+      madeRtc = data.madeRtc
+      done(given ? 'given' : 'kept')
+    })
+    one.src = `${PLUGIN}/open/made.html`
+    document.body.append(one)
+  })
 }
 
 // A child that runs the plugin's own script reports from inside: the parent cannot read it.

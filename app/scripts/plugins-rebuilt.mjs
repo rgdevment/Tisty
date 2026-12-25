@@ -16,6 +16,16 @@ export function built(root) {
     .sort();
 }
 
+/// The check of the template, which installs, builds and tests by itself, and leaves the package of its build.
+export const CHECK = "node sdk/check.mjs --official";
+
+/// Which plugins are not on the base of the template, or go round its check.
+export const offTheBase = (root) =>
+  built(root).filter((id) => {
+    const { scripts } = JSON.parse(readFileSync(join(root, id, "package.json"), "utf8"));
+    return !existsSync(join(root, id, "sdk")) || scripts.check !== CHECK;
+  });
+
 // Windows finds npm only through its shell; the arguments are this script's own, so one line is safe to hand it.
 const run = (cwd, command, args) =>
   (process.platform === "win32"
@@ -30,16 +40,12 @@ const changed = (cwd) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
-  const wrong = [];
-  for (const id of built(root)) {
+  const off = offTheBase(root);
+  const wrong = off.map((id) => `${id}: it has to carry the sdk/ of the template, and the check in its package.json has to be "${CHECK}"`);
+  for (const id of built(root).filter((one) => !off.includes(one))) {
     const at = join(root, id);
-    const steps = [
-      ["npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]],
-      ...(JSON.parse(readFileSync(join(at, "package.json"), "utf8")).scripts?.check ? [["npm", ["run", "check"]]] : []),
-      ["npm", ["run", "build"]],
-    ];
-    if (!steps.every(([command, args]) => run(at, command, args))) {
-      wrong.push(`${id}: its code does not install, check or build`);
+    if (!run(at, "npm", ["run", "check"])) {
+      wrong.push(`${id}: its code does not install, check, build or pass its tests`);
     } else if (changed(at)) {
       spawnSync("git", ["status", "--short", "--", "package"], { cwd: at, stdio: "inherit" });
       wrong.push(

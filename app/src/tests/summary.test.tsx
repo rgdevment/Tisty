@@ -8,6 +8,7 @@ import type { Ready } from "../core";
 import { adopt } from "../locales";
 import { useSettingsDesk } from "../settingsDesk";
 import { landedOn } from "../settingsRows";
+import { skippedHere } from "../skipped";
 import Settings from "../ui/Keeping";
 import SettingsNav from "../ui/SettingsNav";
 import type { Chosen } from "../views";
@@ -110,6 +111,7 @@ beforeEach(() => {
   ipc.wired = [];
   offeredHere.put([]);
   hushedHere.put({ said: [] });
+  skippedHere.put({});
   ipc.alias = "Mario";
   ipc.keys = "Ctrl+Alt+T";
   ipc.state = {
@@ -207,7 +209,7 @@ describe("the agents on the overview", () => {
     render(<Window />);
 
     const todo = await screen.findByRole("button", {
-      name: /2 agentes apuntan a un Tisty que ya no existe/,
+      name: /^2 agentes apuntan a un Tisty que ya no existe/,
     });
     expect(await bar().findByRole("tab", { name: "Agentes · 1" })).toBeTruthy();
     await userEvent.click(todo);
@@ -287,7 +289,9 @@ describe("the overview", () => {
     expect(bar().getByRole("tab", { name: "Ayuda y acerca de · 1" })).toBeTruthy();
     expect(screen.getByText("Hay una 1.50.0")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: /se quedó sin atajo/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /^La captura rápida se quedó sin atajo · / }),
+    );
 
     expect(await screen.findByRole("heading", { name: "Tareas y avisos" })).toBeTruthy();
     await waitFor(() =>

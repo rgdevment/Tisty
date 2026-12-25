@@ -8,9 +8,10 @@ use crate::package::Package;
 use crate::permission::Class;
 use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
-use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, fences, guide, install};
 
-const IDS: [&str; 2] = ["agents", "brain"];
+const IDS: [&str; 4] = ["agents", "brainsty", "diary", "ideas"];
+const GUIDED: [&str; 2] = ["agents", "brainsty"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -103,8 +104,8 @@ fn each_official_manifest_asks_for_an_api_tisty_serves() {
 }
 
 #[test]
-fn each_official_manifest_asks_for_the_guide_permission() {
-    for id in IDS {
+fn each_guided_official_asks_for_the_guide_permission() {
+    for id in GUIDED {
         let asked = manifest_of(id)
             .permissions
             .iter()
@@ -115,8 +116,8 @@ fn each_official_manifest_asks_for_the_guide_permission() {
 }
 
 #[test]
-fn each_official_plugin_carries_a_base_guide_and_every_guide_reads_within_the_limit() {
-    for id in IDS {
+fn each_guided_official_carries_a_base_guide_and_every_guide_reads_within_the_limit() {
+    for id in GUIDED {
         assert!(
             std::path::Path::new(&format!(
                 "{}/../../core-plugins/{id}/guide.md",
@@ -136,8 +137,8 @@ fn each_official_plugin_carries_a_base_guide_and_every_guide_reads_within_the_li
 }
 
 #[test]
-fn each_official_folder_builds_into_a_package_that_keeps_its_guides() {
-    for id in IDS {
+fn each_guided_official_builds_into_a_package_that_keeps_its_guides() {
+    for id in GUIDED {
         let package = Package::from_contents(contents(id)).unwrap();
 
         assert_eq!(package.guides().len(), GUIDES.len(), "{id}");
@@ -192,15 +193,14 @@ fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chos
         held_back: false,
         kind: Kind::DOC,
     };
-    for permission in ["docs.read", "docs.write"] {
-        let grant = record.granted.iter().find(|one| one.id == permission);
-        assert_eq!(grant.and_then(|one| one.within.clone()), None);
-        assert!(
-            reaches(&record, permission, doc(Some(manifest::Root::Agents))),
-            "{permission}"
-        );
-        assert!(!reaches(&record, permission, doc(None)), "{permission}");
-    }
+    let grant = record.granted.iter().find(|one| one.id == "docs.read");
+    assert_eq!(grant.and_then(|one| one.within.clone()), None);
+    assert!(reaches(
+        &record,
+        "docs.read",
+        doc(Some(manifest::Root::Agents))
+    ));
+    assert!(!reaches(&record, "docs.read", doc(None)));
 }
 
 #[test]
@@ -217,12 +217,6 @@ fn an_official_installs_with_all_it_requires_as_tisty_serves_each_of_them() {
             assert!(holds(&record, named), "{id} was not given {named}");
         }
     }
-    let agents = manifest_of("agents");
-    let writes = agents
-        .permissions
-        .iter()
-        .find(|one| one.rule.id == "docs.write");
-    assert!(writes.is_some_and(|one| one.required));
 }
 
 #[test]
@@ -240,7 +234,7 @@ fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
 
 #[test]
 fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
-    for one in &manifest_of("brain").permissions {
+    for one in &manifest_of("brainsty").permissions {
         assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
         assert!(!one.rule.changes_tisty, "{}", one.rule.id);
     }
@@ -262,6 +256,27 @@ fn agents_leaves_the_files_outside_tisty_the_scripts_and_the_door_to_the_core() 
 }
 
 #[test]
+fn agents_asks_to_read_and_to_resolve_the_agents_files_and_the_second_is_critical() {
+    let wanted = manifest_of("agents");
+    for id in ["agents.read", "agents.resolve"] {
+        let one = wanted
+            .permissions
+            .iter()
+            .find(|one| one.rule.id == id)
+            .unwrap_or_else(|| panic!("{id}"));
+        assert!(one.required, "{id}");
+        assert_eq!(one.reach, manifest::Reach::Everything, "{id}");
+    }
+    let critical: Vec<&str> = wanted
+        .permissions
+        .iter()
+        .filter(|one| one.rule.class == Class::Critical)
+        .map(|one| one.rule.id)
+        .collect();
+    assert!(critical.contains(&"agents.resolve"), "{critical:?}");
+}
+
+#[test]
 fn no_official_asks_to_change_tisty() {
     for id in IDS {
         assert!(
@@ -275,16 +290,12 @@ fn no_official_asks_to_change_tisty() {
 }
 
 #[test]
-fn agents_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+fn agents_reads_docs_over_the_agents_root_writes_none_itself_and_names_no_linux() {
     let wanted = manifest_of("agents");
-    for id in ["docs.read", "docs.write"] {
-        let one = wanted
-            .permissions
-            .iter()
-            .find(|one| one.rule.id == id)
-            .unwrap();
-        assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
-    }
+    let asked = |id| wanted.permissions.iter().find(|one| one.rule.id == id);
+    let reads = asked("docs.read").unwrap();
+    assert_eq!(reads.reach, manifest::Reach::Root(manifest::Root::Agents));
+    assert!(asked("docs.write").is_none());
     assert!(!wanted.platforms.contains(&Platform::Linux));
 }
 
@@ -295,7 +306,10 @@ fn a_built_package_carries_the_same_files_its_plugin_keeps() {
         if !built.is_dir() {
             continue;
         }
-        for name in CARRIED {
+        for name in CARRIED
+            .into_iter()
+            .filter(|name| GUIDED.contains(&id) || !name.starts_with("guide"))
+        {
             let shipped = std::fs::read(built.join(name)).unwrap();
             assert_eq!(
                 shipped,
@@ -394,9 +408,34 @@ fn the_english_words_of_each_official_are_its_manifest_s_own() {
 }
 
 #[test]
-fn each_official_manifest_is_under_the_license_of_tisty() {
+fn each_official_is_under_mit_with_the_reciprocity_terms_and_carries_them() {
     for id in IDS {
-        assert_eq!(manifest_of(id).license, "AGPL-3.0-only", "{id}");
+        assert_eq!(
+            manifest_of(id).license,
+            "MIT AND LicenseRef-ART-1.0",
+            "{id}"
+        );
+        assert!(contents(id).contains_key("ART.md"), "{id}");
+    }
+}
+
+#[test]
+fn each_official_says_how_it_is_found_in_every_language() {
+    for id in IDS {
+        let manifest = manifest_of(id);
+        assert!(!manifest.categories.is_empty(), "{id}");
+        assert!(
+            !manifest.keywords.is_empty() && manifest.about.is_some(),
+            "{id}"
+        );
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
+        for tongue in ["es", "fr"] {
+            let said = &admission.locales()[tongue];
+            assert!(
+                !said.keywords.is_empty() && said.about.is_some(),
+                "{id}/{tongue}"
+            );
+        }
     }
 }
 
@@ -409,7 +448,7 @@ fn each_official_package_passes_the_weight_limit() {
 
 #[test]
 fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
-    let manifest = manifest_of("brain");
+    let manifest = manifest_of("brainsty");
 
     assert!(!manifest.bundles.is_empty());
     assert!(
@@ -426,6 +465,144 @@ fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
         .map(|one| one.name.as_str())
         .collect();
     assert_eq!(modified, ["sigma"]);
+}
+
+const DIAGRAMS: &str = "diagrams";
+const DIAGRAMS_CARRIED: [&str; 6] = [
+    "manifest.json",
+    "LICENSE",
+    "README.md",
+    "locales/es.json",
+    "locales/en.json",
+    "locales/fr.json",
+];
+
+#[test]
+fn diagrams_has_a_reserved_id_its_manifest_reads_under() {
+    assert!(RESERVED_IDS.contains(&DIAGRAMS));
+    assert_eq!(manifest_of(DIAGRAMS).id, DIAGRAMS);
+    assert!(api::served(&manifest_of(DIAGRAMS).api.to_string()).is_ok());
+}
+
+#[test]
+fn diagrams_is_admitted_as_tistys_own_and_offered_every_permission() {
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
+
+    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
+    assert_eq!(
+        admission.offered().len(),
+        manifest_of(DIAGRAMS).permissions.len()
+    );
+    assert!(admission.withheld().is_empty());
+    assert!(admission.is_official());
+    assert!(admission.guides().is_empty());
+}
+
+#[test]
+fn diagrams_is_refused_when_it_is_not_tistys_own() {
+    for seal in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        assert_eq!(
+            admitted(DIAGRAMS, seal).unwrap_err(),
+            Refusal::ReservedId(DIAGRAMS.to_owned())
+        );
+    }
+}
+
+#[test]
+fn diagrams_claims_the_mermaid_fence_which_only_a_review_may_take() {
+    let manifest = manifest_of(DIAGRAMS);
+
+    assert!(fences::claims(&manifest.contributes));
+    assert!(fences::may_claim(Provenance::Reviewed));
+    assert!(fences::may_claim(Provenance::ReviewedToChangeTisty));
+    assert!(!fences::may_claim(Provenance::Listed));
+    assert!(!fences::may_claim(Provenance::Loose));
+}
+
+#[test]
+fn diagrams_borrows_mermaid_from_tisty_and_bundles_the_rest_of_what_it_needs() {
+    let manifest = manifest_of(DIAGRAMS);
+
+    assert_eq!(manifest.uses, ["mermaid@12"]);
+    assert!(manifest.bundles.iter().all(|one| one.name != "mermaid"));
+    assert!(
+        manifest
+            .permissions
+            .iter()
+            .any(|one| one.rule.id == crate::libraries::PERMISSION && one.required)
+    );
+    assert!(manifest.bundles.iter().all(|one| !one.modified));
+}
+
+#[test]
+fn diagrams_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
+    for one in &manifest_of(DIAGRAMS).permissions {
+        assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
+        assert!(!one.rule.changes_tisty, "{}", one.rule.id);
+    }
+}
+
+#[test]
+fn diagrams_names_itself_and_its_block_in_every_language_tisty_speaks() {
+    let manifest = manifest_of(DIAGRAMS);
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
+
+    for tongue in guide::TONGUES {
+        let said = admission
+            .locales()
+            .get(*tongue)
+            .unwrap_or_else(|| panic!("no locales/{tongue}.json"));
+        assert!(said.name.is_some(), "{tongue}: name");
+        assert!(said.description.is_some(), "{tongue}: description");
+        for block in &manifest.contributes.blocks {
+            assert!(said.blocks.contains_key(&block.language), "{tongue}");
+        }
+    }
+    let en = &admission.locales()[crate::locale::FALLBACK];
+    for block in &manifest.contributes.blocks {
+        assert_eq!(en.blocks.get(&block.language), Some(&block.title));
+    }
+}
+
+#[test]
+fn diagrams_package_holds_every_page_it_contributes_and_the_files_its_plugin_keeps() {
+    let all = contents(DIAGRAMS);
+    for block in &manifest_of(DIAGRAMS).contributes.blocks {
+        for page in [
+            Some(&block.entry),
+            block.window.as_ref(),
+            block.picture.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            assert!(all.contains_key(page), "{page}");
+        }
+    }
+    for name in DIAGRAMS_CARRIED {
+        assert_eq!(
+            all.get(name),
+            Some(&file(DIAGRAMS, name)),
+            "package/{name} is stale: run its build"
+        );
+    }
+    assert!(!all.keys().any(|name| guide::is_guide(name)));
+}
+
+#[test]
+fn diagrams_package_holds_no_seal_and_fits_the_archive_limits() {
+    let all = contents(DIAGRAMS);
+    let total: u64 = all.values().map(|bytes| bytes.len() as u64).sum();
+
+    assert!(!all.contains_key("review.json") && !all.contains_key("listing.json"));
+    assert!(all.len() <= LIMITS.files);
+    assert!(total <= LIMITS.total_bytes, "{total}");
+    assert!(
+        all.values()
+            .all(|bytes| bytes.len() as u64 <= LIMITS.file_bytes)
+    );
+    assert!(weighed(&all, LIMITS).is_ok());
+    assert!(Package::from_contents(all).is_ok());
 }
 
 fn probe_contents() -> BTreeMap<String, Vec<u8>> {
@@ -453,13 +630,30 @@ fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions
 }
 
 #[test]
-fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
-    for (id, named) in [("agents", "platform.wsl"), ("brain", "docs.locked")] {
-        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
-        let more = crate::bundled::as_before(&admission);
+fn the_diary_opens_one_type_and_reads_no_other_document() {
+    let narrowed = |permission: &str| {
+        manifest_of("diary")
+            .permissions
+            .into_iter()
+            .filter(|one| one.rule.id == permission)
+            .map(|one| one.reach)
+            .collect::<Vec<_>>()
+    };
+    let diary = manifest::Reach::Type("diary".to_owned());
 
-        let ids: Vec<&str> = more.iter().map(|one| one.id.as_str()).collect();
-        assert_eq!(ids, [named], "{id}");
-        assert!(more.iter().all(|one| !one.required), "{id}");
-    }
+    assert_eq!(narrowed("docs.private"), [diary]);
+    assert!(narrowed("docs.read").is_empty());
+    assert_eq!(narrowed("docs.write"), [manifest::Reach::Diary]);
+}
+
+#[test]
+fn ideas_only_writes_in_the_diary_and_never_reads_it() {
+    let asked = manifest_of("ideas").permissions;
+
+    assert!(asked.iter().all(|one| one.rule.id != "docs.private"));
+    assert!(
+        asked
+            .iter()
+            .any(|one| one.rule.id == "docs.write" && one.reach == manifest::Reach::Diary)
+    );
 }

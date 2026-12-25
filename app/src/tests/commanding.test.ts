@@ -2,10 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import { type Acting, actions, sifted } from "../commanding";
 import type { Hands } from "../docMenus";
 import { t } from "../locales";
+import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import { TRASH_OPEN } from "../trashing";
 import { WHOLE_ASKED } from "../ui/wholeKeys";
 
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PICK_UP_AND_RELAY: true,
+  PLUGINS: false,
+}));
 
 const hands = (showing: string | null = null): Hands =>
   ({
@@ -104,6 +109,48 @@ describe("the window's own actions", () => {
     const all = actions(acting({ board: null }));
 
     expect(all.some((one) => one.key === "brainstorm")).toBe(false);
+  });
+
+  it("go to the brain by the entry its plugin declares", () => {
+    const view = { id: "brainsty", title: "Brain", icon: "map", entry: "index.html" };
+    setOpen([
+      {
+        id: BRAIN_PLUGIN,
+        name: "Brainsty",
+        provenance: "reviewedToChangeTisty",
+        contributes: { commands: [], views: [view], bars: [], blocks: [] },
+        granted: ["ui.views"],
+      },
+    ]);
+    const a = acting();
+    named(actions(a), "Brain").onPick();
+    setOpen(null);
+
+    expect(a.choose).toHaveBeenCalledExactlyOnceWith({
+      named: "plugin",
+      plugin: BRAIN_PLUGIN,
+      view: "brainsty",
+    });
+  });
+
+  it.each([
+    ["a community plugin, with whose it is", "listed", "Board · Kanban"],
+    ["one of Tisty's own, by its title alone", "reviewedToChangeTisty", "Board"],
+  ] as const)("name the view of %s", (_whose, provenance, label) => {
+    const view = { id: "board", title: "Board", icon: "map", entry: "index.html" };
+    setOpen([
+      {
+        id: "kanban",
+        name: "Kanban",
+        provenance,
+        contributes: { commands: [], views: [view], bars: [], blocks: [] },
+        granted: ["ui.views"],
+      },
+    ]);
+    const all = actions(acting());
+    setOpen(null);
+
+    expect(all.find((one) => one.key === "plugin:kanban:board")?.label).toBe(label);
   });
 
   it("offer the document's own only while one is open", () => {

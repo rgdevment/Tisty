@@ -2,10 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
 import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
+import { setOpen } from "../plugins/host";
+import { seeWays } from "../plugins/sheets";
 import {
   offered,
   ROW_IDS,
@@ -242,6 +245,8 @@ beforeEach(() => {
   signing.mine = 0;
   ipc.answer = (cmd) => {
     switch (cmd) {
+      case "keep_theme":
+        return Promise.resolve(ipc.calls[ipc.calls.length - 1]?.args.theme ?? null);
       case "keepers":
         return Promise.resolve(holders.offers.map((one) => ({ ...one })));
       case "keeper_of": {
@@ -486,6 +491,10 @@ const upkeep = async () => {
 
 const folders = async () => {
   await userEvent.click(await screen.findByRole("button", { name: /cloud through a folder/i }));
+};
+
+const met = async () => {
+  if (PLUGINS) await userEvent.click(await screen.findByTestId("welcome-plugins-next"));
 };
 
 const turnedOn = async () => {
@@ -1895,6 +1904,14 @@ describe("the maintenance panel", () => {
   });
 
   it("holds a look of its own, and lets it go back to the computer's", async () => {
+    const otherwise = ipc.answer;
+    let theme: unknown;
+    ipc.answer = (cmd, args) => {
+      if (cmd === "keep_theme") theme = args.theme;
+      const answered = otherwise(cmd, args);
+      if (cmd !== "settings") return answered;
+      return answered.then((now) => ({ ...(now as object), theme }));
+    };
     render(
       <Keeping
         start="window"
@@ -1905,14 +1922,17 @@ describe("the maintenance panel", () => {
       />,
     );
     await ready();
-    const look = await screen.findByLabelText<HTMLSelectElement>(/^look$/i);
-    expect(look.value).toBe("");
+    const look = within(await screen.findByRole("radiogroup", { name: /^look$/i }));
+    expect(look.getByRole<HTMLInputElement>("radio", { name: "Computer" }).checked).toBe(true);
 
-    await userEvent.selectOptions(look, "dark");
+    await userEvent.click(look.getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(1));
     expect(sent("keep_theme")[0].args.theme).toBe("dark");
+    await waitFor(() =>
+      expect(look.getByRole<HTMLInputElement>("radio", { name: "Dark" }).checked).toBe(true),
+    );
 
-    await userEvent.selectOptions(look, "");
+    await userEvent.click(look.getByRole("radio", { name: "Computer" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(2));
     expect(sent("keep_theme")[1].args.theme).toBeUndefined();
   });
@@ -1931,6 +1951,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^back$/i }));
     await userEvent.click(await screen.findByRole("button", { name: /only on this machine/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await declined();
   };
 
@@ -2030,6 +2051,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await declined();
 
     await waitFor(() => expect(sent("guide")).toHaveLength(1));
@@ -2122,6 +2144,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -2163,6 +2186,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /go in anyway/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -2227,6 +2251,7 @@ describe("the first-run assistant", () => {
     expect(await screen.findByText(`${t("comingLog")} ${fill("comingOf", "0", "2")}`)).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: /^alias$/i })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeKeepWorking") }));
+    await met();
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("textbox", { name: /^alias$/i })).toBeNull();
@@ -2258,6 +2283,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeKeepWorking") }));
+    await met();
     await declined();
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     letGo();
@@ -2280,9 +2306,13 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeKeepWorking") }));
+    await screen.findByRole("button", {
+      name: t(PLUGINS ? "welcomeNext" : "welcomeAgentsNo"),
+    });
+    expect(screen.queryByRole("button", { name: /^back$/i })).toBeNull();
+    await met();
 
     expect(await screen.findByRole("button", { name: t("welcomeAgentsNo") })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^back$/i })).toBeNull();
     expect(done).not.toHaveBeenCalled();
 
     letGo();
@@ -2370,6 +2400,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -2535,6 +2566,7 @@ describe("the first-run assistant", () => {
     await spoken();
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -2566,6 +2598,7 @@ describe("the first-run assistant", () => {
     Object.assign(arriving, { holds: true, alias: "rgdevment" });
 
     await userEvent.click(await screen.findByRole("button", { name: t("apartElse") }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -2698,10 +2731,12 @@ describe("the first-run assistant", () => {
     await toAgents();
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
 
     expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("4");
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("4");
+    const last = PLUGINS ? "5" : "4";
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(last);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(last);
     expect(done).not.toHaveBeenCalled();
     expect(sent("sign")).toHaveLength(0);
   });
@@ -2713,6 +2748,7 @@ describe("the first-run assistant", () => {
     await userEvent.type(screen.getByRole("textbox", { name: /^alias$/i }), "rgdevment");
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeSigned") }));
+    await met();
 
     expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
     await waitFor(() => expect(sent("sign")).toHaveLength(1));
@@ -2723,9 +2759,11 @@ describe("the first-run assistant", () => {
     render(<Welcome onDone={vi.fn()} />);
     await toAgents();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await screen.findByText(t("welcomeAgents"));
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
+    if (PLUGINS) await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
 
     expect(await screen.findByRole("textbox", { name: /^alias$/i })).toBeTruthy();
   });
@@ -2737,9 +2775,14 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
 
+    if (PLUGINS) {
+      await screen.findByTestId("welcome-plugins-next");
+      expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
+      await met();
+    }
     expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
-    expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("3");
+    if (!PLUGINS) expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(PLUGINS ? "4" : "3");
   });
 
   it("ends with No, thanks, touching no agent", async () => {
@@ -2747,6 +2790,7 @@ describe("the first-run assistant", () => {
     render(<Welcome onDone={done} />);
     await toAgents();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
 
@@ -2769,6 +2813,7 @@ describe("the first-run assistant", () => {
     render(<Welcome onDone={done} />);
     await toAgents();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     const yes = await screen.findByRole("button", { name: t("welcomeAgentsYes") });
     await waitFor(() => expect(yes).toHaveProperty("disabled", false));
 
@@ -2801,6 +2846,7 @@ describe("the first-run assistant", () => {
     render(<Welcome onDone={done} />);
     await toAgents();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await screen.findByText(t("welcomeAgents"));
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeAgentsYes") }));
@@ -2833,6 +2879,7 @@ describe("the first-run assistant", () => {
     render(<Welcome onDone={vi.fn()} />);
     await toAgents();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await screen.findByText(t("welcomeAgents"));
   };
 
@@ -2912,6 +2959,7 @@ describe("the first-run assistant", () => {
     await screen.findByRole("textbox", { name: /^alias$/i });
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await met();
     await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
@@ -4003,7 +4051,45 @@ describe("the settings search index", () => {
     return seen;
   };
 
+  const opensDiary = async () => {
+    const scribe: OpenPlugin = {
+      id: "scribe",
+      name: "Scribe",
+      contributes: {
+        commands: [],
+        views: [],
+        bars: [],
+        blocks: [],
+        sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
+      },
+      granted: ["ui.sheets-others"],
+    };
+    const prior = ipc.answer;
+    const rules = { agents: "ask", share: "never", plugins: "own", indices: [], notes: false };
+    const type = {
+      kind: "sketch",
+      title: "Sketch",
+      titles: {},
+      plugin: "Scribe",
+      proposed: null,
+      decided: false,
+      rules,
+    };
+    ipc.answer = (cmd, args) => {
+      if (cmd === "document_types")
+        return Promise.resolve({ types: [type], from: null, behind: [] });
+      return cmd === "plugin_sheet_ways"
+        ? Promise.resolve([
+            { kind: "diary", plugin: "scribe", plain: false, others: [], fresh: [] },
+          ])
+        : prior(cmd, args);
+    };
+    setOpen([scribe]);
+    await seeWays([scribe]);
+  };
+
   it("holds every row a page draws, alone and synced, the door shut and open", async () => {
+    if (PLUGINS) await opensDiary();
     const alone = await visit();
     carrying.chosen = "C:/Users/someone/OneDrive/Tisty";
     Object.assign(serving, { on: true, called: "espino 3" });
@@ -4016,6 +4102,10 @@ describe("the settings search index", () => {
       (id) => offered(id) && ROWS[id].page !== "about" && !seen.has(id),
     );
     expect(unseen).toEqual([]);
+    expect(seen.has("pluginSheets")).toBe(PLUGINS);
+    expect(seen.has("docTypes")).toBe(PLUGINS);
+    setOpen(null);
+    await act(() => seeWays([]));
   });
 
   it("holds every row the about page draws", async () => {

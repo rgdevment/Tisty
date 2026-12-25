@@ -1,29 +1,66 @@
 import type { TaskCard } from "tisty-api";
-import { ready } from "./bridge.ts";
-import { openOf } from "./open.ts";
-import { everyTask } from "./tasks.ts";
-import { wordsOf } from "./words.ts";
+import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
+import { oneAtATime } from "../sdk/line.ts";
+import { openTask, openTasks } from "./api/tasks.ts";
+import { byDeadline } from "./core/by-deadline.ts";
+import { type TaskList, taskList } from "./ui/task-list.ts";
+import { wordsIn } from "./words/index.ts";
 
-function said(tag: "li" | "p", text: string) {
-  const one = document.createElement(tag);
-  one.textContent = text;
-  return one;
-}
+const refresh = oneAtATime(read);
+let list: TaskList = { tasks: null, trouble: null };
+let again: () => void = refresh;
 
-async function draw(into: HTMLElement) {
-  await ready;
-  const words = wordsOf(document.documentElement.lang);
-  let open: TaskCard[];
+const words = () => wordsIn(document.documentElement.lang);
+const drawList = taskList(document.body, { open, retry: () => again() });
+const draw = () => drawList(list, words());
+
+async function read() {
+  const tasks: TaskCard[] = [];
+  const { tasks: before, trouble: mended } = list;
+  // Reading mends what went wrong before it, and not a task that was not opened meanwhile.
+  const showRead = () =>
+    show({
+      tasks: byDeadline(tasks),
+      trouble: list.trouble === mended ? null : list.trouble,
+    });
   try {
-    open = openOf(await everyTask());
-  } catch {
-    into.replaceChildren(said("p", words.refused));
-    return;
+    for await (const some of openTasks()) {
+      tasks.push(...some);
+      if (before === null) showRead();
+    }
+    showRead();
+  } catch (error) {
+    tell(error, words().failed, refresh);
   }
-  const all = document.createElement("ul");
-  all.append(...open.map(({ title }) => said("li", title)));
-  into.replaceChildren(said("p", words.open(open.length)), ...(open.length > 0 ? [all] : []));
 }
 
-const into = document.getElementById("open");
-if (into) void draw(into);
+async function open(id: string) {
+  try {
+    await openTask(id);
+    if (list.trouble !== null) refresh();
+  } catch (error) {
+    // Tisty tells the person by itself what the plugin lacks, and offers it.
+    if (error instanceof Refused && error.why === "denied") return;
+    tell(error, words().notOpened, () => open(id));
+  }
+}
+
+function tell(error: unknown, otherwise: string, retry: () => void) {
+  again = retry;
+  show({ ...list, trouble: saidOf(error) ?? otherwise });
+}
+
+function show(next: TaskList) {
+  list = next;
+  draw();
+}
+
+onAsked("events.changed", refresh);
+onAsked("look.changed", draw);
+// Without the permission to hear of changes, this is when the list catches up.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refresh();
+});
+await hello;
+draw();
+refresh();

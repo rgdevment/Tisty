@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Asked, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
+import type { Asked, Card, Kept, Row } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt, fill, t } from "../locales";
 import { refusedAs } from "../plugins/keeping";
 import PluginWindow from "../plugins/PluginWindow";
@@ -11,11 +12,12 @@ import { asksSure } from "../sure";
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   kept: null as unknown,
+  looked: null as unknown,
   slow: null as Promise<unknown> | null,
   places: { lists: [], folders: [] } as unknown,
   held: {} as Record<string, unknown>,
   refuse: null as string | null,
-  told: new Map<string, () => void>(),
+  told: new Map<string, (said?: unknown) => void>(),
   closing: null as (() => Promise<void> | void) | null,
   slowSetting: null as Promise<unknown> | null,
 }));
@@ -30,6 +32,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       return slow;
     }
     if (cmd === "plugin_kept") return Promise.resolve(structuredClone(ipc.kept));
+    if (cmd === "plugin_look_own") return Promise.resolve(ipc.looked);
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
     if (cmd === "plugin_setting_set") return ipc.slowSetting ?? Promise.resolve(ipc.held);
     if (cmd === "plugin_settings") return Promise.resolve(ipc.held);
@@ -39,7 +42,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: (word: string, then: () => void) => {
+  listen: (word: string, then: (said?: unknown) => void) => {
     ipc.told.set(word, then);
     return Promise.resolve(() => ipc.told.delete(word));
   },
@@ -75,6 +78,25 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
 };
 
+const newer = (asks: Asked[]): Card => ({
+  kind: "card",
+  print: "print-1.1.0",
+  id: "brainsty",
+  name: "Cerebro",
+  version: "1.1.0",
+  description: "",
+  author: "Tisty",
+  provenance: "reviewedToChangeTisty",
+  official: true,
+  required: asks.filter((one) => one.required),
+  optional: asks.filter((one) => !one.required),
+  withheld: [],
+  warnedRequired: null,
+  linked: [],
+  documents: [],
+  replaces: "1.0.0",
+});
+
 const row = (over: Partial<Row> = {}): Row => ({
   id: "acme.tidy",
   name: "Tidy Helper",
@@ -84,6 +106,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -142,28 +165,112 @@ const opened: OpenPlugin = {
     views: [],
     bars: [],
     blocks: [],
-    settings: [{ id: "compact", type: "toggle", title: "Compact", default: false }],
+    settings: [{ id: "compact", kind: "toggle", title: "Compact", default: false }],
   },
   locales: { es: { name: "Ordenador" } },
 };
+
+describe("a plugin the person turned off, in its settings", () => {
+  it("is not said to be on, and is turned on from there", async () => {
+    await mount(row({ turnedOff: true }));
+
+    expect(screen.queryByText(new RegExp(t("pluginStandingReady")))).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(t("pluginTurnedOffWhy"));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginTurnOn") }));
+
+    expect(called("plugin_turn_on")).toHaveLength(1);
+  });
+});
+
+describe("the permission a plugin's window opens at", () => {
+  const runs = asking("processes.run", { class: "critical" });
+  const marked = () => document.querySelector<HTMLElement>("[data-pointed]");
+  const open = async (permission: string | null, over: Partial<Row> = {}) => {
+    ipc.kept = {
+      row: row({ off: [asking("docs.read"), runs], ...over }),
+      paused: null,
+      package: null,
+    };
+    render(<PluginWindow id="acme.tidy" permission={permission} />);
+    await waitFor(() => expect(document.querySelector("[data-plugin]")).toBeTruthy());
+  };
+
+  it("marks its row and puts the focus on its switch", async () => {
+    await open("processes.run");
+
+    await waitFor(() => expect(marked()?.dataset.permission).toBe("processes.run"));
+    const knob = screen.getByRole("switch", { name: "Run programs on this computer" });
+    await waitFor(() => expect(document.activeElement).toBe(knob));
+    expect(called("plugin_grant")).toEqual([]);
+  });
+
+  it("waits for the plugin's own settings, which push the row down", async () => {
+    ipc.kept = { row: row({ off: [runs] }), paused: null, package: opened };
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
+      expect(document.querySelector("[data-settings]")).toBeTruthy();
+    });
+    render(<PluginWindow id="acme.tidy" permission="processes.run" />);
+
+    await waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
+    seen.mockRestore();
+  });
+
+  it("takes the mark away when it is opened again from the page", async () => {
+    await open("processes.run");
+    await waitFor(() => expect(marked()).toBeTruthy());
+
+    act(() => ipc.told.get("pluginPermission")?.({ payload: null }));
+
+    await waitFor(() => expect(marked()).toBeNull());
+  });
+
+  it("marks none when it is opened from the page, or for one already given", async () => {
+    await open(null);
+    expect(marked()).toBeNull();
+    cleanup();
+
+    await open("processes.run", { granted: [runs], off: [] });
+    expect(marked()).toBeNull();
+  });
+
+  it("moves the mark when the window was open already", async () => {
+    await open("processes.run");
+
+    act(() => ipc.told.get("pluginPermission")?.({ payload: "docs.read" }));
+
+    await waitFor(() => expect(marked()?.dataset.permission).toBe("docs.read"));
+    expect(marked()?.contains(document.activeElement)).toBe(true);
+  });
+});
 
 describe("a plugin's own window", () => {
   it("says its name, its version, where it comes from and how it stands", async () => {
     await mount(row());
 
     const mine = plugin("acme.tidy");
-    expect(mine.getByText("Tidy Helper")).toBeTruthy();
-    expect(mine.getByText(/Version 1\.2\.0/)).toBeTruthy();
-    expect(mine.getByText(t("pluginFromLoose"))).toBeTruthy();
-    expect(mine.getByText(t("pluginStandingReady"))).toBeTruthy();
+    expect(screen.getAllByText("Tidy Helper"), "only in its title bar").toHaveLength(1);
+    expect(mine.getByText("Version 1.2.0 · Nobody reviewed this plugin · On")).toBeTruthy();
     expect(called("plugin_kept")[0].args).toEqual({ id: "acme.tidy" });
   });
 
   it("says an official comes from Tisty and not who reviewed it", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed" }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed" }));
 
-    expect(plugin("brain").getByText(/From Tisty/)).toBeTruthy();
-    expect(plugin("brain").queryByText(t("pluginFromReviewed"))).toBeNull();
+    expect(plugin("brainsty").getByText(new RegExp(t("pluginOfficial")))).toBeTruthy();
+    expect(plugin("brainsty").queryByText(t("pluginFromReviewed"))).toBeNull();
+  });
+
+  it("says why it asks for what was left off, and for what its new version asks, in the language Tisty speaks", async () => {
+    adopt("es");
+    const off = asking("tasks.read", { why: "To list.", whys: { es: "Para listarlas." } });
+    const asks = [asking("links.read", { why: "To map.", whys: { es: "Para el mapa." } })];
+    ipc.looked = newer(asks);
+    await mount(row({ off: [off] }), { paused: { id: "acme.tidy", version: "1.3.0" } });
+
+    expect(document.querySelector("[data-why] q")?.textContent).toBe("Para listarlas.");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginPausedLook") }));
+    const said = [...document.querySelectorAll("[role=dialog] [data-why] q")];
+    expect(said.map((one) => one.textContent)).toEqual(["Para el mapa."]);
   });
 
   it("waits and says why when Tisty cannot back what it is, and claims nothing of who reviewed it", async () => {
@@ -207,7 +314,7 @@ describe("a plugin's own window", () => {
     const typing = async () => {
       ipc.held = { label: "one" };
       const settings: PluginSetting[] = [
-        { id: "label", type: "text", title: "Label", default: "" },
+        { id: "label", kind: "text", title: "Label", default: "" },
       ];
       await mount(row(), {
         package: { ...opened, contributes: { ...opened.contributes, settings } },
@@ -337,6 +444,23 @@ describe("a plugin's own window", () => {
     expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
   });
 
+  it.each([
+    ["security", "pluginWithdrawnSecurity"],
+    ["terms", "pluginWithdrawnTerms"],
+  ] as const)(
+    "says why the directory withdrew one for %s and lets it be turned on",
+    async (reason, word) => {
+      await mount(row({ withdrawn: { reason, why: "It sent your titles away." } }));
+
+      const paused = plugin("acme.tidy");
+      expect(paused.getByRole("status").textContent).toBe(
+        `${t("pluginPaused")} · ${fill(word, "It sent your titles away.")}`,
+      );
+      await userEvent.click(paused.getByRole("button", { name: t("pluginTurnOn") }));
+      await waitFor(() => expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" }));
+    },
+  );
+
   it("shows no stopped status or turn on button for a plugin that runs", async () => {
     await mount(row({ stopped: false }));
 
@@ -367,9 +491,9 @@ describe("a plugin's own window", () => {
   );
 
   it("offers back an official that a failed start left out", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed", failed: true }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed", failed: true }));
 
-    await userEvent.click(plugin("brain").getByRole("button", { name: t("pluginTurnOn") }));
+    await userEvent.click(plugin("brainsty").getByRole("button", { name: t("pluginTurnOn") }));
 
     await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
     expect(called("plugin_turn_on")).toEqual([]);
@@ -428,7 +552,13 @@ describe("a plugin's own window", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(called("plugin_grant")).toEqual([]);
-    expect(within(dialog).getByText(t("pluginWarnTitleCritical"))).toBeTruthy();
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Allow Tidy Helper to run programs on this computer?",
+      }),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(t("pluginWarnCritical"))).toBeTruthy();
+    expect(within(dialog).getByText(t("pluginClassCritical"))).toBeTruthy();
     const allow = within(dialog).getByRole("button", { name: t("pluginAllow") });
     expect(allow.hasAttribute("disabled")).toBe(true);
 
@@ -560,10 +690,10 @@ describe("a plugin's own window", () => {
 
 describe("a plugin's own window, paused for what its new version asks", () => {
   const paused = (asks: Asked[]) => {
-    const update: PausedUpdate = { id: "brain", version: "1.1.0", print: "print-1.1.0", asks };
+    ipc.looked = newer(asks);
     return mount(
-      row({ id: "brain", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
-      { paused: update },
+      row({ id: "brainsty", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
+      { paused: { id: "brainsty", version: "1.1.0" } },
     );
   };
   const look = async () => {
@@ -576,8 +706,8 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     const dialog = await look();
 
-    expect(within(dialog).getByText(fill("pluginPausedTitle", "Cerebro"))).toBeTruthy();
-    expect(within(dialog).getByText(fill("pluginVersion", "1.1.0"))).toBeTruthy();
+    expect(within(dialog).getByText(fill("pluginUpdateNamed", "Cerebro"))).toBeTruthy();
+    expect(within(dialog).getByText(new RegExp(fill("pluginVersion", "1.1.0")))).toBeTruthy();
     expect(dialog.querySelectorAll("[data-permission]")).toHaveLength(2);
     expect(dialog.querySelector('[data-permission="links.read"]')).toBeTruthy();
     expect(dialog.querySelector('[data-permission="docs.read"]')).toBeTruthy();
@@ -595,39 +725,41 @@ describe("a plugin's own window, paused for what its new version asks", () => {
     expect(dialog.querySelector("b")).toBeNull();
   });
 
-  it("approves the version it showed", async () => {
-    await paused([asking("links.read")]);
+  it("gives the version it showed what is required and only what the person ticked", async () => {
+    const needed = asking("links.read", { required: true });
+    const [wanted, left] = [asking("docs.read"), asking("tasks.read")];
+    await paused([needed, wanted, left]);
     const dialog = await look();
+    const ticks = within(dialog).getAllByRole<HTMLInputElement>("checkbox");
+    expect(ticks.map((one) => one.checked)).toEqual([false, false]);
 
-    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginPausedAllow") }));
+    await userEvent.click(ticks[0]);
+    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginUpdate") }));
 
-    await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
-    expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("plugin_update")[0].args).toEqual({
       print: "print-1.1.0",
-      within: {},
+      marked: {
+        taken: [needed.key, wanted.key],
+        accepted: [],
+        within: {},
+        unverified: false,
+      },
     });
   });
 
-  it("keeps allow disabled until a place is picked for what must be narrowed", async () => {
-    ipc.places = { lists: [{ id: "L1", name: "Launch" }], folders: [] };
-    const narrow = asking("tasks.read", { chosen: "list", reach: { list: "Work" } });
-    await paused([asking("links.read"), narrow]);
-    await waitFor(() => expect(called("plugin_places")).toHaveLength(1));
-    const dialog = await look();
-    const allow = within(dialog).getByRole("button", { name: t("pluginPausedAllow") });
-    expect(allow.hasAttribute("disabled")).toBe(true);
-
-    await userEvent.selectOptions(within(dialog).getByRole("combobox"), "L1");
-    expect(allow.hasAttribute("disabled")).toBe(false);
-    await userEvent.click(allow);
-
-    await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
-    expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
-      print: "print-1.1.0",
-      within: { [narrow.key]: "L1" },
+  it("keeps update disabled until a place is picked for what must be narrowed", async () => {
+    ipc.places = { lists: [], folders: [] };
+    const narrow = asking("tasks.read", {
+      required: true,
+      chosen: "list",
+      reach: { list: "Work" },
     });
+    await paused([narrow]);
+    const dialog = await look();
+
+    const go = within(dialog).getByRole("button", { name: t("pluginUpdate") });
+    expect(go.hasAttribute("disabled")).toBe(true);
   });
 
   it("calls nothing when the dialog is cancelled", async () => {
@@ -637,6 +769,6 @@ describe("a plugin's own window, paused for what its new version asks", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: t("cancel") }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(called("plugin_update_approve")).toHaveLength(0);
+    expect(called("plugin_update")).toHaveLength(0);
   });
 });

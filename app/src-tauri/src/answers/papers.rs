@@ -156,7 +156,7 @@ fn read_minded(session: &Mutex<Session>, id: String) -> Answer<String> {
     read
 }
 
-fn still_coming(session: &Mutex<Session>, id: &str) -> bool {
+pub(crate) fn still_coming(session: &Mutex<Session>, id: &str) -> bool {
     let carrier = held(session).carrier();
     carrier.is_some_and(|carrier| carrier.paper_waiting(id))
 }
@@ -1211,6 +1211,7 @@ pub(crate) fn unwritten(e: tisty_core::Error) -> Refusal {
 /// is worth a line in the log unless it changed. Size alone is not news — it moves with every
 /// keystroke — but where there is news anyway, the note carries the size it was read at.
 fn noted(session: &mut Session, file: &str, body: &str) {
+    use tisty_core::api::documents::policy::marked;
     let Some(kept) = session.state.docs.values().find(|one| one.file == file) else {
         return;
     };
@@ -1219,7 +1220,7 @@ fn noted(session: &mut Session, file: &str, body: &str) {
         by: None,
         ..tisty_core::event::Said::of(body)
     };
-    if !told.news_for(kept) {
+    if !told.news_for(kept) && !marked::settles(&session.state, kept, &told) {
         return;
     }
     let id = kept.id;
@@ -1353,6 +1354,7 @@ fn tags_read_in(
     some: &[(tisty_core::model::DocId, String, Seen)],
     marks: bool,
 ) -> bool {
+    use tisty_core::api::documents::policy::marked;
     let read: Vec<_> = some
         .iter()
         .filter_map(|(id, file, was)| {
@@ -1376,10 +1378,10 @@ fn tags_read_in(
     let ops: Vec<Op> = read
         .into_iter()
         .filter(|(id, was, said)| {
-            held.state
-                .docs
-                .get(id)
-                .is_some_and(|kept| seen(kept) == **was && said.news_for(kept))
+            held.state.docs.get(id).is_some_and(|kept| {
+                seen(kept) == **was
+                    && (said.news_for(kept) || marked::settles(&held.state, kept, said))
+            })
         })
         .map(|(id, _, said)| Op::DocSaid { id, d: said })
         .collect();

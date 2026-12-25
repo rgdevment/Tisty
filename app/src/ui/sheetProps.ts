@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Asking } from "tisty-editor/edit";
 import type { Design, Head, Sheet as SheetSize } from "tisty-editor/read";
 import type { Signing } from "../crediting";
@@ -10,9 +10,13 @@ import type { Viewing } from "./liveSheet";
 import type { Seat } from "./pageWriter";
 import type { Left } from "./sheetCaret";
 
+export type PutsBack = ((words: string) => boolean) | null;
+
 export type SheetProps = {
   readonly file?: string;
   readonly fileNow?: () => string | null | undefined;
+  /** The file a page opened with none took since, by which its blocks are lent; the sheet itself stays the one it was. */
+  readonly lentFile?: string;
   readonly seat?: Seat;
   readonly value: string;
   readonly label: string;
@@ -29,7 +33,10 @@ export type SheetProps = {
   readonly onFail?: (problem: unknown) => void;
   /** Keeps the words of this file even after the sheet has gone on to another one. */
   readonly onKeep?: (words: string) => void;
-  readonly onAside?: (file: string, words: string) => void;
+  /** Keeps aside words this file has no place for: whoever shows a sheet offers them back too. */
+  readonly onAside: (words: string) => void;
+  /** Puts words over the page as a step of the person's own, so Ctrl+Z gives back whatever was written since. */
+  readonly putsBack?: Ref<PutsBack>;
   readonly onNote?: (text: string) => void;
   readonly onDoc?: (file: string, heading?: string) => void;
   readonly onTag?: (tag: string) => void;

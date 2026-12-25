@@ -7,10 +7,10 @@ body:
       value: |
         English or Spanish, whichever you prefer. You do not need to know how to code: a
         translation is a folder of text files, and
-        [Translate Tisty](https://github.com/rgdevment/Tisty/blob/main/docs/help/Translate-Tisty.md)
-        ([en español](https://github.com/rgdevment/Tisty/blob/main/docs/help/Traducir-Tisty.md))
+        [Translate Tisty](https://github.com/rgment-dev/Tisty/blob/main/docs/help/Translate-Tisty.md)
+        ([en español](https://github.com/rgment-dev/Tisty/blob/main/docs/help/Traducir-Tisty.md))
         shows how to write it and send it from the GitHub website, step by step. The rules for
-        the files are in [locales/README.md](https://github.com/rgdevment/Tisty/blob/main/locales/README.md).
+        the files are in [locales/README.md](https://github.com/rgment-dev/Tisty/blob/main/locales/README.md).
 
         The pull request starts from this issue, so nobody does the same language twice. You do not
         need to wait for an answer: write `Refs #123` in the pull request, with this issue's number.

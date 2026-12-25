@@ -13,6 +13,7 @@ const opened = (body: string, placed: string) => {
   const here = { text: body };
   document.body.innerHTML = `<article class="page" contenteditable="true">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => here.text,
     write: (next) => {
       here.text = next;

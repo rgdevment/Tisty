@@ -30,8 +30,8 @@ import { useCards } from "./useCards";
 import Written from "./Written";
 
 const COFFEE = "https://buymeacoffee.com/rgdevment";
-const SPONSOR = "https://github.com/sponsors/rgdevment";
-const STARS = "https://github.com/rgdevment/Tisty";
+const SPONSOR = "https://github.com/sponsors/rgment-dev";
+const STARS = "https://github.com/rgment-dev/Tisty";
 const ALTERNATIVE = "https://alternativeto.net/software/tisty/about/";
 const RATING = "ms-windows-store://review/?ProductId=9PGVWXD8X93N";
 const SHELF = "ms-windows-store://downloadsandupdates";
@@ -463,7 +463,7 @@ export default function About({
                 <Gives
                   wide={!build?.keptByTheStore}
                   said={t("supportStar")}
-                  where="github.com/rgdevment/Tisty"
+                  where="github.com/rgment-dev/Tisty"
                   onPick={() => openLink(STARS).catch(onError)}
                 >
                   <path
@@ -513,7 +513,7 @@ export default function About({
                   key={tool.name}
                   type="button"
                   onClick={() => openLink(tool.at).catch(onError)}
-                  className="mb-2 flex w-full items-start gap-3 rounded-[10px] border border-hair px-3.5 py-3 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+                  className="mb-2 flex w-full items-start gap-3 rounded-[10px] border border-hair px-3.5 py-3 text-left hover:bg-hover"
                 >
                   <img
                     src={tool.icon}
@@ -666,7 +666,7 @@ function Gives({
     <button
       type="button"
       onClick={onPick}
-      className={`flex items-center gap-2.5 rounded-[10px] border border-hair bg-panel px-3 py-2.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`flex items-center gap-2.5 rounded-[10px] border border-hair bg-panel px-3 py-2.5 text-left hover:bg-hover ${
         wide ? "col-span-2" : ""
       }`}
     >

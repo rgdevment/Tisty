@@ -1,37 +1,9 @@
-// The languages the sheet colours, by the word a fence names them with and the name a person knows.
-export const LANGUAGES: readonly (readonly [string, string])[] = [
-  ["bash", "Bash"],
-  ["c", "C"],
-  ["cpp", "C++"],
-  ["csharp", "C#"],
-  ["css", "CSS"],
-  ["diff", "Diff"],
-  ["go", "Go"],
-  ["graphql", "GraphQL"],
-  ["html", "HTML"],
-  ["ini", "INI / TOML"],
-  ["java", "Java"],
-  ["javascript", "JavaScript"],
-  ["json", "JSON"],
-  ["kotlin", "Kotlin"],
-  ["lua", "Lua"],
-  ["makefile", "Makefile"],
-  ["markdown", "Markdown"],
-  ["objectivec", "Objective-C"],
-  ["perl", "Perl"],
-  ["php", "PHP"],
-  ["python", "Python"],
-  ["r", "R"],
-  ["ruby", "Ruby"],
-  ["rust", "Rust"],
-  ["scss", "SCSS"],
-  ["shell", "Shell"],
-  ["sql", "SQL"],
-  ["swift", "Swift"],
-  ["typescript", "TypeScript"],
-  ["xml", "XML"],
-  ["yaml", "YAML"],
-];
+import coloured from "./codeLanguages.json";
+
+// The languages the menu offers, by the word a fence names them with and the name a person knows.
+export const LANGUAGES: readonly (readonly [string, string])[] = coloured.flatMap(
+  ({ tag, name }) => (name ? [[tag, name] as const] : []),
+);
 
 const FENCE = /^([ \t>]*)(`{3,}|~{3,})([^\s`]*)(.*)$/;
 

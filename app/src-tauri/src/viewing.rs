@@ -17,6 +17,8 @@ use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
 #[cfg(tisty_flag = "plugins")]
+mod known_block;
+#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_setup;
 #[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_unsaved;
@@ -70,6 +72,7 @@ pub enum Shown {
     Plugin {
         id: String,
         name: String,
+        permission: Option<String>,
     },
 }
 
@@ -80,6 +83,8 @@ pub struct Fenced {
     pub paper: Paper,
     pub place: tisty_markdown::diagrams::Place,
     pub was: String,
+    /// The whole document as it was when `place` and `was` were read from it.
+    pub knew: std::sync::Arc<str>,
     pub language: String,
     pub plugin: String,
 }
@@ -103,6 +108,7 @@ pub enum Showing {
     #[cfg(tisty_flag = "plugins")]
     Plugin {
         id: String,
+        permission: Option<String>,
     },
 }
 
@@ -125,6 +131,8 @@ pub struct Views {
     unsaved: Mutex<std::collections::HashSet<String>>,
     #[cfg(tisty_flag = "plugins")]
     asking: Mutex<HashMap<String, plugin_unsaved::Leaving>>,
+    #[cfg(tisty_flag = "plugins")]
+    last_words: Mutex<HashMap<String, plugin_unsaved::LastWords>>,
     pub(crate) waiting_pieces: Mutex<HashMap<String, Vec<String>>>,
     edits_owed: Mutex<Vec<String>>,
     docs_owed: Mutex<Vec<String>>,
@@ -753,7 +761,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
             window.on_window_event(move |event| {
                 #[cfg(tisty_flag = "plugins")]
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                    && plugin_unsaved::asks_first(&gone, &named, plugin_unsaved::Leaving::Window)
+                    && plugin_unsaved::holds_back(&gone, &named, plugin_unsaved::Leaving::Window)
                 {
                     api.prevent_close();
                 }
@@ -766,7 +774,10 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                 }
                 mark_unsaved(&views, &named, false);
                 #[cfg(tisty_flag = "plugins")]
-                plugin_unsaved::asked(&views, &named);
+                {
+                    plugin_unsaved::forgotten(&views, &named);
+                    gone.state::<crate::plugin_items::Items>().closed(&named);
+                }
                 if let Ok(mut held) = views.waiting_pieces.lock() {
                     held.remove(&named);
                 }
@@ -901,7 +912,7 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
         #[cfg(tisty_flag = "plugins")]
-        Shown::Plugin { id, .. } => Showing::Plugin { id },
+        Shown::Plugin { id, permission, .. } => Showing::Plugin { id, permission },
     })
 }
 

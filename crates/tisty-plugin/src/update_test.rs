@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::admit;
+use crate::manifest::Reach;
 use crate::package::Package;
 use crate::trust::Provenance;
 
@@ -11,12 +12,25 @@ fn contents_with(
     permissions: &str,
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
+    let kinds: Vec<&str> = permissions
+        .split(r#""kind":""#)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    let sheets: Vec<String> = kinds
+        .iter()
+        .map(|kind| format!(r#"{{"kind":"{kind}","entry":"sheet.html","layout":"own"}}"#))
+        .collect();
+    let contributes = format!(r#"{{"sheets":[{}]}}"#, sheets.join(","));
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}{extra}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{contributes}{extra}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
     all.insert("app.js".to_owned(), b"x".to_vec());
+    if !kinds.is_empty() {
+        all.insert("sheet.html".to_owned(), b"x".to_vec());
+    }
     all
 }
 
@@ -39,7 +53,7 @@ fn perm(id: &str, required: bool) -> String {
     format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
-use crate::install::choose;
+use crate::install::{Path, choose};
 
 fn ids(grants: &[Grant]) -> Vec<&str> {
     grants.iter().map(|one| one.id.as_str()).collect()
@@ -86,21 +100,15 @@ fn the_same_permissions_update_straight_away_keeping_what_was_granted() {
 }
 
 #[test]
-fn a_new_optional_permission_stays_off_without_pausing() {
+fn a_new_optional_permission_pauses_with_that_ask() {
     let (a, b) = (perm("store.own", true), perm("tasks.write", false));
     let was = installed(&loose("1.0.0", &[&a]), Path::All);
 
-    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
+    let paused = paused(update(&was, &loose("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&record.granted), ["store.own"]);
-    assert_eq!(
-        record
-            .off()
-            .iter()
-            .map(|one| one.id.as_str())
-            .collect::<Vec<_>>(),
-        ["tasks.write"]
-    );
+    assert_eq!(ids(&paused.asks), ["tasks.write"]);
+    assert!(!paused.asks[0].required);
+    assert_eq!(ids(&paused.record.granted), ["store.own"]);
 }
 
 #[test]
@@ -148,26 +156,27 @@ fn a_folder_widened_to_the_whole_workspace_is_asked() {
 }
 
 #[test]
-fn an_optional_folder_widened_is_turned_off_not_asked() {
+fn an_optional_folder_widened_to_the_whole_workspace_is_asked_too() {
     let narrow = r#"{"id":"docs.read","why":"It needs it.","required":false,"folder":"A"}"#;
     let wide = perm("docs.read", false);
     let was = installed(&loose("1.0.0", &[narrow]), Path::All);
 
-    let record = ready(update(&was, &loose("1.1.0", &[&wide])));
+    let paused = paused(update(&was, &loose("1.1.0", &[&wide])));
 
-    assert!(record.granted.is_empty());
-    assert_eq!(record.off().len(), 1);
+    assert_eq!(ids(&paused.asks), ["docs.read"]);
+    assert!(paused.record.granted.is_empty());
 }
 
 #[test]
 fn more_network_hosts_are_asked() {
-    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more =
+        r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&listed_at("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[more])));
 
-    assert_eq!(ids(&paused.asks), ["network"]);
+    assert_eq!(ids(&paused.asks), ["network.fetch"]);
 }
 
 #[test]
@@ -237,41 +246,15 @@ fn a_loose_update_over_a_listed_install_is_refused() {
     );
 }
 
-fn two_asks() -> Paused {
-    let (a, b, c) = (
-        perm("store.own", true),
-        perm("tasks.write", false),
-        perm("sync.round", true),
-    );
-    let was = installed(&listed_at("1.0.0", &[&a]), Path::All);
-    paused(update(&was, &listed_at("1.1.0", &[&a, &b, &c])))
-}
-
-#[test]
-fn approving_all_grants_every_ask() {
-    let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.round"]);
-    assert_eq!(
-        record
-            .off()
-            .iter()
-            .map(|one| one.id.as_str())
-            .collect::<Vec<_>>(),
-        ["tasks.write"]
-    );
-}
-
 #[test]
 fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
-    let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let record = installed(&listed_at("1.0.0", &[&a, &b]), Path::RequiredOnly);
     let off = record.off()[0].clone();
 
     let record = allow(record, &off, false).unwrap();
 
-    assert_eq!(
-        ids(&record.granted),
-        ["store.own", "sync.round", "tasks.write"]
-    );
+    assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert!(record.off().is_empty());
     assert_eq!(
         allow(record, &off, false),
@@ -281,49 +264,31 @@ fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
 
 #[test]
 fn an_optional_over_the_ceiling_cannot_be_allowed() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
-    let record = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
+    let mut admission = loose("1.0.0", &[&a, &b]);
+    admission.withheld.extend(admission.offered.pop());
+    let mut record = installed(&admission, Path::All);
+    record.declared[1].id = "docs.protect".to_owned();
     let over = record.declared[1].clone();
 
     assert!(record.off().is_empty());
     assert_eq!(
         allow(record, &over, true),
-        Err(Refusal::NotOffered("sync.round".to_owned()))
+        Err(Refusal::NotOffered("docs.protect".to_owned()))
     );
 }
 
 #[test]
 fn allowing_a_risky_optional_needs_the_warning() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
     let record = installed(&listed_at("1.0.0", &[&a, &b]), Path::RequiredOnly);
     let off = record.off()[0].clone();
 
     assert_eq!(
         allow(record.clone(), &off, false),
-        Err(Refusal::WarningUnread("sync.round".to_owned()))
+        Err(Refusal::WarningUnread("sync.run".to_owned()))
     );
     assert!(allow(record, &off, true).is_ok());
-}
-
-#[test]
-fn approving_required_only_grants_just_the_required_asks() {
-    let record = approve(two_asks(), Path::RequiredOnly, true)
-        .unwrap()
-        .unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.round"]);
-}
-
-#[test]
-fn declining_the_asks_installs_nothing() {
-    assert_eq!(approve(two_asks(), Path::DontInstall, true), Ok(None));
-}
-
-#[test]
-fn a_risky_ask_without_the_warning_is_refused() {
-    assert_eq!(
-        approve(two_asks(), Path::All, false),
-        Err(Refusal::WarningUnread("sync.round".to_owned()))
-    );
 }
 
 fn changing_tisty(version: &str, permissions: &[&str]) -> Admission {
@@ -349,13 +314,14 @@ fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
 
 #[test]
 fn one_more_network_host_pauses_a_plugin_reviewed_to_change_tisty() {
-    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more =
+        r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&changing_tisty("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[more])));
 
-    assert_eq!(ids(&paused.asks), ["network"]);
+    assert_eq!(ids(&paused.asks), ["network.fetch"]);
 }
 
 const SKILLS: &str = "{home}/.claude/skills/**";
@@ -489,6 +455,49 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
     );
 }
 
+fn showing(id: &str, kind: &str, required: bool) -> String {
+    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"kind":"{kind}"}}"#)
+}
+
+#[test]
+fn an_update_that_starts_asking_to_show_a_kind_of_tisty_is_held_for_approval() {
+    let was = installed(&listed_at("1.0.0", &[]), Path::All);
+    let asked = showing("ui.sheets-others", "diary", true);
+
+    let paused = paused(update(&was, &listed_at("1.1.0", &[&asked])));
+
+    assert_eq!(ids(&paused.asks), ["ui.sheets-others"]);
+    assert_eq!(paused.asks[0].reach, Reach::Type("diary".to_owned()));
+    assert!(paused.record.granted.is_empty());
+}
+
+#[test]
+fn an_update_asking_for_the_other_kind_of_tisty_is_held_though_the_first_was_granted() {
+    let diary = showing("ui.sheets-others", "diary", true);
+    let ideas = showing("ui.sheets-others", "ideas", true);
+    let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
+
+    let paused = paused(update(&was, &listed_at("1.1.0", &[&diary, &ideas])));
+
+    assert_eq!(paused.asks.len(), 1);
+    assert_eq!(paused.asks[0].reach, Reach::Type("ideas".to_owned()));
+    assert_eq!(paused.record.granted.len(), 1);
+    assert_eq!(
+        paused.record.granted[0].reach,
+        Reach::Type("diary".to_owned())
+    );
+}
+
+#[test]
+fn an_update_keeping_the_kind_of_tisty_it_held_goes_straight_through() {
+    let diary = showing("ui.sheets-others", "diary", true);
+    let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
+
+    let record = ready(update(&was, &listed_at("1.1.0", &[&diary])));
+
+    assert_eq!(record.granted.len(), 1);
+}
+
 #[test]
 fn a_required_permission_the_person_took_back_stays_so_through_an_update() {
     let mut before = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
@@ -510,4 +519,146 @@ fn a_required_permission_given_back_is_required_as_before() {
     let taken = short.granted.remove(0);
 
     assert_eq!(allow(short, &taken, false), Ok(whole));
+}
+
+fn hosts(all: &[&str], required: bool) -> String {
+    let all = serde_json::to_string(all).unwrap();
+    format!(r#"{{"id":"network.fetch","why":"It needs it.","required":{required},"hosts":{all}}}"#)
+}
+
+fn news(was: &Installed, next: &Admission) -> Incoming {
+    incoming(was, "Ana", next).unwrap()
+}
+
+#[test]
+fn the_same_or_less_asks_nothing_of_the_person_and_keeps_what_was_given() {
+    let (own, two) = (perm("store.own", true), hosts(&["a.com", "b.com"], true));
+    let was = installed(&loose("1.0.0", &[&own, &two]), Path::All);
+
+    for less in [
+        &two,
+        &hosts(&["b.com", "a.com"], true),
+        &hosts(&["b.com"], true),
+    ] {
+        let news = news(&was, &loose("1.1.0", &[&own, less]));
+
+        assert!(news.asks.is_empty() && news.offers.is_empty(), "{less}");
+        assert_eq!(ids(&news.record.granted), ["store.own", "network.fetch"]);
+    }
+}
+
+#[test]
+fn one_more_host_is_asked_for_whether_it_is_needed_or_not() {
+    let (own, one) = (perm("store.own", true), hosts(&["a.com"], true));
+    let was = installed(&loose("1.0.0", &[&own, &one]), Path::All);
+    let more = |required| {
+        news(
+            &was,
+            &loose("1.1.0", &[&own, &hosts(&["a.com", "b.com"], required)]),
+        )
+    };
+
+    assert_eq!(ids(&more(true).asks), ["network.fetch"]);
+    assert_eq!(ids(&more(false).offers), ["network.fetch"]);
+}
+
+#[test]
+fn a_new_optional_is_offered_and_one_already_left_off_is_not_asked_again() {
+    let (own, write) = (perm("store.own", true), perm("tasks.write", false));
+    let was = installed(&loose("1.0.0", &[&own, &write]), Path::RequiredOnly);
+    let read = perm("tasks.read", false);
+
+    let news = news(&was, &loose("1.1.0", &[&own, &write, &read]));
+
+    assert!(news.asks.is_empty());
+    assert_eq!(ids(&news.offers), ["tasks.read"]);
+    let record = news.answered(&[], &[]).unwrap();
+    assert_eq!(ids(&record.granted), ["store.own"]);
+}
+
+#[test]
+fn what_is_new_is_answered_one_by_one_and_each_risk_accepted() {
+    let own = perm("store.own", true);
+    let was = installed(&loose("1.0.0", &[&own]), Path::All);
+    let next = loose(
+        "1.1.0",
+        &[&own, &hosts(&["a.com"], true), &perm("tasks.read", false)],
+    );
+    let news = news(&was, &next);
+    let (net, read) = (news.asks.clone(), news.offers.clone());
+    let answered = |taken: &[Grant], accepted: &[Grant]| news.clone().answered(taken, accepted);
+
+    assert_eq!(
+        answered(&[], &[]),
+        Err(Refusal::NotOffered("network.fetch".to_owned()))
+    );
+    assert_eq!(
+        answered(&net, &[]),
+        Err(Refusal::WarningUnread("network.fetch".to_owned()))
+    );
+    let strange = Grant {
+        id: "processes.run".to_owned(),
+        ..read[0].clone()
+    };
+    assert_eq!(
+        answered(&[net[0].clone(), strange], &net),
+        Err(Refusal::NotOffered("processes.run".to_owned()))
+    );
+    let both = [net.clone(), read].concat();
+    assert_eq!(
+        ids(&answered(&both, &net).unwrap().granted),
+        ["store.own", "network.fetch", "tasks.read"]
+    );
+}
+
+#[test]
+fn one_by_another_author_never_takes_its_place() {
+    let own = perm("store.own", true);
+    let was = installed(&loose("1.0.0", &[&own]), Path::All);
+
+    assert_eq!(
+        incoming(&was, "Leo", &loose("1.1.0", &[&own])),
+        Err(Refusal::OtherAuthor("Ana".to_owned()))
+    );
+}
+
+fn own(version: &str, permissions: &[&str], sealed: bool) -> Admission {
+    let mut admission = admitted(
+        "agents",
+        version,
+        permissions,
+        Provenance::ReviewedToChangeTisty,
+    );
+    admission.sealed_by = sealed.then(|| "a".repeat(64));
+    admission
+}
+
+#[test]
+fn one_of_tistys_own_goes_back_only_where_neither_has_a_seal() {
+    let a = perm("store.own", true);
+    for (was, next, goes_back) in [
+        (false, false, true),
+        (false, true, false),
+        (true, false, false),
+        (true, true, false),
+    ] {
+        let was = installed(&own("2.0.0", &[&a], was), Path::All);
+        let back = update(&was, &own("1.0.0", &[&a], next));
+        let same = update(&was, &own("2.0.0", &[&a], next));
+        let ahead = update(&was, &own("3.0.0", &[&a], next));
+
+        assert_eq!(back.is_ok(), goes_back, "{was:?}");
+        assert_eq!(same, Err(Refusal::NotNewer("2.0.0".to_owned())));
+        assert_eq!(ready(ahead).version, "3.0.0");
+    }
+}
+
+#[test]
+fn one_of_tistys_own_from_the_index_waits_for_an_answer_to_what_it_newly_asks() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", true));
+    let was = installed(&own("1.0.0", &[&a], false), Path::All);
+    let next = own("1.1.0", &[&a, &b], true);
+
+    assert_eq!(ids(&paused(update(&was, &next)).asks), ["tasks.write"]);
+    assert!(news(&was, &next).answered(&[], &[]).is_err());
 }

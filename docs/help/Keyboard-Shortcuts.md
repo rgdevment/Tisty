@@ -84,6 +84,15 @@ If another program already holds the capture shortcut, Tisty takes another one a
 | `F2` (on a folder in the Library) | Rename it |
 | `Alt` + arrow (on a page's row) | Move a page up or down in its document |
 
+## In the Spread
+
+| Shortcut | What it does |
+| :-- | :-- |
+| `Enter` (on a task in the Spread) | Open it |
+| `Alt` + ← → · `Alt` + ↑ ↓ (on a task in the Spread) | Move it a day · a week. From **With no day**, it gets today, or the first day in sight |
+| `Alt` + `Delete` (on a task in the Spread) | Take its day away |
+| `Esc` (while you drag a task in the Spread) | Leave it where it was |
+
 ## In the diagram window
 
 | Shortcut | What it does |
@@ -143,7 +152,7 @@ A [file opened from outside](Documents#opening-a-markdown-file-from-outside) has
 | `Ctrl`/`⌘` + `F` | Find in the text |
 | `Ctrl`/`⌘` + `\` | Open or close the column beside the page |
 | `Ctrl`/`⌘` + `Shift` + `M` | Switch between the page and its Markdown |
-| `Ctrl`/`⌘` + `Shift` + `L` | Change the theme |
+| `Ctrl`/`⌘` + `Shift` + `L` | Switch between light and dark |
 | `Ctrl`/`⌘` + `=` · `-` · `0` | Larger text, smaller text, normal size |
 | `Alt` + ↑ ↓ | Go to the previous or the next heading |
 | `Alt` + ← | Go back after following a link |

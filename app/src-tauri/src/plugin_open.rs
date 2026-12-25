@@ -3,9 +3,11 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_markdown::diagrams::handed_over;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::approved;
+use tisty_plugin::approved::{self, keeps_shut};
 use tisty_plugin::backing::Backs;
+use tisty_plugin::bridge::{PRIVATE, holds};
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::fences;
@@ -29,6 +31,8 @@ pub struct Opened {
     // The mark of the package its frames load: another one, and what they run is another plugin's code.
     pub print: String,
     pub name: String,
+    // Who answers for it, which the window says wherever it asks the person something in its name.
+    pub provenance: &'static str,
     pub contributes: Contributes,
     pub granted: Vec<String>,
     pub off: Vec<String>,
@@ -38,6 +42,14 @@ pub struct Opened {
     // It may draw the mermaid fences: only the one that does keeps them in `contributes`, the rest are offered to the person.
     #[serde(rename = "drawsMermaid", skip_serializing_if = "std::ops::Not::not")]
     pub draws_mermaid: bool,
+    // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
+    #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
+    pub lent_everywhere: bool,
+    // Its page out of sight closes while nobody uses it, unless its manifest keeps it awake.
+    pub sleeps: bool,
+    // Tisty's own: their frames share an address, and with it a process, until one of them hangs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub together: bool,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -48,6 +60,15 @@ pub struct Opened {
     pub uses: Vec<String>,
     #[serde(skip)]
     pub files: BTreeMap<String, String>,
+}
+
+impl Opened {
+    pub fn named_in(&self, tongue: &str) -> &str {
+        [tongue, locale::FALLBACK]
+            .into_iter()
+            .find_map(|one| self.locales.get(one)?.name.as_deref())
+            .unwrap_or(&self.name)
+    }
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -79,10 +100,10 @@ fn record(cache: &Path, id: &str) -> Option<Installed> {
     (record.id == id && record.standing(SERVED) == Standing::Ready).then_some(record)
 }
 
-// What the person approves at this moment, for a plugin still on and not stopped for failing.
+// What the person approves at this moment, for a plugin still on and that nothing keeps out.
 pub fn record_now(cache: &Path, id: &str) -> Option<Installed> {
-    let stopped = crate::plugin_health::marks(cache).stopped(id).is_some();
-    record(cache, id).filter(|_| !stopped)
+    let marks = crate::plugin_health::marks(cache);
+    record(cache, id).filter(|record| !keeps_shut(cache, &marks, record))
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -107,6 +128,13 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
+/// What its installed package says in each language: nothing when it is no longer the one approved.
+pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
+    approved::package(cache, record)
+        .map(|(manifest, package)| locale::readable(&manifest, &package))
+        .unwrap_or_default()
+}
+
 pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
 }
@@ -115,7 +143,7 @@ pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> boo
 pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Option<Opened> {
     let (mut manifest, package) =
         approved::package(cache, record).filter(|(_, package)| backs(record, package))?;
-    let mut locales = locale::read(&manifest, &package).ok()?;
+    let mut locales = locale::readable(&manifest, &package);
     let granted: Vec<String> = record
         .granted
         .iter()
@@ -137,12 +165,16 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
     Some(Opened {
         locales,
         draws_mermaid,
+        lent_everywhere: crate::plugin_lending::everywhere(record),
+        together: record.came_with_tisty(),
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),
+        provenance: crate::answers::plugins::provenance_name(record.provenance),
         contributes: manifest.contributes,
         granted,
         off: record.off().iter().map(|one| one.id.clone()).collect(),
+        sleeps: !manifest.awake,
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,
@@ -174,8 +206,8 @@ pub fn languages_of(cache: &Path, record: &Installed, drawer: Option<&str>) -> O
     Some(blocks.map(|one| one.language).collect())
 }
 
-/// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
-/// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
+/// Leaves the mermaid fences to one plugin at most. Tisty's own, the first time it draws them, is told to `keep`, so one
+/// installed or turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
 fn drawn_by_one(
     cache: &Path,
     all: &mut [(Installed, Opened)],
@@ -198,13 +230,51 @@ fn drawn_by_one(
     }
 }
 
+// While the window draws the fences itself no plugin claims them, nor is one kept for the day it stops.
+fn shared_out(
+    cache: &Path,
+    all: &mut [(Installed, Opened)],
+    chosen: Option<&str>,
+    handed: bool,
+    backs: Backs<'_>,
+    keep: impl FnOnce(&str) -> bool,
+) {
+    if handed {
+        return drawn_by_one(cache, all, chosen, backs, keep);
+    }
+    for (_, one) in all {
+        one.draws_mermaid = false;
+        fences::withheld(&mut one.contributes);
+    }
+}
+
+// To hear that something changed, and nothing else of it, would still tell when the person writes.
+fn may_read(record: &Installed, kind: &str) -> bool {
+    let reads: &[&str] = match kind {
+        "tasks" => &["tasks.read"],
+        "docs" => &["docs.read", PRIVATE],
+        "links" => &["links.read"],
+        _ => &[
+            "tasks.read",
+            "docs.read",
+            PRIVATE,
+            "links.read",
+            "agents.read",
+            "sync.read",
+        ],
+    };
+    reads.iter().any(|one| holds(record, one))
+}
+
 pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()
         .filter(|grant| grant.id == HEAR && record.within_ceiling(grant))
         .filter_map(|grant| match &grant.reach {
-            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) => Some(kind.clone()),
+            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) && may_read(record, kind) => {
+                Some(kind.clone())
+            }
             _ => None,
         })
         .collect();
@@ -214,11 +284,11 @@ pub(crate) fn heard(record: &Installed) -> Vec<String> {
 }
 
 pub fn listed(cache: &Path, backs: Backs<'_>) -> Vec<(Installed, Opened)> {
-    // One that stopped for failing stays out until the person turns it on again.
-    let stopped = crate::plugin_health::marks(cache);
+    // One that stopped for failing, that the directory withdrew or that the person turned off stays out until they turn it on again.
+    let marks = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
-        .filter(|record| stopped.stopped(&record.id).is_none())
+        .filter(|record| !keeps_shut(cache, &marks, record))
         .filter_map(|record| opened(cache, &record, backs).map(|one| (record, one)))
         .collect()
 }
@@ -233,8 +303,8 @@ fn as_written(cache: &Path, kept: &Installed) -> Option<Installed> {
     )
 }
 
-// With community plugins off, or after two starts that failed, only Tisty's own open, whatever was installed before;
-// an official whose installer copy failed too stays out until the person asks for it.
+// With community plugins off only Tisty's own open, whatever was installed before, and after two starts that failed
+// only the ones it came with; one of these whose installer copy failed too stays out until the person asks for it.
 fn let_open(
     all: Vec<(Installed, Opened)>,
     community: bool,
@@ -242,7 +312,8 @@ fn let_open(
     paused: &[&str],
 ) -> Vec<(Installed, Opened)> {
     all.into_iter()
-        .filter(|(record, _)| (community && !spared.safe) || record.is_official())
+        .filter(|(record, _)| community || record.is_official())
+        .filter(|(record, _)| !spared.safe || record.came_with_tisty())
         .filter(|(record, _)| !spared.without.contains(&record.id))
         .filter(|(record, _)| !paused.contains(&record.id.as_str()))
         .collect()
@@ -261,13 +332,14 @@ fn in_force(
     cache: &Path,
     approved: &Approved,
     drawer: Option<&str>,
+    handed: bool,
     backs: Backs<'_>,
 ) -> Vec<Opened> {
     let mut all: Vec<(Installed, Opened)> = listed(cache, backs)
         .into_iter()
         .filter(|(record, _)| approved.record(&record.id).is_some())
         .collect();
-    drawn_by_one(cache, &mut all, drawer, backs, |_| false);
+    shared_out(cache, &mut all, drawer, handed, backs, |_| false);
     all.into_iter().map(|(_, one)| one).collect()
 }
 
@@ -284,6 +356,7 @@ pub fn plugins_in_force(
         &cache,
         &approved,
         drawer.as_deref(),
+        handed_over(),
         &crate::plugin_bundled::backs_at(&cache),
     )
 }
@@ -295,6 +368,8 @@ pub fn plugins_open(
     approved: tauri::State<'_, Approved>,
     launch: tauri::State<'_, Launch>,
     captures: tauri::State<'_, crate::plugin_capture::Captures>,
+    sheets: tauri::State<'_, crate::plugin_sheets::Sheets>,
+    cards: tauri::State<'_, crate::plugin_cards::Cards>,
 ) -> Vec<Opened> {
     use tauri::Manager;
     // Where no frame is held apart from the window, none is served, so no plugin opens.
@@ -323,22 +398,37 @@ pub fn plugins_open(
     let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
+    let marks = crate::plugin_health::marks(&cache);
+    all.retain(|(record, _)| !keeps_shut(&cache, &marks, record));
     let chosen = now.config.plugins_mermaid.clone();
-    drawn_by_one(&cache, &mut all, chosen.as_deref(), &backs, |first| {
-        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
-            .is_ok()
-    });
+    shared_out(
+        &cache,
+        &mut all,
+        chosen.as_deref(),
+        handed_over(),
+        &backs,
+        |first| {
+            now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+                .is_ok()
+        },
+    );
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     captures.keep(all.iter().map(|(record, one)| (record, one)));
+    sheets.keep(all.iter().map(|(record, one)| (record, one)));
+    crate::plugin_trees::forget_all_but(&now.paths.private(), all.iter().map(|(record, _)| record));
+    cards.keep(all.iter().map(|(record, one)| (record, one)));
     live.keep(all.iter().map(|(record, one)| {
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),
             uses: one.uses.clone(),
             files: Some(one.files.clone()),
+            together: one.together,
         };
         (record.id.clone(), served)
     }));
+    drop(now);
+    crate::viewing::plugin_setup::tell_open(&app, all.iter().map(|(record, _)| record.id.as_str()));
     all.into_iter().map(|(_, one)| one).collect()
 }
 

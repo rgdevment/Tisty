@@ -7,7 +7,7 @@ use tisty_core::Op;
 use tisty_core::event::TaskPatch;
 use tisty_core::model::DateSpec;
 
-mod person;
+use crate::person;
 use person::in_days;
 
 struct Served {

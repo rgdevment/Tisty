@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginCreate } from "tisty-api";
+import type { PluginCreate } from "tisty-api";
 import { nameOf } from "tisty-diagrams/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { setOpen } from "../plugins/host";
 import DiagramFinder from "../ui/DiagramFinder";
@@ -37,7 +38,11 @@ vi.mock("../plugins/pictures", () => ({
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (cmd: string, args: { start?: string }) => {
+  invoke: (cmd: string, args: { start?: string; files?: string[] }) => {
+    if (cmd === "plugin_blocks_lent")
+      return Promise.resolve(
+        Object.fromEntries((args.files ?? []).map((one) => [one, ["charts"]])),
+      );
     if (cmd !== "plugin_start") return Promise.resolve(null);
     core.starts.push(args.start ?? "");
     const said = { source: "a\n", fence: "```charts\na\n```" };

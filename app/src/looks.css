@@ -1,0 +1,559 @@
+/* A plugin's theme sets --tisty-* and has to win over the tone, so what it can colour changes here only as --tisty-own-*. */
+:root {
+  --look-sides: var(--tisty-rail);
+  --look-block: var(--tisty-rail);
+  --look-ground: var(--tisty-desk);
+  --look-field: var(--tisty-hover);
+  --look-shade: 0 0 0 0.5px rgb(0 0 0 / 0.09), 0 2px 12px rgb(0 0 0 / 0.055);
+  --look-amber: var(--tisty-hue-amber);
+  --look-gap: 0px;
+}
+:root[data-look="serene"] {
+  --look-gap: 8px;
+}
+:root[data-theme="dark"] {
+  --look-shade: inset 0 0.5px 0 rgb(255 255 255 / 0.08), 0 2px 14px rgb(0 0 0 / 0.3);
+}
+/* Classic wears no tone, so none of the colours below reach it and the tokens show as they are. */
+:root[data-look="classic"] {
+  --look-block: var(--tisty-panel);
+  --look-ground: var(--tisty-rail);
+  --look-field: transparent;
+  --look-shade: 0 0 0 1px var(--tisty-hair);
+}
+
+:root[data-tone][data-theme="light"] {
+  --tisty-own-accent: #0057cf;
+  --tisty-own-accent-soft: rgb(0 87 207 / 0.08);
+  --tisty-urgent: #b4252a;
+  --tisty-high: #882600;
+  --tisty-high-edge: #bc6b1e;
+}
+:root[data-tone][data-theme="dark"] {
+  --tisty-own-accent: #5da9ff;
+  --tisty-own-accent-soft: rgb(93 169 255 / 0.11);
+  --tisty-urgent: #ff7f78;
+  --tisty-high: #ffb568;
+}
+
+:root[data-look][data-tone="cool"][data-theme="light"] {
+  --tisty-own-rail: #e7ecf5;
+  --tisty-own-desk: #fafbfd;
+  --tisty-own-bg: #fafbfd;
+  --tisty-own-sheet: #ffffff;
+  --tisty-own-panel: #ffffff;
+  --tisty-own-ink: #1d1d1f;
+  --tisty-own-soft: #434851;
+  --tisty-own-faint: #565c67;
+  --tisty-own-line: rgb(0 0 0 / 0.15);
+  --tisty-own-hair: rgb(0 0 0 / 0.08);
+  --tisty-own-hover: rgb(0 0 0 / 0.045);
+  --tisty-own-active: rgb(0 0 0 / 0.06);
+}
+:root[data-look][data-tone="neutral"][data-theme="light"] {
+  --tisty-own-rail: #eeeeef;
+  --tisty-own-desk: #fbfbfa;
+  --tisty-own-bg: #fbfbfa;
+  --tisty-own-sheet: #ffffff;
+  --tisty-own-panel: #ffffff;
+  --tisty-own-ink: #1d1d1f;
+  --tisty-own-soft: #48484c;
+  --tisty-own-faint: #5c5c61;
+  --tisty-own-line: rgb(0 0 0 / 0.15);
+  --tisty-own-hair: rgb(0 0 0 / 0.08);
+  --tisty-own-hover: rgb(0 0 0 / 0.045);
+  --tisty-own-active: rgb(0 0 0 / 0.06);
+}
+:root[data-look][data-tone="warm"][data-theme="light"] {
+  --tisty-own-rail: #f1ebe5;
+  --tisty-own-desk: #fdfcfa;
+  --tisty-own-bg: #fdfcfa;
+  --tisty-own-sheet: #ffffff;
+  --tisty-own-panel: #ffffff;
+  --tisty-own-ink: #1d1d1f;
+  --tisty-own-soft: #4c4742;
+  --tisty-own-faint: #605a53;
+  --tisty-own-line: rgb(0 0 0 / 0.15);
+  --tisty-own-hair: rgb(0 0 0 / 0.08);
+  --tisty-own-hover: rgb(0 0 0 / 0.045);
+  --tisty-own-active: rgb(0 0 0 / 0.06);
+}
+:root[data-look][data-tone="cool"][data-theme="dark"] {
+  --tisty-own-rail: #242931;
+  --tisty-own-desk: #17191c;
+  --tisty-own-bg: #17191c;
+  --tisty-own-sheet: #22252b;
+  --tisty-own-panel: #22252b;
+  --tisty-own-ink: #f3f3f5;
+  --tisty-own-soft: #bac0ca;
+  --tisty-own-faint: #9fa6b1;
+  --tisty-own-line: rgb(255 255 255 / 0.17);
+  --tisty-own-hair: rgb(255 255 255 / 0.085);
+  --tisty-own-hover: rgb(255 255 255 / 0.05);
+  --tisty-own-active: rgb(255 255 255 / 0.08);
+}
+:root[data-look][data-tone="neutral"][data-theme="dark"] {
+  --tisty-own-rail: #29292b;
+  --tisty-own-desk: #1a1a1b;
+  --tisty-own-bg: #1a1a1b;
+  --tisty-own-sheet: #242426;
+  --tisty-own-panel: #242426;
+  --tisty-own-ink: #f3f3f5;
+  --tisty-own-soft: #bfbfc5;
+  --tisty-own-faint: #a6a6ac;
+  --tisty-own-line: rgb(255 255 255 / 0.17);
+  --tisty-own-hair: rgb(255 255 255 / 0.085);
+  --tisty-own-hover: rgb(255 255 255 / 0.05);
+  --tisty-own-active: rgb(255 255 255 / 0.08);
+}
+:root[data-look][data-tone="warm"][data-theme="dark"] {
+  --tisty-own-rail: #2c2825;
+  --tisty-own-desk: #1c1a19;
+  --tisty-own-bg: #1c1a19;
+  --tisty-own-sheet: #282523;
+  --tisty-own-panel: #282523;
+  --tisty-own-ink: #f3f3f5;
+  --tisty-own-soft: #c5bfb8;
+  --tisty-own-faint: #aaa39b;
+  --tisty-own-line: rgb(255 255 255 / 0.17);
+  --tisty-own-hair: rgb(255 255 255 / 0.085);
+  --tisty-own-hover: rgb(255 255 255 / 0.05);
+  --tisty-own-active: rgb(255 255 255 / 0.08);
+}
+:root[data-look="serene"][data-tone="cool"][data-theme="light"] {
+  --tisty-own-rail: #f8fafc;
+  --tisty-own-desk: #eceef2;
+  --tisty-own-bg: #eceef2;
+  --tisty-own-sheet: #fdfeff;
+  --tisty-own-panel: #fdfeff;
+  --tisty-own-ink: #1c1e22;
+  --tisty-own-soft: #434851;
+  --tisty-own-faint: #565c67;
+  --tisty-own-line: rgb(40 50 70 / 0.17);
+  --tisty-own-hair: rgb(40 50 70 / 0.09);
+  --tisty-own-hover: rgb(40 50 70 / 0.05);
+  --tisty-own-active: rgb(40 50 70 / 0.07);
+}
+:root[data-look="serene"][data-tone="neutral"][data-theme="light"] {
+  --tisty-own-rail: #f9f9fa;
+  --tisty-own-desk: #eeeeef;
+  --tisty-own-bg: #eeeeef;
+  --tisty-own-sheet: #fefefe;
+  --tisty-own-panel: #fefefe;
+  --tisty-own-ink: #1e1e20;
+  --tisty-own-soft: #48484c;
+  --tisty-own-faint: #5a5a5f;
+  --tisty-own-line: rgb(0 0 0 / 0.16);
+  --tisty-own-hair: rgb(0 0 0 / 0.085);
+  --tisty-own-hover: rgb(0 0 0 / 0.045);
+  --tisty-own-active: rgb(0 0 0 / 0.06);
+}
+:root[data-look="serene"][data-tone="warm"][data-theme="light"] {
+  --tisty-own-rail: #fbf9f7;
+  --tisty-own-desk: #efedeb;
+  --tisty-own-bg: #efedeb;
+  --tisty-own-sheet: #fffefc;
+  --tisty-own-panel: #fffefc;
+  --tisty-own-ink: #1f1e1c;
+  --tisty-own-soft: #4b4945;
+  --tisty-own-faint: #5f5c57;
+  --tisty-own-line: rgb(60 50 40 / 0.17);
+  --tisty-own-hair: rgb(60 50 40 / 0.09);
+  --tisty-own-hover: rgb(60 50 40 / 0.05);
+  --tisty-own-active: rgb(60 50 40 / 0.07);
+}
+:root[data-look="serene"][data-tone="cool"][data-theme="dark"] {
+  --tisty-own-rail: #242629;
+  --tisty-own-desk: #1c1e21;
+  --tisty-own-bg: #1c1e21;
+  --tisty-own-sheet: #25282e;
+  --tisty-own-panel: #25282e;
+  --tisty-own-ink: #eef1f5;
+  --tisty-own-soft: #bfc5ce;
+  --tisty-own-faint: #a5acb7;
+  --tisty-own-line: rgb(235 243 255 / 0.18);
+  --tisty-own-hair: rgb(235 243 255 / 0.085);
+  --tisty-own-hover: rgb(235 243 255 / 0.05);
+  --tisty-own-active: rgb(235 243 255 / 0.08);
+  --tisty-own-accent: #66aeff;
+}
+:root[data-look="serene"][data-tone="neutral"][data-theme="dark"] {
+  --tisty-own-rail: #262627;
+  --tisty-own-desk: #1d1d1e;
+  --tisty-own-bg: #1d1d1e;
+  --tisty-own-sheet: #272729;
+  --tisty-own-panel: #272729;
+  --tisty-own-ink: #f1f1f3;
+  --tisty-own-soft: #c4c4c9;
+  --tisty-own-faint: #adadb3;
+  --tisty-own-line: rgb(255 255 255 / 0.18);
+  --tisty-own-hair: rgb(255 255 255 / 0.085);
+  --tisty-own-hover: rgb(255 255 255 / 0.05);
+  --tisty-own-active: rgb(255 255 255 / 0.08);
+  --tisty-own-accent: #66aeff;
+}
+:root[data-look="serene"][data-tone="warm"][data-theme="dark"] {
+  --tisty-own-rail: #272523;
+  --tisty-own-desk: #1e1c1b;
+  --tisty-own-bg: #1e1c1b;
+  --tisty-own-sheet: #282624;
+  --tisty-own-panel: #282624;
+  --tisty-own-ink: #f1efec;
+  --tisty-own-soft: #c7c3bd;
+  --tisty-own-faint: #ada9a2;
+  --tisty-own-line: rgb(255 245 235 / 0.18);
+  --tisty-own-hair: rgb(255 245 235 / 0.08);
+  --tisty-own-hover: rgb(255 245 235 / 0.05);
+  --tisty-own-active: rgb(255 245 235 / 0.08);
+  --tisty-own-accent: #66aeff;
+}
+
+/* The sides are darker than the sheet the amber was chosen for. */
+:root[data-tone][data-theme="light"]:not([data-plugin-theme]) {
+  --look-amber: #715600;
+}
+
+/* The soft gradients are Tisty's own: under a plugin's theme the sides, the blocks and the ground take its plain colours. */
+:root[data-look][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #e9eef6, #e4eaf2);
+  --look-block: #ecf0f6;
+}
+:root[data-look][data-tone="neutral"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #f0f0f1, #ebebec);
+  --look-block: #f1f1f2;
+}
+:root[data-look="symmetry"][data-tone="neutral"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #e9edf4 0%, #efeeec 48%, #ebe8e2 100%);
+}
+:root[data-look="symmetry"][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #e1eafa 0%, #e9edf4 48%, #efeeec 100%);
+}
+:root[data-look][data-tone="warm"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #f2eeea, #efe7df);
+  --look-block: #f5f0ea;
+}
+:root[data-look="symmetry"][data-tone="warm"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #efeeec 0%, #f1ebe4 48%, #f0e4d9 100%);
+}
+:root[data-look][data-tone="cool"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #252a33, #23272f);
+  --look-block: #23272f;
+}
+:root[data-look][data-tone="neutral"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #2a2a2c, #272729);
+  --look-block: #262628;
+}
+:root[data-look="symmetry"][data-tone="neutral"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #262a31 0%, #29292a 48%, #2b2826 100%);
+}
+:root[data-look="symmetry"][data-tone="cool"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #222b39 0%, #262a31 48%, #29292a 100%);
+}
+:root[data-look][data-tone="warm"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #2b2826, #2d2723);
+  --look-block: #2a2623;
+}
+:root[data-look="symmetry"][data-tone="warm"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #29292a 0%, #2b2826 48%, #302820 100%);
+}
+:root[data-look="serene"][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: rgb(252 253 255 / 0.74);
+  --look-block: rgb(252 253 255 / 0.74);
+  --look-field: rgb(252 253 255 / 0.74);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #dfe8f4, transparent),
+    radial-gradient(60% 80% at 5% 95%, #e6ebf3, transparent),
+    linear-gradient(120deg, #eff0f2, #eaecef);
+}
+:root[data-look="serene"][data-tone="neutral"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: rgb(253 253 254 / 0.74);
+  --look-block: rgb(253 253 254 / 0.74);
+  --look-field: rgb(253 253 254 / 0.74);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #e6e6e9, transparent),
+    radial-gradient(60% 80% at 5% 95%, #e9e9eb, transparent),
+    linear-gradient(120deg, #f1f1f2, #ebebed);
+}
+:root[data-look="serene"][data-tone="warm"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: rgb(255 254 252 / 0.74);
+  --look-block: rgb(255 254 252 / 0.74);
+  --look-field: rgb(255 254 252 / 0.74);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #f4e6da, transparent),
+    radial-gradient(60% 80% at 5% 95%, #f3e9e2, transparent),
+    linear-gradient(120deg, #f0f0ef, #ecebea);
+}
+:root[data-look="serene"][data-tone="cool"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: rgb(235 243 255 / 0.035);
+  --look-block: rgb(235 243 255 / 0.035);
+  --look-field: rgb(235 243 255 / 0.035);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #1d232c, transparent),
+    radial-gradient(60% 80% at 5% 95%, #1c2128, transparent),
+    linear-gradient(120deg, #1d1e20, #1a1b1e);
+}
+:root[data-look="serene"][data-tone="neutral"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: rgb(255 255 255 / 0.035);
+  --look-block: rgb(255 255 255 / 0.035);
+  --look-field: rgb(255 255 255 / 0.035);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #232325, transparent),
+    radial-gradient(60% 80% at 5% 95%, #212123, transparent),
+    linear-gradient(120deg, #1e1e1f, #1b1b1c);
+}
+:root[data-look="serene"][data-tone="warm"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: rgb(255 245 235 / 0.035);
+  --look-block: rgb(255 245 235 / 0.035);
+  --look-field: rgb(255 245 235 / 0.035);
+  --look-ground:
+    radial-gradient(60% 70% at 88% 45%, #28211c, transparent),
+    radial-gradient(60% 80% at 5% 95%, #25201d, transparent),
+    linear-gradient(120deg, #1e1e1f, #1c1b1a);
+}
+
+/* Nothing is painted before the root says what it wears, or the window would open in another colour. */
+:root:not([data-look]) #root {
+  background: none;
+}
+
+[data-shell] > aside {
+  --tisty-hue-amber: var(--look-amber);
+  background: var(--look-sides);
+  box-shadow: inset -1px 0 0 var(--tisty-hair);
+}
+[data-look="serene"] [data-shell] > aside {
+  margin: var(--look-gap) 0 var(--look-gap) var(--look-gap);
+  border-radius: 10px;
+  box-shadow: var(--look-shade);
+}
+/* The Mac's window buttons sit on the sides, so they move with them. */
+[data-look="serene"] [data-shell] > [data-lights] {
+  top: var(--look-gap);
+  left: var(--look-gap);
+}
+/* Serene's ground is one wash behind the whole window, so what fills the middle lets it through. */
+[data-look="serene"]:not([data-plugin-theme]) [data-pane],
+[data-look="serene"]:not([data-plugin-theme]) [data-pane] main:is(.bg-desk, .bg-bg) {
+  background: none;
+}
+
+/* A list lies on the ground with a hairline between rows; Serene lays it on a card of its own. */
+[data-list] [data-row] {
+  position: relative;
+}
+:root:not([data-look="serene"], [data-look="classic"])
+  [data-list]
+  [data-row]:not(.bg-active)::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0 40px;
+  height: 1px;
+  background: var(--tisty-hair);
+}
+[data-look="serene"] [data-list],
+[data-group] {
+  border-radius: 10px;
+  background: var(--tisty-sheet);
+  box-shadow: var(--look-shade);
+}
+[data-look="serene"] [data-list] {
+  padding: 5px;
+}
+:where(:root:not([data-look="classic"]))
+  main
+  .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
+  box-shadow: var(--look-shade);
+}
+/* What floats over the window lies on the sheet's colour, lighter than the ground in the dark. */
+:where(:root:not([data-look="classic"]))
+  .bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
+  background: var(--tisty-sheet);
+}
+/* Opaque, for Tisto waits behind it. */
+[data-field] {
+  background: linear-gradient(var(--look-field), var(--look-field)), var(--tisty-bg);
+}
+
+/* A page of settings gathers each run of lines on one card. */
+:where(:root:not([data-look="classic"]))
+  #settings-page
+  :is(div:has(> [data-line]), ul:has(> li > [data-line])):not(:has(> [data-line]) *) {
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tisty-sheet);
+  box-shadow: var(--look-shade);
+}
+:where(:root:not([data-look="classic"]))
+  #settings-page
+  :is(div > [data-line]:last-child, li:last-child > [data-line]) {
+  border-bottom: 0;
+}
+
+/* Classic keeps the window of 1.60: one flat ground, the page as a card on it, and each group in a frame of its own. */
+[data-look="classic"] [data-shell] > aside {
+  box-shadow: none;
+}
+@media screen {
+  [data-look="classic"] [data-shell]:not([data-focused]) > [data-pane] {
+    margin: 8px 8px 8px 0;
+    border: 1px solid var(--tisty-hair);
+    border-radius: 10px;
+    box-shadow: var(--tisty-lift);
+  }
+}
+[data-look="classic"] [data-field]:not(:focus-within) {
+  border-color: var(--tisty-line);
+}
+[data-look="classic"] [data-list] {
+  padding: 8px 10px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+  background: var(--tisty-sheet);
+  box-shadow: var(--tisty-lift);
+}
+[data-look="classic"] [data-group] {
+  background: var(--tisty-bg);
+}
+[data-look="classic"] [data-group]:has(> [data-quadrant]) {
+  gap: 12px;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+[data-look="classic"] [data-quadrant] {
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+}
+[data-look="classic"] [data-quadrant]:not(.bg-accent-soft) {
+  background: var(--tisty-panel);
+}
+[data-look="classic"] [data-quadrant] > header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--tisty-hair);
+}
+[data-look="classic"] [data-quadrant="do"] > header > span:first-child {
+  color: var(--tisty-urgent);
+}
+[data-look="classic"] [data-quadrant="decide"] > header > span:first-child {
+  color: var(--tisty-high);
+}
+[data-look="classic"] [data-quadrant="delegate"] > header > span:first-child {
+  color: var(--tisty-accent);
+}
+[data-look="classic"] [data-quadrant="minor"] > header > span:first-child {
+  color: var(--tisty-faint);
+}
+[data-look="classic"] :is(.side-block, .side-task) {
+  box-shadow: var(--look-shade), var(--tisty-lift);
+}
+
+/* The small drawings Settings offers. */
+.mini-window {
+  background: var(--tisty-bg);
+  box-shadow: 0 0 0 1px var(--tisty-line);
+}
+.mini-window > i {
+  position: absolute;
+  background: var(--tisty-faint);
+  opacity: 0.35;
+}
+.mini-window > i:nth-child(1) {
+  inset: 0 auto 0 0;
+  width: 17px;
+}
+.mini-window > i:nth-child(2) {
+  inset: 5px 4px 27px auto;
+  width: 15px;
+  border-radius: 2px;
+}
+.mini-window > i:nth-child(3) {
+  inset: 23px 4px 5px auto;
+  width: 15px;
+  border-radius: 2px;
+}
+.mini-window > i:nth-child(4) {
+  inset: 9px 23px auto 22px;
+  height: 14px;
+  background: repeating-linear-gradient(var(--tisty-ink) 0 2px, transparent 2px 6px);
+}
+.mini-window[data-mini="serene"] > i:nth-child(1) {
+  inset: 4px auto 4px 4px;
+  border-radius: 3px;
+}
+.mini-window[data-mini="serene"] > i:nth-child(4) {
+  left: 25px;
+}
+.mini-window[data-mini="symmetry"] > i:nth-child(2) {
+  inset: 5px 4px 24px auto;
+  border-radius: 2px 2px 0 0;
+}
+.mini-window[data-mini="symmetry"] > i:nth-child(3) {
+  inset: 25px 4px 5px auto;
+  border-radius: 0 0 2px 2px;
+}
+.mini-window[data-mini="classic"] {
+  background: var(--tisty-rail);
+}
+.mini-window[data-mini="classic"] > i:nth-child(1) {
+  inset: 3px 3px 3px 17px;
+  width: auto;
+  border-radius: 3px;
+  background: var(--tisty-bg);
+  box-shadow: 0 0 0 1px var(--tisty-line);
+  opacity: 1;
+}
+.mini-window[data-mini="classic"] > i:nth-child(2) {
+  inset: 7px 7px 7px auto;
+  width: 13px;
+}
+.mini-window[data-mini="classic"] > i:nth-child(3) {
+  display: none;
+}
+.mini-window[data-mini="classic"] > i:nth-child(4) {
+  right: 25px;
+}
+.mini-window[data-shade] {
+  background: var(--mini-ground);
+}
+.mini-window[data-shade] > i {
+  background: var(--mini-side);
+  opacity: 1;
+}
+.mini-window[data-shade] > :is(i:nth-child(2), i:nth-child(4)) {
+  display: none;
+}
+.mini-window[data-shade] > i:nth-child(3) {
+  inset: 9px 8px 0 27px;
+  width: auto;
+  border-radius: 3px 3px 0 0;
+  background: var(--mini-sheet);
+  box-shadow: 0 0 2px rgb(0 0 0 / 0.25);
+}
+.mini-window[data-shade="light"] {
+  --mini-ground: #f7f7f6;
+  --mini-side: #e4e6ea;
+  --mini-sheet: #ffffff;
+}
+.mini-window[data-shade="dark"] {
+  --mini-ground: #1a1a1b;
+  --mini-side: #2c2d30;
+  --mini-sheet: #38383b;
+}
+.mini-window[data-shade="computer"] {
+  --mini-ground: linear-gradient(90deg, #f7f7f6 50%, #1a1a1b 50%);
+  --mini-side: #e4e6ea;
+  --mini-sheet: linear-gradient(90deg, #ffffff 25%, #38383b 25%);
+}
+[data-swatch] {
+  box-shadow: inset 0 0 0 1px var(--tisty-line);
+}
+[data-swatch="cool"] {
+  background: #d3dfef;
+}
+[data-swatch="neutral"] {
+  background: #e2e2e4;
+}
+[data-swatch="warm"] {
+  background: #ecdccb;
+}

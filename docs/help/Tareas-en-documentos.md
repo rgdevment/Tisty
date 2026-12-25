@@ -12,7 +12,7 @@ Esta página cuenta tres cosas:
 
 Enlazar un documento con otro está en [[Enlazar documentos|Enlazar-documentos]].
 
-![Las tarjetas de «Renovar el seguro del auto» y «Cambiar los neumáticos del auto» en el documento «Auto», cada una con su lista, Finanzas, y «1 de 3 pasos»; la segunda, además, con su fecha](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/es/tarjeta.png)
+![Las tarjetas de «Renovar el seguro del auto» y «Cambiar los neumáticos del auto» en el documento «Auto», cada una con su lista, Finanzas, y «1 de 3 pasos»; la segunda, además, con su fecha](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/es/tarjeta.png)
 
 ## Cuándo te sirve
 
@@ -60,7 +60,7 @@ La tarjeta queda como `![Cambiar los neumáticos](tisty:task/…)`.
    Las marcas se pintan mientras escribes. `/` dentro del campo ofrece lo mismo que en la captura: una fecha, una lista, una prioridad.
 5. Presiona `Enter`. Se crea la tarea con su fecha, su lista, sus etiquetas y su prioridad. Su tarjeta queda en ese lugar del documento.
 
-![El campo de «Una tarea nueva» abierto en el Acta de noviembre del condominio: «Llamar al administrador mañana 10:00 #condominio !», con la etiqueta y la fecha ya pintadas debajo](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-tarea-nueva.png)
+![El campo de «Una tarea nueva» abierto en el Acta de noviembre del condominio: «Llamar al administrador mañana 10:00 #condominio !», con la etiqueta y la fecha ya pintadas debajo](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-tarea-nueva.png)
 
 - **`Esc` la deja ir** sin crear nada.
 - `Enter` en una línea vacía no crea nada. El campo dice «Hace falta un título» y sigue abierto.
@@ -78,7 +78,7 @@ Una tarea creada desde un documento recuerda el documento y la sección donde la
 
 Una tarea que salió de una idea de Ideas muestra lo mismo.
 
-![La página de «Revisar las bisagras de la reja», ya hecha: su descripción con el enlace al Acta de noviembre, su historial y Nació en, que nombra el Acta de noviembre](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-nacio-en.png)
+![La página de «Revisar las bisagras de la reja», ya hecha: su descripción con el enlace al Acta de noviembre, su historial y Nació en, que nombra el Acta de noviembre](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-nacio-en.png)
 
 **Enlazado desde**
 
@@ -103,7 +103,7 @@ Cómo funcionan las partes está en [[Tareas|Tareas#pasos-y-partes]].
 
 ## Un documento que se va con su tarea
 
-El documento de un proyecto puede nombrar su tarea madre, en una línea de su front matter: `with_task: <el id de la tarea>`. Las skills de Tisty la escriben cuando arman el proyecto. También puedes nombrarla tú, en **Sobre el documento**, bajo «Tarea madre», con **Nombrar una tarea**.
+El documento de un proyecto puede nombrar su tarea madre, en una línea de su front matter: `with_task: <el id de la tarea>`. Las skills de Tisty la escriben cuando arman el proyecto. También puedes nombrarla tú, en el panel del documento, en **Datos**, bajo «Tarea madre», con **Nombrar una tarea**.
 
 - Mientras la tarea está abierta, el documento sigue en la biblioteca.
 - Cuando la tarea se cierra, el documento se va al archivo con ella.

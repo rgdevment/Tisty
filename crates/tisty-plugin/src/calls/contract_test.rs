@@ -8,54 +8,6 @@ use super::*;
 use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
-const UNDECLARED: &[&str] = &[
-    "agents.listSessions",
-    "agents.meters",
-    "agents.plan",
-    "agents.readers",
-    "agents.rows",
-    "agents.state",
-    "agents.waiting",
-    "block.decided",
-    "block.hold",
-    "block.open",
-    "block.picture",
-    "block.propose",
-    "block.read",
-    "block.size",
-    "block.write",
-    "capture",
-    "command",
-    "linked.ask",
-    "linked.list",
-    "linked.propose",
-    "linked.read",
-    "linked.resolve",
-    "linked.status",
-    "look",
-    "network.fetch",
-    "notices.show",
-    "permissions.ask",
-    "permissions.changed",
-    "permissions.check",
-    "ping",
-    "platform.wsl.list",
-    "processes.run",
-    "settings",
-    "settings.get",
-    "share.renew",
-    "share.send",
-    "share.status",
-    "share.stop",
-    "store.delete",
-    "store.get",
-    "store.keys",
-    "store.set",
-    "sync.round",
-    "sync.status",
-    "ui.leave",
-];
-
 fn document() -> Value {
     openrpc().unwrap()
 }
@@ -69,6 +21,20 @@ fn method_of(document: &Value, name: &str) -> Value {
         .cloned()
         .unwrap()
 }
+
+const EITHER: &[(&str, &[&str])] = &[
+    (
+        "linked.ask",
+        &["linked.read", "linked.write", "linked.resolve"],
+    ),
+    (
+        "linked.check",
+        &["linked.read", "linked.write", "linked.resolve"],
+    ),
+    ("sheet.changed", &["ui.sheets-others"]),
+    ("sheet.hold", &["ui.sheets-others"]),
+    ("sheet.resize", &["ui.sheets-others"]),
+];
 
 const FAKE_TEXT: Text = Text {
     summary: "Does it.",
@@ -149,19 +115,9 @@ fn declared_names(document: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-fn uncovered<'a>(
-    served: &BTreeSet<&'a str>,
-    declared: &BTreeSet<&str>,
-    listed: &BTreeSet<&'a str>,
-) -> (Vec<&'a str>, Vec<&'a str>) {
-    let missing: BTreeSet<&str> = served
-        .iter()
-        .copied()
-        .filter(|name| !declared.contains(name))
-        .collect();
-    let unlisted = missing.difference(listed).copied().collect();
-    let stale = listed.difference(&missing).copied().collect();
-    (unlisted, stale)
+fn undeclared<'a>(served: &BTreeSet<&'a str>, declared: &BTreeSet<&str>) -> Vec<&'a str> {
+    let left = served.iter().copied();
+    left.filter(|name| !declared.contains(name)).collect()
 }
 
 fn served() -> BTreeSet<&'static str> {
@@ -175,38 +131,24 @@ fn served() -> BTreeSet<&'static str> {
 }
 
 #[test]
-fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+fn every_method_of_the_bridge_is_declared() {
     let document = document();
     let declared = declared_names(&document);
     let served = served();
-    let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert!(
-        unlisted.is_empty() && stale.is_empty(),
-        "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
-        served
-            .iter()
-            .filter(|name| declared.contains(*name))
-            .count(),
-        served.len(),
-    );
+    assert_eq!(undeclared(&served, &declared), Vec::<&str>::new());
 }
 
 #[test]
-fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
+fn the_coverage_check_names_a_method_left_out() {
     let document = document();
     let mut declared = declared_names(&document);
     let served = served();
-    let mut listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
     declared.remove("tasks.addNote");
-    listed.insert("tasks.create");
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert_eq!(unlisted, ["tasks.addNote"]);
-    assert_eq!(stale, ["tasks.create"]);
+    assert_eq!(undeclared(&served, &declared), ["tasks.addNote"]);
 }
 
 #[test]
-fn ten_methods_of_the_tasks_area_are_declared() {
+fn eight_methods_of_the_tasks_area_are_declared() {
     let document = document();
     let tasks: BTreeSet<&str> = declared_names(&document)
         .into_iter()
@@ -221,14 +163,12 @@ fn ten_methods_of_the_tasks_area_are_declared() {
         "tasks.listNotes",
         "tasks.listRecords",
         "tasks.search",
-        "tasks.update",
-        "tasks.updateSteps",
     ]);
     assert_eq!(tasks, expected);
 }
 
 #[test]
-fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
+fn only_these_calls_ask_for_two_permissions_at_once() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
@@ -244,8 +184,43 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
                 assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
+            "agents.listSessions" => {
+                assert_eq!(ids, ["agents.sessions", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "agents.openImport" => assert_eq!(ids, ["agents.import"]),
+            _ if name.starts_with("agents.") => {
+                assert_eq!(ids.len(), 2, "{name}");
+                assert_eq!(ids[1], "docs.read", "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "card.copyPath" => {
+                assert_eq!(ids, ["ui.cards", "ui.copy"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
             _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
         }
+    }
+}
+
+#[test]
+fn what_tisty_tells_a_plugin_is_open_to_more_fields_and_what_a_plugin_sends_is_not() {
+    let document = document();
+    let schemas = document["components"]["schemas"].as_object().unwrap();
+    for method in document["methods"].as_array().unwrap() {
+        let args = method["x-tisty-args"]["$ref"].as_str().unwrap();
+        let one = &schemas[args.rsplit('/').next().unwrap()];
+        let told = method["x-implemented-by"][0] == "plugin";
+        let closed = serde_json::to_string(one)
+            .unwrap()
+            .contains("\"additionalProperties\":false");
+        assert!(!(told && closed), "{}", method["name"]);
+        if !told {
+            assert!(closed, "{}", method["name"]);
+        }
+    }
+    for name in ["Hues", "Theme"] {
+        assert_eq!(schemas[name].get("additionalProperties"), None, "{name}");
     }
 }
 
@@ -271,11 +246,6 @@ fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_
 }
 
 #[test]
-fn the_undeclared_list_is_in_order_and_names_each_method_once() {
-    assert!(UNDECLARED.windows(2).all(|pair| pair[0] < pair[1]));
-}
-
-#[test]
 fn every_declared_method_is_known_to_the_bridge() {
     let document = document();
     let names = declared_names(&document);
@@ -294,28 +264,40 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
-        let id = match Method::named(name) {
-            Some(known) => known.permission(),
+        let told = &method["x-tisty-permissions"];
+        let asked = match Method::named(name) {
+            Some(known) => Some(known.permission()),
             None => {
                 WINDOW_METHODS
                     .iter()
-                    .map(|(one, id)| (*one, *id))
-                    .chain(
-                        PLUGIN_METHODS
-                            .iter()
-                            .filter_map(|(one, id)| id.map(|id| (*one, id))),
-                    )
+                    .map(|(one, id)| (*one, Some(*id)))
+                    .chain(PLUGIN_METHODS.iter().copied())
+                    .chain(FREE.iter().map(|one| (*one, None)))
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
             }
         };
+        let Some(id) = asked else {
+            assert_eq!(told["of"], json!([]), "{name}");
+            continue;
+        };
         let rule = rule_of(id).unwrap();
-        let told = &method["x-tisty-permissions"];
         let beside = Method::named(name).and_then(Method::beside);
-        assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
-        if beside.is_some() {
-            assert_eq!(told["of"][1]["id"].as_str(), beside);
+        let either = EITHER.iter().find(|(one, _)| *one == name);
+        let others: Vec<&str> = either
+            .map_or(&[][..], |(_, others)| others)
+            .iter()
+            .copied()
+            .chain(beside)
+            .collect();
+        assert_eq!(
+            told["needs"],
+            if others.is_empty() { "all" } else { "any" },
+            "{name}"
+        );
+        for (at, other) in others.iter().enumerate() {
+            assert_eq!(told["of"][at + 1]["id"], *other, "{name}");
         }
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
@@ -344,7 +326,7 @@ fn every_published_word_keeps_its_number() {
         ("busy", 2),
         ("timeout", 3),
         ("stopped", 4),
-        ("closed", 5),
+        ("agents-off", 5),
         ("full", 6),
         ("unapproved", 7),
         ("missing", 8),
@@ -357,6 +339,7 @@ fn every_published_word_keeps_its_number() {
         ("behind", 13),
         ("barred", 14),
         ("absent", 15),
+        ("not-running", 16),
     ]);
     let document = document();
     let published: BTreeMap<&str, i64> = document["components"]["errors"]
@@ -420,23 +403,70 @@ struct Extra {
 }
 
 #[test]
-fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
+fn every_refusal_says_itself_an_invalid_one_names_a_field_and_a_lacking_one_what_lacks() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
-    assert_eq!(
-        words,
-        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
-    );
-    let shape = |word: &str| {
-        let reference = data[word]["$ref"].as_str().unwrap();
+    assert_eq!(words, Refused::ALL.iter().map(|one| one.word()).collect());
+    let named = |schema: &Value| {
+        let reference = schema["$ref"].as_str().unwrap();
         let name = reference.strip_prefix("#/components/schemas/").unwrap();
-        &document["components"]["schemas"][name]
+        document["components"]["schemas"][name].clone()
     };
+    let own = ["absent", "barred", "busy", "changed", "full", "invalid"];
+    for (word, schema) in data {
+        let said = match word.as_str() {
+            "denied" => &schema["allOf"][1],
+            "unfit" => &schema["anyOf"][0]["allOf"][1],
+            word if own.contains(&word) => &schema["anyOf"][1],
+            _ => schema,
+        };
+        assert_eq!(named(said)["properties"]["said"]["type"], "string");
+        assert_eq!(named(said)["required"], json!(["said"]), "{word}");
+    }
+    let shape = |word: &str| named(&data[word]["anyOf"][0]["allOf"][0]);
+    let theirs = |word: &str| named(&data[word]["anyOf"][0]);
+    assert_eq!(
+        named(&data["unfit"]["anyOf"][1])["required"],
+        json!(["reason"])
+    );
+    assert_eq!(shape("unfit")["required"], json!(["cause"]));
+    // A denial never comes without what it lacks.
+    let denied = named(&data["denied"]["allOf"][0]);
+    assert_eq!(denied["required"], json!(["lacks"]));
+    assert!(denied["properties"]["lacks"].is_object());
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
     assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
-    for word in ["absent", "barred", "denied"] {
-        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
+    assert!(shape("barred")["properties"]["lacks"].is_object());
+    assert!(theirs("absent")["properties"]["lacks"].is_object());
+}
+
+#[test]
+fn a_plugin_that_cannot_share_tells_which_limit_and_when_to_try_again() {
+    let document = document();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    let shape = |word: &str| {
+        let reference = data[word]["anyOf"][0]["$ref"].as_str().unwrap();
+        document["components"]["schemas"][reference.rsplit('/').next().unwrap()].clone()
+    };
+    assert_eq!(shape("full")["required"], json!(["kind"]));
+    for word in ["absent", "busy", "full"] {
+        assert!(shape(word)["properties"]["untilAt"].is_object(), "{word}");
+    }
+}
+
+#[test]
+fn sharing_is_answered_by_the_plugin_within_a_minute_and_under_one_permission() {
+    let document = document();
+    for name in ["share.check", "share.create", "share.delete", "share.renew"] {
+        let told = method_of(&document, name);
+        assert_eq!(told["x-implemented-by"], json!(["plugin"]), "{name}");
+        assert_eq!(
+            told["x-tisty-permissions"]["of"][0]["id"], "share.provider",
+            "{name}"
+        );
+        assert_eq!(told["x-tisty-limits"]["timeoutMs"], 60_000, "{name}");
+        assert!(told["x-tisty-errors"]["absent"].is_string(), "{name}");
     }
 }
 
@@ -448,7 +478,7 @@ fn events_changed_is_declared_as_answered_by_the_plugin() {
 }
 
 fn carried_under(why: Refused, word: &str) {
-    let mut made = Made::new();
+    let mut made = Made::new(CALLS);
     made.data(why, |generator| generator.subschema_for::<Extra>());
     let document = made.whole().unwrap();
     let data = document["x-tisty-error-data"].as_object().unwrap();
@@ -512,15 +542,32 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 
 #[test]
 fn every_param_has_a_description_and_the_required_ones_come_first() {
+    let bare = [
+        "agents.addLead",
+        "agents.check",
+        "agents.getMeters",
+        "agents.getReaders",
+        "agents.getWaiting",
+        "agents.openImport",
+        "block.get",
+        "docs.listFolders",
+        "linked.list",
+        "permissions.changed",
+        "ping",
+        "platform.listWsl",
+        "settings.changed",
+        "settings.get",
+        "store.list",
+        "sync.check",
+        "sync.run",
+        "tasks.listLists",
+        "ui.leave",
+    ];
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        assert_eq!(
-            params.is_empty(),
-            method["name"] == "tasks.listLists" || method["name"] == "docs.listFolders",
-            "{}",
-            method["name"]
-        );
+        let name = method["name"].as_str().unwrap();
+        assert_eq!(params.is_empty(), bare.contains(&name), "{name}");
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();
@@ -541,15 +588,72 @@ fn the_title_of_a_task_is_required_and_listed_first() {
 }
 
 #[test]
-fn no_param_of_ui_open_is_required_because_its_shapes_exclude_each_other() {
+fn opening_is_told_with_its_kind_required_and_named_the_same_for_all() {
     let document = document();
-    let open = method_of(&document, "ui.open");
-    let params = open["params"].as_array().unwrap();
-    assert_eq!(params.len(), 6);
+    let params: Vec<(String, bool)> = method_of(&document, "ui.open")["params"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["name"].as_str().unwrap().to_owned(),
+                one["required"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    let told = |name: &str, required| (name.to_owned(), required);
+
+    assert_eq!(
+        params,
+        [
+            told("kind", true),
+            told("id", false),
+            told("inFolder", false)
+        ]
+    );
+}
+
+#[test]
+fn copying_is_told_with_four_params_none_required_under_its_permission_and_limit() {
+    let document = document();
+    let copy = method_of(&document, "ui.copy");
+    let params = copy["params"].as_array().unwrap();
+    let names: Vec<&str> = params
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+
+    assert_eq!(names, ["task", "doc", "text", "png"]);
     assert!(params.iter().all(|one| one["required"] == false));
-    let reference = open["x-tisty-args"]["$ref"].as_str().unwrap();
-    let name = reference.strip_prefix("#/components/schemas/").unwrap();
-    assert!(document["components"]["schemas"].get(name).is_some());
+    assert_eq!(params[2]["schema"]["maxLength"], 900_000);
+    assert_eq!(params[3]["schema"]["maxLength"], 900_000);
+    assert_eq!(copy["x-tisty-permissions"]["of"][0]["id"], "ui.copy");
+    assert_eq!(copy["x-tisty-permissions"]["of"][0]["risk"], "medium");
+    assert_eq!(copy["x-tisty-limits"]["textCharacters"], 900_000);
+    assert!(copy["x-tisty-limits"].get("runningAtOnce").is_none());
+}
+
+#[test]
+fn saving_a_file_is_told_with_its_kind_and_text_required_and_its_name_optional() {
+    let document = document();
+    let save = method_of(&document, "ui.save");
+    let params: Vec<(&str, bool)> = save["params"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["name"].as_str().unwrap(),
+                one["required"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+
+    assert_eq!(params, [("kind", true), ("text", true), ("name", false)]);
+    assert_eq!(save["x-tisty-permissions"]["of"][0]["id"], "ui.save");
+    assert_eq!(save["x-tisty-permissions"]["of"][0]["risk"], "medium");
+    assert_eq!(save["x-tisty-limits"]["textCharacters"], 900_000);
+    assert!(save["x-tisty-limits"].get("runningAtOnce").is_none());
 }
 
 #[test]
@@ -564,26 +668,61 @@ fn an_optional_argument_is_not_nullable_but_a_nullable_answer_field_is() {
 }
 
 #[test]
+fn what_asks_the_person_tells_no_wait_and_says_so() {
+    let asks: Vec<Value> = document()["methods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["x-tisty-asks-the-person"] == true)
+        .inspect(|one| assert!(one["x-tisty-limits"].get("timeoutMs").is_none(), "{one}"))
+        .map(|one| one["name"].clone())
+        .collect();
+    assert_eq!(
+        asks,
+        [
+            "agents.addLead",
+            "agents.copyRule",
+            "agents.createHook",
+            "agents.createRule",
+            "agents.createSkill",
+            "agents.keep",
+            "agents.moveSkill",
+            "agents.openImport",
+            "agents.runHook",
+            "agents.setHere",
+            "agents.setHook",
+            "agents.setHookEntry",
+            "linked.ask",
+            "linked.propose",
+            "linked.resolve",
+            "permissions.ask",
+            "processes.run",
+            "ui.save",
+        ]
+    );
+}
+
+#[test]
 fn a_method_with_an_empty_text_is_an_error() {
-    assert!(Made::new().method::<NoSummary>().is_err());
-    assert!(Made::new().method::<NoRefusalText>().is_err());
+    assert!(Made::new(CALLS).method::<NoSummary>().is_err());
+    assert!(Made::new(CALLS).method::<NoRefusalText>().is_err());
 }
 
 #[test]
 fn a_method_without_an_example_is_an_error() {
-    let why = Made::new().method::<NoExample>().unwrap_err();
+    let why = Made::new(CALLS).method::<NoExample>().unwrap_err();
     assert!(why.contains("no example"), "{why}");
 }
 
 #[test]
 fn a_method_whose_example_its_own_arguments_refuse_is_an_error() {
-    let why = Made::new().method::<BadExample>().unwrap_err();
+    let why = Made::new(CALLS).method::<BadExample>().unwrap_err();
     assert!(why.contains("refuses its example"), "{why}");
 }
 
 #[test]
 fn a_well_told_fake_method_is_accepted() {
-    let mut made = Made::new();
+    let mut made = Made::new(CALLS);
     made.method::<Fine>().unwrap();
     assert_eq!(made.methods.len(), 1);
 }
@@ -591,12 +730,239 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.get", "tasks.create"] {
+    for (name, waits) in [
+        ("docs.get", json!(LONGEST_WAIT_MS)),
+        ("tasks.create", json!(null)),
+    ] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
-        assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
+        assert_eq!(limits["timeoutMs"], waits, "{name}");
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);
     }
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];
     assert_eq!(window["timeoutMs"], LONGEST_WAIT_MS);
     assert!(window.get("runningAtOnce").is_none());
+}
+
+#[test]
+fn each_method_of_a_block_is_declared_under_its_permission() {
+    let document = document();
+    for (name, permission) in [
+        ("block.changed", "ui.blocks"),
+        ("block.decided", "ui.blocks"),
+        ("block.draw", "ui.blocks"),
+        ("block.get", "ui.blocks"),
+        ("block.hold", "ui.blocks"),
+        ("block.open", "ui.blocks"),
+        ("block.propose", "ui.blocks"),
+        ("block.resize", "ui.blocks"),
+        ("block.setDrawing", "ui.blocks"),
+        ("block.update", "blocks.write"),
+    ] {
+        let told = method_of(&document, name);
+        assert_eq!(
+            told["x-tisty-permissions"]["of"][0]["id"], permission,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_arguments_of_a_block_say_which_are_needed_and_what_they_take() {
+    let document = document();
+    for (name, param) in [
+        ("block.setDrawing", "svg"),
+        ("block.hold", "source"),
+        ("block.update", "source"),
+        ("block.propose", "source"),
+    ] {
+        let told = method_of(&document, name);
+        assert_eq!(told["params"][0]["name"], param, "{name}");
+        assert_eq!(told["params"][0]["required"], true, "{name}");
+    }
+    let clicks = &method_of(&document, "block.open")["params"][0];
+    assert_eq!(clicks["name"], "clicks");
+    assert_eq!(clicks["required"], false);
+    assert_eq!(clicks["schema"]["minimum"], 1);
+    assert_eq!(clicks["schema"]["maximum"], 2);
+    assert!(
+        method_of(&document, "block.get")["params"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn whatever_opens_the_files_outside_opens_asking_for_them_and_looking_at_them() {
+    let document = document();
+    let opens: BTreeSet<&str> = crate::bridge::LINKED.iter().copied().collect();
+    for name in ["linked.ask", "linked.check"] {
+        let told = method_of(&document, name);
+        let of = told["x-tisty-permissions"]["of"].as_array().unwrap();
+        let ids: BTreeSet<&str> = of.iter().map(|one| one["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, opens, "{name}");
+    }
+}
+
+#[test]
+fn a_sheet_is_told_every_field_even_one_that_is_null() {
+    let document = document();
+    let told = &document["components"]["schemas"]["SheetChangedArgs"];
+    let required: BTreeSet<&str> = told["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one.as_str().unwrap())
+        .collect();
+
+    assert_eq!(
+        required,
+        BTreeSet::from(["doc", "pageOfTitle", "title", "today", "writable"])
+    );
+    for name in ["pageOfTitle", "doc", "title"] {
+        let one = told["properties"][name].to_string();
+        assert!(one.contains("null"), "{name}: {one}");
+    }
+}
+
+#[test]
+fn asking_for_a_permission_takes_none_and_says_what_still_lacks() {
+    let document = document();
+    for name in ["permissions.ask", "permissions.check"] {
+        let told = method_of(&document, name);
+        assert_eq!(told["x-tisty-permissions"]["of"], json!([]), "{name}");
+        assert!(told["x-tisty-errors"]["unknown"].is_string(), "{name}");
+    }
+    let lacks = &document["components"]["schemas"]["Lacking"]["properties"]["lacks"];
+    assert!(lacks.to_string().contains("null"), "{lacks}");
+}
+
+#[test]
+fn the_contract_publishes_the_limits_the_window_reads() {
+    assert_eq!(
+        document()["x-tisty-limits"],
+        json!({"messageCharacters": 1_000_000, "messagesASecond": 200, "callsAtOnce": 32})
+    );
+}
+
+#[test]
+fn the_greeting_is_declared_with_every_page_a_plugin_has() {
+    let document = document();
+    assert_eq!(
+        document["x-tisty-hello"]["$ref"],
+        "#/components/schemas/Hello"
+    );
+    let schemas = &document["components"]["schemas"];
+    assert_eq!(
+        schemas["Hello"]["required"],
+        json!(["kind", "api", "page", "permissions", "look"])
+    );
+    let pages: Vec<&str> = schemas["PageKind"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["const"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        pages,
+        [
+            "main",
+            "view",
+            "block",
+            "block-window",
+            "block-picture",
+            "sheet",
+            "card"
+        ]
+    );
+}
+
+#[test]
+fn the_contract_says_an_answer_may_grow() {
+    let document = document();
+    let said = document["info"]["description"].as_str().unwrap();
+    assert!(
+        said.contains("may bring more in a later version of the same major number"),
+        "{said}"
+    );
+    assert!(said.contains("Read what you know and leave the rest."));
+}
+
+const GONE: &[Going] = &[Going {
+    name: "docs.list",
+    since: "1.1",
+    instead: "docs.search",
+}];
+
+#[test]
+fn a_call_that_goes_away_says_since_when_and_what_to_use() {
+    let document = made(GONE).unwrap();
+
+    let gone = method_of(&document, "docs.list");
+    assert_eq!(gone["deprecated"], true);
+    assert_eq!(
+        gone["x-tisty-deprecated"],
+        json!({ "since": "1.1", "instead": "docs.search" })
+    );
+    assert!(method_of(&document, "docs.get").get("deprecated").is_none());
+    assert_eq!(way_out("it", &document), Ok(()));
+}
+
+#[test]
+fn what_goes_away_with_nothing_to_use_instead_stops_the_contract() {
+    for said in [
+        json!({ "properties": { "folder": { "type": "string", "deprecated": true } } }),
+        json!([{ "deprecated": true, "x-tisty-deprecated": { "since": "1.1" } }]),
+    ] {
+        assert!(way_out("it", &said).is_err(), "{said}");
+    }
+}
+
+#[test]
+fn every_call_said_to_go_away_is_a_call_and_so_is_none_twice() {
+    let document = document();
+    let mut seen = BTreeSet::new();
+    for one in CALLS {
+        method_of(&document, one.name);
+        assert!(seen.insert(one.name), "{}", one.name);
+    }
+}
+
+#[test]
+fn a_limit_on_how_often_is_told_as_calls_in_a_while_and_how_long_that_is() {
+    let document = document();
+    let text = document.to_string();
+
+    assert!(!text.contains("callsEvery10Seconds") && !text.contains("callsASecond"));
+    for one in document["methods"].as_array().unwrap() {
+        let limits = &one["x-tisty-limits"];
+        assert_eq!(
+            limits.get("callsInAWhile").is_some(),
+            limits.get("whileMs").is_some(),
+            "{}",
+            one["name"]
+        );
+    }
+}
+
+#[test]
+fn what_a_card_points_at_is_needed_and_rows_above_it_may_be_left_out() {
+    let document = document();
+    let needed = |schema: &str| {
+        document["components"]["schemas"][schema]["required"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+
+    for args in ["CardOpenMenuArgs", "CardCopyPathArgs"] {
+        assert!(needed(args).contains(&json!("kind")), "{args}");
+    }
+    assert!(!needed("CardChangedArgs").contains(&json!("rowsAbove")));
+}
+
+#[test]
+fn the_contract_says_the_newest_version_tisty_serves() {
+    let said = document()["info"]["version"].as_str().unwrap().to_owned();
+    assert_eq!(crate::api::served(&said), Ok(crate::api::newest()));
 }

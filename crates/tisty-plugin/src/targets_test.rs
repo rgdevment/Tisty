@@ -21,6 +21,7 @@ fn reached(patterns: &[&str], at: &Path, case: Case) -> bool {
         home: Some(&home),
         wsl: &wsl,
         env: &env,
+        own: &|_| false,
         case,
     };
     allows(&said(patterns), at, &bases)
@@ -36,6 +37,7 @@ fn reached_with(patterns: &[&str], at: &Path, home: &Path, vars: &[(&str, PathBu
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &|_| false,
         case: Case::Kept,
     };
     allows(&said(patterns), at, &bases)
@@ -453,6 +455,7 @@ fn without_a_home_a_home_pattern_reaches_nothing() {
         home: None,
         wsl: &[],
         env: &env,
+        own: &|_| false,
         case: Case::Kept,
     };
     let at = root("home").join(".claude/skills/a.md");
@@ -619,6 +622,7 @@ fn with_bases<T>(wsl: &[PathBuf], run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(&home),
         wsl,
         env: &env,
+        own: &|_| false,
         case: Case::Kept,
     })
 }
@@ -887,6 +891,7 @@ fn shown_with(pattern: &str, wsl: &[PathBuf], vars: &[(&str, PathBuf)]) -> Optio
             home: Some(&home),
             wsl,
             env: &env,
+            own: &|_| false,
             case: Case::Kept,
         },
     )
@@ -1098,4 +1103,121 @@ fn the_names_that_run_are_kept_in_lower_case_and_once() {
             "{list:?}"
         );
     }
+}
+
+fn with_tisty_in<T>(folder: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
+    let home = root("home");
+    run(&Bases {
+        home: Some(&home),
+        wsl: &[],
+        env: &|_| None,
+        own: &|at| inside(folder, at),
+        case: Case::Kept,
+    })
+}
+
+#[test]
+fn no_pattern_reaches_tistys_own_folders_however_it_is_written() {
+    let home = root("home");
+    let tisty = home.join("apps").join("tisty");
+    let file = tisty.join("data").join("docs").join("a.md");
+    with_tisty_in(&tisty, |bases| {
+        for pattern in [
+            "{home}/apps/tisty/**",
+            "{home}/apps/tisty/data/docs/a.md",
+            "{home}/apps/tisty/data/docs/*",
+        ] {
+            assert!(!allows(&said(&[pattern]), &file, bases), "{pattern}");
+            assert_eq!(spelled(&said(&[pattern]), &file, bases), None);
+        }
+        let wide = said(&["{home}/apps/tisty/**"]);
+        assert!(!may_hold(&wide, &tisty, bases));
+        assert!(!may_hold(&wide, &tisty.join("data"), bases));
+    });
+}
+
+#[test]
+fn what_stands_beside_tistys_folders_is_still_reached() {
+    let home = root("home");
+    let tisty = home.join("apps").join("more").join("tisty");
+    let wide = said(&["{home}/apps/more/**"]);
+    with_tisty_in(&tisty, |bases| {
+        let more = home.join("apps").join("more");
+        assert!(allows(&wide, &more.join("a.md"), bases));
+        assert!(allows(&wide, &more.join("tisty-notes").join("a.md"), bases));
+        assert!(may_hold(&wide, &more, bases));
+        assert!(!allows(&wide, &tisty.join("a.md"), bases));
+    });
+}
+
+#[test]
+fn a_pattern_is_only_tistys_when_it_names_nothing_else() {
+    let tisty = root("home").join("apps").join("tisty");
+    with_tisty_in(&tisty, |bases| {
+        assert!(only_own("{home}/apps/tisty/**", bases));
+        assert!(only_own("{home}/apps/tisty/data/*/a.md", bases));
+        assert!(only_own("{home}/Apps/Tisty/data/a.md", bases));
+        assert!(!only_own("{home}/apps/other/**", bases));
+        assert!(!only_own("{env:CODEX_HOME}/skills/**", bases));
+        assert!(!only_own("not a pattern", bases));
+    });
+}
+
+#[test]
+fn what_other_programs_run_or_reach_the_network_with_is_never_reached() {
+    for name in [
+        "config.yaml",
+        "Config.YML",
+        "desktop.ini",
+        "a.scf",
+        "a.sct",
+        "a.msc",
+        "a.theme",
+        "a.website",
+        "a.library-ms",
+        "a.searchConnector-ms",
+        "a.SettingContent-ms",
+        "a.code-workspace",
+    ] {
+        assert!(
+            parse(&format!("{{home}}/.claude/skills/{name}")).is_none(),
+            "{name}"
+        );
+        assert!(
+            !at_home(
+                &["{home}/.claude/skills/**"],
+                &format!(".claude/skills/{name}")
+            ),
+            "{name}"
+        );
+    }
+    assert!(parse("{home}/.claude/skills/notes.yaml").is_some());
+}
+
+#[test]
+fn a_letter_a_system_takes_for_another_does_not_open_what_is_kept_out() {
+    for name in ["\u{17f}ettings.json", "a.p\u{17f}1", "to\u{212a}en.json"] {
+        assert!(denied(name, Case::Folded), "{name}");
+        assert!(
+            parse(&format!("{{home}}/.claude/{name}")).is_none(),
+            "{name}"
+        );
+    }
+    assert!(folder_denied(".\u{17f}sh", Case::Folded));
+    assert!(parse("{home}/.\u{17f}sh/known").is_none());
+    assert!(inside(
+        &root("home").join(".tisty"),
+        &root("home").join(".ti\u{17f}ty").join("data")
+    ));
+}
+
+#[test]
+fn a_letter_a_system_takes_for_another_lets_nothing_more_in() {
+    let pattern = ["{home}/.claude/skills/notes.md"];
+
+    assert!(!reached(
+        &pattern,
+        &root("home").join(".claude/skills/note\u{17f}.md"),
+        Case::Folded
+    ));
 }

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
@@ -13,6 +13,10 @@ const ipc = vi.hoisted(() => ({
   open: [] as unknown,
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  COMMUNITY_PLUGINS: true,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
@@ -75,10 +79,29 @@ describe("the mermaid picker in Settings > Plugins", () => {
     expect(picker()).toBeNull();
   });
 
-  it("is not shown when one plugin draws them and nobody else may", async () => {
-    await mount([drawing("acme-a", {}, ["mermaid", "mmd"])]);
+  it("is not shown while only Tisty's own plugin may draw them", async () => {
+    await mount([drawing("diagrams", {}, ["mermaid", "mmd"])]);
 
     expect(picker()).toBeNull();
+  });
+
+  it("offers Tisty and the one drawing, so the person can go back", async () => {
+    await mount([drawing("acme-a", {}, ["mermaid", "mmd"])]);
+
+    const box = picker() as HTMLSelectElement;
+    expect(box.value).toBe("acme-a");
+    await userEvent.selectOptions(box, "");
+
+    await waitFor(() => expect(called("plugin_draws_mermaid")).toHaveLength(1));
+    expect(called("plugin_draws_mermaid")[0].args).toEqual({ id: null });
+  });
+
+  it("offers Tisty's own plugin in the place of Tisty while it is open", async () => {
+    await mount([drawing("diagrams", {}, ["mermaid"]), drawing("acme-a")]);
+
+    const box = picker() as HTMLSelectElement;
+    expect(box.value).toBe("diagrams");
+    expect(Array.from(box.options).map((one) => one.value)).toEqual(["diagrams", "acme-a"]);
   });
 
   it("is shown when two plugins may draw them, naming each and the one drawing", async () => {
@@ -87,19 +110,20 @@ describe("the mermaid picker in Settings > Plugins", () => {
     const box = picker() as HTMLSelectElement;
     expect(box.value).toBe("acme-a");
     expect(Array.from(box.options).map((one) => one.textContent)).toEqual([
+      t("pluginMermaidOwn"),
       "Name acme-a",
       "Name acme-b",
     ]);
     expect(screen.getByText(t("pluginMermaidWhy"))).toBeTruthy();
   });
 
-  it("is shown with nothing chosen when one may and none carries the block", async () => {
+  it("stays with Tisty when one may and the person has not chosen it", async () => {
     await mount([drawing("acme-a")]);
 
     const box = picker() as HTMLSelectElement;
     expect(box.value).toBe("");
     expect(Array.from(box.options).map((one) => one.textContent)).toEqual([
-      t("pluginMermaidNone"),
+      t("pluginMermaidOwn"),
       "Name acme-a",
     ]);
   });
@@ -131,6 +155,18 @@ describe("the mermaid picker in Settings > Plugins", () => {
     await userEvent.selectOptions(picker() as HTMLSelectElement, "acme-b");
 
     if (PLUGINS) await waitFor(() => expect((picker() as HTMLSelectElement).value).toBe("acme-b"));
+  });
+});
+
+describe("the refusal of a plugin that wants Tisty's mermaid and does not draw its blocks", () => {
+  it("names the library and says it can bring its own, in each language", () => {
+    for (const tongue of ["en", "es", "fr"] as const) {
+      adopt(tongue);
+      expect(refusedAs("libraryLent", "mermaid@12")).toBe(
+        fill("pluginNoLibraryLent", "mermaid@12"),
+      );
+      expect(refusedAs("libraryLent", "mermaid@12")).toContain("mermaid@12");
+    }
   });
 });
 

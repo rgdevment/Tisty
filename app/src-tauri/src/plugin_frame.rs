@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -13,13 +13,16 @@ const SEAL: &str = concat!(
     include_str!("plugin_seal.js"),
     include_str!("plugin_keys.js")
 );
+// Where the script names the origin of Tisty's window, the only page its port may go to.
+const WINDOW: &str = "{{window}}";
 const LONGEST_PATH: usize = 512;
-// Among the installer's resources, a folder for each library Tisty brings.
-const LIBRARIES: &str = "resources/libraries";
+// Among what the window is served from, a folder for each library Tisty brings: the very files the window loads.
+const LIBRARIES: &str = "libraries";
 
 #[derive(Default)]
 pub struct Live {
     open: RwLock<HashMap<String, Served>>,
+    guarded: RwLock<HashSet<String>>,
 }
 
 /// What an open plugin's frames load: its own folder, and the shared libraries its manifest declares.
@@ -28,9 +31,34 @@ pub struct Served {
     pub folder: PathBuf,
     pub uses: Vec<String>,
     pub files: Option<BTreeMap<String, String>>,
+    /// Tisty's own, which share an address, and with it a process, until one of them hangs.
+    pub together: bool,
+}
+
+// The engine asks at `<scheme>.<host>`, and Wry hands it over as `<host>`.
+fn past_scheme(host: &str) -> &str {
+    host.strip_prefix(SCHEME)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .unwrap_or(host)
 }
 
 impl Served {
+    // Where it was asked for, when that is an address of its own: no other plugin's files are ever served there.
+    fn home(&self, id: &str, asked: &Request<Vec<u8>>) -> Option<String> {
+        let host = past_scheme(asked.uri().host()?);
+        // One Tisty stopped for its silence comes back at a new address, away from the process it left hung.
+        let place = match host.split_once('.') {
+            Some((turn, _)) if turn.parse::<u32>().is_ok() => format!("{turn}.{id}"),
+            _ => id.to_owned(),
+        };
+        std::iter::once(origin_at(&place))
+            .chain(self.together.then(origin))
+            .find(|home| {
+                home.split_once("://")
+                    .is_some_and(|(_, served)| past_scheme(served) == host)
+            })
+    }
+
     fn is_as_judged(&self, file: &Path, bytes: &[u8]) -> bool {
         let Some(files) = &self.files else {
             return true;
@@ -49,11 +77,18 @@ impl Served {
     }
 }
 
-/// Tisty's one copy of each shared library: where it lies and the table each file is held to.
-#[derive(Default)]
-pub struct Shelf {
-    pub root: PathBuf,
+/// Tisty's one copy of each shared library: how one of its files is read and the tables they are held to.
+pub struct Shelf<'a> {
+    pub read: &'a dyn Fn(&str) -> Option<Vec<u8>>,
     pub shared: &'static [Library],
+}
+
+#[cfg(test)]
+impl Shelf<'_> {
+    pub const EMPTY: Self = Self {
+        read: &|_| None,
+        shared: &[],
+    };
 }
 
 impl Live {
@@ -100,6 +135,24 @@ impl Live {
         self.served(id).map(|one| one.folder)
     }
 
+    fn guards(&self, window: &str, holds: bool) {
+        let mut guarded = self
+            .guarded
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match holds {
+            true => guarded.insert(window.to_owned()),
+            false => guarded.remove(window),
+        };
+    }
+
+    fn is_guarded(&self, window: &str) -> bool {
+        self.guarded
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(window)
+    }
+
     fn served(&self, id: &str) -> Option<Served> {
         self.open
             .read()
@@ -114,8 +167,13 @@ pub fn origin() -> String {
     Current.scheme_origin(SCHEME)
 }
 
-pub fn policy(id: &str) -> String {
-    frame::policy(&format!("{}/{id}/", origin()))
+pub fn origin_at(place: &str) -> String {
+    use crate::platform::{Current, PluginFrames};
+    Current.scheme_origin_at(SCHEME, place)
+}
+
+pub fn policy(home: &str, id: &str) -> String {
+    frame::policy(&format!("{home}/{id}/"))
 }
 
 fn inner(path: &str) -> Option<(String, Vec<String>)> {
@@ -158,42 +216,59 @@ fn read_without_leaving(folder: &Path, segments: &[String]) -> Option<(PathBuf, 
 }
 
 // `/<id>/@uses/<library>/<file>`: under the plugin's own address, so its policy covers it and only one that declared it gets it.
-fn shared(live: &Live, shelf: &Shelf, path: &str) -> Option<(String, PathBuf, Vec<u8>)> {
-    let (id, rest) = path.strip_prefix('/')?.split_once('/')?;
+fn shared(open: &Served, shelf: &Shelf, rest: &str) -> Option<(PathBuf, Vec<u8>)> {
     let (named, file) = rest
         .strip_prefix(libraries::SEGMENT)?
         .strip_prefix('/')?
         .split_once('/')?;
-    if !live.served(id)?.uses.iter().any(|one| one == named) {
+    if !open.uses.iter().any(|one| one == named) {
         return None;
     }
-    let bytes = libraries::copy(&shelf.root, shelf.shared, named, file)?;
-    Some((id.to_owned(), PathBuf::from(file), bytes))
+    let bytes = libraries::copy(shelf.read, shelf.shared, named, file)?;
+    Some((PathBuf::from(file), bytes))
+}
+
+// A window whose frames could leave their page is served none.
+fn serve_in(
+    window: &str,
+    live: &Live,
+    shelf: &Shelf,
+    request: &Request<Vec<u8>>,
+) -> Response<Vec<u8>> {
+    match live.is_guarded(window) {
+        true => serve(live, shelf, request),
+        false => refused(StatusCode::NOT_FOUND),
+    }
 }
 
 pub fn serve(live: &Live, shelf: &Shelf, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     if request.method() != Method::GET {
         return refused(StatusCode::METHOD_NOT_ALLOWED);
     }
-    if let Some((id, file, body)) = shared(live, shelf, request.uri().path()) {
-        return answered(&id, &file, body);
+    let path = request.uri().path();
+    let asked = path.strip_prefix('/').and_then(|rest| rest.split_once('/'));
+    let Some((id, rest)) = asked else {
+        return refused(StatusCode::NOT_FOUND);
+    };
+    let Some(open) = live.served(id) else {
+        return refused(StatusCode::NOT_FOUND);
+    };
+    let Some(home) = open.home(id, request) else {
+        return refused(StatusCode::NOT_FOUND);
+    };
+    let found = shared(&open, shelf, rest).or_else(|| {
+        let (_, segments) = inner(path)?;
+        read_without_leaving(&open.folder, &segments)
+            .filter(|(file, body)| open.is_as_judged(file, body))
+    });
+    match found {
+        Some((file, body)) => answered(&policy(&home, id), &file, body),
+        None => refused(StatusCode::NOT_FOUND),
     }
-    let Some((id, segments)) = inner(request.uri().path()) else {
-        return refused(StatusCode::NOT_FOUND);
-    };
-    let Some(open) = live.served(&id) else {
-        return refused(StatusCode::NOT_FOUND);
-    };
-    let Some((file, body)) = read_without_leaving(&open.folder, &segments)
-        .filter(|(file, body)| open.is_as_judged(file, body))
-    else {
-        return refused(StatusCode::NOT_FOUND);
-    };
-    answered(&id, &file, body)
 }
 
-fn answered(id: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
-    frame::headers(&policy(id), file)
+fn answered(policy: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
+    frame::headers(policy, file)
         .into_iter()
         .fold(Response::builder(), |reply, (name, value)| {
             reply.header(name, value)
@@ -202,35 +277,61 @@ fn answered(id: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
+fn seal(window: &str) -> String {
+    SEAL.replace(WINDOW, window)
+}
+
 // connect-src does not govern WebRTC, so a plugin's frames, and any frame they make, never get its constructors.
-pub fn sealing<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("plugin-seal")
-        .js_init_script_on_all_frames(SEAL)
+        .js_init_script_on_all_frames(seal(window))
+        .on_webview_ready(|webview| guarding(&webview))
         .build()
 }
 
-pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<R> {
+fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
-    if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
+    let (app, window) = (webview.app_handle().clone(), webview.label().to_owned());
+    let says = move |holds: bool| {
+        if let Some(live) = app.try_state::<Live>() {
+            live.guards(&window, holds);
+        }
+    };
+    // A window may take the name of one that closed.
+    says(false);
+    let asked = webview.with_webview(move |platform| {
+        let lost = says.clone();
+        let held = Current.frames_stay(&platform, SCHEME, Box::new(move || lost(false)));
+        says(held.is_ok());
+        if let Err(why) = held {
+            log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
+        }
+    });
+    if let Err(why) = asked {
+        log::warn!("no plugin is served in a window that could not be reached: {why}");
+    }
+}
+
+pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
+    use tauri::Manager;
+    if !crate::plugin_native::plugins_run_here() {
         return building;
     }
     building
-        .plugin(sealing())
+        .plugin(sealing(window))
         .manage(Live::default())
         .register_asynchronous_uri_scheme_protocol(SCHEME, |context, request, responder| {
             let app = context.app_handle().clone();
+            let window = context.webview_label().to_owned();
             tauri::async_runtime::spawn_blocking(move || {
                 let live = app.state::<Live>();
+                let assets = app.asset_resolver();
                 let shelf = Shelf {
-                    root: app
-                        .path()
-                        .resource_dir()
-                        .unwrap_or_default()
-                        .join(LIBRARIES),
+                    read: &|at| Some(assets.get(format!("{LIBRARIES}/{at}"))?.bytes),
                     shared: SHARED,
                 };
-                responder.respond(serve(&live, &shelf, &request));
+                responder.respond(serve_in(&window, &live, &shelf, &request));
             });
         })
 }
@@ -244,8 +345,11 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_bridge::Calls::default())
         .manage(crate::plugin_bridge::process::going::Runs::default())
         .manage(crate::plugin_capture::Captures::default())
+        .manage(crate::plugin_sheets::Sheets::default())
+        .manage(crate::plugin_cards::Cards::default())
         .manage(crate::plugin_health::Warding::default())
         .manage(crate::plugin_items::Items::default())
+        .manage(crate::plugin_trees::Trees::default())
         .manage(crate::plugin_rounds::Rounds::default())
         .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())

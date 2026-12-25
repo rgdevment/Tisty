@@ -15,6 +15,11 @@ test("CI runs every test there is behind a flag that ships off", () => {
   assert.deepEqual(untested({ workflow, flags, crates, probes }), []);
 });
 
+test("CI runs every test there is with the official plugins and none of the community's", () => {
+  const alone = ["plugins", "-community_plugins"];
+  assert.deepEqual(untested({ workflow, flags: alone, crates, probes: [] }), []);
+});
+
 test("the crates that read the flags, and the flags that ship off, are found", () => {
   assert.ok(crates.includes("tisty-gui") && crates.includes("tisty-core"), crates.join(" "));
   assert.ok(flags.length > 0);
@@ -27,8 +32,8 @@ const asked = { flags: ["relay", "plugins"], crates: ["core"], probes: [{ name: 
 const whole = [
   { run: "cargo nextest run -p core --no-fail-fast", env },
   { run: "cargo test -p gui --test probe", env: { ...env, PROBE: 1 } },
-  { run: "npx tsc && npx vite build", env },
-  { run: "npx vitest run", env },
+  { run: "pnpm exec tsc && pnpm exec vite build", env },
+  { run: "pnpm exec vitest run", env },
 ];
 
 test("nothing is missing when each runs whole with every flag on", () => {

@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card, Looked, Shelf, Shelved } from "../api/pluginKeeping";
-import { adopt, fill, t } from "../locales";
-import { matching } from "../plugins/keeping";
+import { adopt, fill, t, type Word } from "../locales";
+import { refusedAs } from "../plugins/keeping";
 import PluginExplorer from "../ui/PluginExplorer";
 
 const ipc = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ const ipc = vi.hoisted(() => ({
   refresh: null as unknown,
   refusal: null as unknown,
   install: null as unknown,
+  about: null as string | null,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -21,7 +22,9 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "directory_refresh") {
       return ipc.refusal ? Promise.reject(ipc.refusal) : Promise.resolve(ipc.refresh);
     }
-    if (cmd === "directory_install") return Promise.resolve(ipc.install);
+    if (cmd === "directory_about") return Promise.resolve(ipc.about);
+    if (cmd === "directory_install" || cmd === "plugin_look_own")
+      return Promise.resolve(ipc.install);
     return Promise.resolve(null);
   },
 }));
@@ -31,12 +34,21 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
   name: "Kanban Board",
   version: "1.0.0",
   description: "Columns for your tasks",
-  tags: ["boards", "Productividad"],
+  on: "2026-12-10",
+  author: "Ana Rojas",
+  categories: ["planning"],
+  keywords: ["boards", "Productividad"],
+  also: [],
+  official: false,
+  carried: false,
   permissions: [
     { id: "store.own", required: true, class: "minimal" },
     { id: "docs.read", required: false, class: "medium" },
   ],
   installed: null,
+  another: null,
+  opens: true,
+  newest: null,
   ...over,
 });
 
@@ -59,9 +71,10 @@ const mount = async (opened: Shelf) => {
   ipc.open = opened;
   const onCard = vi.fn();
   const onClose = vi.fn();
-  render(<PluginExplorer onCard={onCard} onClose={onClose} />);
+  const onPaused = vi.fn();
+  render(<PluginExplorer onCard={onCard} onClose={onClose} onPaused={onPaused} />);
   await waitFor(() => expect(called("directory_open")).toHaveLength(1));
-  return { onCard, onClose };
+  return { onCard, onClose, onPaused };
 };
 
 const choose = async (name: string) => {
@@ -74,59 +87,166 @@ beforeEach(() => {
   ipc.refresh = null;
   ipc.refusal = null;
   ipc.install = null;
-});
-
-describe("matching", () => {
-  const all = [
-    entry(),
-    entry({ id: "mood", name: "Mood", description: null, tags: ["Árbol", "diary"] }),
-  ];
-
-  it("returns everything for a blank search", () => {
-    expect(matching(all, "   ")).toEqual(all);
-  });
-
-  it("ignores case", () => {
-    expect(matching(all, "KANBAN").map((one) => one.id)).toEqual(["kanban-board"]);
-  });
-
-  it("ignores accents on either side", () => {
-    expect(matching(all, "arbol").map((one) => one.id)).toEqual(["mood"]);
-    expect(matching(all, "productividad").map((one) => one.id)).toEqual(["kanban-board"]);
-  });
-
-  it("looks in the description and the tags", () => {
-    expect(matching(all, "columns").map((one) => one.id)).toEqual(["kanban-board"]);
-    expect(matching(all, "diary").map((one) => one.id)).toEqual(["mood"]);
-  });
-
-  it("needs every word to appear somewhere", () => {
-    expect(matching(all, "kanban boards").map((one) => one.id)).toEqual(["kanban-board"]);
-    expect(matching(all, "kanban diary")).toEqual([]);
-  });
+  ipc.about = null;
 });
 
 describe("The plugin explorer", () => {
-  it("lists each entry with its tags and marks what is installed", async () => {
+  it("lists each entry with who makes it and marks what is installed", async () => {
     await mount(
-      shelf([entry({ installed: "0.9.0" }), entry({ id: "mood", name: "Mood", tags: [] })]),
+      shelf([
+        entry({ installed: "0.9.0" }),
+        entry({ id: "mood", name: "Mood", author: "Leo Paz" }),
+      ]),
     );
 
     expect(await screen.findByText("Kanban Board")).toBeTruthy();
-    expect(screen.getByText("boards")).toBeTruthy();
+    expect(screen.getByText(fill("pluginBy", "Leo Paz"))).toBeTruthy();
     expect(screen.getByText(fill("explorerInstalledAt", "0.9.0"))).toBeTruthy();
     expect(screen.getAllByText(/^Installed/)).toHaveLength(1);
     expect(screen.getByText("Mood")).toBeTruthy();
   });
 
   it("filters the list as the person searches", async () => {
-    await mount(shelf([entry(), entry({ id: "mood", name: "Mood", tags: [] })]));
+    await mount(shelf([entry(), entry({ id: "mood", name: "Mood" })]));
     await screen.findByText("Mood");
 
     await userEvent.type(screen.getByRole("searchbox"), "mood");
 
     expect(screen.queryByText("Kanban Board")).toBeNull();
     expect(screen.getByText("Mood")).toBeTruthy();
+  });
+
+  it("holds the list to one category and puts it in another order, from one button", async () => {
+    await mount(
+      shelf([
+        entry(),
+        entry({ id: "mood", name: "Mood", categories: ["personal"], on: "2026-12-20" }),
+        entry({ id: "atlas", name: "Atlas", categories: [], on: "2026-12-15" }),
+      ]),
+    );
+    const names = () =>
+      Array.from(document.querySelectorAll("[data-entry]"), (one) =>
+        one.getAttribute("data-entry"),
+      );
+    const sift = (category: Word, order: Word) =>
+      screen.getByRole("button", { name: fill("pluginsSiftNamed", t(category), t(order)) });
+    await screen.findByText("Mood");
+    expect(names()).toEqual(["atlas", "kanban-board", "mood"]);
+
+    await userEvent.click(sift("pluginsEveryCategory", "pluginsByName"));
+    expect(screen.queryByRole("menuitem", { name: t("pluginCategoryWriting") })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: t("pluginsByRecent") }));
+    expect(names()).toEqual(["mood", "atlas", "kanban-board"]);
+
+    await userEvent.click(sift("pluginsEveryCategory", "pluginsByRecent"));
+    await userEvent.click(screen.getByRole("menuitem", { name: t("pluginCategoryPersonal") }));
+    expect(names()).toEqual(["mood"]);
+    expect(sift("pluginCategoryPersonal", "pluginsByRecent")).toBeTruthy();
+  });
+
+  it("shows what one says at length as plain text, and finds others by a keyword of it", async () => {
+    ipc.about = "First line.\n<b>Not bold</b> [link](https://example.com)";
+    await mount(shelf([entry(), entry({ id: "mood", name: "Mood", keywords: ["feelings"] })]));
+
+    await choose("Kanban Board");
+    const about = await waitFor(() => {
+      const found = document.querySelector("[data-about]");
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
+    expect(about.textContent).toBe(ipc.about);
+    expect(about.children).toHaveLength(0);
+    expect(called("directory_about")[0].args).toEqual({ id: "kanban-board" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: fill("explorerFindKeyword", "boards") }),
+    );
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("boards");
+    expect(screen.getByText("Kanban Board")).toBeTruthy();
+    expect(screen.queryByText("Mood")).toBeNull();
+  });
+
+  it("offers Tisty's own before there is any directory, installed from the copy that came with it", async () => {
+    ipc.install = card;
+    const own = entry({
+      id: "ideas",
+      name: "Ideas",
+      keywords: [],
+      on: null,
+      official: true,
+      carried: true,
+    });
+    const { onCard } = await mount(shelf([own], "noDirectory"));
+
+    expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
+    expect(screen.getByRole("searchbox").hasAttribute("disabled")).toBe(false);
+    await choose("Ideas");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+
+    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    expect(called("plugin_look_own")[0].args).toEqual({ id: "ideas" });
+    expect(called("directory_install")).toEqual([]);
+  });
+
+  it("brings one of Tisty's own from the directory when the newer one is there, with the community off", async () => {
+    ipc.install = card;
+    const own = entry({ id: "ideas", name: "Ideas", keywords: [], official: true });
+    const { onCard } = await mount(shelf([own], "ready", false));
+
+    expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
+    await choose("Ideas");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+
+    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    expect(called("directory_install")[0].args).toEqual({ id: "ideas" });
+    expect(called("plugin_look_own")).toEqual([]);
+  });
+
+  it("marks Tisty's own apart from the rest of the directory, in the list and once chosen", async () => {
+    const own = entry({ id: "ideas", name: "Ideas", official: true });
+    await mount(shelf([own, entry()]));
+
+    expect(await screen.findAllByText(t("pluginOfficial"))).toHaveLength(1);
+    expect(screen.getAllByText(t("pluginVerified"))).toHaveLength(1);
+    await choose("Kanban Board");
+    expect(screen.getByText(t("pluginVerified")).title).toBe(t("pluginVerifiedWhy"));
+    expect(screen.queryByText(t("pluginOfficial"))).toBeNull();
+  });
+
+  it("says on each card whether it is there or can be installed, and nothing on one that cannot", async () => {
+    const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
+    await mount(
+      shelf([
+        entry(),
+        entry({ id: "mood", name: "Mood", installed: "0.9.0" }),
+        entry({ id: "ahead", name: "Ahead", opens: false, newest }),
+      ]),
+    );
+
+    await screen.findByText("Kanban Board");
+    const card = (id: string) =>
+      within(document.querySelector<HTMLElement>(`[data-entry="${id}"]`) as HTMLElement);
+    expect(card("kanban-board").getByText(t("pluginInstallGo"))).toBeTruthy();
+    expect(card("mood").getByText(fill("explorerInstalledAt", "0.9.0"))).toBeTruthy();
+    expect(card("mood").queryByText(t("pluginInstallGo"))).toBeNull();
+    expect(card("ahead").queryByText(t("pluginInstallGo"))).toBeNull();
+    await choose("Kanban Board");
+    expect(screen.getByRole("button", { name: t("pluginInstallGo") })).toBeTruthy();
+    expect(called("directory_install")).toEqual([]);
+  });
+
+  it("does not take another with the same id for this one, and says to remove it first", async () => {
+    await mount(shelf([entry({ another: "My board" })]));
+
+    const card = (await screen.findByText("Kanban Board")).closest("button") as HTMLElement;
+    expect(within(card).queryByText(t("pluginInstallGo"))).toBeNull();
+    expect(within(card).queryByText(fill("explorerInstalledAt", "1.0.0"))).toBeNull();
+    await choose("Kanban Board");
+
+    expect(screen.getByText(t("explorerAnother"))).toBeTruthy();
+    expect(screen.getByText(refusedAs("anotherHere", "My board"))).toBeTruthy();
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
   });
 
   it("says nothing matches when the search finds nothing", async () => {
@@ -166,6 +286,19 @@ describe("The plugin explorer", () => {
     expect(called("directory_refresh")).toHaveLength(2);
   });
 
+  it("names what the update paused, and says so to whoever keeps the list", async () => {
+    ipc.refresh = { ...shelf([]), paused: ["Kanban Board", "Mood"] };
+    const { onPaused } = await mount(shelf([entry()]));
+    expect(onPaused).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: t("explorerRefresh") }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(fill("explorerPaused", "Kanban Board · Mood"));
+    expect(alert.textContent).toContain(t("explorerPausedWhy"));
+    expect(onPaused).toHaveBeenCalledTimes(1);
+  });
+
   it("takes the answer back when the next update fails", async () => {
     ipc.refresh = shelf([entry()]);
     await mount(shelf([entry()]));
@@ -187,6 +320,14 @@ describe("The plugin explorer", () => {
     await mount(shelf([], standing));
 
     expect(await screen.findByText(t(word))).toBeTruthy();
+    const renew = screen.getByRole("button", { name: t("explorerRefresh") });
+    await waitFor(() => expect(document.activeElement).toBe(renew));
+  });
+
+  it("opens in the search when there is a directory to look in", async () => {
+    await mount(shelf([entry()]));
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox")));
   });
 
   it("with the community off, says what to turn on instead of that nothing was found", async () => {
@@ -194,6 +335,17 @@ describe("The plugin explorer", () => {
 
     expect(await screen.findByText(t("explorerCommunityOff"))).toBeTruthy();
     expect(screen.queryByText(t("explorerNone"))).toBeNull();
+  });
+
+  it("closes with Escape from a chosen entry too, and goes back to the search from it", async () => {
+    const { onClose } = await mount(shelf([entry()]));
+    await choose("Kanban Board");
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(t("explorerBack")) }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
   });
 
   it("shows what a chosen entry asks for, with its class", async () => {
@@ -213,7 +365,7 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
     expect(called("directory_install")[0].args).toEqual({ id: "kanban-board" });
@@ -224,9 +376,12 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDelivered"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(t("pluginNoNotDelivered"));
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") });
+    expect(alert.compareDocumentPosition(go)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(onCard).not.toHaveBeenCalled();
   });
 
@@ -249,12 +404,63 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     const alert = (await screen.findByRole("alert")).textContent;
     expect(alert).toBe(said);
     expect(alert).not.toContain("folder");
     expect(onCard).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "tistyOther",
+      "1.62.0",
+      "explorerNewer",
+      "It needs Tisty 1.62.0 or newer. Update Tisty first.",
+    ],
+    ["systemOther", "Windows", "explorerNewer", "It runs on Windows, not on this system."],
+    ["withdrawn", null, "explorerNewerWithdrawn", "Tisty offers you an earlier version."],
+  ] as const)(
+    "offers an older version saying why not the newest: %s",
+    async (code, about, title, why) => {
+      ipc.install = card satisfies Looked;
+      const { onCard } = await mount(shelf([entry({ newest: { version: "2.0.0", code, about } })]));
+      await choose("Kanban Board");
+
+      expect(screen.getByText(new RegExp(`${fill("pluginVersion", "1.0.0")} ·`))).toBeTruthy();
+      const note = document.querySelector("[data-note]")?.textContent;
+      expect(note).toContain(fill(title, "2.0.0"));
+      expect(note).toContain(why);
+      await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+      await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    },
+  );
+
+  it("shows one with no version for this computer, says why and does not install it", async () => {
+    const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
+    await mount(shelf([entry({ opens: false, newest })]));
+    await choose("Kanban Board");
+
+    const note = document.querySelector("[data-note]")?.textContent;
+    expect(note).toContain(t("explorerNoneRuns"));
+    expect(note).toContain(fill("pluginNoApiAhead", "2.0.0"));
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    await userEvent.click(go);
+    expect(called("directory_install")).toHaveLength(0);
+  });
+
+  it("says nothing of a newer one when the newest is offered, or when it is already installed", async () => {
+    const newest = { version: "2.0.0", code: "tistyOther", about: "1.62.0" };
+    const all = [entry(), entry({ id: "mood", name: "Mood", installed: "1.0.0", newest })];
+    await mount(shelf(all));
+
+    for (const name of ["Kanban Board", "Mood"]) {
+      await choose(name);
+      expect(document.querySelector("[data-note]")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: new RegExp(t("explorerBack")) }));
+    }
   });
 
   it("disables the button of an entry already installed", async () => {

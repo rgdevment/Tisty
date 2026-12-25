@@ -40,7 +40,7 @@ export async function openPressed(
       handOf(() => false),
     ),
   );
-  await method.run({ [open.kind]: open.id });
+  await method.run({ kind: open.kind, id: open.id });
 }
 
 export function onPressed(hear: (plugin: string, open: NoticeOpens | null) => void): () => void {

@@ -88,6 +88,7 @@ export default function EarlierCompared({
       {said.kind === "drawn" ? (
         <Page
           key={asked}
+          file={doc}
           body={said.html}
           draw={AS_DRAWN}
           label={label}

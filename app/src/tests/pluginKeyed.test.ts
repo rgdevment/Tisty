@@ -1,10 +1,28 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACTED, answersKeys, hearsKeys, KEYS_SAID, MENU, SHORTCUTS, told } from "../plugins/keyed";
+import {
+  ACTED,
+  answersKeys,
+  hearsKeys,
+  KEYS_SAID,
+  MENU,
+  MOVED,
+  PRESSED,
+  pointsAt,
+  SHORTCUTS,
+  STEPPED,
+  TURNED,
+  told,
+} from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
+import { findAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
 
-const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
+const WINDOW = "http://tauri.localhost";
+const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8").replace(
+  "{{window}}",
+  WINDOW,
+);
 
 type Win = Window & typeof globalThis;
 
@@ -90,6 +108,7 @@ const framed = (origin = "null", protocol = "http:") => {
     MessageChannel: function made() {
       return { port1, port2: "port2" };
     },
+    document: win.document,
     addEventListener: win.addEventListener.bind(win),
     trusts: (event: Event) => pressedOnes.has(event),
     performance: { now: () => woken.at },
@@ -128,15 +147,19 @@ describe("the keys in a plugin's frame", () => {
       ["pointerdown", true],
       ["pointerup", true],
       ["click", true],
+      ["focus", undefined],
+      ["blur", undefined],
       ["contextmenu", true],
+      ["pointermove", true],
+      ["scroll", true],
       ["contextmenu", undefined],
     ]);
     for (const [name, met] of others) met(new one.win.Event(name));
     expect(one.said).toEqual([]);
   });
 
-  it("sends its own port to the window, before anything else can speak", () => {
-    expect(one.parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+  it("sends its own port to the window and to no other page, before anything else can speak", () => {
+    expect(one.parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, WINDOW, ["port2"]);
   });
 
   it("takes its turn to speak even when the rest of it cannot run, so the plugin never does", () => {
@@ -145,12 +168,12 @@ describe("the keys in a plugin's frame", () => {
     const addEventListener = vi.fn();
     const broken = { ...self, parent, addEventListener, KeyboardEvent: function none() {} };
     expect(() => runs(broken)).toThrow();
-    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, WINDOW, ["port2"]);
     expect(addEventListener).not.toHaveBeenCalled();
   });
 
   it("stays out of the app's own pages and of a frame that has no address", () => {
-    expect(framed("http://tauri.localhost").parent.postMessage).not.toHaveBeenCalled();
+    expect(framed(WINDOW).parent.postMessage).not.toHaveBeenCalled();
     expect(framed("null", "about:").parent.postMessage).not.toHaveBeenCalled();
   });
 
@@ -190,6 +213,16 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
     expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("tells the window of the page's search only where the window asked for it", () => {
+    const init = { key: "f", code: "KeyF", ...CTRL };
+    expect(press(one.win, one.body, init).defaultPrevented).toBe(false);
+    expect(one.said).toEqual([ACTED]);
+    const block = framed();
+    block.tell(told("block"));
+    expect(press(block.win, block.body, init).defaultPrevented).toBe(true);
+    expect(block.said).toEqual(["seek"]);
   });
 
   it("leaves every key to the plugin until the window tells which ones are its own", () => {
@@ -265,13 +298,58 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([ACTED]);
   });
 
+  it("tells Tab as a step, and any other key as a press", () => {
+    press(one.win, one.body, { key: "Tab", code: "Tab" });
+    press(one.win, one.body, { key: "Tab", code: "Tab", shiftKey: true });
+    press(one.win, one.body, { key: "Enter", code: "Enter" });
+    press(one.win, one.body, { key: "Tab", code: "Tab", repeat: true });
+    expect(one.said).toEqual([STEPPED, STEPPED, ACTED]);
+  });
+
+  it("tells once that the person scrolled something in it, and nothing of a made-up scroll", () => {
+    const { win, body } = one;
+    const list = win.document.createElement("div");
+    body.append(list);
+    list.dispatchEvent(new win.Event("scroll"));
+    expect(one.said).toEqual([]);
+    pointed(win, list, "scroll");
+    pointed(win, list, "scroll");
+    pointed(win, body, "scroll");
+    expect(one.said).toEqual([MOVED]);
+  });
+
   it("tells a button pressed by a screen reader, with no key nor pointer", () => {
     const { win, body, woken } = one;
     pointed(win, body, "click");
     expect(one.said).toEqual([]);
     woken.active = true;
     pointed(win, body, "click");
-    expect(one.said).toEqual([ACTED]);
+    expect(one.said).toEqual([PRESSED, ACTED]);
+  });
+
+  it("says a press of the pointer as it goes down, and nothing of one the plugin makes up", () => {
+    const { win, body } = one;
+    body.dispatchEvent(new win.Event("pointerdown", { bubbles: true, composed: true }));
+    expect(one.said).toEqual([]);
+    pointed(win, body, "pointerdown");
+    expect(one.said).toEqual([PRESSED]);
+  });
+
+  it("says that the keys came to it and left it, and nothing of a focus the plugin makes up", () => {
+    const { win } = one;
+    win.dispatchEvent(new win.Event("focus"));
+    win.dispatchEvent(new win.Event("blur"));
+    expect(one.said).toEqual([]);
+    pointed(win, win as unknown as Element, "focus");
+    pointed(win, win as unknown as Element, "blur");
+    expect(one.said).toEqual([TURNED, TURNED]);
+  });
+
+  it("never says a key was a press of the pointer", () => {
+    press(one.win, one.body, { key: "x", code: "KeyX" });
+    press(one.win, one.body, { key: "Enter", code: "Enter" });
+    press(one.win, one.body, { key: "Tab", code: "Tab" });
+    expect(one.said).toEqual([ACTED, ACTED, STEPPED]);
   });
 
   it("takes no click a plugin brings about through a label while a gesture still wakes the frame", () => {
@@ -333,6 +411,22 @@ describe("the keys in a plugin's frame", () => {
     body.addEventListener("contextmenu", (event) => met.push(event.defaultPrevented));
     expect(pointed(win, body, "contextmenu").defaultPrevented).toBe(true);
     expect(met).toEqual([false]);
+  });
+
+  it("says the mouse rests on it until the mouse moves there, or leaves", () => {
+    const { win, body, tell, said } = one;
+    const says = () => win.document.documentElement.hasAttribute("data-pointed");
+    tell("over");
+    expect(says()).toBe(true);
+    body.dispatchEvent(new win.MouseEvent("pointermove", { bubbles: true }));
+    expect(says()).toBe(true);
+    pointed(win, body, "pointermove");
+    expect(says()).toBe(false);
+
+    tell("over");
+    tell("away");
+    expect(says()).toBe(false);
+    expect(said).toEqual([]);
   });
 
   it("tells over a block where the menu was asked, before the plugin can hear of it", () => {
@@ -397,12 +491,16 @@ describe("the keys in a plugin's frame", () => {
     click({ button: 0, ctrlKey: true }, ["pointerdown", "contextmenu", "pointerup"]);
     press(win, body, { key: "ContextMenu", code: "ContextMenu" });
     press(win, body, { key: "F10", code: "F10", shiftKey: true });
-    expect(said).toEqual(Array(3).fill([MENU, 0, 0]));
+    expect(said).toEqual(
+      Array(3)
+        .fill([PRESSED, [MENU, 0, 0]])
+        .flat(1),
+    );
 
     said.length = 0;
     click({ button: 0 }, ["pointerdown", "pointerup"]);
     press(win, body, { key: "F10", code: "F10" });
-    expect(said).toEqual([ACTED, ACTED]);
+    expect(said).toEqual([PRESSED, ACTED, ACTED]);
   });
 
   it("takes no held key, bare modifier nor Escape for a gesture", () => {
@@ -436,7 +534,7 @@ describe("the window that hears a plugin's frame", () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
     const acted = vi.fn();
-    const drop = hearsKeys(frame, kind, acted);
+    const drop = hearsKeys(frame, kind, { onActed: acted });
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const say = (
       data: unknown,
@@ -586,6 +684,100 @@ describe("the window that hears a plugin's frame", () => {
     answersKeys(true);
     port.onmessage?.({ data: "palette" });
     expect(heard).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("hears that the person acted in any window, and only from Tisty's own port", () => {
+    for (const keys of [true, false]) {
+      answersKeys(keys);
+      const { port, say, acted, heard, drop } = met();
+      say(KEYS_SAID, [port]);
+      const forged = { postMessage: vi.fn(), onmessage: null };
+      say(ACTED, []);
+      say(KEYS_SAID, [forged]);
+      expect(forged.onmessage).toBeNull();
+      expect(acted).not.toHaveBeenCalled();
+      port.onmessage?.({ data: ACTED });
+      expect(acted).toHaveBeenCalledOnce();
+      expect(heard).not.toHaveBeenCalled();
+      drop();
+    }
+  });
+
+  it("hands a press, a step and a scroll each to its own hearer", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const onActed = vi.fn();
+    const onMoved = vi.fn();
+    const onPressed = vi.fn();
+    const onTurned = vi.fn();
+    const drop = hearsKeys(frame, "block", { onActed, onMoved, onPressed, onTurned });
+    const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
+    const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
+    Object.defineProperties(event, {
+      source: { value: frame.contentWindow },
+      ports: { value: [port] },
+    });
+    window.dispatchEvent(event);
+    port.onmessage?.({ data: ACTED });
+    port.onmessage?.({ data: STEPPED });
+    expect(onActed.mock.calls).toEqual([[false], [true]]);
+    expect(onMoved).not.toHaveBeenCalled();
+    port.onmessage?.({ data: MOVED });
+    expect(onMoved).toHaveBeenCalledOnce();
+    expect(onActed).toHaveBeenCalledTimes(2);
+    port.onmessage?.({ data: PRESSED });
+    expect([onPressed.mock.calls.length, onTurned.mock.calls.length]).toEqual([1, 0]);
+    port.onmessage?.({ data: TURNED });
+    expect([onPressed.mock.calls.length, onTurned.mock.calls.length]).toEqual([1, 1]);
+    expect(onActed).toHaveBeenCalledTimes(2);
+
+    pointsAt(frame, true);
+    pointsAt(frame, false);
+    expect(port.postMessage.mock.calls.slice(-2)).toEqual([["over"], ["away"]]);
+    drop();
+    pointsAt(frame, true);
+    expect(port.postMessage).toHaveBeenLastCalledWith("away");
+  });
+
+  const names = (port: { postMessage: ReturnType<typeof vi.fn> }) =>
+    port.postMessage.mock.calls.flatMap(([list]) =>
+      Array.isArray(list) ? (list as ReturnType<typeof told>).map(({ name }) => name) : [],
+    );
+
+  it("asks for the page's search from a block's frame, never from a view's", () => {
+    const view = met("view");
+    view.say(KEYS_SAID, [view.port]);
+    expect(names(view.port)).not.toContain("seek");
+    view.port.onmessage?.({ data: "seek" });
+    expect(view.heard).not.toHaveBeenCalled();
+    view.drop();
+
+    const block = met("block");
+    block.say(KEYS_SAID, [block.port]);
+    expect(names(block.port)).toEqual([...names(view.port), "seek"]);
+    block.port.onmessage?.({ data: "seek" });
+    expect(block.heard).toHaveBeenCalledOnce();
+    const event = block.heard.mock.calls[0][0] as KeyboardEvent;
+    expect([event.key, event.code, event.ctrlKey, event.shiftKey]).toEqual([
+      "f",
+      "KeyF",
+      true,
+      false,
+    ]);
+    expect(findAsked(event)).toBe(true);
+    block.drop();
+  });
+
+  it("asks a block's frame for the search alone in a window with no shortcuts of Tisty's", () => {
+    answersKeys(false);
+    const { port, say, heard, drop } = met("block");
+    say(KEYS_SAID, [port]);
+    expect(names(port)).toEqual(["seek"]);
+    port.onmessage?.({ data: "palette" });
+    expect(heard).not.toHaveBeenCalled();
+    port.onmessage?.({ data: "seek" });
+    expect(heard).toHaveBeenCalledOnce();
     drop();
   });
 

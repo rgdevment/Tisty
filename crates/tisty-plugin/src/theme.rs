@@ -6,6 +6,7 @@ use crate::Refusal;
 
 // An overlay drawn over text must stay a tint, or it hides what it covers.
 const THICKEST_OVERLAY: u8 = 0x40;
+const LEAST_TO_TELL: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Token {
@@ -93,7 +94,7 @@ impl Token {
     fn least_contrast(self) -> f64 {
         match self {
             Self::Ink | Self::Soft => 4.5,
-            _ => 3.0,
+            _ => LEAST_TO_TELL,
         }
     }
 }
@@ -181,6 +182,7 @@ impl Theme {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidTheme {
     #[serde(default)]
@@ -197,6 +199,13 @@ pub(crate) fn read(said: SaidTheme) -> Result<Theme, Refusal> {
         light: mode(Mode::Light, &said.light)?,
         dark: mode(Mode::Dark, &said.dark)?,
     })
+}
+
+pub(crate) fn read_again(said: SaidTheme) -> Result<Option<Theme>, Refusal> {
+    match read(said) {
+        Err(Refusal::LowContrast { .. }) => Ok(None),
+        read => read.map(Some),
+    }
 }
 
 fn mode(mode: Mode, said: &BTreeMap<String, String>) -> Result<BTreeMap<Token, Color>, Refusal> {
@@ -228,8 +237,36 @@ fn mode(mode: Mode, said: &BTreeMap<String, String>) -> Result<BTreeMap<Token, C
     Ok(tokens)
 }
 
+// Not a theme's to change, so what is critical looks the same whoever dresses Tisty: `--tisty-urgent` in `index.css`.
+const URGENT: &str = "urgent";
+
+fn urgent(mode: Mode) -> Color {
+    let (red, green, blue) = match mode {
+        Mode::Light => (0xc6, 0x29, 0x2e),
+        Mode::Dark => (0xff, 0x68, 0x60),
+    };
+    Color {
+        red,
+        green,
+        blue,
+        alpha: u8::MAX,
+    }
+}
+
 // The theme also colours what the person approves, so every text must stay legible on every surface.
 fn readable(mode: Mode, tokens: &BTreeMap<Token, Color>) -> Result<(), Refusal> {
+    for surface in Token::SURFACES {
+        let Some(&ground) = tokens.get(&surface) else {
+            continue;
+        };
+        if urgent(mode).contrast(ground) < LEAST_TO_TELL {
+            return Err(Refusal::LowContrast {
+                mode: mode.name(),
+                text: URGENT,
+                surface: surface.name(),
+            });
+        }
+    }
     for text in [Token::Ink, Token::Soft, Token::Faint, Token::Accent] {
         for surface in Token::SURFACES {
             let (Some(&ink), Some(&ground)) = (tokens.get(&text), tokens.get(&surface)) else {

@@ -273,8 +273,10 @@ pub fn rendered(body: &str) -> Result<Vec<u8>, Refused> {
         true => unfenced(after).ok_or(Refused::BrokenFence)?,
         false => after,
     };
+    // In a file of mixed endings, a last `\r` is its own unless the whole document was saved with CRLF.
+    let crlf_is_ours = card.endings != Endings::AsIs || body[..span.end].ends_with("\r\n");
     let inner = match card.open_end {
-        true => inner.strip_suffix('\n').unwrap_or(inner),
+        true => unended(inner, crlf_is_ours),
         false => inner,
     };
     let mut text = match card.endings {
@@ -293,6 +295,11 @@ pub fn rendered(body: &str) -> Result<Vec<u8>, Refused> {
         text.insert(0, BOM);
     }
     Ok(text.into_bytes())
+}
+
+fn unended(text: &str, crlf_is_ours: bool) -> &str {
+    let whole = crlf_is_ours.then(|| text.strip_suffix("\r\n")).flatten();
+    whole.or_else(|| text.strip_suffix('\n')).unwrap_or(text)
 }
 
 fn endings_of(text: &str) -> Endings {
@@ -357,6 +364,21 @@ pub fn invisible(c: char) -> bool {
             | '\u{feff}'
             | '\u{fff9}'..='\u{fffb}'
     )
+}
+
+/// A name Tisty may take for a file it did not have yet; one it already holds is read by `agent_name` alone.
+pub fn new_name(name: &str) -> bool {
+    front::agent_name(name) && !name.chars().any(disguises)
+}
+
+// What makes a name read as another. The painting of an emoji does not: names on disk carry it.
+fn disguises(c: char) -> bool {
+    let paints = matches!(c, '\u{fe00}'..='\u{fe0f}');
+    let blank = matches!(
+        c,
+        '\u{115f}' | '\u{1160}' | '\u{2028}' | '\u{2029}' | '\u{2800}' | '\u{3164}' | '\u{ffa0}'
+    );
+    (invisible(c) && !paints) || blank || matches!(c, '\u{e0000}'..='\u{e0fff}')
 }
 
 fn unfenced(after: &str) -> Option<&str> {

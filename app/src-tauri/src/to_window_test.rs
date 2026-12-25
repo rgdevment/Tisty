@@ -9,6 +9,8 @@ fn payload(word: &ToWindow) -> Value {
 
 fn unit_words() -> Vec<(ToWindow, &'static str)> {
     vec![
+        (ToWindow::AgentsDoor, "agentsDoor"),
+        (ToWindow::AgentsTurned, "agentsTurned"),
         (ToWindow::Calendar, "calendar"),
         (ToWindow::Closing, "closing"),
         (ToWindow::DiagramLeaving, "diagramLeaving"),
@@ -66,7 +68,8 @@ fn a_word_with_a_text_is_sent_as_that_text() {
 }
 
 #[test]
-fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
+fn a_save_is_sent_as_the_kinds_it_wrote_the_tasks_each_plugin_may_read_and_who_reaches_its_documents()
+ {
     let changes = Partly {
         items: vec![TaskChange {
             id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
@@ -77,6 +80,7 @@ fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
     let word = ToWindow::Saved(Saved {
         kinds: vec!["tasks", "docs"],
         tasks: BTreeMap::from([("kanban-board".to_owned(), changes)]),
+        docs: vec!["kanban-board".to_owned()],
     });
     assert_eq!(word.name(), "saved");
     assert_eq!(
@@ -89,6 +93,7 @@ fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
                     "more": false,
                 },
             },
+            "docs": ["kanban-board"],
         })
     );
 }
@@ -201,6 +206,10 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("blockWritten".to_string());
     #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::BlockLeaving(0).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("blockLeaving".to_string());
+    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginSettings(String::new()).name().to_string());
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginSettings".to_string());
@@ -208,6 +217,14 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     here.push(ToWindow::PluginItems.name().to_string());
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginItems".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginPermission(None).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginPermission".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginTrees.name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginTrees".to_string());
     #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginsChanged(crate::viewing::plugin_setup::Changed::default())
@@ -268,7 +285,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     here.push("pluginNotice".to_string());
     here.extend(
         [
-            "bringing", "carrying", "freeing", "moving", "updating", "wiping",
+            "bringing", "carrying", "freeing", "material", "moving", "updating", "wiping",
         ]
         .map(String::from),
     );
@@ -276,7 +293,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 44);
+    assert_eq!(here.len(), 50);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

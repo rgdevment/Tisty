@@ -15,6 +15,9 @@ DESKTOP_JOB="the desktop window works when driven like a person"
 ENGINE_PREFIX="the page in WebKit and Chromium / "
 ENGINE_PARTS='["paced", "windowed", "same", "paper", "macos native", "macos native fuzz"]'
 
+# Merged by a robot, so no CI runs on main for them, and nothing Tisty is built from reads them.
+PROPOSALS=(':(exclude,glob)community-plugins/*/*/manifest.json' ':(exclude,glob)community-plugins/*/*/source.json')
+
 PAUSE=${TESTED_PAUSE:-30}
 
 wait_for_run() {
@@ -137,7 +140,7 @@ ancestor_tested() {
   local -a pending=() whys=()
   for job_name in "$@"; do
     if why=$(head_vouches "$head_jobs" "$job_name"); then
-      echo "::notice::$label (${sha:0:8}): accepted '$job_name' from run $head_run, where HEAD (${GITHUB_SHA:0:8}), which holds ${sha:0:8}, ran it and it passed"
+      echo "::notice::$label (${sha:0:8}): accepted '$job_name' from run $head_run, where HEAD (${head_sha:0:8}), which holds ${sha:0:8}, ran it and it passed"
     else
       pending+=("$job_name")
       whys+=("$why")
@@ -159,8 +162,12 @@ main() {
     exit 1
   fi
 
-  head_run=$(wait_for_run "$GITHUB_SHA" "HEAD" strict)
-  echo "the commit this tag names passed CI on main (run $head_run)"
+  head_sha=$(git log --first-parent -n 1 --format=%H "$GITHUB_SHA" -- . "${PROPOSALS[@]}")
+  if [ "$head_sha" != "$GITHUB_SHA" ]; then
+    echo "since ${head_sha:0:8} main only took plugins of the community in, so its CI is the one that counts"
+  fi
+  head_run=$(wait_for_run "$head_sha" "HEAD" strict)
+  echo "${head_sha:0:8} passed CI on main (run $head_run)"
   head_jobs="$RUNNER_TEMP/jobs-head.jsonl"
   jobs_of_run "$head_run" > "$head_jobs"
 
@@ -173,7 +180,7 @@ main() {
   fi
 
   front_sha=$(git log --first-parent -n 1 --format=%H "$GITHUB_SHA" -- \
-    app/src packages locales app/package.json app/index.html package.json package-lock.json contracts \
+    app/src packages locales app/package.json app/index.html package.json pnpm-lock.yaml pnpm-workspace.yaml contracts \
     ':(exclude)app/src/news.json' ':(exclude)*.md')
   if [ -n "$front_sha" ]; then
     ancestor_tested "frontend" "$front_sha" "$FRONTEND_JOB" "$SUMMED_JOB" "$INSTALLER_JOB" "$DESKTOP_JOB"

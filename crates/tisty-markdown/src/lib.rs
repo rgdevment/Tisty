@@ -40,6 +40,7 @@ mod rereading;
 mod shared;
 mod short;
 mod signed;
+#[cfg(feature = "outline")]
 mod spoken;
 mod standard;
 #[cfg(feature = "tables")]
@@ -344,11 +345,19 @@ pub struct IdeaHead<'a> {
     pub side: Option<&'static str>,
 }
 
+// The blanks of JavaScript's `\s`, which the window reads the same sheet with.
+pub const fn is_blank(c: char) -> bool {
+    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
+}
+
 pub fn idea_words(line: &str) -> Option<&str> {
-    let rest = line.trim_start().strip_prefix('>')?.trim_start();
+    let rest = line
+        .trim_start_matches(is_blank)
+        .strip_prefix('>')?
+        .trim_start_matches(is_blank);
     rest.get(..7)
         .filter(|marker| marker.eq_ignore_ascii_case("[!idea]"))
-        .map(|_| rest[7..].trim())
+        .map(|_| rest[7..].trim_matches(is_blank))
 }
 
 pub fn idea_head(source: &str) -> IdeaHead<'_> {

@@ -3,6 +3,7 @@ use serde::Serialize;
 use super::Refused;
 
 pub const FOLDERS: &str = "folders";
+pub const HOSTS: &str = "hosts";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(
@@ -39,7 +40,9 @@ pub enum By {
 pub enum Ask {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Tisty can still ask for it.")
+        schemars(
+            description = "Tisty can still ask for it. A gesture, the person gives by pressing something."
+        )
     )]
     Now,
     #[cfg_attr(
@@ -68,7 +71,7 @@ pub struct Lacks {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The permission as the manifest names it or one of two others: folders, the files outside Tisty the system keeps to the person, and notifications, the notices of Tisty, turned off by the system or by the person."
+            description = "The permission as the manifest names it or one of four others: hosts, a site the person did not approve for the plugin; gesture, a click or a key of the person or a command they ran, right before the call; folders, the files outside Tisty the system keeps to the person; and notifications, the notices of Tisty, turned off by the system or by the person."
         )
     )]
     pub permission: &'static str,
@@ -104,6 +107,14 @@ impl Lacks {
             by: By::System,
             permission: FOLDERS,
             ask,
+        }
+    }
+
+    pub const fn host() -> Self {
+        Self {
+            by: By::Person,
+            permission: HOSTS,
+            ask: Ask::Never,
         }
     }
 

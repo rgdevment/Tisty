@@ -48,6 +48,8 @@ export interface Carrying {
   asked: boolean;
   /** The welcome was never answered here; a restore, which leaves no way chosen, does not bring it back. */
   greets: boolean;
+  /** The welcome was answered here before it showed the official plugins. */
+  meetsPlugins: boolean;
   last?: string;
   heard?: string;
   open: number;

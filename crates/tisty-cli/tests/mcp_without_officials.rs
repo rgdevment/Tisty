@@ -7,13 +7,14 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
+use tisty_core::config::COMMUNITY_PLUGINS;
 use tisty_core::{Paths, policy};
 use tisty_plugin::health::{Fault, HEALTH, Marks};
 use tisty_plugin::record::{Grant, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::trust::Provenance;
 
-mod person;
-mod plugged;
+use crate::person;
+use crate::plugged;
 
 use plugged::Plugged;
 
@@ -160,7 +161,10 @@ impl Served {
             let official_here = matches!(stands, Stands::On | Stands::Back);
             assert_eq!(
                 (here(official), here(STRANGER)),
-                (official_here, stands == Stands::Anothers),
+                (
+                    official_here,
+                    COMMUNITY_PLUGINS && stands == Stands::Anothers
+                ),
                 "{stands:?}: {offered}"
             );
         }

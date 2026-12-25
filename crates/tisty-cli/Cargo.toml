@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "tisty-cli"
 version.workspace = true
 edition.workspace = true
@@ -43,3 +44,7 @@ tisty-share-proto.workspace = true
 proptest.workspace = true
 tempfile.workspace = true
 insta.workspace = true
+
+[[test]]
+name = "it"
+path = "tests/main.rs"

@@ -2,7 +2,6 @@ import type { Flow } from "./flow";
 import type { FlowAltered } from "./flowing";
 import type { Word } from "./words";
 
-/** What a `style` line says about a node's colours. */
 export interface Look {
   readonly fill?: string;
   readonly stroke?: string;
@@ -43,7 +42,6 @@ const saidOf = (props: string): Said =>
     return at > 0 ? [[one.slice(0, at).trim(), one.slice(at + 1).trim()] as const] : [];
   });
 
-// A key already said is rewritten where it stands, a new one goes last, an empty one goes.
 const withSaid = (said: Said, key: string, value: string | null | undefined): Said => {
   if (!value) return said.filter(([one]) => one !== key);
   return said.some(([one]) => one === key)
@@ -51,14 +49,12 @@ const withSaid = (said: Said, key: string, value: string | null | undefined): Sa
     : [...said, [key, value] as const];
 };
 
-/** Every `style` line of the flowchart, by node, all its lines said as one as Mermaid reads them. */
 const styleLines = (flow: Pick<Flow, "body">) => {
   const byNode = new Map<string, { lines: number[]; indent: string; said: Said }>();
   flow.body.forEach((line, at) => {
     const found = STYLE.exec(line);
     if (!found) return;
     const known = byNode.get(found[2]);
-    // A later line says a key again over an earlier one.
     const said = saidOf(found[3]).reduce(
       (all, [key, value]) => withSaid(all, key, value),
       known?.said ?? [],
@@ -72,7 +68,6 @@ const styleLines = (flow: Pick<Flow, "body">) => {
   return byNode;
 };
 
-/** The colours each node's `style` lines give it. */
 export const looksOf = (flow: Pick<Flow, "body">): ReadonlyMap<string, Look> =>
   new Map(
     [...styleLines(flow)].map(([id, { said }]) => {
@@ -84,7 +79,6 @@ export const looksOf = (flow: Pick<Flow, "body">): ReadonlyMap<string, Look> =>
     }),
   );
 
-/** A node's colours set or taken off, its `style` lines made one where the first stood, the rest kept. */
 export const nodeStyled = (
   flow: Pick<Flow, "body">,
   id: string,

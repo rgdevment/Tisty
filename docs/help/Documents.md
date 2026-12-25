@@ -67,7 +67,7 @@ Beside it, on screen only, comes when it was last edited.
 - It is written in its properties as `date: 2026-12-06`. Picking the day it was made takes the line away again.
 - Every language of a document says the same date: changing it in one changes it in the others, except a locked one, which keeps its own.
 - It goes under the title in the PDF, the web page and the Word file too, without the edit time.
-- With **Sheets** on, no date is drawn, on screen or on paper. The **Markdown** view doesn't draw it either.
+- When the document is shown on sheets, no date is drawn, on screen or on paper. The **Markdown** view doesn't draw it either.
 - A locked or archived document shows its date but doesn't let you change it.
 - An agent's document has none.
 
@@ -88,7 +88,7 @@ Jot it down like this, without opening the window or choosing a folder:
 - The idea's shortcut stays off until you choose it, since `Ctrl` + `Alt` is AltGr on many keyboards.
 - Without the keyboard, click the **+** at the end of the row of views. It opens the same capture.
 
-![Ideas as sticky notes in colours, each with its date and minute, written by hand: Photos of the Patagonia trip in the diary, Rina's calendar with colors by type of visit, Measure the token cost of each MCP tool](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-ideas-light.webp)
+![Ideas as sticky notes in colours, each with its date and minute, written by hand: Photos of the Patagonia trip in the diary, Rina's calendar with colors by type of visit, Measure the token cost of each MCP tool](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-ideas-light.webp)
 
 **It shows as notes stuck on a sheet**
 
@@ -153,7 +153,7 @@ It is not a note a day, which would be 365 documents a year. It is one book a ye
 Today is on top.
 A day you did not write never appears.
 
-![The Diary on Friday 20: the box What happened today? on top and, below it, the line of days, 19, 17, 15, 12, 8 and 3, each with what was written and the tasks closed that day folded, such as 2 tasks closed; in the sidebar, Diary 2026 with a page a month](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-diary-light.webp)
+![The Diary on Friday 20: the box What happened today? on top and, below it, the line of days, 19, 17, 15, 12, 8 and 3, each with what was written and the tasks closed that day folded, such as 2 tasks closed; in the sidebar, Diary 2026 with a page a month](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-diary-light.webp)
 
 **Writing today**
 
@@ -395,7 +395,7 @@ The link points at the document, not at its name. Rename it and the link still g
 
 - **To a section**: follow the title with `#` (`[[Trips#hot`) and pick one of its headings. The link opens the document right there. If that section is gone, it opens at the top.
 - **Preview**: rest the pointer on a link to another document. You see its first lines, or the section it points at, without leaving where you are.
-- **Who links to it**: the panel beside the document has a **Linked from** row. It holds every document and task that cites or mentions it and, for a document, the sections where it does. A click opens it at that section. Tisty builds this list in the background, so a link you just wrote shows up a few seconds later.
+- **Who links to it**: the panel beside the document has a **Linked from** row, under **Info** (with the right bar as a Rail, under **Links**). It holds every document and task that cites or mentions it and, for a document, the sections where it does. A click opens it at that section. Tisty builds this list in the background, so a link you just wrote shows up a few seconds later.
 - `[[#2]]` still names the second step, as always.
 
 ## Citing a task
@@ -483,7 +483,7 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 
 **Switching language**
 
-- Use the switch in the title panel. If the panel is shut, it is above the sheet.
+- Use the switch in the document's panel, in **Outline**. If the panel is shut, it is above the sheet.
 - When you switch, you keep your place.
 - From four languages on, the switch becomes one button, above the sheet and in the panel alike. It shows the language you see and how many there are, and lists them all with their code.
 - From nine languages on, a field finds one by its name or its code.
@@ -547,10 +547,10 @@ The viewer reads up to 1 MB, about a million characters. When a file is heavier,
 **The bar**
 
 - **Find in the text** (`Ctrl`/`⌘` + `F`).
-- The theme.
+- Light or dark.
 - **More**, which also holds larger and smaller text, **Copy Markdown**, **Print** and **Show in folder**.
 
-The theme and your place in the file are remembered.
+Tisty remembers whether you read in light or dark, and your place in the file.
 
 **It reads the file as it was written for other programs.**
 
@@ -592,7 +592,7 @@ A `tisty://open` link reaches only a readable text file on this computer.
 
 You can see a document read only beside your work.
 
-1. In the document's panel, click **Open in a window of its own**, the button beside the title.
+1. In the document's panel, click **New window**.
 2. It opens in the same light viewer that opens a file from outside.
 
 In that window:
@@ -685,7 +685,7 @@ I made it for the day a change, yours or an agent's, took away something you sti
 
 ### Seeing a version and going back to it
 
-1. Open the document. In the panel beside it, the **History** row says **on this computer**.
+1. Open the document. In the panel beside it, under **Info**, the **History** row says **on this computer**.
 2. Click **See the history**. On a task's page the button is **Versions of this page**.
 3. The list sits on the left, newest first. Each row says:
    - when that version was written (only the time if it was today),
@@ -907,14 +907,14 @@ More in [A day with your agent](Agents-and-MCP#a-day-with-your-agent).
 
 ## Sharing
 
-![Share what you know, encrypted: encrypted on your computer before it leaves and signed by you, it opens in any browser with no account and is gone after the days without use you choose](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/en-08-folio.png)
+![Share what you know, encrypted: encrypted on your computer before it leaves and signed by you, it opens in any browser with no account and is gone after the days without use you choose](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/en-08-folio.png)
 
 When somebody else needs what you know (your PO, the QA joining the project, another team), you hand them the document.
 Sharing goes through Folio, a service apart from Tisty.
 
 **Sharing a document**
 
-1. In the panel beside the document, find the **Shared** row and click **Share…**.
+1. In the panel beside the document, under **Info** (as a Rail, under **Share**), find the **Shared** row and click **Share…**.
 2. Tisty reads a small signed file to learn whether Folio has opened.
 
 **If Folio has not opened yet**

@@ -1,6 +1,7 @@
 import { readAs } from "tisty-editor/read";
 import { staged } from "tisty-sheet";
 import { locale, t } from "../locales";
+import { drawsMermaid } from "../plugins/handed";
 import {
   datedSteps,
   diagramBars,
@@ -95,6 +96,7 @@ export const wornLaid = (
     locale: locale(),
     live,
     writable: Boolean(reach.onTable) && !reach.tablesRead,
+    diagramsAsCode: !drawsMermaid(reach.file),
     brought: () => {
       held = pictures(staging, live, { more: Boolean(reach.onMore) });
     },

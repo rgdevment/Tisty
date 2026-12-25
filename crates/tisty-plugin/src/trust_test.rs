@@ -25,7 +25,7 @@ fn kanban() -> Package {
 }
 
 fn brain() -> Package {
-    package("brain", "1.0.0", b"x")
+    package("brainsty", "1.0.0", b"x")
 }
 
 #[test]
@@ -58,14 +58,113 @@ fn the_communitys_key_says_listed_or_reviewed_and_is_remembered() {
     }
 }
 
+// Every key over every kind of id: a seal holds only where the key is the one that answers for that id.
 #[test]
-fn no_seal_makes_a_plugin_tistys_own() {
-    assert_eq!(fault(&brain(), "posing", "list"), SealFault::Reserved);
-    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+fn each_key_answers_for_its_own_ids_and_for_no_other() {
+    let later = package("tisty-notes", "1.0.0", b"x");
+    let officials = SAMPLES.officials.print();
+    let own = |by: &Option<String>| Vouched {
+        provenance: Provenance::ReviewedToChangeTisty,
+        by: by.clone(),
+    };
+    for (package, by, keys, said) in [
+        (brain(), "own", "naming-officials", Ok(own(&officials))),
+        (
+            later.clone(),
+            "own-later",
+            "naming-officials",
+            Ok(own(&officials)),
+        ),
+        (
+            brain(),
+            "own-sealed-again",
+            "officials-rotated",
+            Ok(own(&SAMPLES.next_officials.print())),
+        ),
+        (brain(), "own", "officials-rotated", Err(SealFault::Revoked)),
+        (
+            brain(),
+            "own-sealed-again",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (
+            brain(),
+            "own-listed",
+            "naming-officials",
+            Err(SealFault::Reserved),
+        ),
+        (
+            brain(),
+            "own-far-ahead",
+            "naming-officials",
+            Err(SealFault::Another),
+        ),
+        (
+            brain(),
+            "own-later",
+            "naming-officials",
+            Err(SealFault::Another),
+        ),
+        (
+            brain(),
+            "posing",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (later, "listed", "naming-officials", Err(SealFault::Broken)),
+        (brain(), "posing", "list", Err(SealFault::NoKey)),
+        (brain(), "own", "list", Err(SealFault::NoKey)),
+        (
+            kanban(),
+            "own-over-another",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (
+            kanban(),
+            "own-over-another",
+            "officials-rotated",
+            Err(SealFault::Revoked),
+        ),
+    ] {
         assert_eq!(
-            admit(&brain(), provenance),
-            Err(Refusal::ReservedId("brain".to_owned()))
+            check_at(&package, by, keys, NOW),
+            said.map_err(Refusal::Seal),
+            "{by} with {keys}"
         );
+    }
+}
+
+#[test]
+fn a_seal_of_tistys_own_runs_out_and_is_taken_back_like_any_other() {
+    assert_eq!(
+        check_at(&brain(), "own", "naming-officials", UNTIL + 1),
+        Err(Refusal::Seal(SealFault::Expired))
+    );
+    let keys = Keys {
+        packages: vec![brain().print()],
+        ..list("naming-officials")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+    assert_eq!(
+        vouched(&brain(), Some(&seal("own")), trust),
+        Err(Refusal::Seal(SealFault::TakenBack))
+    );
+}
+
+#[test]
+fn a_reserved_id_with_no_seal_of_tistys_is_let_in_by_nothing_less() {
+    for id in ["brainsty", "tisty-notes"] {
+        for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+            assert_eq!(
+                admit(&package(id, "1.0.0", b"x"), provenance),
+                Err(Refusal::ReservedId(id.to_owned()))
+            );
+        }
     }
 }
 
@@ -155,16 +254,61 @@ fn a_seal_that_cannot_be_read_never_passes_for_none() {
 }
 
 #[test]
-fn what_each_provenance_allows_follows_the_class_ceiling() {
+fn only_a_review_to_change_tisty_lets_a_plugin_change_it() {
     let rule = |id| crate::permission::rule_of(id).unwrap();
 
     assert!(Provenance::Loose.allows(rule("tasks.write")));
-    assert!(!Provenance::Loose.allows(rule("network")));
-    assert!(Provenance::Listed.allows(rule("network")));
-    assert!(!Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(Provenance::Loose.allows(rule("network.fetch")));
+    assert!(Provenance::Loose.allows(rule("processes.run")));
+    assert!(!Provenance::Loose.allows(rule("docs.protect")));
+    assert!(!Provenance::Loose.allows(rule("settings.tisty")));
+    assert!(Provenance::Listed.allows(rule("network.fetch")));
+    assert!(Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(!Provenance::Listed.allows(rule("docs.protect")));
+    assert!(!Provenance::Listed.allows(rule("settings.tisty")));
     assert!(Provenance::Reviewed.allows(rule("mcp.guard")));
     assert!(!Provenance::Reviewed.allows(rule("docs.protect")));
     assert!(Provenance::ReviewedToChangeTisty.allows(rule("docs.protect")));
     assert!(Provenance::Loose < Provenance::Listed);
     assert!(Provenance::Reviewed < Provenance::ReviewedToChangeTisty);
+}
+
+#[test]
+fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
+    let keys = Keys {
+        packages: vec![kanban().print()],
+        ..list("list")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+
+    for sealed in [Some(seal("listed")), None] {
+        assert_eq!(
+            vouched(&kanban(), sealed.as_deref(), trust),
+            Err(Refusal::Seal(SealFault::TakenBack)),
+            "leaving its seal out does not bring it back"
+        );
+    }
+}
+
+#[cfg(feature = "officials")]
+#[test]
+fn whoever_signs_tistys_own_takes_no_other_plugin() {
+    let keys = list("naming-officials");
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+
+    assert_eq!(
+        vouched_own(&brain(), &seal("own"), trust),
+        vouched(&brain(), Some(&seal("own")), trust)
+    );
+    assert!(vouched(&kanban(), Some(&seal("reviewed")), trust).is_ok());
+    assert_eq!(
+        vouched_own(&kanban(), &seal("reviewed"), trust),
+        Err(Refusal::Seal(SealFault::Another))
+    );
 }

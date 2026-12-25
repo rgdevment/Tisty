@@ -53,7 +53,7 @@ fn the_real_listing_never_panics_and_runs_only_what_is_registered() {
         .into_iter()
         .map(|one| one.name)
         .collect();
-    for one in distros() {
+    for one in distros().items {
         if one.running {
             assert!(known.contains(&one.name));
         }

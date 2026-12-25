@@ -56,16 +56,23 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
         id: id.to_owned(),
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
+        provenance: "reviewed",
         contributes: Contributes {
             commands: vec![],
             views: vec![],
             bars: vec![],
             blocks: vec![],
             settings: vec![],
+            sheets: vec![],
             captures: modes,
             create: vec![],
+            trees: vec![],
+            cards: vec![],
         },
         draws_mermaid: false,
+        lent_everywhere: false,
+        sleeps: false,
+        together: false,
         off: Vec::new(),
         granted: vec![PERMISSION.to_owned()],
         locales: BTreeMap::new(),
@@ -150,12 +157,11 @@ fn a_plugin_that_is_not_open_or_has_no_modes_is_not_offered() {
 }
 
 #[test]
-fn a_plugin_without_the_permission_or_above_its_ceiling_is_not_offered() {
+fn a_plugin_without_the_permission_is_not_offered() {
     let without = (
         record("without", Provenance::Listed, &[]),
         opened("without", vec![mode("note", None)]),
     );
-    // Risky is past what a loose plugin may hold, whatever its record says.
     let loose = (
         record("loose", Provenance::Loose, &[PERMISSION]),
         opened("loose", vec![mode("note", None)]),
@@ -163,7 +169,7 @@ fn a_plugin_without_the_permission_or_above_its_ceiling_is_not_offered() {
     let all = [community("alpha"), without, loose];
     let (captures, approved) = kept_in(&all);
 
-    assert_eq!(plugins(&captures.offered(&approved)), ["alpha"]);
+    assert_eq!(plugins(&captures.offered(&approved)), ["alpha", "loose"]);
 }
 
 #[test]
@@ -247,18 +253,10 @@ fn words_kept_by_the_plugin_settle_as_kept() {
 }
 
 #[test]
-fn the_plugin_is_never_called_when_it_is_closed_not_allowed_or_above_its_ceiling() {
-    // Risky is past what a loose plugin may hold, whatever its record says.
-    let loose = (
-        record("loose", Provenance::Loose, &[PERMISSION]),
-        opened("loose", vec![mode("note", None)]),
-    );
-    let (captures, approved) = kept_in(&[community("alpha"), community("beta"), loose]);
+fn the_plugin_is_never_called_when_it_is_closed_or_not_allowed() {
+    let (captures, approved) = kept_in(&[community("alpha"), community("beta")]);
     approved.renew(record("beta", Provenance::Listed, &[]));
-    approved.keep([
-        record("beta", Provenance::Listed, &[]),
-        record("loose", Provenance::Loose, &[PERMISSION]),
-    ]);
+    approved.keep([record("beta", Provenance::Listed, &[])]);
     let called = Cell::new(false);
     let go = |plugin: &str| {
         captures.deliver(&approved, plugin, "note", "hi", SOON, |_| {
@@ -267,8 +265,8 @@ fn the_plugin_is_never_called_when_it_is_closed_not_allowed_or_above_its_ceiling
         })
     };
 
-    // alpha was closed by the last `keep`; beta lost the permission; loose never could hold it.
-    for plugin in ["alpha", "beta", "loose", "unknown"] {
+    // alpha was closed by the last `keep`; beta lost the permission.
+    for plugin in ["alpha", "beta", "unknown"] {
         assert_eq!(refused(go(plugin)), ("captureOff", None), "{plugin}");
     }
     assert!(!called.get());

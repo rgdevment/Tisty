@@ -1,6 +1,5 @@
 import { headerAlone, headerAt } from "./framing";
 import type { Direction } from "./graphlayout";
-import { literal } from "./naming";
 import { type Place, placesApart, tidied } from "./places";
 
 export interface Member {
@@ -18,11 +17,9 @@ export interface ClassBox {
   readonly note: string | null;
   // Where `<<interface>>` and the like is said, inside the braces or on a line of its own.
   readonly noteLine: number | null;
-  // The `namespace` its declaration stands in.
   readonly group: string | null;
 }
 
-/** A `namespace`: the classes declared between its opening and closing lines belong to it. */
 export interface ClassGroup {
   readonly id: string;
   readonly open: number;
@@ -52,23 +49,7 @@ export interface Classes {
 
 const NAME = String.raw`[\p{L}\p{N}_]+`;
 // Longest first, so `<|--` is never read as `<--`.
-export const ARROWS = [
-  "<|--",
-  "<|..",
-  "--|>",
-  "..|>",
-  "*--",
-  "--*",
-  "o--",
-  "--o",
-  "-->",
-  "<--",
-  "..>",
-  "<..",
-  "--",
-  "..",
-];
-const ARROW = ARROWS.map(literal).join("|");
+const ARROW = String.raw`<\|--|<\|\.\.|--\|>|\.\.\|>|\*--|--\*|o--|--o|-->|<--|\.\.>|<\.\.|--|\.\.`;
 const LINK = new RegExp(
   String.raw`^\s*(${NAME})\s*(?:"([^"]*)"\s*)?(${ARROW})\s*(?:"([^"]*)"\s*)?(${NAME})\s*(?::\s*(.*?))?\s*$`,
   "u",
@@ -184,7 +165,7 @@ const readLine = (reading: Reading, said: string, line: number): boolean => {
 
 const CLASSES = /^\s*classDiagram(-v2)?\b/;
 
-/** The class diagram a diagram draws, or `null` when it says something the window could not keep as written. */
+/** Null when it says something the window could not keep as written. */
 export const readClasses = (source: string): Classes | null => {
   const lines = source.replace(/\r/g, "").split("\n");
   const opening = headerAt(lines, CLASSES);
@@ -217,7 +198,6 @@ export const readClasses = (source: string): Classes | null => {
   };
 };
 
-/** The text of a class diagram, its places last. */
 export const writeClasses = (diagram: Pick<Classes, "head" | "body" | "places" | "tail">): string =>
   [
     ...diagram.head,

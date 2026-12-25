@@ -172,6 +172,7 @@ fn ran(code: i32) -> hook_run::Ran {
     hook_run::Ran {
         code: Some(code),
         said: "again".to_string(),
+        said_more: false,
         timed_out: false,
         took: Duration::ZERO,
     }
@@ -237,6 +238,7 @@ fn ran_with(code: Option<i32>) -> hook_run::Ran {
     hook_run::Ran {
         code,
         said: String::new(),
+        said_more: false,
         timed_out: false,
         took: Duration::ZERO,
     }

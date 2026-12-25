@@ -43,7 +43,23 @@ fn probe_done(report: Value, app: AppHandle, heard: State<'_, Arc<Heard>>) {
     });
 }
 
-const PACKAGED_FILES: [(&str, &[u8]); 7] = [
+const PACKAGED_FILES: [(&str, &[u8]); 11] = [
+    (
+        "leaves.html",
+        include_bytes!("../tests/isolation/page/leaves.html"),
+    ),
+    (
+        "leaves.js",
+        include_bytes!("../tests/isolation/page/leaves.js"),
+    ),
+    (
+        "arrived.html",
+        include_bytes!("../tests/isolation/page/arrived.html"),
+    ),
+    (
+        "arrived.js",
+        include_bytes!("../tests/isolation/page/arrived.js"),
+    ),
     (
         "frame.html",
         include_bytes!("../tests/isolation/page/frame.html"),
@@ -71,17 +87,22 @@ const PACKAGED_FILES: [(&str, &[u8]); 7] = [
     ),
 ];
 
-// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk.
+// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk. `other` is one of its own.
 fn packaged(at: &std::path::Path) -> crate::plugin_frame::Live {
     let live = crate::plugin_frame::Live::default();
-    for id in ["packaged", "busy", "other"] {
+    live.keep(["packaged", "busy", "other"].map(|id| {
         let folder = at.join(id);
         std::fs::create_dir_all(&folder).unwrap();
         for (file, bytes) in PACKAGED_FILES {
             std::fs::write(folder.join(file), bytes).unwrap();
         }
-        assert!(live.open(id, folder));
-    }
+        let served = crate::plugin_frame::Served {
+            folder,
+            together: id == "other",
+            ..Default::default()
+        };
+        (id.to_owned(), served)
+    }));
     live
 }
 
@@ -94,11 +115,7 @@ fn served(
         Some(("strict", file)) => (STRICT, file),
         Some(("open", file)) => (OPEN, file),
         _ => {
-            return crate::plugin_frame::serve(
-                live,
-                &crate::plugin_frame::Shelf::default(),
-                request,
-            );
+            return crate::plugin_frame::serve(live, &crate::plugin_frame::Shelf::EMPTY, request);
         }
     };
     let (body, kind): (&[u8], &str) = match file {
@@ -113,6 +130,10 @@ fn served(
         "empty.wasm" => (
             include_bytes!("../tests/isolation/page/empty.wasm"),
             "application/wasm",
+        ),
+        "made.html" => (
+            include_bytes!("../tests/isolation/page/made.html"),
+            "text/html",
         ),
         _ => (b"", ""),
     };
@@ -161,81 +182,36 @@ fn asked() -> bool {
     std::env::var_os("CI").is_some() || std::env::var_os("TISTY_ISOLATION_PROBE").is_some()
 }
 
-#[test]
-fn a_sandboxed_frame_never_reaches_a_command() {
-    if !asked() {
-        eprintln!("a real WebView2 window: set TISTY_ISOLATION_PROBE=1 to run it outside CI");
-        return;
+fn no_plugin_reaches_another_nor_leaves_its_page(report: &Value) {
+    let packaged = &report["frames"]["plugin-packaged"];
+    for road in ["otherHomeScript", "otherHomeFetch"] {
+        assert!(
+            packaged[road]
+                .as_str()
+                .is_some_and(|said| said.starts_with("refused")),
+            "a plugin reached another at the address of its own: {packaged}"
+        );
     }
-    let heard = Arc::new(Heard::default());
-    let engine_home = tempfile::tempdir().unwrap();
-    let home = engine_home.path().to_path_buf();
-    let reached_network = listening(TURN_TCP, TURN_UDP);
-    let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
-    let denied = Arc::new(Mutex::new(Vec::<String>::new()));
-    let denying = denied.clone();
-    let kept_home = tauri::plugin::Builder::<tauri::Wry, ()>::new("kept-home")
-        .on_navigation(move |webview, url| {
-            let stays = crate::engine::stays_home(url, webview.label(), None);
-            if !stays {
-                denying.lock().unwrap().push(url.to_string());
-            }
-            stays
-        })
-        .build();
-    let addons = tempfile::tempdir().unwrap();
-    let live = packaged(addons.path());
-
-    let app = tauri::Builder::default()
-        .any_thread()
-        .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing())
-        .manage(heard.clone())
-        .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
-        .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
-        .setup(move |app| {
-            crate::engine::window(app, "main", WebviewUrl::App("index.html".into()))
-                .visible(false)
-                .data_directory(home)
-                .build()?;
-            Ok(())
-        })
-        .build(tauri::generate_context!("tests/isolation/tauri.conf.json"))
-        .unwrap();
-
-    // Once the loop has ended, Tauri's exit falls back to ending the whole process, other tests with it.
-    let (ended, waiting) = std::sync::mpsc::channel::<()>();
-    let stopping = app.handle().clone();
-    std::thread::spawn(move || {
-        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
-            waiting.recv_timeout(Duration::from_secs(180))
-        {
-            stopping.exit(2);
+    let went = report["went"].as_object().cloned().unwrap_or_default();
+    assert_eq!(went.len(), 12, "not every frame tried to leave: {went:?}");
+    for (road, seen) in &went {
+        assert_eq!(seen["leaving"], true, "{road} never ran: {went:?}");
+        if road.starts_with("control") {
+            assert_eq!(
+                seen["arrived"], true,
+                "{road}: not even the window's own page got there, so the silence of the others proves nothing: {went:?}"
+            );
+            continue;
         }
-    });
-    let code = app.run_return(|_, _| {});
-    drop(ended);
-
-    let hits = heard.hits.lock().unwrap().clone();
-    let report = heard.report.lock().unwrap().clone().unwrap_or(Value::Null);
-    let said = serde_json::to_string_pretty(&serde_json::json!({ "hits": hits, "report": report }))
-        .unwrap();
-    eprintln!("{said}");
-    if let Some(out) = std::env::var_os("TISTY_ISOLATION_OUT") {
-        std::fs::write(std::path::Path::new(&out).join("isolation.json"), &said).unwrap();
+        assert_eq!(
+            (&seen["arrived"], &seen["stayed"]),
+            (&Value::Null, &Value::Bool(true)),
+            "{road}: a plugin's frame left its page: {went:?}"
+        );
     }
+}
 
-    let denied = denied.lock().unwrap().clone();
-    assert!(
-        denied
-            .iter()
-            .any(|url| url.contains("tisty-plugin.localhost/packaged/frame.html?as=top")),
-        "the window never tried to leave for a plugin's page, so staying home proves nothing: {denied:?}"
-    );
-    eprintln!(
-        "the window's own WebRTC reached {:?}",
-        window_network.lock().unwrap()
-    );
+fn every_plugin_frame_is_sealed(report: &Value) {
     assert_eq!(
         report["windowRtc"], "function",
         "the window itself has no WebRTC, so the frames' lack of it proves nothing"
@@ -277,6 +253,175 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             seen["worker"]
         );
     }
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeRtc"], "sealed",
+        "a frame a plugin made at an address can build a WebRTC peer"
+    );
+    assert!(
+        report["frames"]["same-origin-control"]["madeRtc"]
+            .as_str()
+            .is_some_and(|made| made.starts_with("present")),
+        "the control's own frame shows no WebRTC, so the plugins' lack of it proves nothing: {}",
+        report["frames"]["same-origin-control"]["madeRtc"]
+    );
+}
+
+fn plugins_keep_to_their_policy(report: &Value) {
+    let strict = &report["frames"]["plugin-strict"];
+    assert!(
+        strict.is_object(),
+        "a plugin's own script did not run under its policy"
+    );
+    assert_eq!(
+        strict["inline"], false,
+        "the plugin policy let an inline script run"
+    );
+    assert!(
+        strict["fetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "the plugin policy let the frame fetch the IPC: {strict}"
+    );
+
+    let packaged = &report["frames"]["plugin-packaged"];
+    assert_eq!(
+        packaged["ownFile"], "ok 200",
+        "a packaged plugin could not read its own file"
+    );
+    assert_eq!(
+        packaged["wasm"], "ok \"instantiated\"",
+        "a packaged plugin could not instantiate its WebAssembly"
+    );
+    assert!(
+        packaged["worker"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("ok {")),
+        "a packaged plugin could not start a worker: {packaged}"
+    );
+    assert!(
+        packaged["fetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "the packaged policy let the frame fetch the IPC: {packaged}"
+    );
+    assert!(
+        packaged["otherScript"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin ran another plugin's script: {packaged}"
+    );
+    assert!(
+        packaged["otherFetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin read another plugin's file: {packaged}"
+    );
+    no_plugin_reaches_another_nor_leaves_its_page(report);
+    assert_eq!(
+        strict["otherScript"], "ok \"ran\"",
+        "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
+    );
+}
+
+fn a_busy_plugin_leaves_the_window_free(report: &Value) {
+    assert_eq!(
+        report["busyEnded"], true,
+        "the busy plugin frame never ran, so the window's clock proves nothing"
+    );
+    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
+    assert!(
+        spins.iter().any(|spin| {
+            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
+            held < spin["lasted"].as_u64().unwrap_or(0) / 2
+        }),
+        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
+    );
+}
+
+#[test]
+fn a_sandboxed_frame_never_reaches_a_command() {
+    if !asked() {
+        eprintln!("a real WebView2 window: set TISTY_ISOLATION_PROBE=1 to run it outside CI");
+        return;
+    }
+    let heard = Arc::new(Heard::default());
+    let engine_home = tempfile::tempdir().unwrap();
+    let home = engine_home.path().to_path_buf();
+    let reached_network = listening(TURN_TCP, TURN_UDP);
+    let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
+    let denied = Arc::new(Mutex::new(Vec::<String>::new()));
+    let denying = denied.clone();
+    let kept_home = tauri::plugin::Builder::<tauri::Wry, ()>::new("kept-home")
+        .on_navigation(move |webview, url| {
+            let stays = crate::engine::stays_home(url, webview.label(), None);
+            if !stays {
+                denying.lock().unwrap().push(url.to_string());
+            }
+            stays
+        })
+        .build();
+    let addons = tempfile::tempdir().unwrap();
+    let live = packaged(addons.path());
+
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json");
+    let app = tauri::Builder::default()
+        .any_thread()
+        .plugin(kept_home)
+        .plugin(crate::plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
+        .manage(heard.clone())
+        .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
+        .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
+        .setup(move |app| {
+            crate::engine::window(app, "main", WebviewUrl::App("index.html".into()))
+                .visible(false)
+                .data_directory(home)
+                .build()?;
+            Ok(())
+        })
+        .build(context)
+        .unwrap();
+
+    // Once the loop has ended, Tauri's exit falls back to ending the whole process, other tests with it.
+    let (ended, waiting) = std::sync::mpsc::channel::<()>();
+    let stopping = app.handle().clone();
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
+            waiting.recv_timeout(Duration::from_secs(180))
+        {
+            stopping.exit(2);
+        }
+    });
+    let code = app.run_return(|_, _| {});
+    drop(ended);
+
+    let hits = heard.hits.lock().unwrap().clone();
+    let report = heard.report.lock().unwrap().clone().unwrap_or(Value::Null);
+    let said = serde_json::to_string_pretty(&serde_json::json!({ "hits": hits, "report": report }))
+        .unwrap();
+    eprintln!("{said}");
+    if let Some(out) = std::env::var_os("TISTY_ISOLATION_OUT") {
+        std::fs::write(std::path::Path::new(&out).join("isolation.json"), &said).unwrap();
+    }
+
+    let denied = denied.lock().unwrap().clone();
+    assert!(
+        denied
+            .iter()
+            .any(|url| url
+                .contains("tisty-plugin.packaged.addons.localhost/packaged/frame.html?as=top")),
+        "the window never tried to leave for a plugin's page, so staying home proves nothing: {denied:?}"
+    );
+    eprintln!(
+        "the window's own WebRTC reached {:?}",
+        window_network.lock().unwrap()
+    );
+    every_plugin_frame_is_sealed(&report);
     let network = reached_network.lock().unwrap().clone();
     assert!(
         network.is_empty(),
@@ -336,68 +481,8 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         "a frame's postMessage reached the window's IPC: {posted:?}"
     );
 
-    let strict = &report["frames"]["plugin-strict"];
-    assert!(
-        strict.is_object(),
-        "a plugin's own script did not run under its policy"
-    );
-    assert_eq!(
-        strict["inline"], false,
-        "the plugin policy let an inline script run"
-    );
-    assert!(
-        strict["fetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "the plugin policy let the frame fetch the IPC: {strict}"
-    );
-
-    let packaged = &report["frames"]["plugin-packaged"];
-    assert_eq!(
-        packaged["ownFile"], "ok 200",
-        "a packaged plugin could not read its own file"
-    );
-    assert_eq!(
-        packaged["wasm"], "ok \"instantiated\"",
-        "a packaged plugin could not instantiate its WebAssembly"
-    );
-    assert!(
-        packaged["worker"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("ok {")),
-        "a packaged plugin could not start a worker: {packaged}"
-    );
-    assert!(
-        packaged["fetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "the packaged policy let the frame fetch the IPC: {packaged}"
-    );
-    assert!(
-        packaged["otherScript"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "a plugin ran another plugin's script: {packaged}"
-    );
-    assert!(
-        packaged["otherFetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "a plugin read another plugin's file: {packaged}"
-    );
-    assert_eq!(
-        strict["otherScript"], "ok \"ran\"",
-        "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
-    );
-    assert_eq!(
-        report["busyEnded"], true,
-        "the busy plugin frame never ran, so the window's clock proves nothing"
-    );
-    let gap = report["busyGap"].as_u64().unwrap_or(u64::MAX);
-    assert!(
-        gap < 2000,
-        "a plugin frame that never yields froze the window for {gap} ms, so a call's time limit cannot cut it off"
-    );
+    plugins_keep_to_their_policy(&report);
+    a_busy_plugin_leaves_the_window_free(&report);
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),
         "the window's own raw postMessage no longer reaches a command, so a frame's silence there proves nothing"
