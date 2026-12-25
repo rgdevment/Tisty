@@ -34,14 +34,16 @@ const ASKED = new Map([
   ["new-permission", "it asks for a permission it did not have"],
   ["owner", "it comes from another repository or account than before"],
   ["proposer", "who proposes it is neither the owner of its repository nor who proposed the last one"],
-  ["risk", "a check found a risk, and the details say which"],
+  ["risk", "an automatic check stopped it"],
 ]);
 const SETTLED_BY_SIGNING = new Set(["permission", "new-permission", "risk"]);
 // What a moderator puts on the pull request of a first version, so that its checks may start.
 export const MAY_RUN = "plugin: run";
 // The account GitHub Actions writes with: a comment of anyone else lets nothing run.
 const ACTIONS = 41898282;
-const LET = /^A moderator let `[a-z0-9-]+` run, from the repository \d+ of the account \d+\.$/;
+const LET = /^A moderator let `[a-z0-9-]+` run, from the repository \d+ of the account \d+, at [0-9a-f]{40}\.$/;
+// All its author is told: which check it was, and what it saw, would teach how to get past it.
+const STOPPED = "An automatic check stopped this version. It may be for security, coherence or development reasons. Please check it and send it for review again.";
 // An image, or what GitHub leaves when one or a video is dropped on the description.
 const PICTURED = [/!\[[^\]\n]{0,300}\]\(https:\/\/[^\s)]/, /<(?:img|video)\s[^>\n]{0,500}src="https:\/\//i, /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}/];
 // What narrows a permission, besides the hosts it may reach.
@@ -169,10 +171,20 @@ export function mayRun(events, moderators) {
   return last?.event === "labeled" && moderators.includes(last.actor?.id);
 }
 
-const letting = ({ manifest: { id }, source: { repositoryId, accountId } }) => `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}.`;
+const letting = ({ manifest: { id }, source: { repositoryId, accountId } }) => `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}, at `;
+const fromTisty = (comments) => comments.filter((one) => one.user?.id === ACTIONS && typeof one.body === "string").map((one) => one.body);
 
 /// Whether what it proposes now is what a moderator let run: the label alone would hold for whatever is pushed after it.
-export const isTheOneLet = (comments, now) => comments.filter((one) => one.user?.id === ACTIONS && LET.test(one.body)).at(-1)?.body === letting(now);
+export const isTheOneLet = (comments, now) => fromTisty(comments).filter((one) => LET.test(one)).at(-1)?.startsWith(letting(now)) ?? false;
+
+/// Whether a version of it was stopped, and no moderator has let this commit run since.
+export function mustBeLetAgain(comments, head) {
+  const said = fromTisty(comments);
+  const last = said.findLastIndex((one) => one.startsWith(STOPPED));
+  return last >= 0 && !said.slice(last + 1).filter((one) => LET.test(one)).at(-1)?.endsWith(` at ${head}.`);
+}
+
+const isStopped = ({ moderator }) => Array.isArray(moderator) && moderator.includes("risk");
 
 // As Tisty decides it on an update, in `Grant::covers`.
 const covers = (had, asked) =>
@@ -223,7 +235,7 @@ export function decided({ now, before, ours, print, result, today, withdrawn, mo
   if (!moderators) return wait("the list of moderators could not be read");
   if (!before && !mayRun(events(), moderators)) return wait("a moderator has to let its first version run");
   if (!before && !isTheOneLet(comments(), now)) return wait("it is not what a moderator let run: the label has to be put on it again");
-  if (!result) return wait("it is being built and checked");
+  if (!result) return wait(mustBeLetAgain(comments(), head) ? "a moderator has to let it run again" : "it is being built and checked");
   if (!isAbout(result, { print, now })) return wait("its result is not about this version");
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
   if (result.verdict === "failed") return stop("it did not pass: the details say why");
@@ -232,7 +244,9 @@ export function decided({ now, before, ours, print, result, today, withdrawn, mo
   if (isWithdrawn(now.manifest, withdrawn)) return stop("that version was withdrawn: a change needs a new one");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
-  const why = whyAPerson({ now, before, ours, result, author, isTistys: official && author === TISTY_ACCOUNT, lastBy });
+  const isTistys = official && author === TISTY_ACCOUNT;
+  if (isStopped(result) && !isTistys && !approved) return { ...stop("An automatic check stopped this version: a comment here says what to do"), isStopped: true };
+  const why = whyAPerson({ now, before, ours, result, author, isTistys, lastBy });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
   if (going === "elsewhere") return stop("it has to go into main");
@@ -373,6 +387,11 @@ function told(hub, head, { state, said }, link) {
   hub.post(tisty(`statuses/${head}`), { state: status, context: CONTEXT, description, ...target });
 }
 
+function tellStopped(hub, { number, head }, comments) {
+  const said = `${STOPPED}\n\n<!-- ${head} -->`;
+  if (!fromTisty(comments).includes(said)) hub.post(tisty(`issues/${number}/comments`), { body: said });
+}
+
 export function look(hub, number, rules) {
   const { id, files, wrong, answer } = read(hub, hub.get(tisty(`pulls/${number}`)).head.sha, standing(hub), rules);
   if (answer) return { ok: false, said: wrong ?? [answer.said] };
@@ -388,9 +407,15 @@ export function letRun(hub, { number, head, who }, rules) {
   if (!moderators.includes(who)) return { ok: true, said: ["who put the label is no moderator, so it lets nothing run"] };
   const { id, now, answer } = read(hub, head, standing(hub), rules);
   if (!now) return { ok: false, said: [id ? `nothing was let run, since ${answer.said}` : "it proposes no plugin, so nothing was let run"] };
-  hub.post(tisty(`issues/${number}/comments`), { body: letting(now) });
-  return { ok: true, said: [letting(now)] };
+  const said = `${letting(now)}${head}.`;
+  hub.post(tisty(`issues/${number}/comments`), { body: said });
+  return { ok: true, said: [said] };
 }
+
+const once = (ask) => {
+  let said;
+  return () => (said ??= ask());
+};
 
 /// Whether it had all that every proposal needs. One that cannot be read is told, and is no failure of the round.
 export function round(hub, rules) {
@@ -414,6 +439,7 @@ export function round(hub, rules) {
       if (!one.id) continue;
       turn.proposed += 1;
       const result = one.answer ? null : theirs(hub, one);
+      const comments = once(() => hub.every(tisty(`issues/${number}/comments?per_page=100`)));
       let answer =
         one.answer ??
         decided({
@@ -426,7 +452,7 @@ export function round(hub, rules) {
           body,
           lastBy: () => proposedBy(hub, main.sha, one),
           events: () => hub.every(tisty(`issues/${number}/events?per_page=100`)),
-          comments: () => hub.every(tisty(`issues/${number}/comments?per_page=100`)),
+          comments,
           reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
           author: user?.id,
           head,
@@ -435,7 +461,8 @@ export function round(hub, rules) {
       // Two folders never conflict for GitHub, and it may still tell of main as it was before the last merge.
       if (answer.state === "merge" && (taken.has(one.id) || elsewhereIn(standing(hub).plugins, one))) answer = wait("a plugin with that id has just gone in, and it is looked at again");
       console.log(`${number}: ${answer.state}, ${answer.said}`);
-      told(hub, head, answer, result?.run);
+      if (answer.isStopped) tellStopped(hub, { number, head }, comments());
+      told(hub, head, answer, answer.isStopped ? null : result?.run);
       if (answer.state !== "merge") continue;
       hub.merge(number, head, `chore(plugins): ${one.id} ${one.now.manifest.version} (#${number})`);
       taken.add(one.id);

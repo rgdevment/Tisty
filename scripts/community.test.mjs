@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { read as linked } from "./issue-first.mjs";
-import { aboutPlugins, amiss, asksMore, compared, isShown, isTheOneLet, letRun, look, MAY_RUN, mayRun, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
+import { aboutPlugins, amiss, asksMore, compared, isShown, isTheOneLet, letRun, look, MAY_RUN, mayRun, misplaced, mustBeLetAgain, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -47,7 +47,9 @@ const plain = (text, more = {}) => ({ mode: "100644", size: text.length, sha: sh
 const folder = (manifest, source) => ({ "manifest.json": plain(JSON.stringify(manifest)), "source.json": plain(JSON.stringify(source)) });
 
 const BOT = 41898282;
-const allowed = ({ id = "chess-board", repositoryId = 7, accountId = AUTHOR, by = BOT } = {}) => ({ user: { id: by }, body: `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}.` });
+const allowed = ({ id = "chess-board", repositoryId = 7, accountId = AUTHOR, by = BOT, at = HEAD } = {}) => ({ user: { id: by }, body: `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}, at ${at}.` });
+const STOPPED = "An automatic check stopped this version. It may be for security, coherence or development reasons. Please check it and send it for review again.";
+const stoppedAt = (at) => ({ user: { id: BOT }, body: `${STOPPED}\n\n<!-- ${at} -->` });
 
 function github({
   head = folder(manifestOf(), sourceOf()),
@@ -767,7 +769,6 @@ for (const [name, moderator, said] of [
   ["a new permission", ["new-permission"], /did not have/],
   ["another owner", ["owner"], /another repository or account/],
   ["who proposes it", ["proposer"], /neither the owner/],
-  ["a risk", ["risk"], /a check found a risk, and the details say which/],
   ["a reason not known here", ["mood"], /its result asks for one/],
   ["the name of what every object has", ["constructor"], /its result asks for one/],
   ["a reason that is no text", [null], /its result asks for one/],
@@ -799,6 +800,7 @@ for (const [name, comments] of [
   ["it was put on one of another account", [allowed({ accountId: SOMEONE })]],
   ["it was put again, on another", [allowed(), allowed({ id: "clock" })]],
   ["somebody else wrote it", [allowed({ by: AUTHOR })]],
+  ["it was written with no commit", [{ user: { id: BOT }, body: allowed().body.replace(/, at .*/, ".") }]],
   ["it is quoted inside of another comment", [{ user: { id: BOT }, body: `> ${allowed().body}` }]],
 ]) {
   test(`a first version waits for the label again when ${name}`, () => {
@@ -814,6 +816,39 @@ test("what a moderator let run goes on with whatever is said after it, and an up
   const update = rounded({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), result: { owner: "same" }, comments: [] });
   assert.equal(update.merged.length, 1);
   assert.ok(!update.asked.some((path) => path.includes("/comments")));
+});
+
+test("a version an automatic check stopped says what to do in a comment, once, and never which check or why", () => {
+  const stopped = (more) => rounded({ result: { moderator: ["permission", "risk"], risks: { moderator: true, case: "https://github.com/rgment-dev/private/issues/1" } }, ...more });
+  const did = stopped();
+  assert.deepEqual([did.merged, did.ok], [[], true]);
+  assert.deepEqual(did.posted, [
+    { path: "repos/rgment-dev/Tisty/issues/9/comments", body: stoppedAt(HEAD).body },
+    { path: `repos/rgment-dev/Tisty/statuses/${HEAD}`, state: "failure", context: "Community plugin", description: "An automatic check stopped this version: a comment here says what to do" },
+  ]);
+  const comments = (at) => ({ comments: [allowed(), stoppedAt(at)] }).comments;
+  assert.equal(stopped({ comments: comments(HEAD) }).posted.length, 1);
+  assert.equal(stopped({ comments: comments(COMMIT) }).posted.length, 2);
+  assert.equal(stopped({ comments: [allowed(), { ...stoppedAt(HEAD), user: { id: AUTHOR } }] }).posted.length, 2);
+  const update = stopped({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), comments: [] });
+  assert.equal(update.posted[0].body, stoppedAt(HEAD).body);
+  assert.equal(stopped({ reviews: [review(MODERATOR, "APPROVED")] }).merged.length, 1);
+});
+
+test("after one is stopped, a new commit waits for the label again, in any version", () => {
+  const main = folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE }));
+  for (const [said, comments] of [
+    [/^a moderator has to let it run again$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT)]],
+    [/^a moderator has to let it run again$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT), allowed({ at: LAST })]],
+    [/^a moderator has to let it run again$/, [stoppedAt(COMMIT), allowed(), stoppedAt(LAST)]],
+    [/^it is being built and checked$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT), allowed()]],
+    [/^it is being built and checked$/, [allowed({ at: COMMIT })]],
+    [/^it is being built and checked$/, [allowed({ at: COMMIT }), { ...stoppedAt(COMMIT), user: { id: AUTHOR } }]],
+  ]) {
+    assert.match(rounded({ result: null, comments }).said, said);
+    assert.match(rounded({ result: null, main, comments }).said, said);
+  }
+  assert.equal(mustBeLetAgain([{ user: null, body: null }, { user: { id: BOT }, body: null }], HEAD), false);
 });
 
 const letting = (world, who = MODERATOR) => {

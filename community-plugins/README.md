@@ -60,6 +60,8 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | Its description has to show it | Add images or a video under **Evidence** |
 | It is being built and checked | Wait. They go one at a time, from 01:00 to 07:00 in Chile |
 | It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
+| An automatic check stopped this version | Check the plugin, its manifest, its `CHANGELOG.md` and the text of the pull request, and bring a new commit and tag. It runs once a moderator puts the label again |
+| A moderator has to let it run again | Wait for the label |
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
 | Nothing, after an hour | See whether you have five older plugins open |
@@ -86,7 +88,8 @@ this repository.
 - **Proposed by someone who does not own its repository,** as with any of an
   organization, the first version waits for a moderator. The next ones do not when
   the same account proposes them.
-- **When a check finds a risk,** a moderator looks at it, in any version.
+- **When an automatic check stops a version,** in the first or in a later one, the
+  pull request says so and no more. Each new commit then waits for a moderator.
 - **An approval is of one commit.** A new commit needs a new one.
 
 A new version is proposed the same way, with a higher `version` and its own tag.
@@ -137,7 +140,12 @@ What it holds to:
   to put it or take it off is a moderator who put it, and `tisty-plugins` starts
   nothing without it.
 - `let` leaves a comment with the plugin, the repository and the account the label
-  was put on, and it holds only for those. Putting it again lets another one run.
+  was put on, and it holds only for those. To let another one run, take the label
+  off and put it again.
+- A result with `risk` in `moderator` is of a version an automatic check stopped.
+  The pull request never says which check it was, nor what it saw. From then on
+  the label holds only for the commit it was put on, in an update too, and
+  `tisty-plugins` starts no other. A moderator can also approve the one stopped.
 - What Tisty's account itself proposes under one of its kept ids goes through
   all of this too. Only its permissions and the risks a check finds wait here for
   no moderator: they are settled when `tisty-plugins` signs it.
