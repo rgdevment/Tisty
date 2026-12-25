@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fontCarried, fontLaid, fontWorn } from "../src/fonts";
 import { FONTS } from "../src/ownDesign";
@@ -32,6 +34,25 @@ describe("the font a design of its own wears", () => {
     expect(held[0].said.unicodeRange).not.toBe(held[1].said.unicodeRange);
     expect(fonts.load).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["inter", "fraunces"])(
+    "covers every character the files of %s are declared for",
+    async (font) => {
+      const { page, held } = paged();
+      await fontLaid(page, font);
+      const css = readFileSync(
+        createRequire(import.meta.url).resolve(`@fontsource-variable/${font}/wght.css`),
+        "utf8",
+      );
+      const ranges = ["latin", "latin-ext"].map(
+        (subset) =>
+          new RegExp(`/\\* ${font}-${subset}-wght-normal \\*/[^}]*unicode-range: ([^;]+);`).exec(
+            css,
+          )?.[1],
+      );
+      expect(held.map((one) => one.said.unicodeRange)).toEqual(ranges);
+    },
+  );
 
   it("is none for the system's, for a factory design or for a name nobody knows", async () => {
     const { page, held } = paged();

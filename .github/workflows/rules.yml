@@ -93,7 +93,7 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          for one in .github/workflows/*.yml plugin-template/.github/workflows/*.yml; do
+          for one in .github/workflows/*.yml create-tisty-plugin/template/.github/workflows/*.yml; do
             if ! pnpm exec js-yaml "$one" > /dev/null; then
               echo "::error::$one is not valid YAML, so whatever it runs will not run"
               exit 1
@@ -102,7 +102,7 @@ jobs:
           echo "every workflow parses"
 
       # Parsing says nothing of a needs that names a job that is gone, or of input expanded into a shell.
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         if: >-
           needs.changes.outputs.workflows == 'true'
           || github.event_name == 'schedule'
@@ -127,8 +127,8 @@ jobs:
           echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
           tar xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
-          "$RUNNER_TEMP/actionlint" plugin-template/.github/workflows/*.yml
-          zizmor --offline --min-severity medium .github plugin-template/.github
+          "$RUNNER_TEMP/actionlint" create-tisty-plugin/template/.github/workflows/*.yml
+          zizmor --offline --min-severity medium .github create-tisty-plugin/template/.github
 
       - name: What an outside pull request must pass does what its tests say
         if: >-
@@ -154,7 +154,7 @@ jobs:
           # zizmor exits 1 only when it could not finish; findings exit 10 or more and are not retried.
           for try in 1 2 3; do
             code=0
-            zizmor --min-severity medium .github plugin-template/.github || code=$?
+            zizmor --min-severity medium .github create-tisty-plugin/template/.github || code=$?
             [ "$code" -ne 1 ] && exit "$code"
             echo "::warning::try $try did not finish; asking GitHub again in a minute"
             sleep 60
@@ -280,7 +280,7 @@ jobs:
           shared-key: ${{ runner.os == 'Linux' && 'crates-on-linux' || format('workspace-{0}', runner.os) }}
           save-if: false
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: nextest
 

@@ -25,14 +25,14 @@ written once with the crates that carry it.
 | `@codemirror/state` | 6.7.6 | MIT |
 | `@codemirror/streamparser` | 6.0.0 | MIT |
 | `@codemirror/view` | 6.44.3 | MIT |
-| `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/caveat` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/fraunces` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/inter` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/lora` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/nunito` | 5.3.0 | OFL-1.1 |
-| `@fontsource-variable/source-serif-4` | 5.3.1 | OFL-1.1 |
-| `@fontsource-variable/space-grotesk` | 5.3.0 | OFL-1.1 |
+| `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.1 | OFL-1.1 |
+| `@fontsource-variable/caveat` | 5.3.1 | OFL-1.1 |
+| `@fontsource-variable/fraunces` | 5.3.2 | OFL-1.1 |
+| `@fontsource-variable/inter` | 5.3.2 | OFL-1.1 |
+| `@fontsource-variable/lora` | 5.3.1 | OFL-1.1 |
+| `@fontsource-variable/nunito` | 5.3.1 | OFL-1.1 |
+| `@fontsource-variable/source-serif-4` | 5.3.2 | OFL-1.1 |
+| `@fontsource-variable/space-grotesk` | 5.3.1 | OFL-1.1 |
 | `@lezer/common` | 1.5.7 | MIT |
 | `@lezer/css` | 1.3.9 | MIT |
 | `@lezer/highlight` | 1.2.5 | MIT |
@@ -225,7 +225,7 @@ written once with the crates that carry it.
 | `hex-conservative` | 0.2.3 | CC0-1.0 |
 | `hkdf` | 0.13.0 | MIT OR Apache-2.0 |
 | `hmac` | 0.13.0 | MIT OR Apache-2.0 |
-| `htmd` | 0.6.1 | Apache-2.0 |
+| `htmd` | 0.8.1 | Apache-2.0 |
 | `html5ever` | 0.40.1 | MIT OR Apache-2.0 |
 | `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
@@ -267,7 +267,7 @@ written once with the crates that carry it.
 | `keyring-core` | 1.1.0 | MIT OR Apache-2.0 |
 | `kstring` | 2.0.5 | MIT OR Apache-2.0 |
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
-| `libsqlite3-sys` | 0.40.0 | MIT |
+| `libsqlite3-sys` | 0.41.0 | MIT |
 | `litemap` | 0.8.3 | Unicode-3.0 |
 | `lock_api` | 0.4.14 | MIT OR Apache-2.0 |
 | `log` | 0.4.35 | MIT OR Apache-2.0 |
@@ -339,7 +339,7 @@ written once with the crates that carry it.
 | `rfd` | 0.18.0 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.3 | MIT OR Apache-2.0 |
-| `rusqlite` | 0.43.0 | MIT |
+| `rusqlite` | 0.44.0 | MIT |
 | `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |

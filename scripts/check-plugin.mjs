@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { judgedBy, OFFICIAL, told } from "../plugin-template/sdk/check.mjs";
+import { judgedBy, OFFICIAL, told } from "../create-tisty-plugin/template/sdk/check.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 

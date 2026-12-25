@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../plugin-template/sdk/deps.mjs";
+import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../create-tisty-plugin/template/sdk/deps.mjs";
 
 const manifest = (extra = {}) => ({
   name: "tisty-plugin-demo",

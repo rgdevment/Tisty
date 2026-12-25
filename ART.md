@@ -121,6 +121,6 @@ mention that it is based on AI Reciprocity Terms 1.0. These permissions
 are irrevocable. The text is provided "as is", without warranty of any
 kind.
 
-Original text: https://rgment.dev/art
+Original text: https://github.com/rgment-dev/ai-reciprocity-terms
 
 This document is not legal advice.

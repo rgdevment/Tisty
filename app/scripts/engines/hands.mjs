@@ -4,6 +4,7 @@ export const KEY_MS = 80;
 const BUSY_MS = 250;
 const HELD_PATIENCE_MS = 10_000;
 const JUMP_TRIES = 20;
+const STILL_FRAMES = 6;
 
 export const changeOf = (was, now) => {
   let from = 0;
@@ -36,15 +37,21 @@ export const handsOn = (page, frame) => {
   const clickAt = async (words, before = false, centred = false) => {
     await page.waitForFunction(() => window.engines.drawn());
     const spot = await frame.evaluate(
-      async ([said, early, middle, tries]) => {
-        const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        // The blocks a jump brings in take their true height a frame later, and WebKit lets that move the words away.
+      async ([said, early, middle, tries, still]) => {
+        const topOf = (one) => one.getBoundingClientRect().top;
+        const stands = async (one) => {
+          const top = topOf(one);
+          for (let frame = 0; frame < still; frame++) {
+            await new Promise((done) => requestAnimationFrame(done));
+            if (Math.abs(topOf(one) - top) >= 1) return false;
+          }
+          return true;
+        };
+        // The blocks a jump brings in take their true height some frames later, and that can move the words away.
         const jumpedTo = async (one) => {
           for (let time = 0; time < tries; time++) {
             one.scrollIntoView({ block: "center" });
-            const { top } = one.getBoundingClientRect();
-            await painted();
-            if (Math.abs(one.getBoundingClientRect().top - top) < 1) return;
+            if (await stands(one)) return;
           }
           throw new Error(`the page never stood still around "${said}"`);
         };
@@ -63,7 +70,7 @@ export const handsOn = (page, frame) => {
         }
         return null;
       },
-      [words, before, centred, JUMP_TRIES],
+      [words, before, centred, JUMP_TRIES, STILL_FRAMES],
     );
     if (!spot) throw new Error(`no "${words}" on the page`);
     const sheet = await (await frame.frameElement()).boundingBox();
