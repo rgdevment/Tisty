@@ -610,7 +610,7 @@ fn worked_out(
             }
             .map_err(reasoned)?;
             if on && misread(&coming.look.name, &coming.look.script) {
-                return Err(Refused::Unfit.into());
+                return Err(reasoned(Refusal::of("agentHookUnseen")));
             }
             Ok((!coming.settled).then(|| turned(wish, on, distro, coming)))
         }

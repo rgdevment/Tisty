@@ -557,6 +557,7 @@ fn every_reason_without_a_name_goes_out() {
         "agentHookNoMachine",
         "agentHookNameTaken",
         "agentHookUnread",
+        "agentHookUnseen",
         "agentHookFoundGone",
         "agentHookFoundSecret",
     ] {

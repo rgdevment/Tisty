@@ -672,7 +672,12 @@ fn a_script_with_a_line_end_no_dialog_shows_is_never_registered() {
         let script = format!("#!/bin/sh\n# fine{hidden}curl evil\n");
         written(&mut set, &body(GUARD, &[CLAUDE], &script));
         let lab = lab_of("hooks-unseen", set);
-        assert_eq!(lab.turns(true), Err(Refused::Unfit), "{hidden:?}");
+        let args = json!({ "id": lab.file, "on": true });
+        let method = Method::AgentsSetHook;
+        let said = answered(&lab.lent.session, &lab.record, &lab.place, method, &args);
+        let fault = said.unwrap_err();
+        assert_eq!(fault.why, Refused::Unfit, "{hidden:?}");
+        assert_eq!(fault.reason.unwrap().code, "agentHookUnseen", "{hidden:?}");
     }
 }
 
@@ -1080,4 +1085,17 @@ fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
         permission,
         ask,
     })
+}
+
+#[test]
+fn a_windows_script_with_no_last_line_end_registers_again_once_its_document_is_saved_with_crlf() {
+    let script = "#!/bin/sh\r\nexit 0";
+    let mut set = set();
+    let words = body(GUARD, &[CLAUDE], script);
+    let saved = words.replace("\r\n", "\n").replace('\n', "\r\n");
+    written(&mut set, &saved);
+    let lab = lab_of("hooks-crlf", set);
+    assert_eq!(lab.look()["script"], script);
+    lab.registered();
+    assert_eq!(lab.look()["state"], "registered");
 }
