@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -8,9 +8,10 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
+import { changesIn, untold } from "../templates/plugin/sdk/changes.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
@@ -1464,6 +1465,37 @@ test("a folder of another name, code that is no page and a page nobody opens are
   assert.match(wrong[2], /^src\/old\.html is a page that manifest\.json never opens/);
 });
 
+test("the changelog is read by version, with a date after it or not, and with what is commented left out", () => {
+  const said = changesIn("# Changelog\r\n\r\nWords.\r\n- No version's.\r\n\r\n## 1.1.0 - 2026-12-24\r\n\r\n- One.\r\n  * Two.\r\n### More\r\n+ Three.\r\n\r\n<!--\r\n## 1.0.5\r\n- Hidden.\r\n-->\r\n## 1.0.0\r\nNo line.\r\n# Another\r\n- Out.\r\n");
+  assert.deepEqual([...said], [["1.1.0", ["One.", "Two.", "Three."]], ["1.0.0", []]]);
+  assert.deepEqual([...changesIn("##1.0.0\n- One.\n<!-- ## 1.0.0\n- Two.")], []);
+});
+
+test("from the second version on, what the changelog does not say of it is warned, and nothing is asked of the first", () => {
+  const folder = (name, changelog) => write(join(scratch, `changes ${name}`), { "manifest.json": "{}", ...(changelog !== undefined && { "CHANGELOG.md": changelog }) });
+  assert.deepEqual(untold(folder("none"), "1.0.0"), []);
+  assert.deepEqual(untold(folder("first", "# Changelog\n\n## Unreleased\n- One.\n"), "1.0.0"), []);
+  assert.deepEqual(untold(folder("told", "## 1.1.0\n- One.\n## 1.0.0\n- First.\n"), "1.1.0"), []);
+  for (const [name, text] of [["older", "## 1.0.0\n- First.\n"], ["empty", "## 1.1.0\n## 1.0.0\n- First.\n"], ["longer", "## 1.1.0-beta\n- One.\n"]]) {
+    const [said, ...more] = untold(folder(name, text), "1.1.0");
+    assert.match(said, /does not say what changes in 1\.1\.0: add "## 1\.1\.0"/, name);
+    assert.deepEqual(more, []);
+  }
+});
+
+test("with no changelog, the tags of its own repository tell a second version", () => {
+  const folder = write(join(scratch, "changes tagged"), { "manifest.json": "{}" });
+  const git = (...args) => assert.equal(spawnSync("git", ["-c", "user.name=a", "-c", "user.email=a@a", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: folder }).status, 0, args[0]);
+  git("init", "-q");
+  git("commit", "-q", "--allow-empty", "-m", "one");
+  git("tag", "v1.1.0");
+  assert.deepEqual(untold(folder, "1.1.0"), []);
+  git("tag", "v1.0.0");
+  assert.equal(untold(folder, "1.1.0").length, 1);
+  const inside = write(join(folder, "inside"), { "manifest.json": "{}" });
+  assert.deepEqual(untold(inside, "1.1.0"), []);
+});
+
 const kitIn = (name, files) => {
   const kit = write(join(scratch, name), files);
   writeFileSync(join(kit, "kit.json"), JSON.stringify({ files: printsOf(kit) }));
@@ -1492,6 +1524,33 @@ test("each file of the kit that was changed, taken away or added is told", () =>
   assert.match(touched(kit)[0], /^sdk\/kit\.json is not there/);
   writeFileSync(join(kit, "kit.json"), "<<<<<<< mine");
   assert.match(touched(kit)[0], /^sdk\/kit\.json is not there, or cannot be read/);
+});
+
+test("a plugin whose sdk/ was written in is refused, with the way back, and one as Tisty left it is not", () => {
+  const folder = join(scratch, "written in");
+  const kit = kitIn("written in/sdk", { "bridge.ts": "one", "line.ts": "two" });
+  assert.deepEqual(rewritten(folder), []);
+  writeFileSync(join(kit, "bridge.ts"), "mine");
+  for (const name of ["own.ts", ".own.ts", ".DS_Store"]) writeFileSync(join(kit, name), "mine");
+  const wrong = rewritten(folder);
+  assert.deepEqual(wrong.map((one) => one.split(". ")[0]), ["sdk/.own.ts is not Tisty's", "sdk/bridge.ts was changed", "sdk/own.ts is not Tisty's"]);
+  for (const one of wrong) assert.match(one, /goes in src\/.*npm run update -- --anyway/);
+});
+
+test("in sdk/ only a file may be named .DS_Store, and a link is never Tisty's", () => {
+  const kit = kitIn("hidden in/sdk", { "bridge.ts": "one" });
+  const away = join(kit, "../away");
+  mkdirSync(away, { recursive: true });
+  mkdirSync(join(kit, "inner"), { recursive: true });
+  writeFileSync(join(kit, "inner/.DS_Store"), "Finder's");
+  assert.deepEqual(touched(kit), []);
+  mkdirSync(join(kit, ".DS_Store"));
+  writeFileSync(join(kit, ".DS_Store/own.ts"), "mine");
+  assert.deepEqual(touched(kit), ["sdk/.DS_Store/own.ts is not Tisty's"]);
+  rmSync(join(kit, ".DS_Store"), { recursive: true });
+  symlinkSync(away, join(kit, ".DS_Store"), "junction");
+  symlinkSync(away, join(kit, "more"), "junction");
+  assert.deepEqual(touched(kit), ["sdk/.DS_Store is not Tisty's", "sdk/more is not Tisty's"]);
 });
 
 test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
@@ -1568,7 +1627,7 @@ test("update stops at a file of Tisty's the author wrote in, and never takes one
   rmSync(join(mine, "kit.json"));
   assert.deepEqual(updated(mine, { from }).edited, ["bridge.ts"]);
   assert.equal(updated(mine, { from, anyway: true }).is, "brought");
-  assert.deepEqual(touched(mine), ["sdk/own.ts is not Tisty's"]);
+  assert.deepEqual(touched(mine), ["sdk/.notes.md is not Tisty's", "sdk/own.ts is not Tisty's"]);
 });
 
 test("a kit copied before its version was published is brought to the one that was", () => {

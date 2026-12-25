@@ -19,8 +19,9 @@ one or your hundredth, you are welcome here, in English or in Spanish.
 Every pull request starts from an open issue, translations and documentation
 included, and a check looks for the link. For anything large, wait for a
 maintainer's answer before you write code, so nobody builds what would not be
-merged. Only the maintainer's own pull requests and the ones a bot opens are
-exempt.
+merged. Only the maintainer's own pull requests, the ones a bot opens and the ones
+that only add or update a plugin in
+[community-plugins](community-plugins/README.md) are exempt.
 
 Link it by writing `Refs #123` in the description. The check does not read links
 made from the sidebar. Do not write `Closes` or `Fixes` before the number: the

@@ -195,6 +195,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         # What an author checks a plugin with is what the window's own check on core-plugins/ uses.
         if path.startswith("templates/plugin/sdk/"):
             _mark(scope, "window")
+        if path.startswith("templates/plugin/.github/"):
+            _mark(scope, "workflows")
         return True
 
     if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs", "scripts/plugin-create")):

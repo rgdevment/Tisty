@@ -2,7 +2,7 @@ name: Community plugins
 
 on: # zizmor: ignore[dangerous-triggers] the pull request is read through the API; only the base's script is checked out
   pull_request_target:
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, labeled]
     paths: ["community-plugins/**"]
   schedule:
     - cron: "7,22,37,52 * * * *"
@@ -11,13 +11,14 @@ on: # zizmor: ignore[dangerous-triggers] the pull request is read through the AP
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'round' }}
+  # A push never stops the run that says which plugin the label was put on, nor another label it.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'round' }}${{ github.event.action == 'labeled' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
 
 jobs:
   look:
     name: a proposed plugin is written as it has to
-    if: github.event_name == 'pull_request_target' && vars.COMMUNITY_PLUGINS == 'on'
+    if: github.event_name == 'pull_request_target' && github.event.action != 'labeled' && vars.COMMUNITY_PLUGINS == 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -26,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: |
             scripts/community.mjs
@@ -36,6 +37,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/community.mjs look "$NUMBER"
+
+  let:
+    name: the label says which plugin may run
+    if: >-
+      github.event.action == 'labeled'
+      && github.event.label.name == 'plugin: run'
+      && vars.COMMUNITY_PLUGINS == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/community.mjs
+            templates/plugin/sdk/rules.json
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          WHO: ${{ github.event.sender.id }}
+        run: node scripts/community.mjs let "$NUMBER" "$HEAD" "$WHO"
 
   round:
     name: what passed goes in

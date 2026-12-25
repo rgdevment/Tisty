@@ -8,11 +8,13 @@ on:
       - "**/*.md"
       - "docs/**"
       - "assets/**"
+      - "community-plugins/**"
   pull_request:
     paths-ignore:
       - "**/*.md"
       - "docs/**"
       - "assets/**"
+      - "community-plugins/**"
   schedule:
     - cron: "52 4 * * 2"
   workflow_dispatch:

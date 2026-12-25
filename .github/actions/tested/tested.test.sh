@@ -171,4 +171,68 @@ else
   fail "the engine jobs carry ci.yml's prefix"
 fi
 
+base=$head
+add() {
+  local path
+  for path in "$@"; do
+    mkdir -p "$repo/tree/$(dirname "$path")"
+    echo "$path" >> "$repo/tree/$path"
+  done
+  git_q add -A && git_q commit -qm "$1"
+  git -C "$repo/tree" rev-parse HEAD
+}
+run_tag() {
+  local tested=$1 conclusion=$2
+  rm -f "$repo/asked" "$repo/runs/"[0-9a-f]*.json
+  echo "[{\"databaseId\": 100, \"status\": \"completed\", \"conclusion\": \"$conclusion\"}]" > "$repo/runs/$tested.json"
+  echo '[{"databaseId": 200, "status": "completed", "conclusion": "failure"}]' > "$repo/runs/$front.json"
+  jq -s '{jobs: .}' "$work/green.jsonl" > "$repo/jobs/100.json"
+  (cd "$repo/tree" && PATH="$repo/fake:$PATH" FAKE="$repo" GITHUB_SHA="$head" GH_REPO=o/r \
+    RUNNER_TEMP="$repo/temp" TESTED_PAUSE=0 bash "$here/tested.sh") > "$repo/said" 2>&1
+}
+asked_for() { grep "^runs " "$repo/asked" | sort -u | tr '\n' ' '; }
+expect() {
+  if eval "$2"; then pass "$1"; else fail "$1"; cat "$repo/said"; fi
+}
+
+for one in manifest.json source.json; do
+  git_q reset --hard "$base"
+  head=$(add "community-plugins/ana/chess-board/$one")
+  run_tag "$base" success
+  status=$?
+  expect "a commit of $one alone takes the CI of the one before, and no run is asked for it" \
+    '[ $status -eq 0 ] && [ "$(asked_for)" = "runs $base " ]'
+done
+
+git_q reset --hard "$base"
+add community-plugins/ana/chess-board/manifest.json community-plugins/ana/chess-board/source.json > /dev/null
+add community-plugins/eva/clock/source.json > /dev/null
+head=$(add community-plugins/ana/chess-board/manifest.json)
+run_tag "$base" success
+status=$?
+expect "several commits of proposals in a row are all passed over" '[ $status -eq 0 ] && [ "$(asked_for)" = "runs $base " ]'
+
+run_tag "$base" failure
+status=$?
+expect "the red CI of the commit under the proposals still stops the tag" \
+  '[ $status -ne 0 ] && grep -q "::error::CI on HEAD (${base:0:8}) ended failure" "$repo/said"'
+
+for more in \
+  "community-plugins/ana/chess-board/manifest.json app/src/a.ts" \
+  "community-plugins/ana/chess-board/source.json .github/b.yml" \
+  "community-plugins/README.md" \
+  "community-plugins/ana/chess-board/build.mjs" \
+  "community-plugins/ana/manifest.json" \
+  "community-plugins/manifest.json" \
+  "community-plugins/ana/chess-board/deep/source.json"; do
+  git_q reset --hard "$base"
+  # shellcheck disable=SC2086
+  head=$(add $more)
+  run_tag "$head" success
+  status=$?
+  expect "a commit of $more asks for its own CI" '[ $status -eq 0 ] && grep -qx "runs $head" "$repo/asked" && ! grep -qx "runs $base" "$repo/asked"'
+done
+git_q reset --hard "$base"
+head=$base
+
 exit $failed
