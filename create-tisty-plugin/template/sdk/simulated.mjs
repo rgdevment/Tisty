@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -287,6 +288,9 @@ export function held({ address, hello, inDocument, isWhole }) {
   frame.referrerPolicy = "no-referrer";
   // As the window shows it: beside the sidebar and under the header, which leaves somewhere to press outside of it.
   if (isWhole) Object.assign(frame.style, { position: "fixed", left: "240px", top: "44px", width: "calc(100% - 240px)", height: "calc(100% - 44px)", border: "0" });
+  into.append(frame);
+  // Laid out before it loads: a page in a process of its own is otherwise 0 by 0 when it starts.
+  frame.getBoundingClientRect();
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];
   let [hungry, loads] = [null, 0];
@@ -327,7 +331,6 @@ export function held({ address, hello, inDocument, isWhole }) {
     }),
   };
   frame.src = address;
-  into.append(frame);
 }
 
 const MEASURED = ["--disable-features=IsolateSandboxedIframes", "--disable-site-isolation-trials"];
@@ -514,8 +517,6 @@ export async function eventually(isSo, what) {
   if (!came) throw new Error(`it never came to be that ${what}`);
 }
 
-let told = 0;
-
 export async function tisty(t, { without = [], answers = {}, language = "en", uses = {} } = {}) {
   const built = join(process.cwd(), "package");
   const reading = read(built);
@@ -534,8 +535,8 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
         mkdirSync(seen, { recursive: true });
         const test = relative(process.cwd(), process.argv[1]).replaceAll("\\", "/");
         const calls = mine.calls.map(({ method, refused }) => ({ method, refused }));
-        told += 1;
-        writeFileSync(join(seen, `${process.pid}-${told}.json`), JSON.stringify({ test, opened, calls, scripts: mine.scripts }));
+        // Windows gives the number of a process that ended to another, whose tests would write over these.
+        writeFileSync(join(seen, `${randomUUID()}.json`), JSON.stringify({ test, opened, calls, scripts: mine.scripts }));
       }
     }
   });
