@@ -1,4 +1,4 @@
-import type { Position as Side } from "@xyflow/react";
+import type { Position as Side } from "@xyflow/system";
 
 // The sides and the stepped lines of React Flow, number by number: what only looks at a diagram draws it without the library.
 export type Position = Side;

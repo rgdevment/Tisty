@@ -1,6 +1,6 @@
 import { Position as TheirSide, getSmoothStepPath as theirPath } from "@xyflow/system";
 import { describe, expect, it } from "vitest";
-import { getSmoothStepPath, Position } from "../../../packages/tisty-diagrams/src/smoothstep";
+import { getSmoothStepPath, Position } from "../src/smoothstep";
 
 describe("the stepped lines of the studio", () => {
   const SIDES = ["Left", "Top", "Right", "Bottom"] as const;
