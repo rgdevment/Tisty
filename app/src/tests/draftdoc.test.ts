@@ -133,22 +133,63 @@ describe("words typed into a document", () => {
     expect(sent("draft_edits")).toHaveLength(0);
   });
 
-  it("drop the changes counted from a whole draft that could not be written", async () => {
+  it("reach the disk after a whole draft that failed, with no key typed since", async () => {
     const { draftTyped, onDisk } = await fresh();
     ipc.slowFirst = true;
     ipc.failSlow = true;
 
     draftTyped(DOC, `${S0} a`, S0);
     draftTyped(DOC, `${S0} ab`, S0);
-    await new Promise((done) => setTimeout(done, 20));
-    ipc.slow[0]();
-    await onDisk();
     draftTyped(DOC, `${S0} abc`, S0);
+    await vi.waitFor(() => expect(ipc.slow).toHaveLength(1));
+    ipc.slow[0]();
     await onDisk();
 
     expect(sent("draft_edits")).toHaveLength(0);
+    expect(sent("draft_keep").map((one) => one.args.words)).toEqual([`${S0} a`, `${S0} abc`]);
+  });
+
+  it("reach the disk when the mark of a save could not be written, with no key typed since", async () => {
+    const { draftTyped, draftSent, onDisk } = await fresh();
+    draftTyped(DOC, `${S0} a`, S0);
+    await onDisk();
+    ipc.failEdits = true;
+
+    const marked = draftSent(DOC, `${S0} a`);
+    draftTyped(DOC, `${S0} ab`, S0);
+    await marked;
+    await onDisk();
+
     const keeps = sent("draft_keep");
-    expect(keeps[keeps.length - 1].args.words).toBe(`${S0} abc`);
+    expect(keeps[keeps.length - 1].args.words).toBe(`${S0} ab`);
+  });
+
+  it("leave no older draft behind when they were saved while their own draft failed", async () => {
+    const { draftTyped, draftSent, draftLanded, onDisk } = await fresh();
+    ipc.slowFirst = true;
+    ipc.failSlow = true;
+
+    draftTyped(DOC, `${S0} a`, S0);
+    void draftSent(DOC, `${S0} a`);
+    draftLanded(DOC, `${S0} a`);
+    await vi.waitFor(() => expect(ipc.slow).toHaveLength(1));
+    ipc.slow[0]();
+    await onDisk();
+
+    expect(sent("draft_drop").map((one) => one.args)).toEqual([{ key: DOC }]);
+  });
+
+  it("are not written over and over when the same words cannot be written", async () => {
+    const { draftTyped, onDisk } = await fresh();
+    ipc.slowFirst = true;
+    ipc.failSlow = true;
+
+    draftTyped(DOC, `${S0} a`, S0);
+    await vi.waitFor(() => expect(ipc.slow).toHaveLength(1));
+    ipc.slow[0]();
+    await onDisk();
+
+    expect(sent("draft_keep")).toHaveLength(1);
   });
 
   it("never split one character in two when an emoji changes for another", async () => {
