@@ -1427,14 +1427,19 @@ pub fn agents_keep(
 
 #[tauri::command(async)]
 pub fn agents_turn(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     assistant: Option<String>,
     on: bool,
 ) -> Answer<Rounded> {
     let homes = homes()?;
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    turned(&session, &homes, &here(), assistant.as_deref(), on)
+    let round = {
+        let mut session = held(&session);
+        joined_here(&mut session)?;
+        turned(&session, &homes, &here(), assistant.as_deref(), on)?
+    };
+    let _ = crate::to_window::ToWindow::AgentsTurned.everywhere(&app);
+    Ok(round)
 }
 
 #[tauri::command(async)]

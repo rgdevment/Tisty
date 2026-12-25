@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
-import { becomes, called, eventually, hook, like, nap, quiet, row, sent } from "../agents.ts";
+import {
+  becomes,
+  called,
+  eventually,
+  hook,
+  like,
+  nap,
+  quiet,
+  row,
+  sent,
+  state,
+} from "../agents.ts";
 import { shown, sidebar, sidebarAnswers, told } from "../sidebar.ts";
 
 const AT_ONCE = 4;
@@ -39,6 +50,25 @@ describe("what the sidebar is told", () => {
     const said = JSON.stringify(drawn);
     for (const one of names) assert.ok(said.includes(`"id":"${one}","state":"hook-on"`), said);
     assert.ok(!said.includes("hook-failed"));
+  });
+
+  it("offers no new rule for an assistant once it is paused, and offers it again once it is back", async (t) => {
+    let on = true;
+    const agents = () => [
+      { id: "claude", name: "claude", on: true },
+      { id: "codex", name: "codex", on },
+    ];
+    const { mine, changed } = await sidebar(t, {
+      answers: { "agents.check": () => state({ home: "mine", agents: agents() }) },
+    });
+    const offered = () => JSON.stringify(told(mine).at(-1)).includes('"value":"codex"');
+    assert.equal(offered(), true);
+    on = false;
+    await changed("sync");
+    assert.equal(offered(), false);
+    on = true;
+    await changed("sync");
+    assert.equal(offered(), true);
   });
 
   it("is asked to show at start, with the folders and every page of documents", async (t) => {
