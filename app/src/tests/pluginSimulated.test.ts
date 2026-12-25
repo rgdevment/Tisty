@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import rules from "../../../templates/plugin/sdk/rules.json";
-import * as template from "../../../templates/plugin/sdk/simulated.mjs";
+import rules from "../../../plugin-template/sdk/rules.json";
+import * as template from "../../../plugin-template/sdk/simulated.mjs";
 import { BridgeRefusal, type Methods, openBridge } from "../plugins/bridge";
 import { mountPlugin, pluginAddress } from "../plugins/frame";
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, mock, test } from "node:test";
-import { isInOrder, isRead, isReplaced, isWrite, openLine } from "../templates/plugin/sdk/line.ts";
-import { wear } from "../templates/plugin/sdk/look.ts";
-import { patienceFor } from "../templates/plugin/sdk/patience.ts";
-import { RULES } from "../templates/plugin/sdk/rules.mjs";
+import { isInOrder, isRead, isReplaced, isWrite, openLine } from "../plugin-template/sdk/line.ts";
+import { wear } from "../plugin-template/sdk/look.ts";
+import { patienceFor } from "../plugin-template/sdk/patience.ts";
+import { RULES } from "../plugin-template/sdk/rules.mjs";
 
 const HELLO = {
   kind: "hello",
@@ -31,7 +31,7 @@ const bridgeIn = async (parent) => {
   const documentElement = { dataset: {}, style: { setProperty: (name, value) => (worn[name] = value) } };
   Object.assign(globalThis, { window, document: { documentElement } });
   opened += 1;
-  return import(`../templates/plugin/sdk/bridge.ts?${opened}`);
+  return import(`../plugin-template/sdk/bridge.ts?${opened}`);
 };
 
 const greets = async (bridge, source) => {
@@ -451,7 +451,7 @@ test("the line knows by its name what the contract says of each call", () => {
 });
 
 test("asked while it runs, however many times, it runs once more", async () => {
-  const { oneAtATime } = await import("../templates/plugin/sdk/line.ts");
+  const { oneAtATime } = await import("../plugin-template/sdk/line.ts");
   let runs = 0;
   const ends = [];
   const start = oneAtATime(() => new Promise((done) => {
@@ -523,7 +523,7 @@ test("each call is read, written, shown in order, replaced by the next, or one t
 });
 
 test("one that fails is run again when asked again", async () => {
-  const { oneAtATime } = await import("../templates/plugin/sdk/line.ts");
+  const { oneAtATime } = await import("../plugin-template/sdk/line.ts");
   let runs = 0;
   const start = oneAtATime(async () => {
     runs += 1;

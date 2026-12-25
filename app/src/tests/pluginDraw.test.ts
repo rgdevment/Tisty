@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawn, each, icon, made, name, place, say } from "../../../templates/plugin/sdk/draw";
-import { modKey, onMac } from "../../../templates/plugin/sdk/keys";
+import { drawn, each, icon, made, name, place, say } from "../../../plugin-template/sdk/draw";
+import { modKey, onMac } from "../../../plugin-template/sdk/keys";
 
 const into = () => document.body;
 const parts = (names: string) =>

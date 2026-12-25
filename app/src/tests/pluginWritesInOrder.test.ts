@@ -13,8 +13,8 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: ipc.cancel,
 }));
 
-import { isWrite } from "../../../templates/plugin/sdk/line";
-import { patienceFor } from "../../../templates/plugin/sdk/patience";
+import { isWrite } from "../../../plugin-template/sdk/line";
+import { patienceFor } from "../../../plugin-template/sdk/patience";
 import { CALL_TIMEOUT_MS, type Methods, openBridge, TURN_TIMEOUT_MS } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { unsettled } from "../saving";
@@ -224,7 +224,7 @@ describe("what a plugin writes, one call right after another", () => {
       .filter((one) => !("timeoutMs" in one["x-tisty-limits"]))
       .map((one) => one.name);
     expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
-    const kit = readFileSync(above("templates/plugin/sdk/bridge.ts"), "utf8");
+    const kit = readFileSync(above("plugin-template/sdk/bridge.ts"), "utf8");
     expect(kit).toMatch(/patienceFor\(method\)/);
   });
 

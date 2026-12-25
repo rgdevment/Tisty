@@ -421,6 +421,8 @@ leaves source maps when `TISTY_MAPS` is set.
 
 The workflow in `.github/` runs the same on Windows and macOS, looks for known
 vulnerabilities in your lockfile and tells you when this folder is behind.
+Dependabot, in the same folder, proposes the newer versions of what you use once
+a month.
 
 **What it does not see:**
 

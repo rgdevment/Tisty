@@ -9,7 +9,7 @@ import { packageOf } from "./plugin-kit.mjs";
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
 const contract = json("../packages/tisty-api/contract/openrpc.json");
-const rules = json("../templates/plugin/sdk/rules.json");
+const rules = json("../plugin-template/sdk/rules.json");
 const words = Object.fromEntries(["en", "es", "fr"].map((tongue) => [tongue, json(`../locales/${tongue}/app/plugins.json`)]));
 
 const JSON_SCHEMA = "https://meta.open-rpc.org/json-schema";
@@ -228,7 +228,7 @@ test("arguments with nothing to name are typed as an empty object", () => {
 });
 
 test("the package of the types carries them with the contract, at its version, and nothing to run", () => {
-  const types = readFileSync(at("../templates/plugin/sdk/api.d.ts"), "utf8");
+  const types = readFileSync(at("../plugin-template/sdk/api.d.ts"), "utf8");
   const files = packageOf(types, JSON.stringify(contract), "MIT");
   const manifest = JSON.parse(files["package.json"]);
 

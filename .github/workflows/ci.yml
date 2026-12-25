@@ -1131,8 +1131,7 @@ jobs:
       - uses: ./.github/actions/browsers
         with:
           engines: chromium
-      - run: pnpm exec biome check .
-        working-directory: templates
+      - run: pnpm exec biome check --config-path=biome.template.json plugin-template
       - name: The types and the rules it carries are Tisty's of today
         run: node scripts/plugin-kit.mjs --check
       - run: node --test scripts/plugin-contract.test.mjs scripts/plugin-contract-version.test.mjs scripts/contract-apart.test.mjs
@@ -1140,7 +1139,7 @@ jobs:
         run: node scripts/plugin-contract-version.mjs
       - run: node scripts/contract-apart.mjs
       - run: node --test scripts/check-plugin.test.mjs scripts/plugin-deps.test.mjs scripts/plugin-bridge.test.mjs scripts/plugin-create.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
-      - run: node scripts/check-plugin.mjs templates/plugin
+      - run: node scripts/check-plugin.mjs plugin-template
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.
   plugin-template-away:

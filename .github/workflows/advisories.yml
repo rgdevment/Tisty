@@ -34,7 +34,7 @@ jobs:
         with:
           scan-args: |-
             --recursive
-            ./templates/plugin
+            ./plugin-template
 
   moved:
     name: the crates an advisory names move past it

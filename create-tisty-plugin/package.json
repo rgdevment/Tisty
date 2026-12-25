@@ -4,11 +4,11 @@
   "description": "Starts a plugin for Tisty that builds, passes its check and is yours to change.",
   "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",
-  "homepage": "https://github.com/rgment-dev/Tisty/tree/main/templates/plugin",
+  "homepage": "https://github.com/rgment-dev/Tisty/tree/main/plugin-template",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rgment-dev/Tisty.git",
-    "directory": "templates/create"
+    "directory": "create-tisty-plugin"
   },
   "engines": {
     "node": ">=22.18"

@@ -47,7 +47,7 @@ describe("the one focus ring", () => {
 });
 
 describe("the ring the kit gives every plugin", () => {
-  const look = readFileSync(above("templates/plugin/sdk/look.css"), "utf8").replace(
+  const look = readFileSync(above("plugin-template/sdk/look.css"), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
   );

@@ -480,7 +480,7 @@ export function round(hub, rules) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const rules = JSON.parse(readFileSync(new URL("templates/plugin/sdk/rules.json", HERE), "utf8"));
+  const rules = JSON.parse(readFileSync(new URL("plugin-template/sdk/rules.json", HERE), "utf8"));
   const [what, number, head, who] = process.argv.slice(2);
   const isLetting = what === "let" && COMMIT.test(head ?? "") && /^\d+$/.test(who ?? "");
   if ((what === "look" || isLetting) && /^\d+$/.test(number ?? "")) {

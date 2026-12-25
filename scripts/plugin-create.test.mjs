@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { amiss } from "../templates/create/create.mjs";
-import { touched } from "../templates/plugin/sdk/kit.mjs";
+import { amiss } from "../create-tisty-plugin/create.mjs";
+import { touched } from "../plugin-template/sdk/kit.mjs";
 import { startOf } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -18,7 +18,7 @@ const create = (...args) => spawnSync(process.execPath, [join(creator, "create.m
 const json = (folder, name) => JSON.parse(readFileSync(join(scratch, folder, name), "utf8"));
 const text = (folder, name) => readFileSync(join(scratch, folder, name), "utf8");
 
-const template = (name) => readFileSync(join(ROOT, "templates/plugin", name), "utf8").replaceAll("\r\n", "\n");
+const template = (name) => readFileSync(join(ROOT, "plugin-template", name), "utf8").replaceAll("\r\n", "\n");
 const write = (folder, files) => {
   for (const [name, said] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
@@ -149,9 +149,10 @@ test("a plugin that starts from the Diary is the author's, works on the person's
     if (one.about) assert.doesNotMatch(one.about, /\b(?:Diary|Diario|Journal)\b/);
   assert.match(text("my-diary", "README.md"), /^# My "days"\n/);
   assert.match(text("my-diary", ".gitignore"), /node_modules/);
-  assert.equal(text("my-diary", "CHANGELOG.md"), readFileSync(join(ROOT, "templates/plugin/CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n"));
+  assert.equal(text("my-diary", "CHANGELOG.md"), readFileSync(join(ROOT, "plugin-template/CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n"));
   assert.ok(existsSync(join(scratch, "my-diary", ".github", "workflows")));
-  for (const one of ["AGENTS.md", ".github/dependabot.yml", ".github/workflows/own.yml"]) assert.ok(!existsSync(join(scratch, "my-diary", one)), one);
+  assert.equal(text("my-diary", ".github/dependabot.yml"), template(".github/dependabot.yml"));
+  for (const one of ["AGENTS.md", ".github/workflows/own.yml"]) assert.ok(!existsSync(join(scratch, "my-diary", one)), one);
   assert.notEqual(text("my-diary", "sdk/bridge.ts"), "old\n");
   const own = readdirSync(join(scratch, "my-diary"), { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && !/[\\/]sdk$/.test(one.parentPath) && one.name !== "LICENSE");
   for (const one of own) assert.doesNotMatch(readFileSync(join(one.parentPath, one.name), "utf8"), /rgdevment|Mario Hidalgo|github\.com\/rgment|\bofficial\b/i, one.name);

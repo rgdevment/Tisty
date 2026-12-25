@@ -2,12 +2,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT as LIST, printsOf } from "../templates/plugin/sdk/kit.mjs";
+import { KIT as LIST, printsOf } from "../plugin-template/sdk/kit.mjs";
 import { indexOf, numbersOf, pageOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
-const KIT = join(ROOT, "templates", "plugin", "sdk");
+const KIT = join(ROOT, "plugin-template", "sdk");
 const IMPORT = /^import type [^;]*? from "\.\/[A-Za-z]+";\n/gm;
 
 /** The types of the API as one file, so a plugin's author needs no package of Tisty's. */
@@ -40,7 +40,7 @@ another value in a list of words. Read what you know and leave the rest.
 import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
-A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/templates/plugin)
+A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/plugin-template)
 already carries these types, and needs no package.
 `;
 
@@ -51,7 +51,7 @@ export function packageOf(types, contract, license) {
     version: JSON.parse(contract).info.version,
     description: "The types of what a Tisty plugin may call, with nothing to run.",
     license,
-    homepage: "https://github.com/rgment-dev/Tisty/tree/main/templates/plugin",
+    homepage: "https://github.com/rgment-dev/Tisty/tree/main/plugin-template",
     repository: { type: "git", url: "git+https://github.com/rgment-dev/Tisty.git", directory: "packages/tisty-api" },
     types: "./index.d.ts",
     exports: { ".": { types: "./index.d.ts" }, "./openrpc.json": "./openrpc.json" },
@@ -177,7 +177,7 @@ const tracked = (folder) => {
 
 function writeCreator(folder, diary) {
   if (diary && !existsSync(join(diary, "manifest.json"))) throw new Error(`${diary} is not the folder of the Diary: it has no manifest.json`);
-  const files = creatorOf(tracked(dirname(KIT)), diary && tracked(diary), tracked(join(ROOT, "templates", "create")));
+  const files = creatorOf(tracked(dirname(KIT)), diary && tracked(diary), tracked(join(ROOT, "create-tisty-plugin")));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), text);
