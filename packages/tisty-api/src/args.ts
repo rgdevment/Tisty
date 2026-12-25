@@ -403,7 +403,7 @@ export interface DocsMoveEntryArgs {
   readonly text?: string;
   /**
    * The id of the document it goes to, which kind doc always asks for, or of the list a task goes
-   * in. The diary takes none.
+   * in. For the diary, the day it goes to, as 2026-12-21, or nothing for today.
    */
   readonly to?: string;
 }

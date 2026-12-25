@@ -580,6 +580,45 @@ fn a_common_document_is_not_given_to_a_sheet_of_the_diary_or_the_ideas() {
     }
 }
 
+fn official_ideas(more: Vec<Grant>) -> (Installed, Opened) {
+    showing(
+        "ideas",
+        Provenance::ReviewedToChangeTisty,
+        "ideas",
+        Layout::Own,
+        [docs_grants("ideas", true, true), more].concat(),
+    )
+}
+
+#[test]
+fn a_document_that_says_it_is_seen_as_notes_is_shown_as_the_ideas_are() {
+    let room = room();
+    let notes = room.doc("---\nview: notes\n---\n\n# Trip\n\n> [!IDEA] 2026-01-05 09:00\n> Pack\n");
+    let (sheets, approved) = kept_in(&[official_ideas(vec![])]);
+
+    let got = room.mounted(&sheets, &approved, notes).unwrap();
+
+    assert_eq!(got.kind, "ideas");
+    assert_eq!(got.sheet.doc, Some(room.file(notes)));
+    assert!(got.sheet.writable);
+}
+
+#[test]
+fn a_locked_sheet_of_ideas_is_only_read_and_only_by_one_let_into_what_is_locked() {
+    let room = room();
+    let sheet = room.idea();
+    room.lock(sheet);
+    let (sheets, approved) = kept_in(&[official_ideas(vec![])]);
+    assert!(room.mounted(&sheets, &approved, sheet).is_none());
+
+    let let_in = official_ideas(vec![grant("docs.locked", Reach::Everything)]);
+    let (sheets, approved) = kept_in(&[let_in]);
+    let got = room.mounted(&sheets, &approved, sheet).unwrap();
+
+    assert_eq!(got.sheet.doc, Some(room.file(sheet)));
+    assert!(!got.sheet.writable);
+}
+
 #[test]
 fn a_permission_taken_back_after_keeping_the_sheets_shows_nothing() {
     let room = room();

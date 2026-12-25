@@ -4,11 +4,12 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tisty_core::State;
-use tisty_core::api::documents::diary;
 use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::documents::policy;
+use tisty_core::api::documents::{diary, docs};
 use tisty_core::model::Kept;
-use tisty_plugin::bridge::holds;
+use tisty_markdown::front;
+use tisty_plugin::bridge::{holds, unlocks};
 use tisty_plugin::calls::sheets::SheetChanged as Told;
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
@@ -233,15 +234,18 @@ impl Sheets {
         kept: &Kept,
         today: jiff::civil::Date,
     ) -> Option<Mounted> {
-        let (record, sheet) = kinds_of(state, kept)
+        let (record, sheet) = shown_kinds(root, state, kept)
             .into_iter()
             .find_map(|kind| self.shown_by(approved, chosen, &kind))?;
         let others = owner_of(&sheet.kind) != Some(&record.id);
         let shut = state.shut(kept.id) || state.held_away(kept);
-        let held_back = shut && sheet.layout != Layout::Days;
+        let held_back = shut && sheet.layout != Layout::Days && !unlocks(&record);
         let reached = |permission| doc_judged(state, &record, kept, permission, held_back);
         let (writes, writable) = match sheet.layout {
-            Layout::Own => (reached(WRITES), doc_writable(state, &record, kept)),
+            Layout::Own => {
+                let writable = !shut && doc_writable(state, &record, kept);
+                (reached(WRITES), writable)
+            }
             Layout::Days => {
                 let reached = class_reached(state, &record, &sheet.kind);
                 (reached, reached && diary::takes(root, state, today))
@@ -282,6 +286,16 @@ impl Sheets {
             .find(|(one, ..)| one.plugin == holds)
             .map(|(_, record, sheet)| (record, sheet))
     }
+}
+
+// A document of the person's own that says it is seen as notes is drawn as the ideas are, after any type of its own.
+fn shown_kinds(root: &Path, state: &State, kept: &Kept) -> Vec<String> {
+    let mut kinds = kinds_of(state, kept);
+    let plain = policy::class_unread(state, kept) == policy::DOC;
+    if plain && docs::read(root, &kept.file).is_ok_and(|body| front::noted(&body)) {
+        kinds.push(policy::IDEAS.to_owned());
+    }
+    kinds
 }
 
 fn kinds_of(state: &State, kept: &Kept) -> Vec<String> {
