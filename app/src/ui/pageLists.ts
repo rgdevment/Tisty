@@ -400,7 +400,7 @@ const leftBy = (was: Fence, line: string) =>
   (!/^[ \t>]*$/.test(line) && widthOf(/^[ \t>]*/.exec(line)?.[0] ?? "") < was.within);
 
 // A fence closes only on a run of its own mark at least as long, or where the quote or the item it opened in ends.
-const fenceAfter = (was: Fence | null, raw: string): Fence | null => {
+export const fenceAfter = (was: Fence | null, raw: string): Fence | null => {
   const line = raw.replace(/\r$/, "");
   if (was && shuts(was, line)) return null;
   if (was && !leftBy(was, line)) return was;

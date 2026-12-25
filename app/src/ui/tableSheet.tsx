@@ -39,7 +39,7 @@ import {
   type Viewing,
   viewed,
 } from "./tabled";
-import { endAfter, laidOver, rowAskedAgain } from "./tableMeanwhile";
+import { endAfter, laidOver, movedMeanwhile, rowAskedAgain } from "./tableMeanwhile";
 import { wordsBack } from "./wordsBack";
 
 type Ways = {
@@ -321,10 +321,12 @@ export const useTables = (
         if (again) return asked(now, again).catch(() => missed(was, next));
         const laid = laidOver(was, next, now);
         if (laid === null) return missed(was, next);
-        settled?.();
-        pending.current = then ?? wanted.current?.place ?? null;
+        const gone = movedMeanwhile(was, now, table);
+        if (!gone) settled?.();
+        pending.current = gone ? null : (then ?? wanted.current?.place ?? null);
         wanted.current = null;
         said.current.whole(laid);
+        if (gone) handedBack(then?.nth ?? -1);
         if (passing && laid === next) said.current.passed?.(endAfter(was, next, table), table);
       });
     asked(here.was, at)

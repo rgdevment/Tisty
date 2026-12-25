@@ -475,6 +475,30 @@ describe("a table's change answered after the same page changed meanwhile", () =
     expect(whole).toHaveBeenLastCalledWith(`Hola\n\n${celled(BODY, 0, 0, "Tidal")}`);
   });
 
+  it("goes with its table when that was moved, and opens no cell of the one in its place", async () => {
+    const { held: room, page, whole, lost, passed, turn } = made();
+    const other = BODY.replace("Servicio", "Otro");
+    room.text.current = `${BODY}\n${other}`;
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    const answer = held<string>();
+    core.edit.mockReturnValueOnce(answer.asked);
+    leftBy(page, "Tidal", { key: "Enter" });
+    await settle();
+    typed(page, "ab");
+
+    room.text.current = `${other}\n${BODY}`;
+    answer.said.answer(`${celled(BODY, 0, 0, "Tidal")}\n${other}`);
+    await settle();
+    turn(2);
+    await settle();
+
+    expect(whole).toHaveBeenLastCalledWith(`${other}\n${celled(BODY, 0, 0, "Tidal")}`);
+    expect(field(page)).toBeNull();
+    expect(passed).toHaveBeenCalledWith(expect.any(Number), [0, 120], "ab");
+    expect(lost).toHaveBeenCalledWith(t("tableKeysUnder"));
+  });
+
   it("keeps both of two changes on their way at once in different rows", async () => {
     const { held: room, page, whole } = made();
     room.onTable(asked("cell", 0, 0));

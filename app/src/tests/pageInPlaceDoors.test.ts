@@ -486,6 +486,28 @@ describe.each(Object.keys(NEIGHBOURS) as (keyof typeof NEIGHBOURS)[])(
   },
 );
 
+describe("words still on their way as their document is opened again", () => {
+  it.each([
+    [1, "up"],
+    [0, "down"],
+  ] as const)("land in their own block when block %i is moved %s", async (nth, way) => {
+    const one = windowOf(pageOf("T", ["id:A", "id:B"]), pageOf("Otra", ["id:Z"]));
+    shown = one;
+    one.does.opens(1);
+    await one.settled();
+    core.slow = true;
+    one.does.types();
+    one.does.goes();
+    one.does.goes();
+    one.does.acts(nth, way);
+    await one.settled();
+    core.slow = false;
+    expect(one.names()).toEqual(["B", "A"]);
+    expect(one.trouble()).toBeNull();
+    expect(blocksIn(one.text())[0].body).toBe("id:B\nmine1.\n");
+  });
+});
+
 const mulberry32 = (seed: number) => {
   let state = seed >>> 0;
   return () => {
@@ -513,9 +535,12 @@ const MOVES: Record<string, (one: Window, pick: (many: number) => number) => unk
   acts: (one, pick) =>
     one.does.acts(pick(4), (["down", "up", "double", "drop"] as const)[pick(4) || pick(3)]),
   closes: (one) => void one.writing()?.fieldHanded(),
-  // Back in a document whose words are still on their way, where those land is up to `laidOver` and not to the block.
-  goes: (one, pick) => pick(3) === 0 && !core.waiting.length && one.does.goes(),
-  goesAtOnce: (one, pick) => pick(3) === 0 && one.names().includes("B") && one.does.goes(),
+  goes: (one, pick) => pick(3) === 0 && one.does.goes(),
+  comesBack: (one, pick) => {
+    if (pick(3) !== 0) return;
+    one.does.goes();
+    one.does.goes();
+  },
   locks: (one, pick) => pick(12) === 0 && one.does.locks(),
   clashes: async (one) => {
     if (!one.field()) return;
