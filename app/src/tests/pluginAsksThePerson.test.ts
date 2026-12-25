@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { isWrite } from "../../../create-tisty-plugin/template/sdk/line";
-import { patienceFor } from "../../../create-tisty-plugin/template/sdk/patience";
+import { isWrite } from "../../../npm/create-plugin/template/sdk/line";
+import { patienceFor } from "../../../npm/create-plugin/template/sdk/patience";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { importsAgents } from "../plugins/agentsImporting";
 import { writesAgents, writesHooks } from "../plugins/agentsProposing";

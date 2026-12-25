@@ -7,7 +7,7 @@ import { KIT, leftIn, printOf, printsOf, touched } from "./kit.mjs";
 import { real } from "./reading.mjs";
 
 const REPOSITORY = "https://github.com/rgment-dev/Tisty";
-const PLACE = "create-tisty-plugin/template/sdk";
+const PLACE = "npm/create-plugin/template/sdk";
 const TAG = /refs\/tags\/(plugin-api-v(\d+)\.(\d+)\.(\d+))$/;
 // Set by git for its hooks, they would turn what is asked of the copy into something done to the author's repository.
 const OF_A_HOOK = /^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|PREFIX|NAMESPACE)$/;

@@ -18,7 +18,7 @@ your licence.
   have their permission to publish it.
 - You have the right to pass on everything in it that someone else made. Its
   licence and those of its libraries are among the `licenses` that
-  [`rules.json`](create-tisty-plugin/template/sdk/rules.json) lists.
+  [`rules.json`](npm/create-plugin/template/sdk/rules.json) lists.
 - It asks only for the permissions it uses, and the reason it gives for each is
   the real one.
 - It sends nothing off the person's computer except to the sites its manifest

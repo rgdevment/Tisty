@@ -4,14 +4,14 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
-      "create-tisty-plugin/template/src/**",
-      "create-tisty-plugin/template/tests/**",
-      "create-tisty-plugin/template/sdk/*.ts",
-      "create-tisty-plugin/template/sdk/*.css",
-      "!create-tisty-plugin/template/sdk/api.d.ts",
-      "!create-tisty-plugin/template/sdk/patience.ts",
-      "create-tisty-plugin/template/locales/*.json",
-      "create-tisty-plugin/template/*.json"
+      "npm/create-plugin/template/src/**",
+      "npm/create-plugin/template/tests/**",
+      "npm/create-plugin/template/sdk/*.ts",
+      "npm/create-plugin/template/sdk/*.css",
+      "!npm/create-plugin/template/sdk/api.d.ts",
+      "!npm/create-plugin/template/sdk/patience.ts",
+      "npm/create-plugin/template/locales/*.json",
+      "npm/create-plugin/template/*.json"
     ]
   }
 }

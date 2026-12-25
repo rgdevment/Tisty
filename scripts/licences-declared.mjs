@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const LICENCE = "AGPL-3.0-only";
 // What someone starts their own project from is theirs to license, so it does not carry the project's.
-const STARTED_FROM = /^create-tisty-plugin\//;
+const STARTED_FROM = /^npm\/create-plugin\//;
 const ITS_OWN = [
   // What a plugin is made with is free to take into any other.
   { at: /^packages\/tisty-api\/package\.json$/, licence: "MIT" },
