@@ -45,7 +45,8 @@ const LET = /^A moderator let `[a-z0-9-]+` run, from the repository \d+ of the a
 // All its author is told: which check it was, and what it saw, would teach how to get past it.
 const STOPPED = "An automatic check stopped this version. It may be for security, coherence or development reasons. Please check it and send it for review again.";
 // An image, or what GitHub leaves when one or a video is dropped on the description.
-const PICTURED = [/!\[[^\]\n]{0,300}\]\(https:\/\/[^\s)]/, /<(?:img|video)\s[^>\n]{0,500}src="https:\/\//i, /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}/];
+const PICTURED = [/!\[[^\]\n]{0,300}\]\(https:\/\/[^\s)]/, /<(?:img|video)\s[^>\n]{0,500}src="https:\/\//i];
+const ATTACHED = "https://github.com/user-attachments/assets/";
 // What narrows a permission, besides the hosts it may reach.
 const NARROWS = ["list", "folder", "root", "event", "kind"];
 const KNOWN_OWNERS = ["new", "same", "changed"];
@@ -162,7 +163,7 @@ const uncommented = (text) => text.split("<!--").map((one, at) => (at === 0 ? on
 export function isShown(body) {
   const [, ...after] = uncommented(body ?? "").split(/^##[ \t]+Evidence[ \t]*\r?$/im);
   const section = (after[0] ?? "").split(/^##?[ \t]/m)[0];
-  return PICTURED.some((one) => one.test(section));
+  return PICTURED.some((one) => one.test(section)) || section.split(ATTACHED).slice(1).some((one) => /^[0-9a-f-]{36}/.test(one));
 }
 
 /// Whether the last word on that label is a moderator's: anyone else who can label counts for nothing.
