@@ -5,6 +5,7 @@ import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
 import { makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { useSlashAsks } from "../ui/slashAsks";
 
 const drawer = {
@@ -52,6 +53,7 @@ const kinds = () =>
 
 afterEach(() => {
   setOpen(null);
+  tellWent([]);
 });
 
 describe("who makes a diagram", () => {
@@ -62,8 +64,17 @@ describe("who makes a diagram", () => {
     expect(kinds()).toEqual(["diagram", "diagramFrom"]);
   });
 
-  it("is nobody while the plugin is closed", () => {
+  it("is still asked for while the plugin is wanted and shut", () => {
     setOpen([]);
+
+    expect(offered()).toEqual([]);
+    expect(kinds()).toEqual(["diagram", "diagramFrom"]);
+    expect(makesDiagrams([])).toBe(false);
+  });
+
+  it("is nobody once the person turned the plugin off", () => {
+    setOpen([]);
+    tellWent(["diagrams"]);
 
     expect(offered()).toEqual([]);
     expect(kinds()).toEqual([]);

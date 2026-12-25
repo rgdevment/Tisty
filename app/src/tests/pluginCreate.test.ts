@@ -6,10 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Folded, Papers } from "../core";
 import { folderChoices, type Hands, hereChoices } from "../docMenus";
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import { draftedBy, placeOf } from "../making";
 import { askedAs, createAsked, openedIn } from "../plugins/creating";
-import { createsOf, isTistysDiagram, offered, setOpen, spokenAs } from "../plugins/host";
+import {
+  createsOf,
+  DIAGRAMS_PLUGIN,
+  isTistysDiagram,
+  offered,
+  setOpen,
+  spokenAs,
+} from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { type InsertAsked, insertChoices } from "../ui/InsertMenu";
 import type { Choice } from "../ui/Menu";
 import { useSlashAsks } from "../ui/slashAsks";
@@ -18,6 +26,7 @@ const core = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   folders: [] as unknown[],
   fails: false,
+  open: [] as unknown[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -27,6 +36,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       return core.fails
         ? Promise.reject({ code: "notAllowed" })
         : Promise.resolve({ source: "a\n", fence: "```charts\na\n```" });
+    if (cmd === "plugins_open") return Promise.resolve(core.open);
     if (cmd === "docs") return Promise.resolve({ folders: core.folders });
     if (cmd === "folder_add") return Promise.resolve("new-folder");
     if (cmd === "doc_new") return Promise.resolve({ id: "d9" });
@@ -397,6 +407,62 @@ describe("asking for something a plugin makes from the slash menu", () => {
     expect(heard.picked).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "create:charts/pie", file: "ab12-0001" }),
     );
+  });
+});
+
+describe("a diagram asked for while its plugin is wanted and not open", () => {
+  const asked = () => {
+    const heard = { error: vi.fn(), picked: vi.fn() };
+    const { result } = renderHook(() =>
+      useSlashAsks({
+        bolted: false,
+        leafy: true,
+        lodged: { agents: false, diary: false, agentFile: false },
+        file: "ab12-0001",
+        tags: [],
+        linkable: [],
+        headsOf: () => Promise.resolve([]),
+        onError: heard.error,
+        onPicked: heard.picked,
+      } as unknown as Parameters<typeof useSlashAsks>[0]),
+    );
+    return { ...heard, asking: result.current };
+  };
+
+  afterEach(() => {
+    core.open = [];
+    tellWent([]);
+  });
+
+  it("stays in the menu, and opens the plugin before it is made", async () => {
+    setOpen([]);
+    core.open = [drawer(DIAGRAMS_PLUGIN)];
+    const { asking, picked, error } = asked();
+    expect(asking?.kinds).toContain("diagram");
+
+    asking?.ask("diagram", { x: 0, y: 0 }, () => true, false, "");
+
+    await vi.waitFor(() =>
+      expect(picked).toHaveBeenCalledWith(expect.objectContaining({ kind: "diagram" })),
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("says why when the plugin does not open", async () => {
+    setOpen([]);
+    const { asking, picked, error } = asked();
+
+    asking?.ask("diagram", { x: 0, y: 0 }, () => true, false, "");
+
+    const said = `${fill("pluginNotOpen", t("welcomePluginDiagrams"))}. ${t("pluginNotRead")}`;
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(said));
+    expect(picked).not.toHaveBeenCalled();
+  });
+
+  it("goes from the menu once the person turned it off", () => {
+    setOpen([]);
+    tellWent([DIAGRAMS_PLUGIN]);
+    expect(asked().asking?.kinds).not.toContain("diagram");
   });
 });
 

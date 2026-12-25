@@ -5,6 +5,8 @@ import { docChoices, folderChoices, type Hands, hereChoices, stageFor } from "..
 import { AGENTS, hide, isHidden, showAll } from "../hiding";
 import { fill, t } from "../locales";
 import { placesRules, type Ruling } from "../places";
+import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { asksSure } from "../sure";
 import { TRASH_OPEN } from "../trashing";
 import type { Choice } from "../ui/Menu";
@@ -125,7 +127,7 @@ const hands = () => {
     papers,
     showing: doc.file,
     newDoc: vi.fn(),
-    newDiagram: vi.fn(),
+    newFrom: vi.fn(),
     bringIn: vi.fn(),
     makeFolderIn: vi.fn(),
     rename: vi.fn(),
@@ -182,14 +184,26 @@ describe("the menu of the documents themselves", () => {
     expect(h.parcels.packUp).toHaveBeenCalledWith([], "tisty");
   });
 
-  it("makes a diagram there and in a folder, unless that is left to a plugin and none does", () => {
+  it("keeps the choice of a new diagram while its plugin is shut, and says why when it does not open", async () => {
+    setOpen([]);
     const h = hands();
-    const more = pick(folderChoices(folder, h), "more").into?.choices ?? [];
+    const shut = pick(hereChoices(h, "f1"), "diagramShut");
+    expect(shut.label).toBe(t("newDiagram"));
 
-    for (const choices of [hereChoices(h, "f1"), hereChoices(h), more])
-      choices.find((one) => one.key === "newDiagram")?.onPick?.();
+    shut.onPick?.();
 
-    expect(h.newDiagram.mock.calls).toEqual([]);
+    await vi.waitFor(() => expect(h.failWith).toHaveBeenCalled());
+    expect(h.failWith.mock.calls[0][0]).toContain(
+      fill("pluginNotOpen", t("welcomePluginDiagrams")),
+    );
+    expect(h.newFrom).not.toHaveBeenCalled();
+  });
+
+  it("has no choice of a new diagram once the person turned its plugin off", () => {
+    setOpen([]);
+    tellWent(["diagrams"]);
+    expect(hereChoices(hands()).some((one) => one.key === "diagramShut")).toBe(false);
+    tellWent([]);
   });
 
   it("offers the trash only when something waits in it", () => {

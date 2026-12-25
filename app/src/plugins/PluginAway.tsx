@@ -1,14 +1,6 @@
-import { fill, t, type Word } from "../locales";
+import { fill, t } from "../locales";
 import type { Official } from "./went";
-import { useGoingBack, useQuiet, useShutting, type Whereabouts } from "./whereabouts";
-
-const CALLED = {
-  agents: "welcomePluginAgents",
-  brainsty: "welcomePluginBrain",
-  diagrams: "welcomePluginDiagrams",
-  diary: "welcomePluginDiary",
-  ideas: "welcomePluginIdeas",
-} as const satisfies Record<Official, Word>;
+import { CALLED, useGoingBack, useQuiet, useShutting, type Whereabouts } from "./whereabouts";
 
 interface Said {
   readonly plugin: Official;

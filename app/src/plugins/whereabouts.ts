@@ -3,11 +3,11 @@ import { type Kept, pluginConfigure, pluginKept, pluginTurnOn } from "../api/plu
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginsRun } from "../api/plugins";
 import { pluginViewKey, useHidden } from "../hiding";
-import { t } from "../locales";
+import { fill, t, type Word } from "../locales";
 import { reopened } from "./health";
-import { BRAIN_PLUGIN, useHosted } from "./host";
+import { BRAIN_PLUGIN, hostedNow, useHosted } from "./host";
 import { lackedBy, shutFor, stoppedNow, troubleOf, turnedOffNow } from "./keeping";
-import { type Official, useWent } from "./went";
+import { hasWent, type Official, useWent } from "./went";
 
 // A wait this short is over before it is worth a word.
 export const QUIET_WAIT_MS = 300;
@@ -47,6 +47,9 @@ export const useWhereabouts = (id: Official): Whereabouts => {
   return whereaboutsOf(id, hosted, useWent(id));
 };
 
+export const whereaboutsNow = (id: Official): Whereabouts =>
+  whereaboutsOf(id, hostedNow(), hasWent(id));
+
 /** Whether the sidebar keeps a row for Brainsty of its own: while it opens or is shut, since its plugin brings none then. */
 export const useBrainRow = (): boolean => {
   const at = useWhereabouts(BRAIN_PLUGIN);
@@ -67,6 +70,14 @@ export const wayBack = (plugin: string, { row, paused }: Kept): WayBack => {
     ? { label: t("pluginLacksAsk"), go: () => pluginConfigure(plugin, lacked.id) }
     : { label: t("pluginConfigure"), go: () => pluginConfigure(plugin) };
 };
+
+export const CALLED = {
+  agents: "welcomePluginAgents",
+  brainsty: "welcomePluginBrain",
+  diagrams: "welcomePluginDiagrams",
+  diary: "welcomePluginDiary",
+  ideas: "welcomePluginIdeas",
+} as const satisfies Record<Official, Word>;
 
 export interface Shutting {
   /** What its settings call it, once they are read. */
@@ -95,6 +106,14 @@ const shuttingOf = async (plugin: Official): Promise<Shutting> => {
     whys: whys.length > 0 ? whys : [t("pluginNotRead")],
     back: kept && whys.length > 0 ? wayBack(plugin, kept) : again(),
   };
+};
+
+/** Tries to have it open for something the person asked of it: null once it is, or why it is not. */
+export const openedOrWhy = async (plugin: Official): Promise<string | null> => {
+  await backAgain(plugin).catch(() => undefined);
+  if (whereaboutsNow(plugin) === "open") return null;
+  const { name = t(CALLED[plugin]), whys } = await shuttingOf(plugin);
+  return [`${fill("pluginNotOpen", name)}.`, ...whys].join(" ");
 };
 
 /** Why it is shut and how to have it back, read anew each time the list of open plugins changes. */

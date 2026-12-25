@@ -5,7 +5,8 @@ import { allowedKinds, folderAllows, type Lodged } from "../folderAllows";
 import { keptAll, pastedKept } from "../kept";
 import { t } from "../locales";
 import { makesDiagrams } from "../plugins/handed";
-import { useHosted } from "../plugins/host";
+import { DIAGRAMS_PLUGIN, useHosted } from "../plugins/host";
+import { openedOrWhy, standsIn, useWhereabouts, whereaboutsNow } from "../plugins/whereabouts";
 import { saidPlainly } from "../refusal";
 import { attachedPicked } from "../reshaping";
 import type { Picked } from "./Picking";
@@ -62,7 +63,8 @@ export const useSlashAsks = ({
   onPicked,
 }: Asks): Asking | undefined => {
   const { agents, diary, agentFile } = lodged;
-  const diagrams = makesDiagrams(useHosted().plugins);
+  const at = useWhereabouts(DIAGRAMS_PLUGIN);
+  const diagrams = makesDiagrams(useHosted().plugins) || standsIn(at);
   return useMemo<Asking | undefined>(
     () =>
       bolted
@@ -103,7 +105,10 @@ export const useSlashAsks = ({
                           : "leafNeedsTitle",
                   ),
                 );
-              onPicked({ kind, at, put, file, before });
+              const picked = () => onPicked({ kind, at, put, file, before });
+              if (!DIAGRAMS.has(kind) || whereaboutsNow(DIAGRAMS_PLUGIN) === "open")
+                return picked();
+              void openedOrWhy(DIAGRAMS_PLUGIN).then((why) => (why ? onError(why) : picked()));
             },
           },
     [

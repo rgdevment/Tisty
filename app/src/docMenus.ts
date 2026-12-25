@@ -39,8 +39,9 @@ import { measureChoice, widens } from "./measureMenu";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { agentsWork } from "./plugins/agentsWork";
 import { askedAs, type Creating } from "./plugins/creating";
-import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
+import { createsOf, DIAGRAMS_PLUGIN, isTistysDiagram, openPlugins } from "./plugins/host";
 import { hasWent } from "./plugins/went";
+import { openedOrWhy, standsIn, whereaboutsNow } from "./plugins/whereabouts";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
@@ -93,7 +94,7 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
 
 const creates = (h: Hands, folder?: string): Choice[] => {
   const all = createsOf(openPlugins());
-  return all.map((one) => ({
+  const made = all.map((one) => ({
     key: askedAs(one),
     icon: "+",
     label: one.item.title,
@@ -101,6 +102,19 @@ const creates = (h: Hands, folder?: string): Choice[] => {
     mark: isTistysDiagram(one) ? undefined : one.plugin.name,
     onPick: () => h.newFrom(one, folder),
   }));
+  if (!standsIn(whereaboutsNow(DIAGRAMS_PLUGIN))) return made;
+  return [
+    { key: "diagramShut", icon: "+", label: t("newDiagram"), onPick: () => diagramBack(h, folder) },
+    ...made,
+  ];
+};
+
+// Its plugin wanted and not open, the choice stays in its place: picked, it opens it, or says why it could not.
+const diagramBack = async (h: Hands, folder?: string): Promise<void> => {
+  const why = await openedOrWhy(DIAGRAMS_PLUGIN);
+  const one = why === null ? createsOf(openPlugins()).find(isTistysDiagram) : undefined;
+  if (one) return h.newFrom(one, folder);
+  if (why) h.failWith(why);
 };
 
 const moreToMake = (h: Hands, folder?: string, off: string | null = null): Choice =>
