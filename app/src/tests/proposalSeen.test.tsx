@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -209,6 +210,7 @@ describe("what an assistant proposed", () => {
       ipc.rule = ruled("view: notes\n");
       render(docs());
       expect(await seen()).toBeTruthy();
+      expect(screen.queryByText(t("agentProposalsOff")) !== null).toBe(went.length > 0);
     });
 
     it("is seen over one kept as a sheet of ideas", async () => {
@@ -274,6 +276,21 @@ function Asking() {
     />
   );
 }
+
+describe("the buttons of a proposal over a document with no card", () => {
+  it("are the last row of its box, which the style keeps in sight, and the words come before", async () => {
+    tellWent(["agents"]);
+    render(docs());
+    const box = await seen();
+    const row = within(box).getByRole("button", { name: t("agentApproveChange") }).parentElement;
+    expect(row).toBe(box.lastElementChild);
+    expect(row?.textContent).toContain(t("agentDiscardChange"));
+    expect(box.parentElement?.className).toBe("proposal-left");
+
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toMatch(/\.proposal-left > section > :last-child \{\s*position: sticky;/);
+  });
+});
 
 describe.each([
   ["Approve", "agentApproveChange", "approve"],

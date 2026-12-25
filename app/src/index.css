@@ -617,13 +617,39 @@ label:has(> input.sr-only:focus-visible) {
 }
 /* The page scrolls inside its frame, so what stands over it scrolls apart and never pushes its buttons out of the window. */
 .lent-above {
+  display: flex;
   flex: none;
+  flex-direction: column;
   max-height: 55vh;
-  overflow-y: auto;
   padding-bottom: 12px;
+}
+.lent-above > * {
+  min-height: 0;
+  overflow-y: auto;
 }
 .lent-above:empty {
   display: none;
+}
+/* The words of a proposal scroll, and its buttons stay at the foot of what is seen of it. */
+.lent-above > .proposal-left {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.proposal-left > * {
+  flex: none;
+}
+.proposal-left > :is([role="status"], section) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.proposal-left > section > :last-child {
+  position: sticky;
+  bottom: -10px;
+  margin-bottom: -10px;
+  padding-block: 10px;
+  background: color-mix(in srgb, var(--tisty-hue-purple) 10%, var(--tisty-bg));
 }
 /* An agent's ribbon is the top of its card: as wide, framed the same, and its folders always shown. */
 .ribbon.agent-ribbon {

@@ -89,6 +89,17 @@ export function useProposal(props: CardProps) {
     sure(said)
       .then((yes) => (yes ? then() : undefined))
       .catch(failed);
+  const settling = useRef(false);
+  // The card stays up while an answer is saved, and a second one would be refused as an old proposal.
+  const answer = (said: string, then: () => Promise<unknown>) =>
+    settling.current
+      ? Promise.resolve()
+      : asked(said, () => {
+          settling.current = true;
+          return then().finally(() => {
+            settling.current = false;
+          });
+        });
   return {
     props,
     takes: !locked,
@@ -111,7 +122,7 @@ export function useProposal(props: CardProps) {
           .finally(done),
       ),
     approve: (proposal: Proposal, then?: () => void) =>
-      asked(t(proposal.against ? "agentApproveSureHook" : "agentApproveSure"), () =>
+      answer(t(proposal.against ? "agentApproveSureHook" : "agentApproveSure"), () =>
         settled()
           .then(() => agentApprove(file, proposal.print, doc.print))
           .then(reread)
@@ -120,6 +131,6 @@ export function useProposal(props: CardProps) {
           .finally(done),
       ),
     discard: (proposal: Proposal) =>
-      asked(t("agentDiscardSure"), () => agentDiscard(file, proposal.print).finally(done)),
+      answer(t("agentDiscardSure"), () => agentDiscard(file, proposal.print).finally(done)),
   };
 }
