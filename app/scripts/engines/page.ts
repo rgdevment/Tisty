@@ -45,6 +45,7 @@ Object.assign(window, {
   },
 });
 
+const { drawnBy, pictured, tistyDrawsIt } = await import("./drawing.ts");
 const { framed, dressedAsWindow } = await import("/src/ui/framed.ts");
 const { writtenOn } = await import("/src/ui/pageWriting.ts");
 const { NEAR_PATIENCE_MS } = await import("/src/ui/pageLaying.ts");
@@ -155,6 +156,7 @@ const answersLet = () => {
 };
 
 const reaching = () => ({
+  tistys: tistyDrawsIt(),
   body: text,
   onDoc: () => {},
   onBegin: (at: number, seed: string, near: Element) => writer?.begin(at, seed, near),
@@ -251,6 +253,7 @@ const open = async (body: string) => {
     });
     held.srcdoc = framed(html);
   });
+  await pictured(() => held.contentDocument);
 };
 
 // The last keys and compositions the page heard, in order, so a page that never catches up says which path wrote them.
@@ -318,6 +321,7 @@ const colonsDrawn = () => {
 Object.assign(window, {
   engines: {
     open,
+    drawnBy,
     consistent,
     colonsDrawn,
     drawn: () => awaited === 0,

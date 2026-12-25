@@ -479,7 +479,8 @@ fn code(
         .iter()
         .map(|one| &text[one.at.clone()])
         .collect();
-    if drawn(tongue, &said, at, out) {
+    let written = written_at(block, text, &said, drawing.placed);
+    if drawn(tongue, &said, (at, &written), out) {
         return;
     }
     let _ = write!(out, "<figure class=\"code\" {at}>");
@@ -489,11 +490,7 @@ fn code(
     let class = tongue
         .map(|one| format!(" class=\"language-{}\"", escaped(one)))
         .unwrap_or_default();
-    let _ = write!(
-        out,
-        "<pre><code{class}{}>",
-        written_at(block, text, &said, drawing.placed)
-    );
+    let _ = write!(out, "<pre><code{class}{written}>");
     let told = drawing.told;
     match told.at.is_empty() {
         true => out.push_str(&escaped(&said)),
@@ -519,12 +516,14 @@ fn written_at(block: &Block, text: &str, said: &str, placed: bool) -> String {
 }
 
 #[cfg(not(any(feature = "math", feature = "mermaid")))]
-fn drawn(_: Option<&str>, _: &str, _: &str, _: &mut String) -> bool {
+fn drawn(_: Option<&str>, _: &str, _: (&str, &str), _: &mut String) -> bool {
     false
 }
 
 #[cfg(any(feature = "math", feature = "mermaid"))]
-fn drawn(tongue: Option<&str>, said: &str, at: &str, out: &mut String) -> bool {
+fn drawn(tongue: Option<&str>, said: &str, (at, written): (&str, &str), out: &mut String) -> bool {
+    #[cfg(not(feature = "mermaid"))]
+    let _ = written;
     match tongue {
         #[cfg(feature = "math")]
         Some("math") => match crate::math::mathml(said, true) {
@@ -534,12 +533,12 @@ fn drawn(tongue: Option<&str>, said: &str, at: &str, out: &mut String) -> bool {
             }
             None => false,
         },
-        // The window draws it; the page carries what it is drawn from, readable until then.
+        // The window draws it; until then, or with nobody to draw it, it is code that can be read and written on.
         #[cfg(feature = "mermaid")]
         Some(tongue @ ("mermaid" | "mmd")) => {
             let _ = write!(
                 out,
-                "<figure class=\"diagram\" {at}><pre><code class=\"language-{tongue}\">{}</code></pre></figure>",
+                "<figure class=\"diagram\" {at}><pre><code class=\"language-{tongue}\"{written}>{}</code></pre></figure>",
                 escaped(said)
             );
             true

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+  const SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80"><rect width="240" height="80" fill="none" stroke="currentColor"/></svg>';
+  addEventListener("message", ({ data, ports: [port] }) => {
+    if (data?.kind !== "hello" || !port) return;
+    port.onmessage = ({ data: text }) => {
+      const { id, method } = JSON.parse(text);
+      if (!method) return;
+      const result = method === "block.draw" ? { svg: SVG } : null;
+      port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, result }));
+    };
+  });
+</script>
