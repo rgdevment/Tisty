@@ -1,7 +1,0 @@
-{
-  "name": "Diary",
-  "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
-  "captures": {
-    "day": { "title": "Diary", "hint": "What happened today?", "to": "today's page of your diary" }
-  }
-}

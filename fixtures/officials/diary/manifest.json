@@ -1,0 +1,63 @@
+{
+  "id": "diary",
+  "name": "Diary",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A sample official.",
+  "about": "A sample of one of Tisty's own.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT",
+  "tisty": ">=1.0.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "id": "ui.sheets-others",
+      "required": true,
+      "kind": "diary",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "docs.private",
+      "required": true,
+      "kind": "diary",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "kind": "diary",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "ui.capture",
+      "required": true,
+      "why": "A sample asks for it."
+    }
+  ],
+  "contributes": {
+    "sheets": [
+      {
+        "kind": "diary",
+        "entry": "sheet.html",
+        "layout": "days"
+      }
+    ],
+    "captures": [
+      {
+        "id": "day",
+        "title": "Diary",
+        "icon": "leaf",
+        "hint": "What happened today?",
+        "to": "today's page of your diary"
+      }
+    ]
+  }
+}

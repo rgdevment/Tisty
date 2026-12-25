@@ -116,7 +116,7 @@ TEMPLATE_PREFIXES = (
     "crates/tisty-plugin/",
     "crates/tisty-check-plugin/",
     "packages/tisty-api/",
-    "app/scripts/plugin-deps.mjs",
+    "scripts/plugin-deps",
     "app/src-tauri/src/plugin_seal.js",
 )
 
@@ -192,14 +192,14 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     if path.startswith("templates/"):
         if path.endswith(".md"):
             _mark(scope, "markdown")
-        # What an author checks a plugin with is what the window's own check on core-plugins/ uses.
+        # The window's own tests read the bridge every plugin carries.
         if path.startswith("templates/plugin/sdk/"):
             _mark(scope, "window")
         if path.startswith("templates/plugin/.github/"):
             _mark(scope, "workflows")
         return True
 
-    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs", "scripts/plugin-create")):
+    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs", "scripts/plugin-create", "scripts/plugin-deps")):
         _mark(scope, "workflows")
         return True
 
@@ -419,19 +419,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         "app/scripts/layers-apart.test.mjs",
         "app/scripts/plugins-apart.mjs",
         "app/scripts/plugins-apart.test.mjs",
-        "app/scripts/plugin-deps.mjs",
-        "app/scripts/plugin-deps.test.mjs",
-        "app/scripts/plugins-rebuilt.mjs",
-        "app/scripts/plugins-rebuilt.test.mjs",
-    ) or path.startswith("core-plugins/"):
+    ):
         _mark(scope, "window")
-        # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.
-        shipped = path.split("/")
-        # npm create starts a plugin from the Diary too, as it is in its folder.
-        if len(shipped) >= 3 and (shipped[2] == "sdk" or (shipped[1] == "diary" and shipped[2] != "package")):
-            _mark(scope, "template")
-        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "sdk", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
-            _mark(scope, "rust", "rust_os")
         return True
 
     if path.startswith(
@@ -469,6 +458,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust", "rust_os")
         if path.startswith(("fixtures/markdown.json", "fixtures/guide-")):
             _mark(scope, "window", "engines", "guide_static")
+        elif path.startswith("fixtures/officials/"):
+            _mark(scope, "window")
         return True
 
     if path.startswith("assets/icons/"):

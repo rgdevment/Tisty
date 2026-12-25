@@ -9,5 +9,6 @@ What a plugin for Tisty starts from.
   in it.
 
 The plugins that others publish are listed in
-[community-plugins/](../community-plugins/), and those that come with Tisty are
-in [core-plugins/](../core-plugins/).
+[community-plugins/](../community-plugins/). Those that come with Tisty live
+each in a repository of its own, as
+[tisty-plugin-diary](https://github.com/rgment-dev/tisty-plugin-diary).

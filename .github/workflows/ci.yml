@@ -456,14 +456,6 @@ jobs:
         run: node --test scripts/plugins-apart.test.mjs
       - name: The official plugins reach the core through app/src/api/, and the core opens them only at their entries
         run: node scripts/plugins-apart.mjs
-      - name: The check on what each plugin takes does what its tests say
-        run: node --test scripts/plugin-deps.test.mjs
-      - name: Each plugin takes only the packages its package.json names, under licences that fit the AGPL and with no install scripts
-        run: node scripts/plugin-deps.mjs
-      - name: The check on which plugins are rebuilt does what its tests say
-        run: node --test scripts/plugins-rebuilt.test.mjs
-      - name: Each plugin's code type-checks and its package is what that code builds, byte for byte
-        run: node scripts/plugins-rebuilt.mjs
       - name: The light viewer's own tests
         run: pnpm --filter tisty-light-viewer test
       - name: The light viewer stays light, with no React, and the app has no Solid
@@ -844,7 +836,7 @@ jobs:
       - name: Bundle the installer
         working-directory: app
         run: pnpm exec tauri build --bundles nsis
-      - name: The installer carries the five official plugins
+      - name: The installer carries the official plugins fixed, and no other
         shell: bash
         run: |
           node --test scripts/installer-officials.test.mjs
@@ -1147,7 +1139,7 @@ jobs:
       - name: The contract keeps what its last published version promised
         run: node scripts/plugin-contract-version.mjs
       - run: node scripts/contract-apart.mjs
-      - run: node --test scripts/check-plugin.test.mjs scripts/plugin-bridge.test.mjs scripts/plugin-create.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/plugin-deps.test.mjs scripts/plugin-bridge.test.mjs scripts/plugin-create.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.

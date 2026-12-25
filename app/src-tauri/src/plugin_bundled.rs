@@ -22,7 +22,7 @@ pub const CARRIED: &str = "plugins";
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));
 
 pub fn backs_at(home: &Path) -> impl Fn(&Installed, &Package) -> bool + '_ {
-    backing::judging(home, PRINTS)
+    backing::judging(home, backed_by())
 }
 
 // Two windows, or one effect run twice, must not lay the same copy down at once.
@@ -221,7 +221,7 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
     let _alone = alone();
     OFFICIALS
         .into_iter()
-        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, PRINTS))
+        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, backed_by()))
         .collect()
 }
 
@@ -341,9 +341,14 @@ pub fn copy_of(resources: &Path, id: &str) -> Option<BTreeMap<String, Vec<u8>>> 
     Some(contents)
 }
 
+#[cfg(not(test))]
 pub fn backed_by() -> Prints<'static> {
     PRINTS
 }
+
+// What a build carries changes with each version published, so the tests run over samples of their own.
+#[cfg(test)]
+pub use tests::backed_by;
 
 pub fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
     let package = Package::from_contents(copy_of(resources, id)?).ok()?;
@@ -376,7 +381,7 @@ pub fn settle_officials(
     OFFICIALS
         .into_iter()
         .map(|id| {
-            let settled = settled_and_told(&resources.join(CARRIED), cache, id, PRINTS);
+            let settled = settled_and_told(&resources.join(CARRIED), cache, id, backed_by());
             (id, settled)
         })
         .collect()

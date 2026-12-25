@@ -9,12 +9,13 @@ fn put(at: &Path, bytes: &[u8]) {
     std::fs::write(at, bytes).unwrap();
 }
 
-fn plugin(plugins: &Path, id: &str) {
-    put(
-        &plugins.join(id).join("package/manifest.json"),
-        id.as_bytes(),
-    );
-    put(&plugins.join(id).join("package/deep/view.js"), b"let a;");
+fn published<const N: usize>(ids: [&str; N]) -> Published {
+    ids.map(|id| {
+        let files = [("manifest.json", id), ("deep/view.js", "let a;")]
+            .map(|(name, body)| (name.to_owned(), body.as_bytes().to_vec()));
+        (id.to_owned(), files.into())
+    })
+    .into()
 }
 
 fn names(folder: &Path) -> Vec<String> {
@@ -32,23 +33,17 @@ fn names(folder: &Path) -> Vec<String> {
     found
 }
 
-fn two() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+fn room() -> (tempfile::TempDir, std::path::PathBuf) {
     let room = tempfile::tempdir().unwrap();
-    let (plugins, into) = (
-        room.path().join("core-plugins"),
-        room.path().join("officials"),
-    );
-    std::fs::create_dir_all(&plugins).unwrap();
-    (room, plugins, into)
+    let into = room.path().join("officials");
+    (room, into)
 }
 
 #[test]
-fn on_lays_each_package_and_returns_the_sorted_ids() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "zeta");
-    plugin(&plugins, "alfa");
+fn each_package_is_laid_and_the_ids_come_back_sorted() {
+    let (_room, into) = room();
 
-    let ids = staged(&plugins, &Published::new(), &into).unwrap();
+    let ids = staged(&published(["zeta", "alfa"]), &into).unwrap();
 
     assert_eq!(ids, ["alfa", "zeta"]);
     assert_eq!(
@@ -67,36 +62,22 @@ fn on_lays_each_package_and_returns_the_sorted_ids() {
 }
 
 #[test]
-fn a_folder_without_a_package_is_left_out_and_nothing_outside_one_is_laid() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "whole");
-    put(&plugins.join("whole/seal.json"), b"{}");
-    put(&plugins.join("bare/manifest.json"), b"{}");
-    put(&plugins.join("loose-file"), b"x");
+fn with_none_published_the_folder_the_bundle_names_is_there_and_empty() {
+    let (_room, into) = room();
 
-    let ids = staged(&plugins, &Published::new(), &into).unwrap();
+    assert!(staged(&Published::new(), &into).unwrap().is_empty());
 
-    assert_eq!(ids, ["whole"]);
-    assert_eq!(names(&into), ["whole/deep/view.js", "whole/manifest.json"]);
+    assert!(laid(&into).is_empty());
 }
 
 #[test]
 fn what_is_laid_is_read_by_the_names_a_package_uses() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
-    staged(&plugins, &Published::new(), &into).unwrap();
+    let (_room, into) = room();
+    let all = published(["brainsty"]);
 
-    let all = contents(&into.join("brainsty")).unwrap();
+    staged(&all, &into).unwrap();
 
-    let expected = [
-        ("deep/view.js", &b"let a;"[..]),
-        ("manifest.json", b"brainsty"),
-    ];
-    let said: Vec<_> = all
-        .iter()
-        .map(|(name, bytes)| (name.as_str(), &bytes[..]))
-        .collect();
-    assert_eq!(said, expected);
+    assert_eq!(contents(&into.join("brainsty")).unwrap(), all["brainsty"]);
 }
 
 fn laid(folder: &Path) -> Vec<String> {
@@ -110,14 +91,13 @@ fn laid(folder: &Path) -> Vec<String> {
 
 #[test]
 fn a_plugin_gone_leaves_no_empty_folder_behind() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
-    plugin(&plugins, "diagrams");
-    staged(&plugins, &Published::new(), &into).unwrap();
-    std::fs::remove_dir_all(plugins.join("diagrams")).unwrap();
-    std::fs::remove_file(plugins.join("brainsty/package/deep/view.js")).unwrap();
+    let (_room, into) = room();
+    let mut all = published(["brainsty", "diagrams"]);
+    staged(&all, &into).unwrap();
+    all.remove("diagrams");
+    all.get_mut("brainsty").unwrap().remove("deep/view.js");
 
-    staged(&plugins, &Published::new(), &into).unwrap();
+    staged(&all, &into).unwrap();
 
     assert_eq!(laid(&into), ["brainsty"]);
     assert_eq!(laid(&into.join("brainsty")), ["manifest.json"]);
@@ -125,19 +105,17 @@ fn a_plugin_gone_leaves_no_empty_folder_behind() {
 
 #[test]
 fn folders_an_earlier_build_left_empty_go_too_and_the_one_of_the_officials_stays() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
+    let (_room, into) = room();
     std::fs::create_dir_all(into.join("diagrams/locales/deeper")).unwrap();
     std::fs::create_dir_all(into.join("diagrams/starts")).unwrap();
 
-    staged(&plugins, &Published::new(), &into).unwrap();
+    staged(&published(["brainsty"]), &into).unwrap();
     assert_eq!(laid(&into), ["brainsty"]);
 }
 
 #[test]
 fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
-    let (room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
+    let (room, into) = room();
     let outside = room.path().join("outside");
     put(&outside.join("deep/keep.txt"), b"not ours");
     std::fs::create_dir_all(outside.join("empty")).unwrap();
@@ -147,7 +125,7 @@ fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
         }
     }
 
-    staged(&plugins, &Published::new(), &into).unwrap();
+    staged(&published(["brainsty"]), &into).unwrap();
 
     assert_eq!(laid(&into), ["brainsty"]);
     assert_eq!(
@@ -163,14 +141,15 @@ fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
 
 #[test]
 fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
-    staged(&plugins, &Published::new(), &into).unwrap();
-    std::fs::remove_file(plugins.join("brainsty/package/deep/view.js")).unwrap();
-    put(&plugins.join("brainsty/package/manifest.json"), b"changed");
-    put(&plugins.join("brainsty/package/new.css"), b"b{}");
+    let (_room, into) = room();
+    let mut all = published(["brainsty"]);
+    staged(&all, &into).unwrap();
+    let files = all.get_mut("brainsty").unwrap();
+    files.remove("deep/view.js");
+    files.insert("manifest.json".to_owned(), b"changed".to_vec());
+    files.insert("new.css".to_owned(), b"b{}".to_vec());
 
-    staged(&plugins, &Published::new(), &into).unwrap();
+    staged(&all, &into).unwrap();
 
     assert_eq!(names(&into), ["brainsty/manifest.json", "brainsty/new.css"]);
     assert_eq!(
@@ -181,9 +160,8 @@ fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
 
 #[test]
 fn a_second_run_rewrites_nothing() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
-    staged(&plugins, &Published::new(), &into).unwrap();
+    let (_room, into) = room();
+    staged(&published(["brainsty"]), &into).unwrap();
     let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
     for file in files(&into).unwrap() {
         std::fs::File::options()
@@ -194,7 +172,7 @@ fn a_second_run_rewrites_nothing() {
             .unwrap();
     }
 
-    let ids = staged(&plugins, &Published::new(), &into).unwrap();
+    let ids = staged(&published(["brainsty"]), &into).unwrap();
 
     assert_eq!(ids, ["brainsty"]);
     for file in files(&into).unwrap() {
@@ -203,102 +181,22 @@ fn a_second_run_rewrites_nothing() {
     }
 }
 
-fn published(id: &str) -> Published {
-    let files = [("manifest.json", "published"), ("deep/new.js", "let b;")]
-        .map(|(name, body)| (name.to_owned(), body.as_bytes().to_vec()));
-    Published::from([(id.to_owned(), files.into())])
-}
-
 #[test]
-fn the_files_of_a_published_official_are_laid_down() {
-    let (_room, plugins, into) = two();
-
-    let ids = staged(&plugins, &published("brainsty"), &into).unwrap();
-
-    assert_eq!(ids, ["brainsty"]);
-    assert_eq!(
-        contents(&into.join("brainsty")).unwrap(),
-        published("brainsty")["brainsty"]
-    );
-}
-
-#[test]
-fn a_published_official_takes_the_whole_place_of_the_one_in_the_repository() {
-    let (_room, plugins, into) = two();
-    plugin(&plugins, "brainsty");
-    plugin(&plugins, "diagrams");
-    staged(&plugins, &Published::new(), &into).unwrap();
-
-    let ids = staged(&plugins, &published("brainsty"), &into).unwrap();
-
-    assert_eq!(ids, ["brainsty", "diagrams"]);
-    assert_eq!(
-        names(&into),
-        [
-            "brainsty/deep/new.js",
-            "brainsty/manifest.json",
-            "diagrams/deep/view.js",
-            "diagrams/manifest.json",
-        ]
-    );
-    assert_eq!(
-        std::fs::read(into.join("brainsty/manifest.json")).unwrap(),
-        b"published"
-    );
-}
-
-#[test]
-fn a_second_run_rewrites_nothing_of_a_published_official() {
-    let (_room, plugins, into) = two();
-    staged(&plugins, &published("brainsty"), &into).unwrap();
-    let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
-    for file in files(&into).unwrap() {
-        std::fs::File::options()
-            .write(true)
-            .open(file)
-            .unwrap()
-            .set_modified(past)
-            .unwrap();
-    }
-
-    staged(&plugins, &published("brainsty"), &into).unwrap();
-
-    for file in files(&into).unwrap() {
-        let at = std::fs::metadata(&file).unwrap().modified().unwrap();
-        assert_eq!(at, past, "{} was written again", file.display());
-    }
-}
-
-#[test]
-fn the_repository_carries_each_package() {
+fn this_build_laid_each_official_fixed_whole_and_no_other() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let carried = manifest.join("officials");
 
     let published = tisty_plugin::published::brought(manifest).unwrap();
-    let ids = tisty_plugin::bundled::OFFICIALS;
-    assert_eq!(laid(&carried), ids);
-    for id in ids {
-        let wanted = published.get(id).cloned().unwrap_or_else(|| {
-            contents(&manifest.join("../../core-plugins").join(id).join("package")).unwrap()
-        });
-        let found = contents(&carried.join(id)).unwrap();
-        assert!(!wanted.is_empty(), "{id}");
-        assert!(found.keys().eq(wanted.keys()), "{id}: {:?}", found.keys());
-        for (name, bytes) in &wanted {
-            assert!(found[name] == *bytes, "{id}/{name}");
-        }
+
+    assert!(laid(&carried).iter().eq(published.keys()));
+    for (id, wanted) in &published {
+        assert!(contents(&carried.join(id)).unwrap() == *wanted, "{id}");
     }
 }
 
 #[test]
-fn the_bundle_names_the_officials_folder_and_no_core_plugins_path() {
+fn the_bundle_carries_the_officials_folder_as_the_one_the_app_reads() {
     let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-    let resources = conf["bundle"]["resources"].as_object().unwrap();
 
-    assert_eq!(resources["officials"], "plugins");
-    assert!(
-        resources.keys().all(|key| !key.contains("core-plugins")),
-        "{:?}",
-        resources.keys().collect::<Vec<_>>()
-    );
+    assert_eq!(conf["bundle"]["resources"]["officials"], "plugins");
 }

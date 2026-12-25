@@ -8,7 +8,6 @@ const STARTED_FROM = "templates/";
 const ITS_OWN = [
   // What a plugin is made with is free to take into any other.
   { at: /^packages\/tisty-api\/package\.json$/, licence: "MIT" },
-  { at: /^core-plugins\/[a-z]+\/package\.json$/, licence: "MIT AND LicenseRef-ART-1.0" },
 ];
 const licenceOf = (path) => ITS_OWN.find(({ at }) => at.test(path))?.licence ?? LICENCE;
 

@@ -331,9 +331,9 @@ fn a_remembered_sheet_that_stopped_saying_so_is_let_go() {
 
 #[test]
 fn the_sheet_the_official_plugin_reads_too_says_the_same_here() {
-    let sheet = include_str!("../../../core-plugins/ideas/tests/sheet.md");
+    let sheet = include_str!("../../../fixtures/ideas/sheet.md");
     let said: serde_json::Value =
-        serde_json::from_str(include_str!("../../../core-plugins/ideas/tests/sheet.json")).unwrap();
+        serde_json::from_str(include_str!("../../../fixtures/ideas/sheet.json")).unwrap();
     let ideas: Vec<Idea> = serde_json::from_value(said["ideas"].clone()).unwrap();
     let marks = said["marks"].as_array().unwrap();
     let (_tmp, state) = library(&[("ideas-0001", sheet, true)]);

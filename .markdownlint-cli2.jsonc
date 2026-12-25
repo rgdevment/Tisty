@@ -7,7 +7,6 @@
     "!app/reports",
     "!mutants.out",
     "!ART.md",
-    "!core-plugins/*/ART.md",
     "!THIRD-PARTY-BUNDLED.md",
     "!THIRD-PARTY-LICENSES.md",
     "!crates/tisty-markdown/reference",
@@ -15,11 +14,9 @@
     "!crates/tisty-core/src/agents/fixtures",
     "!crates/tisty-core/src/agents/skills",
     "!docs/help",
-    "!core-plugins/*/guide*.md",
-    "!core-plugins/*/package",
     "!templates/*/package",
     "!app/src-tauri/officials",
-    "!core-plugins/ideas/tests/sheet.md"
+    "!fixtures/ideas/sheet.md"
   ],
   "config": {
     "default": true,

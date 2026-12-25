@@ -116,10 +116,17 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["window_native"])
         self.assertTrue(scope["installer"])
 
-    def test_the_ideas_sheet_both_sides_read_runs_the_crates_and_the_window(self) -> None:
-        scope, unclassified = ci_scope.classify(["core-plugins/ideas/tests/sheet.md"], "pull_request")
+    def test_the_ideas_sheet_runs_the_crates_that_read_it(self) -> None:
+        scope, unclassified = ci_scope.classify(["fixtures/ideas/sheet.md"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["rust"])
+        self.assertFalse(scope["window"])
+
+    def test_the_sample_officials_run_the_crates_and_the_window_that_test_with_them(self) -> None:
+        scope, unclassified = ci_scope.classify(["fixtures/officials/diary/manifest.json"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["rust"])
+        self.assertTrue(scope["rust_os"])
         self.assertTrue(scope["window"])
 
     def test_isolated_crate_promotes_to_os_matrix_and_installer_on_every_event(self) -> None:
@@ -244,57 +251,6 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["window"])
         self.assertTrue(scope["rust"])
-
-    def test_the_plugins_folder_runs_the_window_without_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(
-            ["core-plugins/biome.json", "core-plugins/notes/src/a.ts"], "pull_request"
-        )
-        self.assertEqual(unclassified, [])
-        self.assertTrue(scope["window"])
-        self.assertFalse(scope["rust"])
-
-    def test_what_a_plugin_ships_runs_rust_too(self) -> None:
-        for path in (
-            "core-plugins/brainsty/manifest.json",
-            "core-plugins/brainsty/guide.md",
-            "core-plugins/brainsty/package/view.js",
-            "core-plugins/brainsty/seal.json",
-        ):
-            scope, unclassified = ci_scope.classify([path], "pull_request")
-            self.assertEqual(unclassified, [], path)
-            self.assertTrue(scope["window"], path)
-            self.assertTrue(scope["rust"], path)
-            self.assertTrue(scope["rust_os"], path)
-
-    def test_the_kit_a_plugin_of_tisty_carries_runs_the_template_that_holds_it_and_no_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(["core-plugins/diary/sdk/bridge.ts"], "pull_request")
-        self.assertEqual(unclassified, [])
-        self.assertTrue(scope["template"])
-        self.assertTrue(scope["window"])
-        self.assertFalse(scope["rust"])
-
-    def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(
-            [
-                "core-plugins/brainsty/src/index.ts",
-                "core-plugins/brainsty/build.mjs",
-                "core-plugins/brainsty/package.json",
-                "core-plugins/brainsty/package-lock.json",
-                "core-plugins/brainsty/tsconfig.json",
-                "app/scripts/plugin-deps.mjs",
-                "app/scripts/plugin-deps.test.mjs",
-            ],
-            "pull_request",
-        )
-        self.assertEqual(unclassified, [])
-        self.assertTrue(scope["window"])
-        self.assertFalse(scope["rust"])
-
-    def test_a_file_loose_in_plugins_runs_the_window_without_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(["core-plugins/biome.json"], "pull_request")
-        self.assertEqual(unclassified, [])
-        self.assertTrue(scope["window"])
-        self.assertFalse(scope["rust"])
 
     def test_the_public_api_types_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(["packages/tisty-api/src/index.ts"], "pull_request")
@@ -453,21 +409,11 @@ class ClassifyTest(unittest.TestCase):
             "scripts/community.mjs",
             "crates/tisty-plugin/src/bridge.rs",
             "packages/tisty-api/types.d.ts",
-            "app/scripts/plugin-deps.mjs",
+            "scripts/plugin-deps.test.mjs",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
             self.assertTrue(scope["template"], path)
-
-    def test_the_diary_runs_the_template_that_starts_plugins_from_it_and_its_built_package_does_not(self) -> None:
-        for path, runs in (
-            ("core-plugins/diary/manifest.json", True),
-            ("core-plugins/diary/src/sheet.ts", True),
-            ("core-plugins/diary/package/sheet.js", False),
-            ("core-plugins/ideas/src/index.ts", False),
-        ):
-            scope, _ = ci_scope.classify([path], "pull_request")
-            self.assertEqual(scope["template"], runs, path)
 
     def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
         scope, unclassified = ci_scope.classify(["templates/plugin/src/index.ts"], "pull_request")

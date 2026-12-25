@@ -1,0 +1,90 @@
+{
+  "id": "brainsty",
+  "name": "Brainsty",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A sample official.",
+  "about": "A sample of one of Tisty's own.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT",
+  "tisty": ">=1.0.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "id": "links.read",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "tasks.read",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "docs.read",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "ui.views",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "ui.copy",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "store.own",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "events.hear",
+      "required": false,
+      "event": "docs",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "events.hear",
+      "required": false,
+      "event": "tasks",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "mcp.guide",
+      "required": true,
+      "why": "A sample asks for it."
+    }
+  ],
+  "contributes": {
+    "views": [
+      {
+        "id": "brainsty",
+        "title": "Brainsty",
+        "icon": "network",
+        "entry": "view.html",
+        "header": "own"
+      }
+    ]
+  }
+}

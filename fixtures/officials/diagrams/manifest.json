@@ -1,0 +1,55 @@
+{
+  "id": "diagrams",
+  "name": "Diagrams",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A sample official.",
+  "about": "A sample of one of Tisty's own.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT",
+  "tisty": ">=1.0.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "id": "ui.blocks",
+      "required": true,
+      "why": "A sample asks for it."
+    }
+  ],
+  "contributes": {
+    "blocks": [
+      {
+        "language": "mermaid",
+        "title": "Diagram",
+        "entry": "block.html"
+      }
+    ],
+    "create": [
+      {
+        "id": "diagram",
+        "title": "New diagram",
+        "language": "mermaid",
+        "folder": {
+          "title": "Diagrams",
+          "icon": "shapes",
+          "hue": "purple"
+        },
+        "starts": [
+          {
+            "id": "mindmap",
+            "title": "Mind map",
+            "source": "starts/mindmap.mmd"
+          }
+        ]
+      }
+    ]
+  }
+}

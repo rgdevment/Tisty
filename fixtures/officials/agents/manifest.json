@@ -1,0 +1,39 @@
+{
+  "id": "agents",
+  "name": "Agents",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "A sample official.",
+  "about": "A sample of one of Tisty's own.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/Tisty",
+  "license": "MIT",
+  "tisty": ">=1.0.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "id": "docs.read",
+      "required": true,
+      "root": "agents",
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "agents.read",
+      "required": true,
+      "why": "A sample asks for it."
+    },
+    {
+      "id": "mcp.guide",
+      "required": true,
+      "why": "A sample asks for it."
+    }
+  ],
+  "contributes": {}
+}

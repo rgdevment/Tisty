@@ -1,12 +1,9 @@
-use std::collections::BTreeMap;
-
 use serde_json::json;
 use tisty_core::brainsty::{EDGES_AT_MOST, NODES_AT_MOST};
 use tisty_core::event::{DeviceId, DocAdd, FolderAdd, Held, Said, TaskAdd};
 use tisty_core::links::{Passed, Weighing};
 use tisty_core::{Op, Store};
 use tisty_plugin::bundled::{self, Before, Settled};
-use tisty_plugin::package::Package;
 use ulid::Ulid;
 
 use super::*;
@@ -77,30 +74,10 @@ impl Library {
     }
 }
 
-fn contents(folder: &Path, under: &str, into: &mut BTreeMap<String, Vec<u8>>) {
-    for entry in std::fs::read_dir(folder).unwrap() {
-        let entry = entry.unwrap();
-        let path = format!("{under}{}", entry.file_name().into_string().unwrap());
-        match entry.file_type().unwrap().is_dir() {
-            true => contents(&entry.path(), &format!("{path}/"), into),
-            false => {
-                into.insert(path, std::fs::read(entry.path()).unwrap());
-            }
-        }
-    }
-}
-
 fn as_installed() -> Installed {
-    let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../core-plugins");
-    let prints = bundled::prints_under(&plugins).unwrap();
-    let prints: Vec<(&str, &str)> = prints
-        .iter()
-        .map(|(id, print)| (id.as_str(), print.as_str()))
-        .collect();
-    let mut files = BTreeMap::new();
-    contents(&plugins.join("brainsty/package"), "", &mut files);
-    let package = Package::from_contents(files).unwrap();
-    match bundled::settle(&package, &prints, Before::Never) {
+    let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/officials/brainsty");
+    let package = tisty_plugin::approved::laid(&sample).unwrap();
+    match bundled::settle(&package, &[("brainsty", &package.print())], Before::Never) {
         Settled::Installed(record) => record,
         other => panic!("{other:?}"),
     }

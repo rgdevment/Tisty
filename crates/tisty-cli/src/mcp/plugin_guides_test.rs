@@ -528,20 +528,15 @@ mod backed_by_its_seal {
     }
 
     #[test]
-    fn the_officials_this_build_carries_are_the_ones_it_was_built_beside() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let beside = tisty_plugin::published::prints(
-            &root.join("core-plugins"),
-            &root.join("app/src-tauri"),
-        )
-        .unwrap();
+    fn the_officials_this_build_knows_are_the_ones_fixed_and_no_other() {
+        let window = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src-tauri");
+        let fixed = tisty_plugin::published::prints(&window).unwrap();
         let carried: Vec<(String, String)> = PRINTS
             .iter()
             .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))
             .collect();
 
-        assert!(!carried.is_empty());
-        assert_eq!(carried, beside);
+        assert_eq!(carried, fixed);
     }
 
     #[test]

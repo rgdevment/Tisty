@@ -169,6 +169,9 @@ jobs:
       - name: No official plugin is treated by its name
         run: node --test scripts/officials-by-name.test.mjs
 
+      - name: A version that goes out carries the five official plugins or is not built
+        run: node --test scripts/installer-officials.test.mjs
+
       - name: The contract's version says what its package holds
         if: github.event_name == 'pull_request'
         env:

@@ -81,7 +81,7 @@ fn brought() -> Result<(), String> {
     })
     .map_err(|why| why.to_string())?;
     if pins.is_empty() {
-        println!("{PINS} fixes no official: every one comes from this repository");
+        println!("{PINS} fixes no official, so a build carries none");
     }
     for (id, pin) in &pins {
         println!("{id} {} is here, and its signature holds", pin.version);

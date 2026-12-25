@@ -20,7 +20,7 @@ import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { besideKinds, idle, oneWay, tested, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
-import { copiesOf, typesIn } from "./plugin-kit.mjs";
+import { typesIn } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -1551,21 +1551,6 @@ test("in sdk/ only a file may be named .DS_Store, and a link is never Tisty's", 
   symlinkSync(away, join(kit, ".DS_Store"), "junction");
   symlinkSync(away, join(kit, "more"), "junction");
   assert.deepEqual(touched(kit), ["sdk/.DS_Store is not Tisty's", "sdk/more is not Tisty's"]);
-});
-
-test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
-  const root = write(join(scratch, "officials"), {
-    "biome.json": "{}",
-    "diary/sdk/bridge.ts": "old",
-    "diary/sdk/own.ts": "",
-    "diary/sdk/.DS_Store": "",
-    "ideas/manifest.json": "{}",
-  });
-  const at = (name) => join(root, "diary", "sdk", name);
-  assert.deepEqual(copiesOf({ "bridge.ts": "new", "line.ts": "line" }, root), {
-    files: { [at("bridge.ts")]: "new", [at("line.ts")]: "line" },
-    spare: [at("own.ts")],
-  });
 });
 
 test("the kit follows the newest version published with its major, and none while there is none", () => {

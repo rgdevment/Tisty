@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use tisty_plugin::keys::Keys;
 use tisty_plugin::record::Grant;
@@ -10,13 +11,27 @@ fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
     crate::plugin_open::listed(cache, &backs_at(cache))
 }
 
+fn samples() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/officials")
+}
+
+static SAMPLED: LazyLock<Vec<(&str, &str)>> = LazyLock::new(|| {
+    let print = |id: &str| approved::laid(&samples().join(id)).unwrap().print();
+    OFFICIALS
+        .into_iter()
+        .map(|id| (id, &*print(id).leak()))
+        .collect()
+});
+
+pub fn backed_by() -> Prints<'static> {
+    &SAMPLED
+}
+
 pub(crate) fn carried() -> PathBuf {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
     for id in OFFICIALS {
         let mut contents = BTreeMap::new();
-        let built = repo.join("app/src-tauri/officials").join(id);
-        read(&built, "", &mut contents).unwrap();
+        read(&samples().join(id), "", &mut contents).unwrap();
         for (name, bytes) in &contents {
             let file = room.join(id).join(name);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -30,8 +45,8 @@ pub(crate) fn carried() -> PathBuf {
 fn the_carried_copy_installs_once_and_opens_from_the_cache() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
 
-    let first = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-    let again = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let first = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
+    let again = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(first, Settled::Installed(_)), "{first:?}");
     assert_eq!(again, Settled::Current);
@@ -61,7 +76,7 @@ fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_bac
     let record = |cache: &Path| cache.join(RECORDS).join("brainsty.json");
     let package = |cache: &Path| cache.join(PACKAGES).join("brainsty");
     let repaired = |cache: &Path| {
-        settle_one(&carried, cache, "brainsty", PRINTS).unwrap();
+        settle_one(&carried, cache, "brainsty", backed_by()).unwrap();
     };
     let after: [&dyn Fn(&Path); 4] = [
         &|cache| {
@@ -84,7 +99,7 @@ fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_bac
 
     for (which, happens) in after.iter().enumerate() {
         let cache = tempfile::tempdir().unwrap();
-        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+        settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
         assert!(shows_locked(cache.path()), "{which}");
         locked_turned_off(cache.path());
 
@@ -101,7 +116,7 @@ fn a_removed_copy_is_not_brought_back() {
     std::fs::create_dir_all(cache.path().join(REMOVED)).unwrap();
     std::fs::write(cache.path().join(REMOVED).join("brainsty"), b"").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert_eq!(settled, Settled::Declined);
     assert!(listed(cache.path()).is_empty());
@@ -119,29 +134,42 @@ fn a_carried_copy_that_is_not_the_one_tisty_was_built_with_is_refused() {
         let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
         change(&carried.join("brainsty"));
 
-        let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+        let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
         assert!(matches!(settled, Settled::Refused(_)), "{settled:?}");
         assert!(listed(cache.path()).is_empty());
     }
 }
 
-#[test]
-fn each_official_has_its_print_compiled_in() {
-    let ids: Vec<&str> = PRINTS.iter().map(|(id, _)| *id).collect();
+fn laid_by_the_build() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("officials")
+}
 
-    for id in OFFICIALS {
-        assert!(ids.contains(&id), "{id}");
+#[test]
+fn the_window_and_tisty_mcp_are_built_with_the_officials_fixed_and_no_other() {
+    let told_to_agents =
+        tisty_plugin::published::prints(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let compiled: Vec<(String, String)> = PRINTS
+        .iter()
+        .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))
+        .collect();
+
+    assert_eq!(compiled, told_to_agents);
+    for (id, print) in compiled {
+        let laid = approved::laid(&laid_by_the_build().join(&id)).unwrap();
+        assert_eq!(laid.print(), print, "{id}");
     }
-    assert!(PRINTS.iter().all(|(_, print)| print.len() == 64));
 }
 
 #[test]
 fn every_name_an_official_goes_by_is_taken() {
-    let laid = Path::new(env!("CARGO_MANIFEST_DIR")).join("officials");
+    let carried = PRINTS.iter().map(|(id, _)| laid_by_the_build().join(id));
 
-    for id in OFFICIALS {
-        let home = laid.join(id);
+    for home in OFFICIALS
+        .map(|id| samples().join(id))
+        .into_iter()
+        .chain(carried)
+    {
         let locales = std::fs::read_dir(home.join("locales"))
             .into_iter()
             .flatten()
@@ -166,23 +194,10 @@ fn every_name_an_official_goes_by_is_taken() {
 }
 
 #[test]
-fn the_window_and_tisty_mcp_are_built_with_the_same_officials() {
-    let home = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let told_to_agents =
-        tisty_plugin::published::prints(&home.join("../../core-plugins"), home).unwrap();
-    let laid: Vec<(String, String)> = PRINTS
-        .iter()
-        .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))
-        .collect();
-
-    assert_eq!(laid, told_to_agents);
-}
-
-#[test]
 fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut record) =
-        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+        settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap()
     else {
         panic!("not installed");
     };
@@ -201,7 +216,7 @@ fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
     .unwrap();
     std::fs::write(cache.path().join(PACKAGES).join("brainsty/view.js"), b"x").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     let Settled::Updated(record) = settled else {
         panic!("{settled:?}");
@@ -228,7 +243,7 @@ fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
 fn nothing_carried_leaves_the_cache_as_it_was() {
     let (carried, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
 
-    assert!(settle_one(carried.path(), cache.path(), "brainsty", PRINTS).is_err());
+    assert!(settle_one(carried.path(), cache.path(), "brainsty", backed_by()).is_err());
     assert!(!cache.path().join(PACKAGES).exists());
 }
 
@@ -246,18 +261,28 @@ fn the_installer_carries_the_package_where_the_app_reads_it() {
         .map(|one| one.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
     ids.sort();
-    assert_eq!(ids, OFFICIALS);
-    for id in OFFICIALS {
-        assert!(laid.join(id).join("manifest.json").is_file(), "{id}");
-    }
+    let compiled: Vec<&str> = PRINTS.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, compiled);
     let cache = tempfile::tempdir().unwrap();
-    for id in OFFICIALS {
+    for id in compiled {
+        assert!(laid.join(id).join("manifest.json").is_file(), "{id}");
         let settled = settle_one(&laid, cache.path(), id, PRINTS).unwrap();
         assert!(
             matches!(settled, Settled::Installed(_)),
             "{id}: {settled:?}"
         );
     }
+}
+
+#[test]
+fn a_tisty_built_with_no_official_starts_with_none_and_leaves_what_was_there() {
+    let (nothing, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    settle_one(&carried(), cache.path(), "diary", backed_by()).unwrap();
+
+    let settled = settle_officials(nothing.path(), cache.path());
+
+    assert!(settled.iter().all(|(_, outcome)| outcome.is_err()));
+    assert_eq!(ids_open(cache.path()), ["diary"]);
 }
 
 #[test]
@@ -270,7 +295,7 @@ fn an_unreadable_record_is_taken_for_no_record_and_the_copy_installs_again() {
     )
     .unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
     assert_eq!(listed(cache.path()).len(), 1);
@@ -283,7 +308,7 @@ fn the_leftovers_of_an_interrupted_install_do_not_get_in_the_way() {
     std::fs::create_dir_all(&stale).unwrap();
     std::fs::write(stale.join("junk.js"), b"x").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
     assert!(!stale.exists());
@@ -302,7 +327,7 @@ fn another_plugin_removed_does_not_keep_the_official_from_installing() {
     std::fs::create_dir_all(cache.path().join(REMOVED)).unwrap();
     std::fs::write(cache.path().join(REMOVED).join("other"), b"").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
 }
@@ -310,11 +335,11 @@ fn another_plugin_removed_does_not_keep_the_official_from_installing() {
 #[test]
 fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
     std::fs::write(cache.path().join(PACKAGES).join("brainsty/view.js"), b"x").unwrap();
     assert!(listed(cache.path()).is_empty());
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert_eq!(settled, Settled::Current);
     let opened = listed(cache.path());
@@ -325,7 +350,7 @@ fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
 #[test]
 fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_its_grants() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
     let copy = cache.path().join(PACKAGES).join("brainsty");
     let record = cache.path().join(RECORDS).join("brainsty.json");
     let granted = std::fs::read(&record).unwrap();
@@ -343,7 +368,7 @@ fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_
     for damage in damages {
         damage(&copy);
 
-        let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+        let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
         assert_eq!(settled, Settled::Current);
         assert!(whole(&copy) == was);
@@ -550,12 +575,12 @@ pub(crate) fn resources_with(carried: PathBuf) -> PathBuf {
 #[test]
 fn marking_an_official_removed_keeps_it_from_coming_back_at_the_next_settle() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
     std::fs::remove_dir_all(cache.path().join(PACKAGES).join("brainsty")).unwrap();
     std::fs::remove_file(cache.path().join(RECORDS).join("brainsty.json")).unwrap();
 
     mark_removed(cache.path(), "brainsty").unwrap();
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert_eq!(settled, Settled::Declined);
     assert!(listed(cache.path()).is_empty());
@@ -586,7 +611,7 @@ fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_langua
 fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
     let resources = resources_with(carried());
     let cache = tempfile::tempdir().unwrap();
-    settle_one(&resources.join(CARRIED), cache.path(), "diary", PRINTS).unwrap();
+    settle_one(&resources.join(CARRIED), cache.path(), "diary", backed_by()).unwrap();
     let mut record = record_in(cache.path(), "diary").unwrap();
     record.name = "Another".to_owned();
 
@@ -676,7 +701,7 @@ fn clearing_the_mark_of_an_id_never_marked_is_fine() {
 #[test]
 fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_window_reads() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     let opened = listed(cache.path());
     let said = serde_json::to_value(&opened[0].1).unwrap();
@@ -691,7 +716,8 @@ const ASKED: &str = "ui.open";
 
 // An older version of brainsty installed, from before it asked for `ui.open`.
 pub(crate) fn kept_back(carried: &Path, cache: &Path) -> Installed {
-    let Settled::Installed(mut record) = settle_one(carried, cache, "brainsty", PRINTS).unwrap()
+    let Settled::Installed(mut record) =
+        settle_one(carried, cache, "brainsty", backed_by()).unwrap()
     else {
         panic!("not installed");
     };
@@ -721,7 +747,7 @@ fn a_new_version_asking_for_a_permission_never_approved_is_paused_and_nothing_is
     kept_back(&carried, cache.path());
     let before = disk_of(cache.path());
 
-    let settled = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(settled, Settled::Paused(_)), "{settled:?}");
     assert_eq!(disk_of(cache.path()), before);
@@ -733,7 +759,7 @@ fn the_paused_official_is_given_with_the_permission_it_asks_for() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     kept_back(&carried, cache.path());
 
-    let paused = paused_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let paused = paused_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     let asks: Vec<&str> = paused.asks.iter().map(|one| one.id.as_str()).collect();
     assert_eq!(asks, [ASKED]);
@@ -743,9 +769,9 @@ fn the_paused_official_is_given_with_the_permission_it_asks_for() {
 #[test]
 fn nothing_is_given_as_paused_when_the_official_is_current() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
-    assert!(paused_one(&carried, cache.path(), "brainsty", PRINTS).is_none());
+    assert!(paused_one(&carried, cache.path(), "brainsty", backed_by()).is_none());
 }
 
 #[test]
@@ -753,7 +779,7 @@ fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_bac
 {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut newer) =
-        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+        settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap()
     else {
         panic!("not installed");
     };
@@ -772,7 +798,7 @@ fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_bac
     let record = cache.path().join(RECORDS).join("brainsty.json");
     std::fs::write(&record, serde_json::to_vec(&newer).unwrap()).unwrap();
     let settled = |backs: Backs<'_>| {
-        weighed_by(&carried, cache.path(), "brainsty", PRINTS, backs)
+        weighed_by(&carried, cache.path(), "brainsty", backed_by(), backs)
             .unwrap()
             .settled
     };
@@ -780,7 +806,7 @@ fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_bac
     assert_eq!(settled(&|_, _| true), Settled::Current);
     assert!(matches!(settled(&|_, _| false), Settled::Updated(_)));
 
-    let done = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let done = settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(done, Settled::Updated(_)), "{done:?}");
     assert_ne!(
@@ -842,7 +868,7 @@ fn a_newer_one_of_the_index_that_holds_outlives_ten_starts_and_another_tisty_ins
     let files = || approved::laid(&cache.path().join(PACKAGES).join("brainsty")).unwrap();
 
     for _ in 0..10 {
-        let said = started(&carried, cache.path(), PRINTS, &keys);
+        let said = started(&carried, cache.path(), backed_by(), &keys);
         assert_eq!(said, Settled::Current);
     }
     let at = carried.join("brainsty/manifest.json");
@@ -867,7 +893,7 @@ fn each_reason_alone_puts_the_copy_of_the_installer_back_and_nothing_else_does()
         let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
         from_the_index(cache.path(), change);
         after(cache.path());
-        let said = started(&carried, cache.path(), PRINTS, keys);
+        let said = started(&carried, cache.path(), backed_by(), keys);
         let version = record_in(cache.path(), "brainsty").unwrap().version;
         assert_eq!(version != "99.0.0", said != Settled::Current, "{said:?}");
         if said != Settled::Current {
@@ -909,7 +935,7 @@ fn each_reason_alone_puts_the_copy_of_the_installer_back_and_nothing_else_does()
     std::fs::remove_file(seal(cache.path())).unwrap();
     std::fs::create_dir(seal(cache.path())).unwrap();
     assert_eq!(
-        started(&carried(), cache.path(), PRINTS, &now),
+        started(&carried(), cache.path(), backed_by(), &now),
         Settled::Current,
         "a seal that could not be read says nothing"
     );
@@ -926,7 +952,7 @@ fn one_whose_files_another_program_holds_for_a_moment_stays() {
     held.lock().unwrap();
 
     assert_eq!(
-        started(&carried(), cache.path(), PRINTS, &now),
+        started(&carried(), cache.path(), backed_by(), &now),
         Settled::Current
     );
     drop(held);
@@ -934,7 +960,7 @@ fn one_whose_files_another_program_holds_for_a_moment_stays() {
 
     std::fs::write(&file, b"changed").unwrap();
     assert!(matches!(
-        started(&carried(), cache.path(), PRINTS, &now),
+        started(&carried(), cache.path(), backed_by(), &now),
         Settled::Updated(_)
     ));
 }
@@ -948,7 +974,7 @@ fn an_official_a_later_tisty_brought_opens_again_after_going_back_with_its_permi
  {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut later) =
-        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+        settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap()
     else {
         panic!("not installed");
     };
@@ -967,7 +993,7 @@ fn an_official_a_later_tisty_brought_opens_again_after_going_back_with_its_permi
     )
     .unwrap();
 
-    let settled = settled_and_told(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    let settled = settled_and_told(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(matches!(settled, Settled::Updated(_)), "{settled:?}");
     let now = record_in(cache.path(), "brainsty").unwrap();
@@ -979,10 +1005,10 @@ fn an_official_a_later_tisty_brought_opens_again_after_going_back_with_its_permi
 #[test]
 fn an_official_that_no_longer_waits_loses_its_mark_at_the_next_start() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
     crate::plugin_health::paused(cache.path(), "brainsty", true).unwrap();
 
-    settled_and_told(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settled_and_told(&carried, cache.path(), "brainsty", backed_by()).unwrap();
 
     assert!(!waits(cache.path()));
 }
@@ -992,7 +1018,7 @@ fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
     let (nothing, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     crate::plugin_health::paused(cache.path(), "brainsty", true).unwrap();
 
-    settled_and_told(nothing.path(), cache.path(), "brainsty", PRINTS).unwrap_err();
+    settled_and_told(nothing.path(), cache.path(), "brainsty", backed_by()).unwrap_err();
 
     assert!(waits(cache.path()));
 }
@@ -1000,7 +1026,7 @@ fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
 #[test]
 fn an_official_whose_package_and_record_were_both_changed_is_not_opened() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+    settle_one(&carried, cache.path(), "brainsty", backed_by()).unwrap();
     assert_eq!(listed(cache.path()).len(), 1);
 
     let home = cache.path().join(PACKAGES).join("brainsty");

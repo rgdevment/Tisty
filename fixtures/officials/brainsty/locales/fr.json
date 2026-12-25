@@ -1,0 +1,7 @@
+{
+  "name": "Brainsty",
+  "description": "Un officiel d'exemple.",
+  "views": {
+    "brainsty": "Brainsty"
+  }
+}

@@ -355,16 +355,19 @@ about it.
 
 ## The official plugins
 
-An official comes from `core-plugins/<id>/package`, unless
-[`app/src-tauri/officials.json`](app/src-tauri/officials.json) fixes it at a
-version published from its own repository, with the sha256 of its `.zip`:
+Agents, Brainsty, Diagrams, Diary and Ideas live each in a repository of its
+own, `rgment-dev/tisty-plugin-<id>`, and get in as anybody's plugin does. A build
+carries the ones [`app/src-tauri/officials.json`](app/src-tauri/officials.json)
+fixes at a published version, with the sha256 of its `.zip`:
 
 ```json
 { "agents": { "version": "1.2.0", "sha256": "…" } }
 ```
 
-Agents, Brainsty, Diagrams, Diary and Ideas live only there: Tisty draws nothing
-in their place, and says so with a way back while one is shut.
+Tisty draws nothing in their place, and says so with a way back while one is
+shut. With none fixed it builds and opens without them. A version that goes out
+needs the five: `release.yml` sets `TISTY_ALL_OFFICIALS`, and the build stops if
+one is not fixed.
 
 With one fixed, run this once before you build. It downloads the `.zip` and
 checks its signature; the build itself never reaches the network, and says so
@@ -373,6 +376,14 @@ when the `.zip` is missing:
 ```sh
 cargo run -p tisty-officials
 ```
+
+To try one before it is published, zip what its build leaves in `package/`, with
+`manifest.json` at the root, as
+`app/src-tauri/officials-published/<id>-<version>.zip`. Fix that version and the
+sha256 of the file in `officials.json`, build, and do not commit it. A build
+takes it unsigned; only `tisty-officials` asks for the signature.
+
+The tests run over small samples of the five, in `fixtures/officials/`.
 
 ## The contract
 

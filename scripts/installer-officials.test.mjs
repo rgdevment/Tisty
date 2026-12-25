@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { judged, OFFICIALS, officialsIn } from "./installer-officials.mjs";
+import { readFileSync } from "node:fs";
+import { fixed, judged, OFFICIALS, officialsIn } from "./installer-officials.mjs";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("the plugins of each path are found with / and \\ and $PLUGINSDIR is ignored", () => {
   const found = officialsIn([
@@ -20,27 +23,50 @@ test("the officials are the five", () => {
   assert.deepEqual(OFFICIALS, ["agents", "brainsty", "diagrams", "diary", "ideas"]);
 });
 test("the five whole passes", () => {
-  assert.equal(judged(carrying(OFFICIALS)).ok, true);
+  assert.equal(judged(carrying(OFFICIALS), OFFICIALS).ok, true);
 });
-test("none fails", () => assert.equal(judged(["tisty.exe"]).ok, false));
+test("with none fixed, an installer with none passes, and one that carries any fails and names it", () => {
+  assert.equal(judged(["tisty.exe"], []).ok, true);
+  const { ok, said } = judged(carrying(["diary"]), []);
+  assert.equal(ok, false);
+  assert.match(said, /diary/);
+});
+test("where the five are asked for, none fails", () => assert.equal(judged(["tisty.exe"], OFFICIALS).ok, false));
 test("one missing fails and names it", () => {
-  const { ok, said } = judged(carrying(OFFICIALS.filter((id) => id !== "diary")));
+  const { ok, said } = judged(carrying(OFFICIALS.filter((id) => id !== "diary")), OFFICIALS);
   assert.equal(ok, false);
   assert.match(said, /diary/);
   assert.doesNotMatch(said, /ideas/);
 });
 test("one with files but no manifest fails and names it", () => {
   const rest = carrying(OFFICIALS.filter((id) => id !== "diary"));
-  const { ok, said } = judged([...rest, "plugins/diary/view.js"]);
+  const { ok, said } = judged([...rest, "plugins/diary/view.js"], OFFICIALS);
   assert.equal(ok, false);
   assert.match(said, /diary/);
   assert.doesNotMatch(said, /ideas/);
 });
 test("a strange one fails and names it", () => {
-  const { ok, said } = judged(carrying([...OFFICIALS, "kanban"]));
+  const { ok, said } = judged(carrying([...OFFICIALS, "kanban"]), OFFICIALS);
   assert.equal(ok, false);
   assert.match(said, /kanban/);
 });
-test("an empty listing fails", () => {
-  assert.equal(judged([]).ok, false);
+test("an empty listing fails, whatever is asked for", () => {
+  for (const wanted of [[], OFFICIALS]) assert.equal(judged([], wanted).ok, false);
+});
+test("only officials are fixed", () => {
+  assert.deepEqual(fixed().filter((id) => !OFFICIALS.includes(id)), []);
+});
+
+test("a version that goes out is built with the five or not at all, on every system", () => {
+  const named = read("crates/tisty-plugin/src/bundled.rs").match(/ALL_OF_THEM: &str = "(\w+)"/)[1];
+  const release = read(".github/workflows/release.yml");
+  const [everywhere] = release.split(/^jobs:$/m);
+  assert.match(everywhere, new RegExp(`^env:\\n(?:  .*\\n)*  ${named}: "1"$`, "m"));
+  assert.equal(release.split(named).length, 2, "no job may take it back");
+  assert.match(release, /installer-officials\.mjs --all /);
+  for (const script of ["app/src-tauri/build.rs", "crates/tisty-cli/build.rs"]) {
+    const text = read(script);
+    assert.match(text, /env::var\(ALL_OF_THEM\)/, script);
+    assert.match(text, /rerun-if-env-changed=\{ALL_OF_THEM\}/, script);
+  }
 });

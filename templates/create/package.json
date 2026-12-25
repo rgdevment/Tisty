@@ -16,5 +16,8 @@
   "bin": {
     "create-tisty-plugin": "create.mjs"
   },
-  "files": ["create.mjs", "plugin", "diary"]
+  "files": ["create.mjs", "plugin", "diary"],
+  "scripts": {
+    "prepublishOnly": "node whole.mjs"
+  }
 }
