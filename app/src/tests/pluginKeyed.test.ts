@@ -16,7 +16,7 @@ import {
 } from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
 import { readerAsked } from "../ui/ReaderMode";
-import { findAsked } from "../ui/wholeKeys";
+import { findAsked, textSizeAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
 
 const WINDOW = "http://tauri.localhost";
@@ -582,7 +582,11 @@ describe("the window that hears a plugin's frame", () => {
       "^b",
       "^/",
       "F1",
+      "^+",
+      "^-",
+      "^0",
     ]);
+    expect(keys.slice(-3).map(textSizeAsked)).toEqual([1, -1, 0]);
     expect(keys.every((one) => one.target === document.body)).toBe(true);
     drop();
   });

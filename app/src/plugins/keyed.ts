@@ -16,6 +16,8 @@ const SEALED_ORIGIN = "null";
 interface Shortcut {
   readonly name: string;
   readonly key: string;
+  /** Another that asks for the same, as the one a layout writes with Shift. */
+  readonly alike?: string;
   readonly code: string;
   readonly shift: boolean | null;
   readonly command: boolean;
@@ -41,6 +43,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("fold", "b", { keeps: "fields" }),
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
+  letter("bigger", "+", { alike: "=", code: "NumpadAdd", shift: null }),
+  letter("smaller", "-", { alike: "_", code: "NumpadSubtract", shift: null }),
+  letter("even", "0", { code: "Numpad0", shift: null }),
   letter("seek", "f", { only: "block" }),
   letter("reader", "r", { shift: true, only: "sheet" }),
 ];
@@ -51,10 +56,10 @@ const heardIn = (kind: PageKind, whole: boolean) =>
   SHORTCUTS.filter(({ only }) => (only ? only === kind : whole));
 
 export const told = (kind: PageKind = "view", whole = true) =>
-  heardIn(kind, whole).map(({ name, key, code, shift, command, keeps }) => ({
+  heardIn(kind, whole).map(({ name, key, alike, code, shift, command, keeps }) => ({
     name,
     lower: key.length === 1 ? key.toLowerCase() : key,
-    upper: key.toUpperCase(),
+    upper: alike ?? key.toUpperCase(),
     code,
     printed: code.startsWith("Key"),
     shift,
