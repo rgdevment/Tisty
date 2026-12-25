@@ -181,3 +181,18 @@ test("an idea does not go while what was typed could not be written", async (t) 
   assert.equal(await trouble.textContent(), `${words.unkept}. ${words.reasons.busy}`);
   assert.equal(asked(mine, "docs.moveEntry").length, 0);
 });
+
+test("Ctrl+S writes at once what is changed, and says so for a moment", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, boxes } = await opened(t, ideas);
+  await boxes.nth(1).waitFor();
+  const clock = await stopped(frame);
+  await typed(boxes.nth(1), "b");
+  await boxes.nth(1).press("Control+s");
+  await eventually(() => asked(mine, "docs.update").length === 1, "it is written with no pause");
+  const status = frame.getByRole("status");
+  await status.getByText(words.kept, { exact: true }).waitFor();
+  assert.equal(await status.getByRole("button").count(), 0);
+  await clock.runFor(1_500);
+  await status.waitFor({ state: "detached" });
+});

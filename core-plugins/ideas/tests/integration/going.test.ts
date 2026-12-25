@@ -65,6 +65,43 @@ test("goes to today's diary", async (t) => {
   assert.deepEqual(args(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
 });
 
+test("goes to another day of the diary, or says why that day takes nothing", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, tool } = await opened(t, ideas, {
+    sheet: { today: "2026-12-22" },
+    answers: {
+      "docs.moveEntry": (asked) =>
+        asked.to === "2001-02-03"
+          ? refuses("missing")()
+          : ideas.answers["docs.moveEntry"](asked as { heading: string }),
+    },
+  });
+  const files = async (day: string) => {
+    await tool(0, words.file).click();
+    await frame.getByRole("button", { name: words.otherDay }).click();
+    const date = frame.getByLabel(words.whichDay);
+    assert.equal(await date.getAttribute("max"), "2026-12-22");
+    await date.fill(day);
+    await frame.getByRole("button", { name: words.fileThere, exact: true }).click();
+  };
+
+  await files("2001-02-03");
+  await frame.getByRole("alert").getByText(words.noDay).waitFor();
+  await reads(frame, ["Milk", "Bread"]);
+
+  await files("2026-12-20");
+  await frame.getByRole("status").getByText("December 20, 2026").waitFor();
+  await reads(frame, ["Bread"]);
+  const sent = args(mine, "docs.moveEntry") as Record<string, unknown>[];
+  assert.deepEqual(
+    sent.map(({ kind, to }) => [kind, to]),
+    [
+      ["diary", "2001-02-03"],
+      ["diary", "2026-12-20"],
+    ],
+  );
+});
+
 test("goes to a document, the last written first and never one that takes nothing", async (t) => {
   const docs = [
     doc(SHOWN, "sheet", { changedAt: null }),
@@ -85,7 +122,7 @@ test("goes to a document, the last written first and never one that takes nothin
     await eventually(async () => (await found()).join("|") === rows.join("|"), rows.join("|"));
     assert.deepEqual(await found(), rows);
   };
-  await listed(["Today's diary Diary", "New Old", "Old "]);
+  await listed(["Today's diary Diary", "Another day of the diary… Diary", "New Old", "Old "]);
 
   const query = frame.getByRole("textbox", { name: words.find });
   await query.fill("zzz");

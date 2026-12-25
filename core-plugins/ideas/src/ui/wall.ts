@@ -27,6 +27,8 @@ export interface SheetView extends Shared, Docs {
   /** So long that it can only be read here, though it may be written. */
   readonly isTooLong: boolean;
   readonly tasks: Known["tasks"];
+  /** The day it is, as 2026-12-21. */
+  readonly today: string;
   /** The key of the one just added, which takes the cursor. */
   readonly fresh: string | null;
 }
@@ -68,7 +70,7 @@ function readSheet(actions: Actions, again: () => void) {
   const wall = hanging(
     {
       ...actions,
-      file: ({ note }) => over.file(note, view?.read?.doc.id ?? ""),
+      file: ({ note }) => over.file(note, view?.read?.doc.id ?? "", view?.today ?? ""),
       toTask: ({ note }) => actions.toTask(note),
       unmark: ({ note }) => actions.unmark([note]),
     },

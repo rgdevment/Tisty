@@ -1,5 +1,6 @@
 import type { SheetChangedArgs } from "tisty-api";
-import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
+import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
+import { letterOf, modKey } from "../sdk/keys.ts";
 import type { To } from "./api/ideas.ts";
 import { dropMarked, unmarkAll } from "./api/marked.ts";
 import { openThere } from "./api/places.ts";
@@ -7,7 +8,7 @@ import { pointed } from "./api/pointed.ts";
 import { type Keeper, keeping, type Sheet } from "./api/unsaved.ts";
 import { type Among, type Change, dropped, type Note, rewritten } from "./core/board.ts";
 import { born, carried, left, type Wall, wallOf } from "./core/wall.ts";
-import { asFiled, asTask, notice } from "./ui/notice.ts";
+import { asFiled, asTask, KEPT_FOR_MS, notice } from "./ui/notice.ts";
 import { type Actions, openSheet, type Trouble } from "./ui/wall.ts";
 import { wordsIn } from "./words/index.ts";
 
@@ -22,6 +23,9 @@ interface Page {
 
 const words = () => wordsIn(document.documentElement.lang);
 
+const dayNamed = (day: string): string =>
+  new Date(`${day}T12:00`).toLocaleDateString(document.documentElement.lang, { dateStyle: "long" });
+
 export async function start(into: HTMLElement): Promise<void> {
   const page: Page = {
     sheet: undefined,
@@ -32,7 +36,7 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const draw = () => {
     if (!page.sheet?.doc) return;
-    const { writable } = page.sheet;
+    const { writable, today } = page.sheet;
     const isWhole = page.read === null || page.read.doc.print !== null;
     show({
       ...page,
@@ -40,6 +44,7 @@ export async function start(into: HTMLElement): Promise<void> {
       sent: sent.now(),
       reading: !writable || !isWhole,
       isTooLong: writable && !isWhole,
+      today,
       words: words(),
       language: document.documentElement.lang,
     });
@@ -84,6 +89,15 @@ export async function start(into: HTMLElement): Promise<void> {
     look();
   });
   window.addEventListener("blur", () => void keep.now()?.flush());
+  window.addEventListener("keydown", (event) => {
+    if (!modKey(event) || event.shiftKey || event.altKey || letterOf(event) !== "s") return;
+    event.preventDefault();
+    if (!page.sheet?.writable) return;
+    void keep
+      .now()
+      ?.flush()
+      .then((isKept) => isKept && sent.tell({ text: words().kept }, KEPT_FOR_MS));
+  });
   const met = await hello;
   page.readsTasks = met.permissions.includes("tasks.read");
   page.sheet ??= met.sheet;
@@ -119,7 +133,12 @@ function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "ret
     void run((mine) => dropMarked(mine, notes, among));
   const carry = (note: Note, to: To, where = "") =>
     void run(async (mine) => {
-      const made = await mine.move(note, to);
+      const made = await mine.move(note, to).catch((why: unknown) => {
+        const isDay = to.kind === "diary" && to.to !== undefined;
+        if (!isDay || !(why instanceof Refused) || why.why !== "missing") throw why;
+        page.trouble = { of: "ask", said: words().noDay };
+        draw();
+      });
       if (!made) return;
       if (!made.removed) page.trouble = { of: "ask", said: words().stayed };
       sent.tell(to.kind === "task" ? asTask(words(), made, note) : asFiled(words(), made, where));
@@ -142,6 +161,7 @@ function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "ret
     drop: ({ note, among }) => change(dropped(note, among)),
     toTask: (note) => carry(note, { kind: "task" }),
     toToday: (note) => carry(note, { kind: "diary" }, words().today),
+    toDay: (note, day) => carry(note, { kind: "diary", to: day }, dayNamed(day)),
     toDoc: (note, { id }, title) => carry(note, { kind: "doc", to: id }, title),
     dropMarked: ({ note, among }) => drop([note], among),
     dropAllMarked: (notes) => drop(notes),
