@@ -437,6 +437,22 @@ fn abouts_kept(cache: &Path, named: &abouts::Named) -> Option<Abouts> {
     Abouts::read(&std::fs::read(cache.join(CACHED_ABOUTS)).ok()?, named)
 }
 
+// Nothing published yet is an answer, and no trouble.
+fn published<T>(taken: Result<T, &'static str>) -> Answer<Option<T>> {
+    match taken {
+        Ok(one) => Ok(Some(one)),
+        Err(ABSENT) => Ok(None),
+        Err(code) => Err(Refusal::of(code)),
+    }
+}
+
+// All the paused ones close, but one of another is not named with the community off.
+fn told_of(paused: &[Installed], community: bool) -> impl Iterator<Item = &Installed> {
+    paused
+        .iter()
+        .filter(move |record| may_bring(&record.id, community))
+}
+
 fn abouts_for(id: &str, community: bool, cache: &Path, named: &abouts::Named) -> Option<Abouts> {
     may_bring(id, community)
         .then(|| abouts_kept(cache, named))
@@ -488,14 +504,10 @@ pub async fn directory_refresh(
         (taken, cache)
     })
     .await?;
-    let (directory, paused) = match taken {
-        Ok(both) => both,
-        Err(ABSENT) => {
-            let (kept, cache) = elsewhere(move || (cached(&cache), cache)).await?;
-            let bare = shelf("unpublished", kept.as_ref(), community, &cache, tongue);
-            return with_own(bare, &app, &session).await;
-        }
-        Err(code) => return Err(Refusal::of(code)),
+    let Some((directory, paused)) = published(taken)? else {
+        let (kept, cache) = elsewhere(move || (cached(&cache), cache)).await?;
+        let bare = shelf("unpublished", kept.as_ref(), community, &cache, tongue);
+        return with_own(bare, &app, &session).await;
     };
     for record in &paused {
         approved.close(&record.id);
@@ -505,9 +517,7 @@ pub async fn directory_refresh(
         plugin_setup::tell_stopped(&app, &record.id);
     }
     let shown = Shelf {
-        paused: paused
-            .iter()
-            .filter(|record| may_bring(&record.id, community))
+        paused: told_of(&paused, community)
             .map(|record| super::plugins::name_of(&app, &session, record))
             .collect(),
         ..shelf("ready", Some(&directory), community, &cache, tongue)

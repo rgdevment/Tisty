@@ -1065,3 +1065,28 @@ fn an_address_with_nothing_there_is_told_apart_from_having_no_network() {
         assert!(!absent(other), "{other}");
     }
 }
+
+#[test]
+fn a_list_not_published_yet_is_an_answer_and_no_network_is_a_refusal() {
+    assert!(published::<()>(Err(ABSENT)).unwrap().is_none());
+    assert!(published(Ok(())).unwrap().is_some());
+    assert_eq!(published::<()>(Err("offline")).unwrap_err().code, "offline");
+}
+
+#[test]
+fn a_community_plugin_the_list_withdrew_is_named_only_with_the_community_on() {
+    let cache = tempfile::tempdir().unwrap();
+    laid_here(cache.path(), "0.9.0", "Ana");
+    installed_own(cache.path(), "brainsty", "0.9.0");
+    let all = crate::answers::plugins::installed(cache.path());
+    let told = |community| {
+        let mut ids: Vec<_> = told_of(&all, community)
+            .map(|one| one.id.as_str())
+            .collect();
+        ids.sort_unstable();
+        ids
+    };
+
+    assert_eq!(told(false), ["brainsty"]);
+    assert_eq!(told(true), ["brainsty", "kanban-board"]);
+}

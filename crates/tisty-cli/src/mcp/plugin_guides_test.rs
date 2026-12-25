@@ -572,6 +572,23 @@ mod backed_by_its_seal {
         never_told(&paths, "agents");
     }
 
+    #[cfg(not(tisty_flag = "community_plugins"))]
+    #[test]
+    fn a_build_closed_to_the_community_serves_none_even_when_the_settings_let_it_in() {
+        for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+            let (_room, paths) = home();
+            let mut config = tisty_core::Config::load_or_init(&paths).unwrap();
+            config.plugins_community = Some(true);
+            config.save(&paths).unwrap();
+            let files = [("guide.md", "# Hi")];
+            installed(&paths, "kanban-board", provenance, &files);
+
+            assert!(!said(&paths, json!({})).contains("kanban-board"));
+            let read = said(&paths, json!({ "topic": "kanban-board" }));
+            assert!(!read.contains("# Hi"), "{read}");
+        }
+    }
+
     #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn a_loose_community_plugin_is_served_as_the_person_approved_it() {
