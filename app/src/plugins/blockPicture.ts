@@ -45,6 +45,13 @@ export const grounded = (svg: string, ground: string): string => {
   return new XMLSerializer().serializeToString(read);
 };
 
+// The page lets a drawing with a margin of its own reach into the sheet's, and needs its width to know how far.
+const widthSaid = (host: HTMLElement, wide: string | false) => {
+  const style = host.parentElement?.style;
+  if (wide) style?.setProperty("--drawing-wide", wide);
+  else style?.removeProperty("--drawing-wide");
+};
+
 export interface Shown {
   readonly host: HTMLElement;
   /** How far a drawing wider than the page is scrolled. */
@@ -95,6 +102,7 @@ export const shownIn = (page: Document, title: string, scrolled = () => {}): Sho
       if (root.firstChild) await image.decode?.().catch(() => {});
       if (mine !== latest) return;
       lay(scroller);
+      widthSaid(host, letters !== undefined && rootOf(svg).hasAttribute("data-margined") && wide);
       scrolled();
     },
     code(source) {
@@ -104,6 +112,7 @@ export const shownIn = (page: Document, title: string, scrolled = () => {}): Sho
         "margin:0;padding:12px 14px;overflow-x:auto;font-size:0.88em;line-height:1.55";
       pre.textContent = source;
       lay(pre);
+      widthSaid(host, false);
     },
   };
 };

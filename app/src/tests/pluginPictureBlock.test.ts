@@ -332,6 +332,15 @@ describe("a picture that would be old", () => {
     expect(asked.map((one) => one.width)).toEqual([600, 480]);
   });
 
+  it("is not asked again when its drawing only reaches into the margin", async () => {
+    const [figure] = await drawnOn();
+    figure.style.marginLeft = figure.style.marginRight = "-30px";
+
+    await widen(figure, 660);
+
+    expect(asked.map((one) => one.width)).toEqual([600]);
+  });
+
   it("is asked once the block gets a width, having had none", async () => {
     pageWide = 0;
     const [figure] = await drawnOn();

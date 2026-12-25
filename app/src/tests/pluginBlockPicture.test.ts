@@ -69,6 +69,25 @@ describe("where a block's picture lies", () => {
     expect(inside(one.host).style.paddingTop).toBe("0px");
   });
 
+  it("tells its figure how wide it is only while its drawing has a margin of its own", async () => {
+    const figure = document.createElement("figure");
+    const one = shown();
+    figure.append(one.host);
+    document.body.append(figure);
+    const wide = () => figure.style.getPropertyValue("--drawing-wide");
+    const margined = picture({ svg: svg("", 'data-margined=""'), letters: 24 });
+
+    await one.put(margined);
+    expect(wide()).toBe("24em");
+    await one.put(picture({ letters: 24 }));
+    expect(wide()).toBe("");
+    await one.put(picture({ svg: margined.svg }));
+    expect(wide()).toBe("");
+    await one.put(margined);
+    one.code("words");
+    expect(wide()).toBe("");
+  });
+
   it("shows the words of a block nothing drew, as text", () => {
     const one = shown();
     one.code("<b>a < b</b>");
