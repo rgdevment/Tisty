@@ -13,21 +13,11 @@ use tisty_plugin::approved;
 use tisty_plugin::backing::Backs;
 use tisty_plugin::documents::{Agents, Plugins, Proposal, Share, misnamed};
 use tisty_plugin::locale;
-#[cfg(not(tisty_flag = "plugins"))]
-use tisty_plugin::package::Package;
-#[cfg(not(tisty_flag = "plugins"))]
-use tisty_plugin::record::Installed;
 use tisty_plugin::record::RECORDS;
 
 use super::policies::{behind, may_choose};
-#[cfg(tisty_flag = "plugins")]
 use crate::plugin_bundled::backs_at;
 use crate::{Answer, Refusal, Session, held};
-
-#[cfg(not(tisty_flag = "plugins"))]
-fn backs_at(home: &Path) -> impl Fn(&Installed, &Package) -> bool + '_ {
-    tisty_plugin::backing::judging(home, &[])
-}
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

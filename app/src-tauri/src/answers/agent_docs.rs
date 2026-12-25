@@ -411,7 +411,6 @@ fn one_place(session: &Session, file: &str, at: &str) -> Answer<(PathBuf, Target
     Ok((opened.data, target, piece))
 }
 
-#[cfg(tisty_flag = "plugins")]
 pub(crate) struct Spot {
     pub(crate) data: PathBuf,
     pub(crate) ledger: Ledger,
@@ -427,7 +426,6 @@ pub(crate) struct Spot {
     pub(crate) alone: bool,
 }
 
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn spot(
     session: &Session,
     homes: &Homes,

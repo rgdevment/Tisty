@@ -2,7 +2,6 @@ import { fencesIn, finished } from "tisty-editor/read";
 import { finishingAnswered, finishingAsked, type Unfinished } from "./api/app";
 import type { OpenPlugin } from "./api/pluginOpened";
 import { pluginsInForce } from "./api/plugins";
-import { PLUGINS } from "./featureFlags";
 import { meantDrawn } from "./plugins/handed";
 import { lentAmong } from "./plugins/lending";
 import {
@@ -23,7 +22,6 @@ type InForce = {
 };
 
 const inForce = async (): Promise<InForce> => {
-  if (!PLUGINS) return { plugins: [], went: [] };
   const [plugins, went] = await Promise.all([pluginsInForce().catch(() => null), askWent()]);
   return { plugins: plugins ?? [], went };
 };

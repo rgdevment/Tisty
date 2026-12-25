@@ -406,9 +406,7 @@ fn carrying_now(session: &Mutex<Session>) -> Answer<Carrying> {
         kept_by: said.and_then(|one| one.named),
         asked: config.sync.is_some(),
         greets: !config.welcomed(),
-        meets_plugins: cfg!(tisty_flag = "plugins")
-            && config.welcomed()
-            && config.plugins_met != Some(true),
+        meets_plugins: config.welcomed() && config.plugins_met != Some(true),
         last: config.synced_at.map(|at| at.to_string()),
         heard: config.heard_at.map(|at| at.to_string()),
         open,

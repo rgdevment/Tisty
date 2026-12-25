@@ -8,12 +8,10 @@ const ipc = vi.hoisted(() => ({
   parts: (): Promise<unknown> => Promise.resolve([]),
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args?: { id?: string }) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     switch (cmd) {
       case "settle_in":
         return Promise.resolve({ ran: true, brought: false, agrees: true });

@@ -4,13 +4,11 @@ use std::sync::Mutex;
 pub use tisty_session::finding::Sought;
 pub use tisty_session::finding::{Where, plain, weight_of, where_it_lies};
 
-#[cfg(tisty_flag = "plugins")]
 use tisty_core::api::syncing::holes;
 
 use crate::{Answer, Session, elsewhere, held, vouching};
 
 // What a cloud left in the place of a file it freed says when it was freed, not when the file changed.
-#[cfg(tisty_flag = "plugins")]
 pub fn changed_at(
     reference: &str,
     data: &std::path::Path,

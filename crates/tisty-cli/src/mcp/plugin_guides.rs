@@ -9,7 +9,7 @@ use tisty_plugin::guide::{self, GUIDE};
 use tisty_plugin::health::Marks;
 use tisty_plugin::manifest::{Manifest, id_well_formed};
 use tisty_plugin::package::{Package, sha256};
-use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
+use tisty_plugin::record::{Installed, RECORDS};
 
 use super::catalogue::{SECTIONED_PAST, size};
 use super::jsonrpc::said_alone;
@@ -143,7 +143,7 @@ fn held(paths: &Paths, record: &Installed) -> Result<Package, String> {
 fn listed(paths: &Paths, offering: Vec<Installed>) -> String {
     let standing: Vec<Installed> = offering
         .into_iter()
-        .filter(|record| !cfg!(tisty_flag = "plugins") || held(paths, record).is_ok())
+        .filter(|record| held(paths, record).is_ok())
         .collect();
     indexed(&standing)
 }
@@ -169,11 +169,11 @@ fn read_guide(paths: &Paths, record: &Installed, lang: Option<&str>) -> Result<S
         .and_then(guide::in_tongue)
         .filter(|file| record.guides.contains_key(file))
         .unwrap_or_else(|| GUIDE.to_owned());
-    let bytes = match cfg!(tisty_flag = "plugins") {
-        true => held(paths, record)?.guides().get(&file).cloned(),
-        false => std::fs::read(paths.plugins().join(PACKAGES).join(&record.id).join(&file)).ok(),
-    }
-    .ok_or_else(|| format!("The guide of `{}` is missing on disk.", record.id))?;
+    let bytes = held(paths, record)?
+        .guides()
+        .get(&file)
+        .cloned()
+        .ok_or_else(|| format!("The guide of `{}` is missing on disk.", record.id))?;
     as_approved(record, &file, &bytes)
 }
 

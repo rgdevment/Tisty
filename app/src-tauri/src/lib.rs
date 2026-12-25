@@ -26,7 +26,7 @@ mod handed;
 mod handlers;
 mod hearing;
 mod herald;
-#[cfg(all(test, tisty_flag = "plugins"))]
+#[cfg(test)]
 mod housed;
 mod identity;
 mod leaving;
@@ -43,67 +43,39 @@ mod pdf;
 mod pieces;
 mod platform;
 mod plugged;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_agents;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge_platform;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_capture;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_cards;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_copy;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_create;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_docs;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_health;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_items;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_journal;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_keys;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_lending;
-mod plugin_native;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_own;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_rounds;
-#[cfg(all(test, tisty_flag = "plugins"))]
+#[cfg(test)]
 #[path = "plugin_samples_test.rs"]
 mod plugin_samples;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_save;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_secrets;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_sheets;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_swap;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_trees;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_watch;
+mod plugin_went;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -630,7 +602,6 @@ async fn leave_here(
         runs::ended();
         // This way out raises no exit event, so what a plugin runs is let go here.
         Current.let_go_of_all();
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::notices_gone();
         std::process::exit(0);
     }
@@ -818,7 +789,6 @@ pub(crate) fn opened(
         .store(came_back, std::sync::atomic::Ordering::SeqCst);
     answers::settings::appearance(app, session.config.theme);
     app.manage(answers::drafting::Drafts::of(&session.paths));
-    #[cfg(tisty_flag = "plugins")]
     {
         let home = session.paths.plugins();
         plugin_bundled::moved_home(session.paths.cache(), &home);
@@ -993,7 +963,6 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
                 Current.let_go_of_all();
-                #[cfg(tisty_flag = "plugins")]
                 {
                     app.state::<plugin_launch::Launch>().left();
                     plugin_bridge::notices_gone();

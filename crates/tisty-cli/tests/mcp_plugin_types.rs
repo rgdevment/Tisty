@@ -180,7 +180,7 @@ impl Served {
     }
 }
 
-#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
+#[cfg(tisty_flag = "community_plugins")]
 mod on {
     use super::*;
 
@@ -1047,38 +1047,7 @@ mod on {
     }
 }
 
-#[cfg(not(tisty_flag = "plugins"))]
-mod off {
-    use super::*;
-
-    #[test]
-    fn a_guide_installed_changes_no_read_without_the_flag() {
-        let served = Served::new();
-        let file = served.person().writes_doc(&marked(BODY));
-        let read = |view: &str| served.reads(&file, view);
-        let views = ["content", "marks", "markdown", "table", "card"];
-        let was = (views.map(read), served.resource(&file));
-
-        served.installs_with_a_guide(&[declared("person", "none", "no", false)]);
-
-        assert_eq!((views.map(read), served.resource(&file)), was);
-    }
-
-    #[test]
-    fn an_installed_plugin_changes_nothing_without_the_flag() {
-        let served = Served::new();
-        served.installs(&[declared("person", "none", "no", false)]);
-        let file = served.person().writes_doc(&marked(BODY));
-
-        let patched = served.patches(&file, "uno", "dos");
-        let made = served.call("doc_create", json!({ "body": marked("# Otra\n\nuno\n") }));
-
-        assert!(!refused(&patched), "{patched}");
-        assert!(!refused(&made), "{made}");
-    }
-}
-
-#[cfg(all(tisty_flag = "plugins", not(tisty_flag = "community_plugins")))]
+#[cfg(not(tisty_flag = "community_plugins"))]
 mod officials_alone {
     use super::*;
 

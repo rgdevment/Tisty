@@ -13,6 +13,8 @@ const ipc = vi.hoisted(() => ({
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     ipc.calls.push({ cmd, args: args ?? {} });
     return ipc.answer(cmd, args ?? {});
   },
@@ -40,7 +42,6 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: () => Promise.resolve() }
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: true,
-  PLUGINS: false,
 }));
 
 vi.mock("@tauri-apps/api/webview", () => ({

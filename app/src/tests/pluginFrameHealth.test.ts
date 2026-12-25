@@ -7,10 +7,6 @@ vi.mock("../api/plugins", () => ({
   pluginFailed: vi.fn(async () => "again"),
   pluginsOpen: vi.fn(async () => []),
 }));
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginFailed, pluginsHear } from "../api/plugins";

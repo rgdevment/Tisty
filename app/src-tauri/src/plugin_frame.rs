@@ -112,7 +112,6 @@ impl Live {
         true
     }
 
-    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
     pub fn keep(&self, open: impl IntoIterator<Item = (String, Served)>) {
         let fresh = open
             .into_iter()
@@ -124,7 +123,6 @@ impl Live {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh;
     }
 
-    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -132,7 +130,7 @@ impl Live {
             .remove(id);
     }
 
-    #[cfg(all(test, tisty_flag = "plugins"))]
+    #[cfg(test)]
     pub(crate) fn folder(&self, id: &str) -> Option<PathBuf> {
         self.served(id).map(|one| one.folder)
     }
@@ -328,7 +326,7 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
 
 pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
     use tauri::Manager;
-    if !crate::plugin_native::plugins_run_here() {
+    if !crate::plugin_went::plugins_run_here() {
         return building;
     }
     building
@@ -352,7 +350,6 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> t
 }
 
 // What the plugins keep while Tisty runs: what they hear, what was approved, the calls running and their health.
-#[cfg(tisty_flag = "plugins")]
 pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     building
         .manage(crate::plugin_events::Hearing::default())
@@ -369,11 +366,6 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())
         .manage(crate::answers::directory::Browsing::default())
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
 }
 
 #[cfg(test)]

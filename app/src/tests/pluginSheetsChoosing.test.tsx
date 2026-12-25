@@ -16,11 +16,6 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-
 import { adopt, fill, t } from "../locales";
 import { setOpen, setRunner } from "../plugins/host";
 import { sheetChoices } from "../plugins/pluginChoices";
@@ -163,7 +158,7 @@ describe("the sheets card in Settings", () => {
     expect(screen.getByText(t("diary"))).toBeTruthy();
   });
 
-  it("names the row of the agents folder and Tisty as its option for no plugin", async () => {
+  it("names the row of the agents folder, with none as an option only while nobody shows it", async () => {
     await showing([way({ kind: FOLDER, plugin: undefined, others: ["other"] })]);
     render(<PluginSheets fail={vi.fn()} />);
 
@@ -172,7 +167,14 @@ describe("the sheets card in Settings", () => {
       within(screen.getByRole("combobox"))
         .getAllByRole("option")
         .map((one) => one.textContent),
-    ).toEqual([t("pluginSheetTisty"), "Name of other"]);
+    ).toEqual([t("pluginSheetNobody"), "Name of other"]);
+
+    await showing([way({ kind: FOLDER, plugin: "scribe", others: ["other"] })]);
+    expect(
+      within(screen.getByRole("combobox"))
+        .getAllByRole("option")
+        .map((one) => one.textContent),
+    ).toEqual(["Name of scribe", "Name of other"]);
   });
 
   it.each([
@@ -266,12 +268,12 @@ describe("the question about a plugin that is new", () => {
     ).toBeTruthy();
   });
 
-  it("names Tisty when no plugin shows the agents folder now", async () => {
+  it("says that no plugin shows the agents folder now", async () => {
     await showing([way({ kind: FOLDER, plugin: undefined, others: ["other"], fresh: ["other"] })]);
     render(<PluginSheetAsk />);
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(fill("pluginSheetAskNow", t("pluginSheetTisty")))).toBeTruthy();
+    expect(within(dialog).getByText(t("pluginSheetAskNobody"))).toBeTruthy();
     expect(within(dialog).getByText(fill("pluginSheetAskTitle", t("agentsName")))).toBeTruthy();
   });
 

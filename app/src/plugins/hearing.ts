@@ -1,7 +1,6 @@
 import { onTold } from "../api/events";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginsHear } from "../api/plugins";
-import { PLUGINS } from "../featureFlags";
 import type { Bridge } from "./bridge";
 import { type EventKind, type Hall, kindsOf, openHall, UNSAID } from "./events";
 
@@ -42,7 +41,6 @@ export function hearTheCore(timeoutMs?: number): Hall {
   let latest: string[] = [];
   let sending: Promise<void> = Promise.resolve();
   const hall = openHall(timeoutMs, (kinds: ReadonlySet<EventKind>) => {
-    if (!PLUGINS) return;
     latest = [...kinds];
     sending = sending.then(() => pluginsHear(latest)).catch(() => undefined);
     if (kinds.size && !stopping) {

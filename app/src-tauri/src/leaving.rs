@@ -317,7 +317,6 @@ pub fn unreach() -> std::io::Result<bool> {
 
 pub(crate) fn unreach_system() -> std::io::Result<bool> {
     // Named by a file of this folder alone, so a sandbox lets go of its own and of no other's.
-    #[cfg(tisty_flag = "plugins")]
     if let Ok(paths) = tisty_core::Paths::resolve() {
         crate::plugin_secrets::forget_all(&paths.private());
     }

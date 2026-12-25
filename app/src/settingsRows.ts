@@ -1,10 +1,10 @@
 import { anyDocumentType } from "./anyDocumentType";
 import { materialHere } from "./backing";
-import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
+import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY } from "./featureFlags";
 import { t } from "./locales";
 import { agentsWork } from "./plugins/agentsWork";
 import { anySheetWay } from "./plugins/sheets";
-import { GROUPS, pageOf, shown } from "./settingsPages";
+import { GROUPS, pageOf } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
 import { dressNow, letsThrough, OFFERED, toneOf } from "./windowLook";
 
@@ -133,14 +133,12 @@ export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || age
 /// Whether the row is drawn here and now, so search never sends the person to one that is not there.
 export const offered = (id: RowId, types = anyDocumentType()): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
-  if (id === "diaryReach" && !PLUGINS) return false;
   if (id === "pluginsCommunity" && !COMMUNITY_PLUGINS) return false;
   if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
   if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
   if (id === "docTypes" && !types) return false;
   if (id === "rightBar" && !OFFERED.rightBar) return false;
-  if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
   return shelf === undefined || shelfOffered(shelf);
 };

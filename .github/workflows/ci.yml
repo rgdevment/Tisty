@@ -60,8 +60,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust_os == 'true'
     runs-on: ${{ matrix.os }}
-    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour. The flags build and test twice.
-    timeout-minutes: ${{ matrix.part == 'flags' && 40 || 25 }}
+    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -114,35 +114,19 @@ jobs:
       - name: The build with every flag on still builds
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
+          TISTY_FLAGS: relay,phone,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Every test and no filter: one behind a flag would be left out of a list of names, and nobody would know.
       - name: Every GUI test passes with every flag on
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
-        run: cargo nextest run -p tisty-gui
-      # The five official plugins ship before the community's: here what is not Tisty's own is refused, so its tests differ.
-      - name: The build with the official plugins alone still builds
-        if: matrix.part == 'flags'
-        env:
-          TISTY_FLAGS: plugins,-community_plugins
-        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-      - name: Every GUI test passes with the official plugins alone
-        if: matrix.part == 'flags'
-        env:
-          TISTY_FLAGS: plugins,-community_plugins
+          TISTY_FLAGS: relay,phone,community_plugins
         run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
       - name: No test left a store in the temp folder
         if: matrix.part != 'clippy'
         shell: bash
         run: node scripts/leftover-stores.mjs "$TEMP"
-      - name: The core and the window still build without the official plugins
-        if: matrix.part == 'clippy'
-        env:
-          TISTY_FLAGS: -brainsty_plugin,-agents_plugin
-        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
 
   # A macOS runner can keep a pull request waiting for hours, so the owner's own leave macOS to main, where the release requires it.
   test-mac:
@@ -179,17 +163,17 @@ jobs:
       - run: cargo nextest run --workspace --no-tests=pass
       - name: The build with every flag on still builds
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
+          TISTY_FLAGS: relay,phone,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Built with the probe, so the step after this one compiles nothing again.
       - name: Every GUI test passes with every flag on
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
+          TISTY_FLAGS: relay,phone,community_plugins
         run: cargo nextest run -p tisty-gui --features isolation-probe --no-fail-fast
       - name: WebKit holds a plugin's frame apart from the window
         timeout-minutes: 15
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
+          TISTY_FLAGS: relay,phone,community_plugins
           TISTY_ISOLATION_PROBE: 1
         run: cargo test -p tisty-gui --features isolation-probe --test isolation_macos
 
@@ -237,23 +221,8 @@ jobs:
       - name: Every test of the crates that read the flags passes with every flag on
         if: needs.changes.outputs.rust == 'true'
         env:
-          TISTY_FLAGS: relay,phone,plugins,community_plugins
-        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
-      - name: The same tests pass with the official plugins alone
-        if: needs.changes.outputs.rust == 'true'
-        env:
-          TISTY_FLAGS: plugins,-community_plugins
-        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
-      - name: The core still passes its tests without the official plugins
-        if: needs.changes.outputs.rust == 'true'
-        env:
-          TISTY_FLAGS: -brainsty_plugin,-agents_plugin
-        run: cargo nextest run -p tisty-flags -p tisty-core
-      - name: The CLI's Agents suites still pass without the official plugins
-        if: needs.changes.outputs.rust == 'true'
-        env:
-          TISTY_FLAGS: -brainsty_plugin,-agents_plugin
-        run: node app/scripts/agents-parity.mjs --mode off --only rust --package tisty-cli
+          TISTY_FLAGS: relay,phone,community_plugins
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli
       - name: news.json parses and matches version rules
         if: needs.changes.outputs.rust != 'true' && needs.changes.outputs.news_data == 'true'
         run: cargo test -p tisty-core --lib news
@@ -495,19 +464,15 @@ jobs:
         run: node --test scripts/plugins-rebuilt.test.mjs
       - name: Each plugin's code type-checks and its package is what that code builds, byte for byte
         run: node scripts/plugins-rebuilt.mjs
-      - name: The Agents parity harness does what its tests say
-        run: node --test scripts/agents-parity.test.mjs
-      - name: The Agents parity list names every agents suite in the window
-        run: node scripts/agents-parity.mjs --check
       - name: The light viewer's own tests
         run: pnpm --filter tisty-light-viewer test
       - name: The light viewer stays light, with no React, and the app has no Solid
         run: node scripts/light-viewer.mjs
 
 
-  # The window as no shipped build has it: without the official plugins, which ship on, and with the flags that ship off.
+  # The window as no shipped build has it: with the flags that ship off.
   window-by-flags:
-    name: frontend ${{ matrix.name }}
+    name: frontend with every flag on
     needs: changes
     if: >-
       needs.changes.outputs.window == 'true'
@@ -515,21 +480,11 @@ jobs:
       || needs.changes.outputs.locales_data == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: without the official plugins
-            flags: -brainsty_plugin,-agents_plugin
-          - name: with every flag on
-            flags: relay,phone,plugins,community_plugins
-          - name: with the official plugins alone
-            flags: plugins,-community_plugins
     defaults:
       run:
         working-directory: app
     env:
-      TISTY_FLAGS: ${{ matrix.flags }}
+      TISTY_FLAGS: relay,phone,community_plugins
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -889,7 +844,7 @@ jobs:
       - name: Bundle the installer
         working-directory: app
         run: pnpm exec tauri build --bundles nsis
-      - name: The official plugins go in only with their flag on
+      - name: The installer carries the five official plugins
         shell: bash
         run: |
           node --test scripts/installer-officials.test.mjs
@@ -966,7 +921,7 @@ jobs:
           - window: desktop-window
           - window: desktop-window-plugins
             named: plugins
-            flags: plugins,community_plugins
+            flags: community_plugins
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
       TISTY_FLAGS: ${{ matrix.flags }}

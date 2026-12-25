@@ -67,7 +67,7 @@ function Section({
   ...at
 }: Readonly<Omit<Props, "rows"> & { row: Extract<LaidRow, { is: "section" }> }>) {
   const { folder, scope = folder, depth, draw } = at;
-  // Tisty draws its own sections in the same folder for what the plugin left out.
+  // The section Tisty draws among them has a key of its own.
   const id = sectionKey(scope, `plugin:${row.id}`);
   const inner = { folder, scope: `${scope}/${row.id}`, depth: depth + 1, draw };
   const narrows = row.rows.some((one) => one.is === "tisty" && one.which === "skills-unused");

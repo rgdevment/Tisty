@@ -7,9 +7,7 @@ import {
   skillPlan,
   skillsShort,
   skillsToAll,
-  skillWhom,
   WHOM,
-  whomOfLevel,
 } from "../skillMaking";
 
 const ipc = vi.hoisted(() => ({
@@ -46,13 +44,8 @@ describe("the name of a skill", () => {
   });
 });
 
-describe("for whom a level is", () => {
-  it("keeps global and claude, and gives the shared folder to codex, the harness or anything else", () => {
-    expect(whomOfLevel("global")).toBe("global");
-    expect(whomOfLevel("claude")).toBe("claude");
-    expect(whomOfLevel("codex")).toBe("codex");
-    expect(whomOfLevel("dsh")).toBe("codex");
-    expect(whomOfLevel("gemini")).toBe("codex");
+describe("for whom a skill can be", () => {
+  it("offers all of them, Claude and the shared folder", () => {
     expect(WHOM).toEqual(["global", "claude", "codex"]);
   });
 });
@@ -80,15 +73,6 @@ describe("what the skills ask of the app", () => {
     expect(changes).toBe(1);
   });
 
-  it("changes for whom a skill is and tells the window", async () => {
-    await skillWhom("f.md", "global");
-    expect(ipc.calls[0]).toEqual({
-      cmd: "agents_skill_whom",
-      args: { file: "f.md", level: "global" },
-    });
-    expect(changes).toBe(1);
-  });
-
   it("gives the short skills to all and tells the window", async () => {
     await skillsToAll(["a.md", "b.md"]);
     expect(ipc.calls[0]).toEqual({
@@ -101,7 +85,6 @@ describe("what the skills ask of the app", () => {
   it("does not tell the window when the app refuses", async () => {
     ipc.answer = () => Promise.reject({ code: "agentSkillTaken" });
     await expect(skillNew("x", "d", "global", false)).rejects.toEqual({ code: "agentSkillTaken" });
-    await expect(skillWhom("f", "global")).rejects.toBeTruthy();
     await expect(skillsToAll(["f"])).rejects.toBeTruthy();
     expect(changes).toBe(0);
   });

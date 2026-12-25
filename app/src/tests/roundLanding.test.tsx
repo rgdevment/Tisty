@@ -14,10 +14,6 @@ const ipc = vi.hoisted(() => ({
 
 const drawn = vi.hoisted(() => ({ sidebar: 0 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
 vi.mock("../ui/Sidebar", async (real) => {
   const { default: Sidebar } = await real<typeof import("../ui/Sidebar")>();
   return {
@@ -83,6 +79,8 @@ const shot = (): Snapshot => ({
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     ipc.calls.push({ cmd, args: args ?? {} });
     switch (cmd) {
       case "settle_in":

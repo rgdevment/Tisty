@@ -277,7 +277,6 @@ pub(crate) fn taken_away(
 }
 
 /// The other copies of these documents, which stay here with nobody keeping them, and whether a paused agent is why.
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn staying(
     session: &Session,
     homes: &Homes,

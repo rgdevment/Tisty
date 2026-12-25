@@ -23,7 +23,7 @@ function Held({ add, start = [] }: Readonly<{ add?: React.ReactNode; start?: str
     <ul>
       <TreeSection
         id="section:a:skills"
-        label="agentGroupSkills"
+        named="Skills"
         depth={1}
         step={12}
         add={add}

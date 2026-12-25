@@ -5,7 +5,6 @@ mod chimes;
 mod command_reach;
 mod distros;
 mod file_stamp;
-#[cfg(tisty_flag = "plugins")]
 mod folder_guard;
 mod frame_guard;
 #[cfg(feature = "isolation-probe")]

@@ -10,12 +10,6 @@ pub struct Diagram {
     inside: Option<Range<usize>>,
 }
 
-/// Whether a plugin may take the diagrams of the page over, with their window. Where it may but cannot run, the window
-/// stands in for it: `tistyDrawsMermaid` in `app/src/plugins/handed.ts` says when.
-pub const fn handed_over() -> bool {
-    cfg!(tisty_flag = "plugins")
-}
-
 /// A piece a window of its own opens and writes back in its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]

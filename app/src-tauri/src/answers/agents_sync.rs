@@ -10,7 +10,7 @@ use tisty_core::{Op, State};
 pub(crate) use super::agent_rewrite::{rewritten, rewritten_by};
 use super::agents_gate::gate_of;
 use super::agents_homes::{self, Rooms, cannot, subfolders_made};
-use crate::plugin_native::{AGENTS, went};
+use crate::plugin_went::{AGENTS, went};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};

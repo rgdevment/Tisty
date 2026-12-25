@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => ({
-  on: true,
   asked: [] as { name: string; html: string; lent?: string[] }[],
   answered: [] as unknown[],
   looks: undefined as undefined | (() => Promise<unknown>),
@@ -10,12 +9,6 @@ const held = vi.hoisted(() => ({
   went: [] as string[],
 }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  get PLUGINS() {
-    return held.on;
-  },
-}));
 vi.mock("../api/app", () => ({
   finishingAsked: () => Promise.resolve(held.asked),
   finishingAnswered: (answers: unknown) => {
@@ -64,7 +57,6 @@ const fence = (language: string, source: string) =>
 type Answer = { name: string; html: string; notDrawn: number };
 
 beforeEach(() => {
-  held.on = true;
   held.asked = [];
   held.answered = [];
   held.blocks = [];
@@ -127,16 +119,6 @@ describe("finishing what is asked with what the plugins draw", () => {
     await finishWhatIsAsked();
     expect(held.blocks).toEqual([]);
     expect(held.answered).toEqual([[{ name: "a", html: "<p>hola</p>", notDrawn: 0 }]]);
-  });
-
-  it("asks no plugin with the flag off, and shares the code", async () => {
-    held.on = false;
-    held.asked = [{ name: "a", html: fence("charts", "a=1") }];
-    await finishWhatIsAsked();
-    expect(held.blocks).toEqual([]);
-    const [answers] = held.answered as [Answer[]];
-    expect(answers[0].html).toContain("a=1");
-    expect(answers[0].html).not.toContain("<svg");
   });
 
   it("shares anyway as code when asking the plugins fails", async () => {

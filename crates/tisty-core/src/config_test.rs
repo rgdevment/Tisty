@@ -1063,8 +1063,7 @@ fn community_plugins_load_only_in_a_build_that_takes_them_and_once_the_person_le
     assert!(!config.community_plugins());
 
     config.plugins_community = Some(true);
-    let taken = cfg!(tisty_flag = "plugins") && cfg!(tisty_flag = "community_plugins");
-    assert_eq!(config.community_plugins(), taken);
+    assert_eq!(config.community_plugins(), COMMUNITY_PLUGINS);
 
     config.plugins_community = Some(false);
     assert!(!config.community_plugins());

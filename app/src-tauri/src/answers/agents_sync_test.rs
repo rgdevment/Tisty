@@ -1352,7 +1352,7 @@ fn an_old_proposal_that_no_longer_fits_the_text_as_it_is_now_is_only_discarded()
 #[test]
 fn a_proposal_is_approved_and_discarded_with_agents_off_removed_or_stopped() {
     use crate::answers::agent_proposals::{approve, discard};
-    use crate::plugin_native::AGENTS;
+    use crate::plugin_went::AGENTS;
     use tisty_plugin::health::{Fault, HEALTH, Marks};
     use tisty_plugin::record::{REMOVED, TURNED_OFF};
 

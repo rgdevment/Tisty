@@ -7,7 +7,6 @@ import { shortLeft } from "../skillMaking";
 import SkillNew from "../ui/SkillNew";
 import SkillsShort from "../ui/SkillsShort";
 import SkillWhom from "../ui/SkillWhom";
-import SkillWhomChange from "../ui/SkillWhomChange";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -159,43 +158,6 @@ describe("making a skill", () => {
     render(<SkillNew here={false} onMade={() => {}} onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalledOnce();
-  });
-});
-
-describe("changing for whom a skill is", () => {
-  const save = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
-
-  it("starts on the current choice with Save off", () => {
-    render(<SkillWhomChange file="f.md" name="x" level="dsh" onClose={() => {}} />);
-    expect(screen.getByText("For whom is x")).toBeTruthy();
-    expect(radio(/Only the shared folder/).checked).toBe(true);
-    expect(save().disabled).toBe(true);
-  });
-
-  it("saves the new choice for the file and closes", async () => {
-    const onClose = vi.fn();
-    const heard = vi.fn();
-    window.addEventListener(AGENTS_CHANGED, heard);
-    render(<SkillWhomChange file="f.md" name="x" level="codex" onClose={onClose} />);
-    fireEvent.click(radio(/All your agents/));
-    expect(save().disabled).toBe(false);
-    fireEvent.click(save());
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(calls("agents_skill_whom")[0].args).toEqual({ file: "f.md", level: "global" });
-    expect(heard).toHaveBeenCalled();
-    window.removeEventListener(AGENTS_CHANGED, heard);
-  });
-
-  it("starts on the choice it was asked to and stays open when refused", async () => {
-    ipc.failing = { code: "agentSkillName" };
-    const onClose = vi.fn();
-    render(
-      <SkillWhomChange file="f.md" name="x" level="claude" start="global" onClose={onClose} />,
-    );
-    expect(radio(/All your agents/).checked).toBe(true);
-    fireEvent.click(save());
-    expect(await screen.findByText(/lowercase letters, digits and dashes/)).toBeTruthy();
-    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

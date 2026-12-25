@@ -192,7 +192,6 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         ToWindow::Stirred(None),
     ];
     here.extend(others.iter().map(|word| word.name().to_string()));
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::BlockWritten(crate::viewing::plugin_window::BlockWritten {
             via: String::new(),
@@ -202,37 +201,16 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .to_string(),
     );
     // The window names it in every build; only one with plugins ever sends it.
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("blockWritten".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::BlockLeaving(0).name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("blockLeaving".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginSettings(String::new()).name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginSettings".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginItems.name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginItems".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginPermission(None).name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginPermission".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginTrees.name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginTrees".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginsChanged(crate::viewing::plugin_setup::Changed::default())
             .name()
             .to_string(),
     );
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginsChanged".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginCapture(crate::plugin_capture::Handed {
             ticket: String::new(),
@@ -243,9 +221,6 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .name()
         .to_string(),
     );
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginCapture".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginDoc(crate::plugin_docs::Told {
             plugin: String::new(),
@@ -254,13 +229,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .name()
         .to_string(),
     );
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginDoc".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginRuns(Vec::new()).name().to_string());
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginRuns".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginTask(crate::plugin_tasks::Told {
             plugin: String::new(),
@@ -269,9 +238,6 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .name()
         .to_string(),
     );
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginTask".to_string());
-    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginNotice(crate::plugin_bridge::NoticePressed {
             plugin: String::new(),
@@ -280,8 +246,6 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         .name()
         .to_string(),
     );
-    #[cfg(not(tisty_flag = "plugins"))]
-    here.push("pluginNotice".to_string());
     here.extend(
         [
             "bringing", "carrying", "freeing", "material", "moving", "updating", "wiping",
@@ -329,7 +293,6 @@ fn no_file_but_to_window_emits_to_the_window_itself() {
     assert!(breaking.is_empty(), "{breaking:?}");
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn the_words_for_a_plugin_are_sent_as_plugin_capture_with_their_ticket_mode_and_text() {
     let word = ToWindow::PluginCapture(crate::plugin_capture::Handed {
@@ -345,7 +308,6 @@ fn the_words_for_a_plugin_are_sent_as_plugin_capture_with_their_ticket_mode_and_
     );
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn the_scripts_running_are_sent_as_plugin_runs_with_their_run_plugin_and_script() {
     let word = ToWindow::PluginRuns(vec![crate::plugin_bridge::process::going::Going {

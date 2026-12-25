@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import tisty from "../assets/tisty.svg";
 import { openLink } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { locale, t } from "../locales";
 import { headline, newsSeen, newsWaiting, toldFor } from "../news";
 import { changelogPage } from "../website";
@@ -21,7 +20,7 @@ export default function News() {
   if (!versions) return null;
   const told = toldFor(versions);
   // One dialog at a time: the plugins are presented once the news are closed, or with none to tell.
-  if (told.length === 0) return PLUGINS ? <MeetPlugins /> : null;
+  if (told.length === 0) return <MeetPlugins />;
 
   const close = () => {
     setVersions([]);

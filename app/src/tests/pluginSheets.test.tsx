@@ -28,7 +28,6 @@ vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
-  PLUGINS: true,
 }));
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 vi.mock("../api/plugins", () => ({

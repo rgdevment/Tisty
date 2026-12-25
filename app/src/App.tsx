@@ -6,12 +6,10 @@ import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
 import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
 import { deleteKey, hereChoices, NEW_DOC_KEY } from "./docMenus";
-import { PLUGINS } from "./featureFlags";
 import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
-import { AGENTS_PLUGIN } from "./officialPlugins";
 import { useAgentsWork } from "./plugins/agentsWork";
 import { finderOf } from "./plugins/finding";
 import PluginHost from "./plugins/PluginHost";
@@ -190,15 +188,13 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <CornerStack>
             <Layers parcels={desk.parcels.shown} />
             <News />
-            {AGENTS_PLUGIN && <AgentsKeeper />}
+            <AgentsKeeper />
             {agentsWork && <AgentsDropping />}
-            {PLUGINS && (
-              <PluginHost
-                onOpen={findAsked}
-                onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
-                groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-              />
-            )}
+            <PluginHost
+              onOpen={findAsked}
+              onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
+              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+            />
           </CornerStack>
           <FolderDropping folders={papers.folders} />
           <DropUndo />

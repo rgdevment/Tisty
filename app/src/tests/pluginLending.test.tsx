@@ -9,10 +9,6 @@ const rust = vi.hoisted(() => ({
   waits: null as null | Promise<void>,
 }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginCancel: vi.fn(async () => undefined),

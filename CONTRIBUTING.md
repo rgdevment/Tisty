@@ -344,14 +344,10 @@ written, with what it turns off and why. The backend reads it as
 `scripts/flags-tested.test.mjs` fails if a test behind a flag is left out:
 
 ```sh
-TISTY_FLAGS=relay,phone,plugins,community_plugins cargo clippy -p tisty-flags -p tisty-core \
+TISTY_FLAGS=relay,phone,community_plugins cargo clippy -p tisty-flags -p tisty-core \
   -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-TISTY_FLAGS=relay,phone,plugins,community_plugins cargo nextest run -p tisty-flags \
-  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
-TISTY_FLAGS=plugins,-community_plugins cargo nextest run -p tisty-flags \
-  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
-TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
-  -p tisty-flags -p tisty-core
+TISTY_FLAGS=relay,phone,community_plugins cargo nextest run -p tisty-flags \
+  -p tisty-core -p tisty-cli -p tisty-gui
 ```
 
 Turning `relay` on for good also brings back what `PRIVACY.md` and the help said
@@ -367,9 +363,12 @@ version published from its own repository, with the sha256 of its `.zip`:
 { "agents": { "version": "1.2.0", "sha256": "…" } }
 ```
 
-With one fixed, run this once before you build with the `plugins` flag. It
-downloads the `.zip` and checks its signature; the build itself never reaches
-the network, and says so when the `.zip` is missing:
+Agents, Brainsty, Diagrams, Diary and Ideas live only there: Tisty draws nothing
+in their place, and says so with a way back while one is shut.
+
+With one fixed, run this once before you build. It downloads the `.zip` and
+checks its signature; the build itself never reaches the network, and says so
+when the `.zip` is missing:
 
 ```sh
 cargo run -p tisty-officials

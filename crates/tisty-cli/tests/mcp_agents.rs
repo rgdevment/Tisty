@@ -1913,36 +1913,19 @@ fn agents_turned_off_or_removed_takes_no_new_proposal_and_says_where_to_turn_it_
         ];
         for (body, agent) in new_files() {
             let args = json!({ "body": body, "agent": agent });
-            if cfg!(tisty_flag = "plugins") {
-                served.refuses_by("doc_create", args.clone(), &[SETTINGS]);
-                let said = served.call("doc_create", args);
-                assert!(
-                    text_of(&said).starts_with("Nothing was proposed."),
-                    "{said}"
-                );
-            } else {
-                served.proposes("doc_create", args);
-            }
+            served.refuses_by("doc_create", args.clone(), &[SETTINGS]);
+            let said = served.call("doc_create", args);
+            assert!(
+                text_of(&said).starts_with("Nothing was proposed."),
+                "{said}"
+            );
         }
         for args in edits {
-            if cfg!(tisty_flag = "plugins") {
-                served.refuses_by("doc_edit", args, &[SETTINGS]);
-            } else {
-                let alone = Served::new();
-                alone.agents_went(mark);
-                let mut args = args;
-                args["doc"] = json!(alone.rule);
-                alone.proposes("doc_edit", args);
-                assert!(alone.proposal().is_some(), "{mark}");
-            }
+            served.refuses_by("doc_edit", args, &[SETTINGS]);
         }
-        if cfg!(tisty_flag = "plugins") {
-            assert!(served.state().drafts.is_empty(), "{mark}");
-            assert!(served.state().proposals.is_empty(), "{mark}");
-            assert_eq!(served.proposals_written(), 0, "{mark}");
-        } else {
-            assert!(!served.state().drafts.is_empty(), "{mark}");
-        }
+        assert!(served.state().drafts.is_empty(), "{mark}");
+        assert!(served.state().proposals.is_empty(), "{mark}");
+        assert_eq!(served.proposals_written(), 0, "{mark}");
     }
 }
 
@@ -2016,16 +1999,12 @@ fn other_writes_refused_while_agents_is_off_never_ask_for_a_proposal() {
             ),
         ];
         for (name, args) in cases {
-            if cfg!(tisty_flag = "plugins") {
-                served.refuses_by(name, args.clone(), &[SETTINGS]);
-                let said = served.call(name, args.clone());
-                assert!(
-                    !text_of(&said).contains("propose it with"),
-                    "{args}: {said}"
-                );
-            } else {
-                served.refuses(name, args);
-            }
+            served.refuses_by(name, args.clone(), &[SETTINGS]);
+            let said = served.call(name, args.clone());
+            assert!(
+                !text_of(&said).contains("propose it with"),
+                "{args}: {said}"
+            );
         }
     }
 }
@@ -2043,22 +2022,19 @@ fn a_proposal_already_waiting_stays_and_is_read_without_the_promise_of_the_next_
 
         let more =
             json!({ "doc": served.rule, "mode": "append", "content": "Ask before deleting." });
-        if cfg!(tisty_flag = "plugins") {
-            let said = served.call("doc_edit", more);
-            assert_eq!(said["result"]["isError"], true, "{said}");
-            assert!(text_of(&said).contains(SETTINGS), "{said}");
-            assert_eq!(served.proposal().as_deref(), Some(waiting.as_str()));
-            assert_eq!(served.proposals_written(), 1);
-        }
+        let said = served.call("doc_edit", more);
+        assert_eq!(said["result"]["isError"], true, "{said}");
+        assert!(text_of(&said).contains(SETTINGS), "{said}");
+        assert_eq!(served.proposal().as_deref(), Some(waiting.as_str()));
+        assert_eq!(served.proposals_written(), 1);
 
         let read = served.call("workspace_read", json!({ "doc": served.rule }));
         let shown = &read["result"]["structuredContent"]["proposal"];
         assert_eq!(shown["body"], waiting.as_str(), "{read}");
         let told = read.to_string();
         assert!(told.contains("waits beside this approved text"), "{told}");
-        let off = cfg!(tisty_flag = "plugins");
-        assert_eq!(told.contains("goes on top"), !off, "{told}");
-        assert_eq!(told.contains("takes no other proposal"), off, "{told}");
+        assert!(!told.contains("goes on top"), "{told}");
+        assert!(told.contains("takes no other proposal"), "{told}");
     }
 }
 
@@ -2148,7 +2124,7 @@ fn a_write_into_agents_around_common_documents_never_asks_for_a_proposal_while_i
         for (name, args) in cases {
             let said = served.call(name, args.clone());
             assert_eq!(said["result"]["isError"], true, "{name} {args}: {said}");
-            if cfg!(tisty_flag = "plugins") && text_of(&said).contains("propose it with") {
+            if text_of(&said).contains("propose it with") {
                 asked.push(format!("{name} {args}"));
             }
         }

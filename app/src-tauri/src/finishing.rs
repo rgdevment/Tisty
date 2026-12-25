@@ -23,15 +23,8 @@ pub struct Lent {
 }
 
 impl Lent {
-    #[cfg(tisty_flag = "plugins")]
     fn of(app: &tauri::AppHandle, page: Unfinished) -> Self {
         let lent = crate::plugin_lending::as_shared(app, &page.name);
-        Self { page, lent }
-    }
-
-    #[cfg(not(tisty_flag = "plugins"))]
-    fn of(_: &tauri::AppHandle, page: Unfinished) -> Self {
-        let lent = Vec::new();
         Self { page, lent }
     }
 }

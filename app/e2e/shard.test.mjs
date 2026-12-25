@@ -46,6 +46,6 @@ test("the cases of plugins run apart, all of them, in a window built with the fl
   const legs = jobs["desktop-shards"].strategy.matrix.include.filter((leg) => !leg.shard);
   assert.equal(legs.length, 1);
   const built = jobs["desktop-build"].strategy.matrix.include.find((one) => one.window === legs[0].window);
-  assert.deepEqual(built.flags.split(","), ["plugins", "community_plugins"]);
+  assert.equal(built.flags, "community_plugins");
   assert.ok(jobs["desktop-shards"].steps.some((step) => step.run === "pnpm run e2e --plugins" && step.if === "${{ !matrix.shard }}"));
 });

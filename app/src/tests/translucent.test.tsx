@@ -10,7 +10,6 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: core.invoke }));
 vi.mock("../backing", () => ({ useMaterialHere: () => material.here }));
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
   COMMUNITY_PLUGINS: true,
 }));
 

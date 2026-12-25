@@ -33,15 +33,13 @@ fn where_no_plugin_can_run_none_went_whatever_the_person_did_before() {
 }
 
 #[test]
-fn a_build_without_plugins_loses_nothing_of_its_own() {
+fn an_official_goes_only_where_plugins_run() {
     let plugins = tempfile::tempdir().unwrap();
     marked(plugins.path(), REMOVED, AGENTS);
 
     assert_eq!(went(plugins.path(), AGENTS), plugins_run_here());
-    assert!(cfg!(tisty_flag = "plugins") || !plugins_run_here());
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn the_window_is_told_each_official_that_went_and_never_one_that_tisty_stopped() {
     use tisty_plugin::health::{Fault, HEALTH, Marks};
@@ -61,7 +59,6 @@ fn the_window_is_told_each_official_that_went_and_never_one_that_tisty_stopped()
     assert_eq!(all_that_went(plugins.path()), told);
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn each_official_goes_only_by_the_hand_of_the_person_and_never_where_it_cannot_run() {
     use tisty_plugin::health::{Fault, HEALTH, Marks};

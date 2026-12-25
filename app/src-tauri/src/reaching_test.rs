@@ -267,7 +267,6 @@ fn a_new_address_on_the_account_keeps_the_key_its_sealed_cloud_was_built_with() 
     );
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn the_secrets_of_plugins_are_noted_beside_them_each_folder_of_tisty_apart() {
     let (one, other) = (Path::new("/a/private"), Path::new("/b/private"));

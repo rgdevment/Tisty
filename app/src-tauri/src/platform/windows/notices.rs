@@ -9,7 +9,6 @@ use windows::core::HSTRING;
 
 use crate::booking::{Book, Ring};
 use crate::platform::{Current, Notices};
-#[cfg(tisty_flag = "plugins")]
 use crate::platform::{Notice, Shows};
 
 impl Notices for Current {
@@ -28,17 +27,14 @@ impl Notices for Current {
 
     fn listen(&self, _app: &AppHandle) {}
 
-    #[cfg(tisty_flag = "plugins")]
     fn shows(&self) -> Shows {
         joined();
         let setting = Toasts::here().notifier().and_then(|one| one.Setting());
         plugins::shows(setting.ok())
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn ask(&self) {}
 
-    #[cfg(tisty_flag = "plugins")]
     fn show(&self, notice: &Notice) -> bool {
         joined();
         plugins::shown(notice)
@@ -52,14 +48,12 @@ impl Notices for Current {
             .is_ok()
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn withdraw(&self, _plugins: &[String]) {
         joined();
         let _ = plugins::withdrawn();
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 mod plugins {
     use windows::UI::Notifications::{
         NotificationSetting, ToastNotification, ToastNotificationManager,

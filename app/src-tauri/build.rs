@@ -8,8 +8,8 @@ use tisty_plugin::package::Package;
 use tisty_plugin::published::{self, BROUGHT, PINS};
 
 fn main() {
-    let flags = tisty_flags::emit();
-    officials_staged(flags.iter().any(|one| one.name == "plugins" && one.on));
+    tisty_flags::emit();
+    officials_staged();
     tisty_locales::emit(&["native"]);
     println!("cargo:rustc-env=TISTY_BUILD={}", build_id());
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
@@ -21,18 +21,15 @@ fn main() {
 }
 
 // Before `tauri_build`, which copies what `tauri.conf.json` names, as the bundler does after it.
-fn officials_staged(on: bool) {
+fn officials_staged() {
     let (plugins, into) = (Path::new("../../core-plugins"), Path::new("officials"));
-    let brought = match on {
-        true => published::brought(Path::new(""))
-            .unwrap_or_else(|why| panic!("\nan official could not be taken in: {why}\n")),
-        false => Default::default(),
-    };
-    let ids = officials::staged(plugins, &brought, into, on)
+    let brought = published::brought(Path::new(""))
+        .unwrap_or_else(|why| panic!("\nan official could not be taken in: {why}\n"));
+    let ids = officials::staged(plugins, &brought, into)
         .unwrap_or_else(|why| panic!("\nthe officials could not be laid down: {why}\n"));
     let lacking = lacking(ids.iter().map(String::as_str));
     assert!(
-        !on || lacking.is_empty(),
+        lacking.is_empty(),
         "\nthis build would go out without {}\n",
         lacking.join(", ")
     );

@@ -10,10 +10,6 @@ vi.mock("mermaid", () => ({
     }),
   },
 }));
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async () => null,
   convertFileSrc: (path: string) => path,

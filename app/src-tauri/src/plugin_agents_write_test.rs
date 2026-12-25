@@ -12,7 +12,7 @@ use crate::answers::agents_sync::tests::{
     put, room, snapshot,
 };
 use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend};
-use crate::plugin_native::plugins_run_here;
+use crate::plugin_went::plugins_run_here;
 use tisty_core::Op;
 use tisty_core::agents::{Event, GLOBAL, Tools, Trigger, hook_doc};
 use tisty_plugin::manifest::{Reach, Root};

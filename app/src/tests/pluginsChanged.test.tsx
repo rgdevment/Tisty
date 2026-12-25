@@ -2,7 +2,6 @@ import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Told } from "../api/events";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { PLUGINS } from "../featureFlags";
 
 type Heard = (said: { payload: Told["pluginsChanged"] }) => void;
 
@@ -51,7 +50,7 @@ beforeEach(() => {
 afterEach(() => setOpen(null));
 
 describe("what a plugin's own window changed, heard where its frames run", () => {
-  it.runIf(PLUGINS)("asks for the open list again and lets go of the one that left", async () => {
+  it("asks for the open list again and lets go of the one that left", async () => {
     render(<PluginHost />);
     await waitFor(() => expect(openPlugins()).toHaveLength(2));
     open.mockResolvedValue([plugin("other")]);
@@ -61,25 +60,22 @@ describe("what a plugin's own window changed, heard where its frames run", () =>
     await waitFor(() => expect(openPlugins().map((one) => one.id)).toEqual(["other"]));
   });
 
-  it.runIf(PLUGINS)(
-    "lets go of the frames of a stopped plugin that the list brings back",
-    async () => {
-      render(<PluginHost />);
-      await waitFor(() => expect(heard.has("pluginsChanged")).toBe(true));
-      const [stopped, other] = [vi.fn(), vi.fn()];
-      const release = [held("acme", stopped), held("other", other)];
+  it("lets go of the frames of a stopped plugin that the list brings back", async () => {
+    render(<PluginHost />);
+    await waitFor(() => expect(heard.has("pluginsChanged")).toBe(true));
+    const [stopped, other] = [vi.fn(), vi.fn()];
+    const release = [held("acme", stopped), held("other", other)];
 
-      await changed({ plugin: "acme", taken: null, stopped: true });
-      await waitFor(() => expect(open).toHaveBeenCalled());
-      await act(async () => undefined);
+    await changed({ plugin: "acme", taken: null, stopped: true });
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    await act(async () => undefined);
 
-      expect(openPlugins().map((one) => one.id)).toEqual(["acme", "other"]);
+    expect(openPlugins().map((one) => one.id)).toEqual(["acme", "other"]);
 
-      expect(stopped).toHaveBeenCalledTimes(1);
-      expect(other).not.toHaveBeenCalled();
-      for (const done of release) done();
-    },
-  );
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+    for (const done of release) done();
+  });
 
   it("does not let the plugin ask again for a file the person took back there", async () => {
     render(<PluginHost />);

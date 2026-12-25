@@ -6,7 +6,6 @@ import type { Papers } from "../core";
 import { fireAll } from "../dropLater";
 import { AT_A_GLANCE, SHOWN } from "../glance";
 import { fill, filled, perCount, t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
 import { sure } from "../sure";
 import Docs from "../ui/Docs";
 import { SETTLING_MS } from "../ui/Sure";
@@ -75,12 +74,10 @@ const ipc = vi.hoisted(() => ({
   calls: [] as string[],
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
 vi.mock("@tauri-apps/api/core", async () => ({
   invoke: (await import("./opened")).opening((cmd: string, args?: Record<string, unknown>) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     ipc.calls.push(cmd);
     return ipc.answer(cmd, args ?? {});
   }),
@@ -1115,19 +1112,16 @@ describe("duplicating a document", () => {
 });
 
 describe("nothing filed yet", () => {
-  it.skipIf(!AGENTS_PLUGIN)(
-    "has nowhere to file anything yet, and shows only Agents, unbrought, and the unfiled shelf",
-    () => {
-      render(<Tree papers={{ folders: [], docs: [] }} onOpen={vi.fn()} onFile={vi.fn()} />);
+  it("has nowhere to file anything yet, and shows only Agents, unbrought, and the unfiled shelf", () => {
+    render(<Tree papers={{ folders: [], docs: [] }} onOpen={vi.fn()} onFile={vi.fn()} />);
 
-      expect(screen.getByRole("button", { name: t("unfiled") })).toBeTruthy();
-      expect(
-        screen.getByRole("button", { name: `${t("agentsName")} — ${t("agentsUnbroughtSaid")}` }),
-      ).toBeTruthy();
-      expect(screen.getAllByRole("button")).toHaveLength(3);
-      expect(screen.getByText(t("noDocsYet"))).toBeTruthy();
-    },
-  );
+    expect(screen.getByRole("button", { name: t("unfiled") })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `${t("agentsName")} — ${t("agentsUnbroughtSaid")}` }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    expect(screen.getByText(t("noDocsYet"))).toBeTruthy();
+  });
 
   it("says there is nothing yet, rather than showing an empty shelf and no words", () => {
     render(<Tree papers={{ folders: [], docs: [] }} onOpen={vi.fn()} onFile={vi.fn()} />);

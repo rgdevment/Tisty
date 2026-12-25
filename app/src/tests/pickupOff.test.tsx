@@ -11,7 +11,6 @@ import type { Chosen } from "../views";
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
-  PLUGINS: false,
 }));
 const wire = vi.hoisted(() => ({ invoke: vi.fn(), relayCard: vi.fn(), listen: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({

@@ -1,15 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AGENTS_ICON, AGENTS_NAME } from "../agentsSync";
-import type { Folded, Papers } from "../core";
 import { type Desk, DeskProvider } from "../desk";
 import { showAll } from "../hiding";
 import { adopt } from "../locales";
 import { shortLeft } from "../skillMaking";
-import SideLibrary from "../ui/SideLibrary";
 import SkillsShort from "../ui/SkillsShort";
-import SkillWhomChange from "../ui/SkillWhomChange";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as string[],
@@ -94,109 +89,6 @@ describe("the review of the skills Claude Code does not get", () => {
     fireEvent.click(screen.getByRole("button", { name: "Give them to all" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(ipc.calls).toContain("agents_skills_to_all");
-    expect(desk.papersChanged).not.toHaveBeenCalled();
-  });
-});
-
-describe("saving for whom a skill is", () => {
-  it("reloads the papers after saving and then closes", async () => {
-    const onClose = vi.fn(() => ipc.order.push("close"));
-    render(withDesk(<SkillWhomChange file="f.md" name="x" level="codex" onClose={onClose} />));
-    fireEvent.click(screen.getByRole("radio", { name: /All your agents/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(desk.papersChanged).toHaveBeenCalledOnce();
-    expect(ipc.order).toEqual(["papersChanged", "close"]);
-  });
-
-  it("saves and closes without a desk", async () => {
-    const onClose = vi.fn();
-    render(<SkillWhomChange file="f.md" name="x" level="codex" onClose={onClose} />);
-    fireEvent.click(screen.getByRole("radio", { name: /All your agents/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  });
-});
-
-describe("making a skill from the library", () => {
-  const folder = (id: string, name: string, parent: string | null, more: Partial<Folded> = {}) =>
-    ({
-      id,
-      name,
-      parent,
-      icon: null,
-      color: null,
-      holds: 0,
-      archived: false,
-      away: false,
-      ...more,
-    }) satisfies Folded;
-
-  const PAPERS: Papers = {
-    folders: [
-      folder("A", AGENTS_NAME, null, { icon: AGENTS_ICON }),
-      folder("G", "Global", "A", { holds: 1 }),
-    ],
-    docs: [
-      {
-        id: "d1",
-        file: "f-d1",
-        title: "Tono",
-        folder: "G",
-        archived: false,
-        away: false,
-        wrote: "2026-11-19T10:00:00Z",
-      },
-    ],
-  };
-
-  const hands = () => ({
-    onLean: vi.fn(),
-    onChoose: vi.fn(() => ipc.order.push("choose")),
-    onHere: vi.fn(),
-    onMove: vi.fn(),
-    onFile: vi.fn(),
-    onFolderMenu: vi.fn(),
-    onDocMenu: vi.fn(),
-    onDocsMenu: vi.fn(),
-    onHereMenu: vi.fn(),
-  });
-
-  const open = async (given: ReturnType<typeof hands>, withDeskOn: boolean) => {
-    const library = (
-      <SideLibrary papers={PAPERS} chosen={{ named: "docs" }} leaning="docs" {...given} />
-    );
-    render(withDeskOn ? withDesk(library) : library);
-    for (let round = 0; round < 6; round += 1) {
-      const shut = screen.queryAllByRole("button", { name: /^Open / });
-      if (shut.length === 0) break;
-      for (const one of shut) fireEvent.click(one);
-    }
-    return screen.findAllByRole("button", { name: "New skill" });
-  };
-
-  const make = async (pluses: HTMLElement[]) => {
-    fireEvent.click(pluses[0]);
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Name"), "x");
-    await user.type(screen.getByLabelText("What it is for"), "Does x");
-    fireEvent.click(screen.getByRole("button", { name: "Create skill" }));
-  };
-
-  it("reloads the papers and then opens the new document", async () => {
-    const given = hands();
-    await make(await open(given, true));
-    await waitFor(() => expect(given.onChoose).toHaveBeenCalledOnce());
-    expect(given.onChoose).toHaveBeenCalledWith({ named: "docs", doc: "new-doc" });
-    expect(ipc.order).toEqual(["papersChanged", "choose"]);
-  });
-
-  it("still opens the new document without a desk", async () => {
-    const given = hands();
-    await make(await open(given, false));
-    await waitFor(() =>
-      expect(given.onChoose).toHaveBeenCalledWith({ named: "docs", doc: "new-doc" }),
-    );
     expect(desk.papersChanged).not.toHaveBeenCalled();
   });
 });

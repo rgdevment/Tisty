@@ -310,7 +310,6 @@ pub fn verify(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
 }
 
 /// As `verify`, in every place `unregister` takes a hook out of.
-#[cfg(tisty_flag = "plugins")]
 pub fn verify_left(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
     agents_by(place, asked, super::agent_place_left)
         .iter()
@@ -319,7 +318,6 @@ pub fn verify_left(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHoo
 }
 
 /// As `verify`, with why registering would leave the file of an agent as it is.
-#[cfg(tisty_flag = "plugins")]
 pub fn foreseen(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
     agents_asked(place, asked)
         .iter()

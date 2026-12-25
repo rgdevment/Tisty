@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Panel } from "tisty-editor/read";
 import { type HeldByPlugin, shareWays } from "../api/shareWays";
 import { copied } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { fill, locale, t } from "../locales";
 import {
   type LanguageWord,
@@ -466,7 +465,7 @@ export const useSharedRow = (
   );
 
   const askPlugins = useCallback(() => {
-    if (!PLUGINS || !doc) return;
+    if (!doc) return;
     void shareWays(doc)
       .then(({ held }) => {
         if (docNow.current === doc) setByPlugin(held);

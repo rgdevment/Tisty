@@ -7,11 +7,6 @@ import { asideRoom, layoutOf } from "../layout";
 import { t } from "../locales";
 import { upcomingKept } from "../upcoming";
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
-
 const report = {
   id: "01A",
   title: "write the report",
@@ -25,6 +20,8 @@ const report = {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     switch (cmd) {
       case "settle_in":
         return Promise.resolve({ ran: false, brought: false, agrees: true });

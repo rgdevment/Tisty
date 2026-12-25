@@ -27,7 +27,6 @@ import { copied, copyAttached, type Mend, opened } from "../core";
 import { useDeskActsIfAny } from "../desk";
 import { fencesOf } from "../diagrams";
 import { CATCHES, takesFiles } from "../dropped";
-import { PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
@@ -160,13 +159,11 @@ export default function Sheet(props: Readonly<Props>) {
         return pluginBlock({ kind: "open", paper, at, nth, source, plugin, language });
       })
       .catch((e) => said.current.onFail?.(e));
-  const blocks: BlockReach | undefined = PLUGINS
-    ? {
-        still: fixed,
-        open: reading || fixed || !props.wholeable ? undefined : block,
-        title: () => said.current.label,
-      }
-    : undefined;
+  const blocks: BlockReach = {
+    still: fixed,
+    open: reading || fixed || !props.wholeable ? undefined : block,
+    title: () => said.current.label,
+  };
   const [drawn, setDrawn] = useState(value);
   const open = useRef<Editing | null>(null);
   // Follows the open block through words written around it from outside; false when they reach it.

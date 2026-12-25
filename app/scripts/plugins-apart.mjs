@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const PLUGINS = {
   agents:
-    /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|UserHooks|userHooks|BringHooks|NewHookAsk|HomeSkills|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
+    /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|userHooks|BringHooks|NewHookAsk|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
   diagrams: /^(diagrams\.ts$|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
   ideas: /^brainstorm\.ts$/,
   diary: /^(diary\.ts$|ui\/(DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
@@ -13,15 +13,14 @@ export const PLUGINS = {
 // What each plugin keeps in a package of its own: its files name it, and no one else does.
 export const PACKAGES = { "tisty-diagrams": "diagrams" };
 
-// The core opens a plugin only here, behind its flag in `officialPlugins.ts`.
+// The core opens a plugin only here.
 export const ENTRIES = new Set([
   "ui/AgentsKeeper.tsx",
   "ui/AgentsDropping.tsx",
 ]);
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
-const PAST_API = {
-};
+const PAST_API = {};
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
@@ -29,23 +28,19 @@ const INSIDE_A_PLUGIN = {
   "attention.ts": 1,
   "desk.tsx": 2,
   "docMenus.ts": 1,
-  "ui/AgentGroupRows.tsx": 1,
-  "ui/Docs.tsx": 7,
+  "ui/Docs.tsx": 6,
   "ui/Earlier.tsx": 1,
   "ui/EarlierCopies.tsx": 1,
-  "ui/FileChoice.tsx": 1,
   "ui/Folder.tsx": 3,
-  "ui/HomeSkills.tsx": 1,
+  "ui/IdleSkills.tsx": 1,
   "ui/Keeping.tsx": 1,
   "ui/KeepingPages.tsx": 1,
   "ui/Layers.tsx": 1,
   "ui/MendAsk.tsx": 1,
-  "ui/OriginalEntries.tsx": 1,
   "ui/Picking.tsx": 2,
   "ui/Sheet.tsx": 1,
   "ui/SideRail.tsx": 1,
   "ui/Sidebar.tsx": 2,
-  "ui/Sparkline.tsx": 1,
   "ui/Tree.tsx": 1,
   "ui/WiredRow.tsx": 1,
   "ui/Wiring.tsx": 2,
@@ -101,7 +96,6 @@ export const STAYS_IN_THE_CORE = new Set([
   "ui/SkillWhom.tsx",
   "ui/TistySkills.tsx",
   "ui/WelcomeAgents.tsx",
-  "ui/HomeSkills.tsx",
   "ui/SkillReaders.tsx",
   "ui/SkillsShort.tsx",
   "ui/agentRows.ts",

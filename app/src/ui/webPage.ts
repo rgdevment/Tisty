@@ -18,7 +18,6 @@ import {
   writtenAcrossOf,
 } from "tisty-editor/read";
 import { attached, docDrawn, type Paper } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
 import { meantDrawn, tistyDraws } from "../plugins/handed";
@@ -334,9 +333,9 @@ export const webPage = async (
   const own = tistyDraws(file);
   if (!own) asCode(page);
   const book = { drawn, lent, own };
-  const left = PLUGINS
-    ? await (sheet ? blocksDrawn(page, book, across, highest) : blocksDrawn(page, book, WEB_ACROSS))
-    : 0;
+  const left = await (sheet
+    ? blocksDrawn(page, book, across, highest)
+    : blocksDrawn(page, book, WEB_ACROSS));
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
   await coloredAll(page);

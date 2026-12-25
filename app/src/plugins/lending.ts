@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginBlocksLent } from "../api/plugins";
-import { PLUGINS } from "../featureFlags";
 import { blocksOf, openPlugins, useHosted } from "./host";
 
 export const LENDING_CHANGED = "tisty:lending-changed";
@@ -29,7 +28,7 @@ export const lentAmong = (plugins: readonly OpenPlugin[], ids: readonly string[]
   lentTo(plugins, ids);
 
 const mustAsk = (plugins: readonly OpenPlugin[]) =>
-  PLUGINS && blocksOf(plugins.filter((one) => !everywhere(one))).length > 0;
+  blocksOf(plugins.filter((one) => !everywhere(one))).length > 0;
 
 const answered = (files: readonly string[]): Promise<Lent> =>
   pluginBlocksLent(files)

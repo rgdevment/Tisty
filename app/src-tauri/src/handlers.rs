@@ -2,11 +2,10 @@ use crate::{
     admitting, answers, command, desktop, diagramming, entering, finishing, identity, light_view,
     linking, material, news, pieces, quick_keys, sealing, spelling, viewing,
 };
-#[cfg(tisty_flag = "plugins")]
 use crate::{
     plugin_bridge, plugin_capture, plugin_cards, plugin_copy, plugin_create, plugin_events,
-    plugin_health, plugin_items, plugin_launch, plugin_lending, plugin_native, plugin_open,
-    plugin_rounds, plugin_save, plugin_settings, plugin_sheets, plugin_trees,
+    plugin_health, plugin_items, plugin_launch, plugin_lending, plugin_open, plugin_rounds,
+    plugin_save, plugin_settings, plugin_sheets, plugin_trees, plugin_went,
 };
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
@@ -78,159 +77,82 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::agents::agent_turn,
         answers::agents::agent_asks,
         answers::agents::agent_hooks,
-        #[cfg(tisty_flag = "plugins")]
         plugin_events::plugins_hear,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_call,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_standing,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_knock,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_folders_kept,
-        #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_settings,
-        #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_setting_set,
-        #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_setting_lists,
-        #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_secret_set,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_look,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_install,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::updates::plugin_update,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_listed,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_kept,
-        #[cfg(tisty_flag = "plugins")]
         viewing::plugin_setup::plugin_configure,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_remove,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_grant,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_approve,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_approved,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_withdraw,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_linked_yes,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_yes,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_write,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_hook,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_form,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_entry,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_agents_try,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_process_yes,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_runs,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_run_stop,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_met,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_draws_mermaid,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_places,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_away,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_look_own,
-        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_paused,
-        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_cancel,
-        #[cfg(tisty_flag = "plugins")]
         plugin_capture::plugin_captures,
-        #[cfg(tisty_flag = "plugins")]
         plugin_capture::plugin_capture,
-        #[cfg(tisty_flag = "plugins")]
         plugin_capture::plugin_captured,
-        #[cfg(tisty_flag = "plugins")]
         plugin_create::plugin_start,
-        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_failed,
-        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_stopped_by_tisty,
-        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_worked,
-        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
-        #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_off,
-        #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items,
-        #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items_forget,
-        #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_sees,
-        #[cfg(tisty_flag = "plugins")]
         plugin_rounds::plugin_round,
-        #[cfg(tisty_flag = "plugins")]
         plugin_rounds::plugin_round_held,
-        #[cfg(tisty_flag = "plugins")]
         plugin_launch::plugin_loading,
-        #[cfg(tisty_flag = "plugins")]
         plugin_launch::plugin_loaded,
-        #[cfg(tisty_flag = "plugins")]
         plugin_launch::plugins_opened,
-        #[cfg(tisty_flag = "plugins")]
         plugin_launch::plugins_resume,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_native::officials_went,
-        #[cfg(tisty_flag = "plugins")]
+        plugin_went::officials_went,
         plugin_open::plugins_open,
-        #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_in_force,
-        #[cfg(tisty_flag = "plugins")]
         plugin_save::plugin_save,
-        #[cfg(tisty_flag = "plugins")]
         plugin_copy::plugin_copy,
-        #[cfg(tisty_flag = "plugins")]
         plugin_cards::plugin_card,
-        #[cfg(tisty_flag = "plugins")]
         plugin_cards::plugin_card_place,
-        #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet,
-        #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet_ways,
-        #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet_choose,
-        #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet_told,
-        #[cfg(tisty_flag = "plugins")]
         plugin_trees::plugin_trees,
-        #[cfg(tisty_flag = "plugins")]
         viewing::plugin_window::plugin_block,
-        #[cfg(tisty_flag = "plugins")]
         viewing::plugin_window::plugin_block_order,
-        #[cfg(tisty_flag = "plugins")]
         plugin_lending::plugin_blocks_lent,
-        #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_open,
-        #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_refresh,
-        #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_install,
-        #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_about,
-        #[cfg(tisty_flag = "plugins")]
         answers::directory::plugins_ahead,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,

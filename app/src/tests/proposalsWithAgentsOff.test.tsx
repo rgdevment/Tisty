@@ -22,11 +22,6 @@ const ipc = vi.hoisted(() => ({
   settled: [] as string[],
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-
 vi.mock("../plugins/frame", async (original) => ({
   ...(await original<typeof import("../plugins/frame")>()),
   mountPlugin: (into: HTMLElement) => {
@@ -162,7 +157,7 @@ describe("an agent's document with a proposal while Agents is off", () => {
     expect(await screen.findByRole("region", proposal, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText(t("agentProposalsOff"))).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Reglas" })).toBeNull();
-    expect(screen.queryByLabelText(t("agentFileTitle"))).toBeNull();
+    expect(screen.queryByRole("region", { name: t("agentCard") })).toBeNull();
 
     act(() => tellWent([]));
     expect(await screen.findByRole("heading", { name: "Reglas" })).toBeTruthy();

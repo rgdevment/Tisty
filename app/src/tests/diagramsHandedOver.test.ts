@@ -22,11 +22,6 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
-vi.mock("../featureFlags", async (whole) => ({
-  ...(await whole<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-
 import { holdsPluginBlock, pluginBlocks, pluginBlocksAgain } from "../plugins/blocks";
 import { guideFiles } from "../plugins/handed";
 import { setOpen } from "../plugins/host";

@@ -3,7 +3,6 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tisty_markdown::diagrams::handed_over;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved::{self, keeps_shut};
 use tisty_plugin::backing::Backs;
@@ -230,24 +229,6 @@ fn drawn_by_one(
     }
 }
 
-// While the window draws the fences itself no plugin claims them, nor is one kept for the day it stops.
-fn shared_out(
-    cache: &Path,
-    all: &mut [(Installed, Opened)],
-    chosen: Option<&str>,
-    handed: bool,
-    backs: Backs<'_>,
-    keep: impl FnOnce(&str) -> bool,
-) {
-    if handed {
-        return drawn_by_one(cache, all, chosen, backs, keep);
-    }
-    for (_, one) in all {
-        one.draws_mermaid = false;
-        fences::withheld(&mut one.contributes);
-    }
-}
-
 // To hear that something changed, and nothing else of it, would still tell when the person writes.
 fn may_read(record: &Installed, kind: &str) -> bool {
     let reads: &[&str] = match kind {
@@ -332,14 +313,13 @@ fn in_force(
     cache: &Path,
     approved: &Approved,
     drawer: Option<&str>,
-    handed: bool,
     backs: Backs<'_>,
 ) -> Vec<Opened> {
     let mut all: Vec<(Installed, Opened)> = listed(cache, backs)
         .into_iter()
         .filter(|(record, _)| approved.record(&record.id).is_some())
         .collect();
-    shared_out(cache, &mut all, drawer, handed, backs, |_| false);
+    drawn_by_one(cache, &mut all, drawer, backs, |_| false);
     all.into_iter().map(|(_, one)| one).collect()
 }
 
@@ -356,7 +336,6 @@ pub fn plugins_in_force(
         &cache,
         &approved,
         drawer.as_deref(),
-        handed_over(),
         &crate::plugin_bundled::backs_at(&cache),
     )
 }
@@ -401,17 +380,10 @@ pub fn plugins_open(
     let marks = crate::plugin_health::marks(&cache);
     all.retain(|(record, _)| !keeps_shut(&cache, &marks, record));
     let chosen = now.config.plugins_mermaid.clone();
-    shared_out(
-        &cache,
-        &mut all,
-        chosen.as_deref(),
-        handed_over(),
-        &backs,
-        |first| {
-            now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
-                .is_ok()
-        },
-    );
+    drawn_by_one(&cache, &mut all, chosen.as_deref(), &backs, |first| {
+        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+            .is_ok()
+    });
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     captures.keep(all.iter().map(|(record, one)| (record, one)));

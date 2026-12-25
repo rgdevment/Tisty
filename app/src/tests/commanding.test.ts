@@ -9,7 +9,6 @@ import { WHOLE_ASKED } from "../ui/wholeKeys";
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: true,
-  PLUGINS: false,
 }));
 
 const hands = (showing: string | null = null): Hands =>

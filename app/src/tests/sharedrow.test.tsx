@@ -6,10 +6,6 @@ import { useSharedRow } from "../ui/sharedRow";
 const invoked = vi.hoisted(() => vi.fn());
 const copying = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invoked }));
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../core", async (original) => ({
   ...(await original<typeof import("../core")>()),
   copied: copying,

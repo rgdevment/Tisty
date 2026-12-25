@@ -25,13 +25,6 @@ vi.mock("../api/plugins", () => ({
   pluginsOpen: vi.fn(async () => []),
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  get PLUGINS() {
-    return mocks.flags.plugins;
-  },
-}));
-
 import { onTold } from "../api/events";
 import { pluginsHear } from "../api/plugins";
 import { type Bridge, openBridge } from "../plugins/bridge";
@@ -47,7 +40,6 @@ beforeEach(() => {
   mocks.handlers.clear();
   mocks.unlistened.length = 0;
   mocks.subscribed.length = 0;
-  mocks.flags.plugins = true;
   vi.mocked(onTold).mockClear();
   vi.mocked(pluginsHear).mockClear();
 });
@@ -266,16 +258,5 @@ describe("hearing the core", () => {
       "saved",
     ]);
     expect(pluginsHear).toHaveBeenLastCalledWith([]);
-  });
-
-  it("does nothing at all while the plugins flag is off", async () => {
-    mocks.flags.plugins = false;
-    const hall = hearTheCore();
-    const leave = hall.join("one", plugin(["tasks"]).listener);
-    await nap(20);
-    leave();
-    await nap(20);
-    expect(onTold).not.toHaveBeenCalled();
-    expect(pluginsHear).not.toHaveBeenCalled();
   });
 });

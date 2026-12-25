@@ -1,7 +1,6 @@
 import { asCode, drawing, sourceOf } from "tisty-editor/read";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { docDrawn } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
 import { meantDrawn, tistyDraws } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
@@ -97,7 +96,7 @@ export const drawingsForWord = async (
     drawn = docDrawn,
     draw = (source) => drawing(source, false),
     raster = rastered,
-    pictures = PLUGINS ? blockPictures : undefined,
+    pictures = blockPictures,
     shot = shotOf,
     lent = [],
     file,

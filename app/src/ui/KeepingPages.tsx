@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { About, Carrying, Freeing, Reach, Reviewed, Settings, Toward, Waking } from "../core";
-import { PLUGINS } from "../featureFlags";
 import type { KnownAgents } from "../knownAgents";
 import type { Shelf } from "../settingsRows";
 import type { Tab } from "../views";
@@ -168,9 +167,7 @@ export default function KeepingPage(all: Shared) {
         />
       );
     case "plugins":
-      return PLUGINS ? (
-        <PluginsPage tell={tell} fail={fail} busy={busy} quietly={all.quietly} />
-      ) : null;
+      return <PluginsPage tell={tell} fail={fail} busy={busy} quietly={all.quietly} />;
     case "health":
       return (
         <Upkeep

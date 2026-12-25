@@ -10,10 +10,6 @@ const held = vi.hoisted(() => ({
   native: vi.fn(),
 }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("mermaid", () => ({ default: { initialize: () => {}, render: held.native } }));
 vi.mock("../core", async (original) => ({
   ...(await original<typeof import("../core")>()),

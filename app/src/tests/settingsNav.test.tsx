@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PLUGINS } from "../featureFlags";
 import { adopt } from "../locales";
 import { articleOf, GROUPS, pageOf, TABS } from "../settingsPages";
 import SettingsNav from "../ui/SettingsNav";
@@ -23,7 +22,7 @@ describe("the settings bar", () => {
       "Security",
       "Copies",
       "Storage",
-      ...(PLUGINS ? ["Plugins"] : []),
+      "Plugins",
       "Agents",
       "Health",
       "Help and about",
@@ -47,7 +46,7 @@ describe("the settings bar", () => {
       "Seguridad",
       "Copias",
       "Almacenamiento",
-      ...(PLUGINS ? ["Complementos"] : []),
+      "Complementos",
       "Agentes",
       "Salud",
       "Ayuda y acerca de",

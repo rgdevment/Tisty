@@ -43,7 +43,6 @@ fn every_window_the_config_opens_starts_its_engine_cut_off() {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn only_the_window_that_runs_the_plugins_never_rests_out_of_sight() {
     use tauri::utils::config::BackgroundThrottlingPolicy;

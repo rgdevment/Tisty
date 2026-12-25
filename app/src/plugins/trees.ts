@@ -2,7 +2,6 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { PluginTree } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginTrees, type TreeStanding } from "../api/pluginTrees";
-import { PLUGINS } from "../featureFlags";
 import { offered, useHosted } from "./host";
 import { commandSaid } from "./pluginChoices";
 
@@ -14,7 +13,6 @@ const listeners = new Set<() => void>();
 
 // Rust keeps the last tree of each plugin and judges it again at each read; only the last answer asked for counts.
 export async function readTrees(): Promise<void> {
-  if (!PLUGINS) return;
   asked += 1;
   const mine = asked;
   const said = await pluginTrees().catch(() => null);
@@ -40,7 +38,7 @@ export interface TreeShown {
   readonly unsure: ReadonlySet<string>;
 }
 
-/** The rows a plugin put in that folder of Tisty's own; without one, Tisty draws its own there. */
+/** The rows a plugin put in that folder of Tisty's own; without one, its documents are drawn in their folders. */
 export function useTree(root: PluginTree["root"], papers: unknown): TreeShown | null {
   const all = useStanding();
   const { plugins } = useHosted();

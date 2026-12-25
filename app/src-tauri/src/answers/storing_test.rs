@@ -1443,7 +1443,7 @@ fn the_official_plugins_are_presented_once_and_only_to_who_already_answered_the_
     held(&session)
         .keep(|config| config.sync = Some(Sync::alone()))
         .unwrap();
-    assert_eq!(due(), cfg!(tisty_flag = "plugins"));
+    assert!(due());
 
     held(&session)
         .keep(|config| config.plugins_met = Some(true))

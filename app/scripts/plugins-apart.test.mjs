@@ -60,7 +60,6 @@ test("the files of Agents belong to it", () => {
   assert.equal(pluginOf("ui/AgentCard.tsx"), "agents");
   assert.equal(pluginOf("ui/Agents.tsx"), "agents");
   assert.equal(pluginOf("skillMeter.ts"), "agents");
-  assert.equal(pluginOf("ui/UserHooks.tsx"), "agents");
 });
 
 test("the AGENTS folder, connecting an agent and Tisty's own skills stay in the core", () => {
@@ -76,7 +75,6 @@ test("the pieces Tisty draws the rows of a plugin with stay in the core", () => 
   assert.equal(pluginOf("agentGroups.ts"), undefined);
   assert.equal(pluginOf("ui/agentRows.ts"), undefined);
   assert.equal(pluginOf("ui/AgentGroupRows.tsx"), undefined);
-  assert.equal(pluginOf("ui/HomeSkills.tsx"), undefined);
 });
 
 test("a file of the core belongs to no plugin", () => {
@@ -197,9 +195,8 @@ test("core-plugins/biome.json lets a plugin take tisty-api and its own files, an
 test("the files of Diagrams, Ideas and the Diary belong to each", () => {
   for (const path of ["diagrams.ts", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
     assert.equal(pluginOf(path), "diagrams", path);
-  for (const path of ["brainstorm.ts", "notes.ts", "ui/Notes.tsx", "ui/FileIdea.tsx", "ui/IdeaMark.tsx"])
-    assert.equal(pluginOf(path), "ideas", path);
-  for (const path of ["diary.ts", "ui/DiaryComposer.tsx", "ui/DiaryHead.tsx", "ui/DiaryView.tsx", "ui/diaryLoaded.ts", "ui/diaryPaging.ts"])
+  assert.equal(pluginOf("brainstorm.ts"), "ideas");
+  for (const path of ["diary.ts", "ui/DiaryHead.tsx", "ui/DiaryView.tsx", "ui/diaryLoaded.ts", "ui/diaryPaging.ts"])
     assert.equal(pluginOf(path), "diary", path);
   for (const path of ["refusal.ts", "making.ts", "today.ts", "ui/DayCounts.tsx", "ui/RowNotes.tsx", "ui/Picking.tsx"])
     assert.equal(pluginOf(path), undefined, path);

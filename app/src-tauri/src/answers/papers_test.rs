@@ -1226,7 +1226,6 @@ fn reading_or_approving_the_same_words_notes_what_is_new_and_leaves_their_time()
     assert_eq!(kept.agreed, kept.print);
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn opening_a_document_once_a_type_was_chosen_for_reads_its_marks_and_leaves_its_time() {
     let (_tmp, mut session) = session();

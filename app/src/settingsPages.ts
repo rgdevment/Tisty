@@ -1,4 +1,3 @@
-import { PLUGINS } from "./featureFlags";
 import { t, type Word } from "./locales";
 import type { Tab } from "./views";
 
@@ -88,7 +87,7 @@ export const GROUPS: { label?: Word; brand?: string; pages: Tab[] }[] = [
   { label: "groupHere", pages: ["window", "notices", "writing"] },
   {
     label: "tabData",
-    pages: ["sync", "security", "copies", "storage", ...(PLUGINS ? (["plugins"] as const) : [])],
+    pages: ["sync", "security", "copies", "storage", "plugins"],
   },
   { label: "groupLinks", pages: ["agents"] },
   { brand: "Tisty", pages: ["health", "about"] },
@@ -101,7 +100,4 @@ export const articleOf = (tab: Tab): Article | undefined => {
   return help && { slug: t(help.slug), heading: help.heading && t(help.heading) };
 };
 
-// Plugins stay out of reach while their flag is off: no tab, no search hit, no landing.
-export const shown = (tab: Tab): boolean => tab !== "plugins" || PLUGINS;
-
-export const TABS = (Object.keys(PAGES) as Tab[]).filter(shown);
+export const TABS = Object.keys(PAGES) as Tab[];

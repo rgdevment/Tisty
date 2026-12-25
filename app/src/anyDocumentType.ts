@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { type DocumentTypes, documentTypes } from "./api/documentTypes";
-import { PLUGINS } from "./featureFlags";
 
 // Whether any plugin declares a type: Settings draws no section for none, and its search offers none either.
 let any = false;
@@ -24,10 +23,9 @@ const heard = (changed: () => void) => {
 
 export const useAnyDocumentType = (): boolean => {
   useEffect(() => {
-    if (PLUGINS)
-      void documentTypes()
-        .then(typesTold)
-        .catch(() => undefined);
+    void documentTypes()
+      .then(typesTold)
+      .catch(() => undefined);
   }, []);
   return useSyncExternalStore(heard, anyDocumentType, anyDocumentType);
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Wired } from "../core";
-import { adds, hooksOn as hooksOnCount, ownOf, shown, tistyHookLines } from "../tistyOwn";
+import { hooksOn as hooksOnCount, ownOf, shown, tistyHookLines } from "../tistyOwn";
 import { skillsFor, wiredOne } from "./knownFor";
 
 const at = "/home/someone/hooks.json";
@@ -95,7 +95,8 @@ describe("ownOf: the dot", () => {
       skills: skillsOn(),
     });
     expect(own.dot).toBe("on");
-    expect(adds(own)).toBe(false);
+    expect(own.skills?.adds).toBe(false);
+    expect(own.hooks?.adds).toEqual([]);
   });
 
   it("counts a plugged hook as on", () => {
@@ -171,7 +172,7 @@ describe("ownOf: the door muted the hooks", () => {
     expect(own.hooks?.muted).toBe(true);
     expect(own.hooks?.adds).toEqual([]);
     expect(own.dot).toBe("on");
-    expect(adds(own)).toBe(false);
+    expect(own.skills?.adds).toBe(false);
   });
 
   it("is off with skills off", () => {
@@ -189,7 +190,7 @@ describe("ownOf: the door muted the hooks", () => {
       agents: [agent("claude-code", hooksFor(false))],
       skills: skillsOff(),
     });
-    expect(adds(own)).toBe(true);
+    expect(own.skills?.adds).toBe(true);
     expect(own.hooks?.adds).toEqual([]);
   });
 });
@@ -230,7 +231,7 @@ describe("ownOf: what may be added", () => {
     });
     expect(own.hooks?.adds).toEqual([]);
     expect(own.hooks?.muted).toBe(false);
-    expect(adds(own)).toBe(false);
+    expect(own.skills?.adds).toBe(false);
     expect(own.dot).toBe("on");
   });
 
@@ -241,7 +242,7 @@ describe("ownOf: what may be added", () => {
       skills: skillsOff(),
     });
     expect(own.hooks?.adds).toEqual([]);
-    expect(adds(own)).toBe(true);
+    expect(own.skills?.adds).toBe(true);
   });
 
   it("adds nothing when every part is on, or the only missing part cannot be added", () => {
@@ -250,12 +251,13 @@ describe("ownOf: what may be added", () => {
       agents: [agent("claude-code", hooksFor(false, { pluginUnknown: true }))],
       skills: skillsOn(),
     });
-    expect(adds(blocked)).toBe(false);
+    expect(blocked.skills?.adds).toBe(false);
+    expect(blocked.hooks?.adds).toEqual([]);
     expect(blocked.dot).toBe("on");
   });
 
   it("adds the skills only when they are off and have somewhere to land", () => {
-    expect(adds(ownOf({ agent: door, agents: [], skills: skillsOff() }))).toBe(true);
+    expect(ownOf({ agent: door, agents: [], skills: skillsOff() }).skills?.adds).toBe(true);
     expect(
       ownOf({ agent: door, agents: [], skills: skillsOff({ landing: [] }) }).skills,
     ).toBeNull();
@@ -328,7 +330,6 @@ describe("ownOf: nothing to show", () => {
       const own = ownOf({ agent: door, agents: null, skills });
       expect(own).toMatchObject({ skills: null, hooks: null });
       expect(shown(own)).toBe(false);
-      expect(adds(own)).toBe(false);
     }
   });
 

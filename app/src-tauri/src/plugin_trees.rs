@@ -197,7 +197,7 @@ pub fn forget_all_but<'a>(private: &Path, open: impl Iterator<Item = &'a Install
     });
 }
 
-/// The rows of whoever shows the folder, or none where Tisty draws its own.
+/// The rows of whoever shows the folder, or none where nobody does.
 fn standing(private: &Path, approved: &Approved, keeper: &str, state: &State) -> Vec<Standing> {
     let Some(record) = approved.record(keeper) else {
         return Vec::new();

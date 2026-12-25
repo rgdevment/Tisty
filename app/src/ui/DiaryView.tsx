@@ -12,7 +12,6 @@ import {
   diaryUnstick,
   type Today,
 } from "../diary";
-import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { sure } from "../sure";
 import DiaryHead from "./DiaryHead";
@@ -206,7 +205,7 @@ export default function DiaryView(props: Readonly<Props>) {
           over={paged ? `${title} ${year}`.trim() : ""}
           big={thisMonth && kept ? kept.day : title}
           open={kept ? kept.open : null}
-          asks={PLUGINS && kept?.asks}
+          asks={kept?.asks}
           onTurn={turn}
         />
         {props.above}

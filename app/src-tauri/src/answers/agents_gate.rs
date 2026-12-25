@@ -7,14 +7,12 @@ use tisty_core::{Paths, State};
 use super::agents_sync::root_of;
 
 /// What may be written, weighed on a snapshot: the session stays free while every document of Agents is read.
-#[cfg(tisty_flag = "plugins")]
 pub fn gated_on(here: (&State, &Paths, &DeviceId), ledger: &Ledger) -> Gate {
     let bundled = super::tisty_skills::bundled_here;
     gate_of(here, ledger, &BTreeSet::new(), bundled)
 }
 
 /// The same, over a state that was already told words no document on the disk says yet.
-#[cfg(tisty_flag = "plugins")]
 pub(super) fn gated_saying(
     (state, paths, me): (&State, &Paths, &DeviceId),
     ledger: &Ledger,

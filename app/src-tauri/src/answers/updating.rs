@@ -156,7 +156,6 @@ async fn looked_now(
     Ok(seen)
 }
 
-#[cfg(tisty_flag = "plugins")]
 fn keys_heard(session: &Mutex<Session>, one: &update::Accepted) {
     let home = held(session).paths.plugins();
     if crate::plugin_keys::from_feed(&home, &one.said) {
@@ -167,9 +166,6 @@ fn keys_heard(session: &Mutex<Session>, one: &update::Accepted) {
         );
     }
 }
-
-#[cfg(not(tisty_flag = "plugins"))]
-const fn keys_heard(_: &Mutex<Session>, _: &update::Accepted) {}
 
 pub(crate) fn standing(config: &tisty_core::config::Config) -> update::Standing {
     update::Standing {

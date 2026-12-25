@@ -8,10 +8,6 @@ const drawn = vi.hoisted(() => ({
   said: {} as { letters?: number; whole?: boolean },
 }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../core", async (original) => ({
   ...(await original<typeof import("../core")>()),
   docDrawn: () => Promise.resolve(drawn.html),

@@ -290,7 +290,6 @@ fn opening_the_door_on_a_first_launch_leaves_the_next_commit_carrying_the_cache(
     assert!(cache.load(&session.print, false).is_some());
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn what_a_plugin_writes_is_signed_by_it_in_the_log_and_the_next_write_is_the_persons_again() {
     let kept = tempfile::tempdir().unwrap();

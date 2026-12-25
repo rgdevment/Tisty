@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Showing } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import type { Held } from "../pieceWindow";
 import { natural } from "../ui/viewer/Stage";
@@ -291,7 +290,7 @@ describe("a formula, a table or the properties in their own window", () => {
 });
 
 describe("a plugin's own window", () => {
-  it.runIf(PLUGINS)("is drawn for the plugin the core says this window shows", async () => {
+  it("is drawn for the plugin the core says this window shows", async () => {
     ipc.shown = { kind: "plugin", id: "acme.tidy", permission: null } satisfies Showing;
     render(<Viewing />);
 

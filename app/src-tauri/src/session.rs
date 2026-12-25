@@ -54,7 +54,6 @@ pub struct Session {
     stepped: std::collections::VecDeque<(u64, std::path::PathBuf, String, String)>,
     brain_nudge: crate::herald::Nudge,
     pub brain_moved: crate::herald::Nudge,
-    #[cfg(tisty_flag = "plugins")]
     pub paced: crate::plugin_tasks::Pace,
     pub headed: std::sync::Arc<std::sync::Mutex<links::Headed>>,
     /// A torn tail was set aside since the window last told the person, so it tells them once.
@@ -148,7 +147,6 @@ impl Session {
             stepped: std::collections::VecDeque::new(),
             brain_nudge: crate::herald::Nudge::default(),
             brain_moved: crate::herald::Nudge::default(),
-            #[cfg(tisty_flag = "plugins")]
             paced: crate::plugin_tasks::Pace::default(),
             headed: std::sync::Arc::default(),
             set_aside,
@@ -428,7 +426,6 @@ impl Session {
         history::Writer::now(self.paths.data(), self.store.via())
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub fn as_plugin<T>(&mut self, plugin: &str, run: impl FnOnce(&mut Self) -> T) -> T {
         let was = self
             .store
@@ -476,7 +473,6 @@ impl Session {
     }
 
     /// Words a plugin wrote: signed by it, never with the person's alias, and they approve nothing.
-    #[cfg(tisty_flag = "plugins")]
     pub fn retell_by_plugin(&mut self, file: &str, body: &str, via: String) -> bool {
         let was = self.store.speaks_through(Some(via));
         let told = self.told(file, body, tisty_core::event::Said::of(body));

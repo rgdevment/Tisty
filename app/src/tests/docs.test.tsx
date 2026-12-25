@@ -4,7 +4,6 @@ import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { focused, focusTo } from "../focusing";
 import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { fill, t } from "../locales";
@@ -1649,59 +1648,53 @@ describe("a diagram made from the / menu", () => {
     });
     afterEach(() => setOpen(null));
 
-    it.runIf(PLUGINS)(
-      "writes what the plugin starts with, saves it and opens its window on that block",
-      async () => {
-        render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
-        await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
-        const editor = screen.getByLabelText("editor") as HTMLTextAreaElement;
-        const put = (text: string) => {
-          fireEvent.change(editor, { target: { value: `${editor.value}\n\n${text}` } });
-          return true;
-        };
+    it("writes what the plugin starts with, saves it and opens its window on that block", async () => {
+      render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
+      const editor = screen.getByLabelText("editor") as HTMLTextAreaElement;
+      const put = (text: string) => {
+        fireEvent.change(editor, { target: { value: `${editor.value}\n\n${text}` } });
+        return true;
+      };
 
-        act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, put, false, "Notas "));
-        await userEvent.click(await item("Freeform diagram"));
+      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, put, false, "Notas "));
+      await userEvent.click(await item("Freeform diagram"));
 
-        await waitFor(() => expect(store.blocked).toHaveLength(1));
-        expect(store.started).toMatchObject([
-          { plugin: "diagrams", create: "diagram", start: "flowchart" },
-        ]);
-        expect(store.bodies["a3f1-0001"]).toBe("# Compras\n\nleche\n\n```mermaid\nflowchart\n```");
-        expect(store.blocked[0]).toMatchObject({
-          kind: "open",
-          plugin: "diagrams",
-          language: "mermaid",
-          paper: { file: "a3f1-0001", title: "Compras" },
-          at: 18,
-          nth: 0,
-          source: "flowchart\n",
-        });
-      },
-    );
+      await waitFor(() => expect(store.blocked).toHaveLength(1));
+      expect(store.started).toMatchObject([
+        { plugin: "diagrams", create: "diagram", start: "flowchart" },
+      ]);
+      expect(store.bodies["a3f1-0001"]).toBe("# Compras\n\nleche\n\n```mermaid\nflowchart\n```");
+      expect(store.blocked[0]).toMatchObject({
+        kind: "open",
+        plugin: "diagrams",
+        language: "mermaid",
+        paper: { file: "a3f1-0001", title: "Compras" },
+        at: 18,
+        nth: 0,
+        source: "flowchart\n",
+      });
+    });
 
-    it.runIf(PLUGINS)(
-      "asks for a title before a diagram becomes a document's first thing",
-      async () => {
-        const errors: string[] = [];
-        render(
-          <Docs
-            open="a3f1-0001"
-            known={known}
-            onKept={() => {}}
-            onError={(said) => errors.push(String(said))}
-          />,
-        );
-        await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
+    it("asks for a title before a diagram becomes a document's first thing", async () => {
+      const errors: string[] = [];
+      render(
+        <Docs
+          open="a3f1-0001"
+          known={known}
+          onKept={() => {}}
+          onError={(said) => errors.push(String(said))}
+        />,
+      );
+      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
 
-        act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => true, true, ""));
+      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => true, true, ""));
 
-        expect(errors).toEqual([t("diagramNeedsTitle")]);
-        expect(screen.queryByRole("menuitem")).toBeNull();
-      },
-    );
+      expect(errors).toEqual([t("diagramNeedsTitle")]);
+      expect(screen.queryByRole("menuitem")).toBeNull();
+    });
 
-    it.runIf(PLUGINS)("opens nothing when the block it was meant for is gone", async () => {
+    it("opens nothing when the block it was meant for is gone", async () => {
       render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
       await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
 
@@ -1828,7 +1821,7 @@ describe("an agent's document", () => {
     await waitFor(() => expect(editor.readOnly).toBe(false), { timeout: 3000 });
     expect(editor.value).toBe(RULE);
     expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(false);
-    expect(screen.queryByLabelText("Agent file")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Agent document" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "What you can do with this file" })).toBeNull();
     expect(store.writes).toEqual([]);
 
@@ -1921,7 +1914,11 @@ describe("an agent's document", () => {
 
     it("changes when it runs in its own form, leaving its card line, title and script as they were", async () => {
       opened();
-      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
+      const facts = await screen.findByRole(
+        "region",
+        { name: "Agent document" },
+        { timeout: 3000 },
+      );
       expect(facts.textContent).toContain(
         "RunsBefore a tool · Terminal · 10 s at most · Claude Code",
       );
@@ -1936,80 +1933,6 @@ describe("an agent's document", () => {
       expect(store.writes[store.writes.length - 1]?.body).toBe(
         `---\nagent: global/hook/guardian.sh\ntitle: guardian.sh\nhook-event: stop\nhook-tools: any\nhook-timeout: 30\nhook-agents: [claude-code, codex]\n---\n${script}`,
       );
-    });
-
-    const seen = (more: Record<string, unknown> = {}) => ({
-      file: "a3f1-0009",
-      name: "guardian.sh",
-      script: "#!/bin/sh\nexit 0\n",
-      event: "before-tool",
-      tools: "shell",
-      timeout: 10,
-      agents: ["claude-code"],
-      print: "p1",
-      state: "registered",
-      door: true,
-      kept: true,
-      here: [],
-      distros: [],
-      ...more,
-    });
-
-    const factsOf = async (here: string) => {
-      store.agent = { ...(store.agent as object), here, rivals: [] };
-      store.hookLook = seen({ state: "elsewhere" });
-      opened();
-      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
-      await waitFor(() => expect(facts.textContent).toContain("This computer"));
-      await new Promise((done) => setTimeout(done, 50));
-      return facts;
-    };
-
-    it("offers no Register or Verify on another computer's hook, and says it as before", async () => {
-      const facts = await factsOf("otherComputer");
-      expect(facts.textContent).toContain("This computerNo: another computer's");
-      expect(within(facts).queryByRole("button", { name: "Register" })).toBeNull();
-      expect(within(facts).queryByRole("button", { name: "Verify" })).toBeNull();
-    });
-
-    it("offers Register and Verify on a locked hook, since registering leaves its text alone", async () => {
-      store.hookLook = seen({ state: "waiting" });
-      render(
-        <Docs
-          open="a3f1-0009"
-          known={[{ ...agentKnown[0], locked: true }]}
-          folders={folders as never}
-          onKept={vi.fn()}
-          onError={vi.fn()}
-        />,
-      );
-      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
-      await waitFor(() =>
-        expect(within(facts).getByRole("button", { name: "Register" })).toBeTruthy(),
-      );
-      expect(within(facts).getByRole("button", { name: "Verify" })).toBeTruthy();
-      expect(within(facts).queryByRole("button", { name: "Change" })).toBeNull();
-    });
-
-    it("keeps the words of a hook whose folder and text say different computers", async () => {
-      const facts = await factsOf("apart");
-      expect(facts.textContent).toContain(
-        "This computerNo: its folder and its text say different computers",
-      );
-      expect(facts.textContent).not.toContain("For another computer");
-    });
-
-    it("says on its card where it is registered, with Verify beside, and Register asks first", async () => {
-      store.hookLook = seen({ distros: [{ name: "Ubuntu-26.04", state: "waiting" }] });
-      opened();
-      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
-      await waitFor(() => expect(facts.textContent).toContain("This computerRegistered"));
-      expect(facts.textContent).toContain("Ubuntu-26.04 · WSLNot registered there");
-      expect(facts.textContent).not.toContain("Syncs on this computer");
-      expect(within(facts).getAllByRole("button", { name: "Verify" })).toHaveLength(2);
-      await userEvent.click(within(facts).getByRole("button", { name: "Register" }));
-      expect(await screen.findByText("Register guardian.sh in Ubuntu-26.04 · WSL")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Yes, register" })).toBeTruthy();
     });
   });
 

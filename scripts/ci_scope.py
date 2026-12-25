@@ -410,10 +410,6 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust_fmt")
         return True
 
-    if path.startswith("app/scripts/agents-parity."):
-        _mark(scope, "window", "rust")
-        return True
-
     if path in (
         "app/scripts/windows-apart.mjs",
         "app/scripts/libraries.mjs",

@@ -36,6 +36,5 @@ fn references() {
 
 fn main() {
     references();
-    tisty_flags::emit();
     tisty_locales::emit(&["markdown"]);
 }

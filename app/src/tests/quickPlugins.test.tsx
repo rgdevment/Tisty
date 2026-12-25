@@ -6,11 +6,6 @@ import { unkept } from "../plugins/captures";
 import { tellWent } from "../plugins/went";
 import Quick from "../Quick";
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-
 interface Waiting {
   resolve: () => void;
   reject: (why: unknown) => void;

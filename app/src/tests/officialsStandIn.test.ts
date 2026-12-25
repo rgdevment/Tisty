@@ -1,15 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useAgentsWork } from "../plugins/agentsWork";
 import { setOpen } from "../plugins/host";
 import { type Official, tellWent, useWent } from "../plugins/went";
 import { useBrainRow } from "../plugins/whereabouts";
-
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-vi.mock("../officialPlugins", () => ({ AGENTS_PLUGIN: true }));
 
 const tistysOwn: Partial<Record<Official, () => boolean>> = {
   agents: useAgentsWork,

@@ -1,7 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Showing, viewShown } from "./core";
-import { PLUGINS } from "./featureFlags";
 import { adopt, t } from "./locales";
 import { pieceSave } from "./pieceWindow";
 import BlockWindow from "./plugins/BlockWindow";
@@ -50,9 +49,8 @@ export default function Viewing() {
     [],
   );
 
-  if (PLUGINS && shown?.kind === "block") return <BlockWindow shown={shown} onAgain={look} />;
-  if (PLUGINS && shown?.kind === "plugin")
-    return <PluginWindow id={shown.id} permission={shown.permission} />;
+  if (shown?.kind === "block") return <BlockWindow shown={shown} onAgain={look} />;
+  if (shown?.kind === "plugin") return <PluginWindow id={shown.id} permission={shown.permission} />;
   return <Piece shown={shown} trouble={trouble} />;
 }
 

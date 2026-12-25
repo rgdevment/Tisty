@@ -459,7 +459,7 @@ fn a_distro_keeps_its_rules_as_they_are_and_still_gets_tistys_skills_while_agent
         .plugins()
         .join(tisty_plugin::record::REMOVED);
     std::fs::create_dir_all(&gone).unwrap();
-    std::fs::write(gone.join(crate::plugin_native::AGENTS), b"").unwrap();
+    std::fs::write(gone.join(crate::plugin_went::AGENTS), b"").unwrap();
     put_away(&mut room, "Short answers.");
     ledger.take_tisty_skills(true);
     let mine = Ledger::open(room.session.paths.data(), HERE);
@@ -468,7 +468,7 @@ fn a_distro_keeps_its_rules_as_they_are_and_still_gets_tistys_skills_while_agent
 
     let now = distro.files();
     assert!(now.len() > rules.len());
-    if crate::plugin_native::plugins_run_here() {
+    if crate::plugin_went::plugins_run_here() {
         assert!(rules.iter().all(|one| now.contains(one)));
         assert!(told.loose.is_empty());
         assert!(told.told.iter().all(|one| one.standing == "wrote"));
