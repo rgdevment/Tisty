@@ -43,6 +43,31 @@ const lineOfParseError = (raw, error) => {
   return position ? raw.slice(0, Number(position[1])).split("\n").length : null;
 };
 
+// JSON.parse keeps the last of a repeated key without a word, so the text itself is read. It must already be valid JSON.
+const repeatedKeys = (raw) => {
+  const found = [];
+  const open = [];
+  let last = null;
+  let at = 0;
+  for (const { 0: token, index } of raw.matchAll(/"(?:\\.|[^"\\])*"|[{}[\]:,]/g)) {
+    if (token === "{" || token === "[") {
+      const prefix = last === null ? (open.at(-1)?.prefix ?? "") : `${open.at(-1).prefix}${last}.`;
+      open.push({ prefix, keys: new Set() });
+      last = null;
+    } else if (token === "}" || token === "]") open.pop();
+    else if (token === ",") last = null;
+    else if (token === ":") {
+      const { prefix, keys } = open.at(-1);
+      if (keys.has(last)) found.push({ key: prefix + last, line: raw.slice(0, at).split("\n").length });
+      keys.add(last);
+    } else {
+      last = JSON.parse(token);
+      at = index;
+    }
+  }
+  return found;
+};
+
 export const referenceFiles = (base) =>
   GROUPS.flatMap((group) => listDir(join(base, REFERENCE, group)).filter((file) => file.endsWith(".json") && isFile(join(base, REFERENCE, group, file))).map((file) => `${group}/${file}`));
 
@@ -65,7 +90,10 @@ export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
   const readJson = (folder, path, shown) => {
     const raw = readFileSync(path, "utf8").replace(/^﻿/, "");
     try {
-      return { raw, data: JSON.parse(raw) };
+      const data = JSON.parse(raw);
+      for (const { key, line } of repeatedKeys(raw))
+        note(folder, "errors", shown, line, `"${key}" is written twice, so only the last one is used. Remove one, or give it another key.`);
+      return { raw, data };
     } catch (error) {
       const reason = error.message.replace(/\s*\(line.*$/, "");
       note(folder, "errors", shown, lineOfParseError(raw, error), `this is not valid JSON (${reason}). Look for a missing comma, quote or bracket near here.`);

@@ -40,7 +40,7 @@ function Question({
   const files = leaving.map((doc) => doc.file);
   return createPortal(
     // Escape calls the closing off: nothing closes and nothing is said.
-    <Modal title={t("closingTitle")} first={first} onClose={() => onAnswer(null)}>
+    <Modal title={t("closingDocTitle")} first={first} onClose={() => onAnswer(null)}>
       {one ? (
         <>
           <p className="px-1 text-[13px] leading-relaxed text-soft">

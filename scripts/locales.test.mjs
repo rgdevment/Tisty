@@ -23,6 +23,13 @@ test("invalid JSON is reported with its line", () => {
   assert.match(errors[0], /^locales\/fr\/app\/x\.json line 4: this is not valid JSON/);
 });
 
+test("a key written twice in one object is an error, and the same key in two objects is not", () => {
+  const { errors } = run("repeated-key");
+  assert.deepEqual(errors, [
+    'locales/fr/app/x.json line 5: "diary.title" is written twice, so only the last one is used. Remove one, or give it another key.',
+  ]);
+});
+
 test("a folder without meta.json is an error", () => {
   const { errors } = run("no-meta");
   assert.equal(errors.length, 1);

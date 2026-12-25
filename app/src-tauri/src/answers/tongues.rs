@@ -156,7 +156,7 @@ pub fn dated(session: &mut Session, id: &str, date: Option<String>) -> Answer<()
         .map(|one| one.trim().to_string())
         .filter(|one| !one.is_empty());
     if date.as_deref().is_some_and(|one| !a_day(one)) {
-        return Err(Refusal::of("notADate"));
+        return Err(Refusal::of("notAWritableDate"));
     }
     laid_on_the_others(session, doc, &[("date", date)])
 }

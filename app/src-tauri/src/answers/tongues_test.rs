@@ -570,7 +570,8 @@ fn a_date_that_is_not_a_day_is_refused_and_written_nowhere() {
     let was = body_of(&session, en);
 
     for bad in ["2026-05-01\nlocked: on", "mañana", "2026/05/01"] {
-        assert!(dated(&mut session, &es.to_string(), Some(bad.into())).is_err());
+        let refused = dated(&mut session, &es.to_string(), Some(bad.into())).unwrap_err();
+        assert_eq!(refused.code, "notAWritableDate");
     }
     assert_eq!(body_of(&session, en), was);
     dated(
