@@ -237,7 +237,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     });
 
     expect(draw).not.toHaveBeenCalled();
-    expect(drawings).toEqual({ drawings: [], notDrawn: 0 });
+    expect(drawings).toEqual({ drawings: [], notDrawn: 2 });
   });
 
   it("is its own words, never an empty box, where its plugin stopped or cannot run", async () => {

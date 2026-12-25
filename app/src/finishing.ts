@@ -11,24 +11,16 @@ import {
   type Looks,
   WEB_ACROSS,
 } from "./plugins/pictures";
-import { askWent, type Official } from "./plugins/went";
 
 type Fenced = (block: BlockSource) => Looks | undefined;
 
-// This window hosts no plugin, so it asks which are in force, and which the person turned off, rather than which are open.
-type InForce = {
-  readonly plugins: readonly OpenPlugin[];
-  readonly went: readonly Official[];
-};
-
-const inForce = async (): Promise<InForce> => {
-  const [plugins, went] = await Promise.all([pluginsInForce().catch(() => null), askWent()]);
-  return { plugins: plugins ?? [], went };
-};
+// This window hosts no plugin, so it asks which are in force rather than which are open.
+const inForce = async (): Promise<readonly OpenPlugin[]> =>
+  (await pluginsInForce().catch(() => null)) ?? [];
 
 const fencedBy = async (
   asked: readonly Unfinished[],
-  { plugins, went }: InForce,
+  plugins: readonly OpenPlugin[],
 ): Promise<(at: number) => Fenced> => {
   const pages = asked.map(({ html, lent = [] }) => ({
     fences: fencesIn(new DOMParser().parseFromString(html, "text/html"), true),
@@ -48,7 +40,7 @@ const fencedBy = async (
   return (at) => (block) => {
     const { drawers } = pages[at];
     if (drawers.has(block.language)) return looks(block);
-    return block.source.trim() && meantDrawn(block.language, drawers, went) ? null : undefined;
+    return block.source.trim() && meantDrawn(block.language, drawers) ? null : undefined;
   };
 };
 

@@ -142,10 +142,10 @@ describe.each(Object.entries(ways))("the diagrams of %s", (_, leaves) => {
     expect(held.native).not.toHaveBeenCalled();
   });
 
-  it("go as code with nothing to say once the person turned the plugin off", async () => {
+  it("go as code, and are counted, once the person turned the plugin off", async () => {
     installed([], ["diagrams"]);
 
-    expect(await leaves()).toEqual({ drawn: 0, notDrawn: 0 });
+    expect(await leaves()).toEqual({ drawn: 0, notDrawn: 2 });
     expect(held.asked).toEqual([]);
   });
 });
