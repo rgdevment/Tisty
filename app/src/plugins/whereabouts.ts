@@ -5,7 +5,7 @@ import { pluginViewKey, useHidden } from "../hiding";
 import { t } from "../locales";
 import { reopened } from "./health";
 import { BRAIN_PLUGIN, useHosted } from "./host";
-import { lackedBy, shutFor, stoppedNow, turnedOffNow } from "./keeping";
+import { lackedBy, shutFor, stoppedNow, troubleOf, turnedOffNow } from "./keeping";
 import { type Official, useWent } from "./went";
 
 // A wait this short is over before it is worth a word.
@@ -105,4 +105,18 @@ export function useShutting(plugin: Official): Shutting | null {
     };
   }, [plugin, plugins]);
   return found;
+}
+
+/** The button of a way back: busy while it goes, and what went wrong once it fails. */
+export function useGoingBack() {
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [going, setGoing] = useState(false);
+  const goes = (go: WayBack["go"]) => {
+    setTrouble(null);
+    setGoing(true);
+    go()
+      .catch((why) => setTrouble(troubleOf(why)))
+      .finally(() => setGoing(false));
+  };
+  return { trouble, going, goes };
 }

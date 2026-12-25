@@ -24,9 +24,9 @@ const TISTYS: Readonly<Record<string, Word>> = {
 
 export const kindNamed = (kind: string): string => (TISTYS[kind] ? t(TISTYS[kind]) : kind);
 
-/** What the person reads for no plugin at all. */
+/** What the person reads for no plugin at all: the documents have a common sheet and the folder has nobody. */
 export const plainNamed = (kind: string): string =>
-  t(kind === FOLDER ? "pluginSheetTisty" : "pluginSheetCommon");
+  t(kind === FOLDER ? "pluginSheetNobody" : "pluginSheetCommon");
 
 const NONE: readonly SheetWay[] = [];
 let ways: readonly SheetWay[] = NONE;

@@ -105,9 +105,6 @@ export const agentSettle = (file: string): Promise<AgentDoc | null> =>
 export const agentTake = (file: string, here: boolean): Promise<AgentDoc | null> =>
   invoke("agent_doc", { file, asked: { do: "take", here } });
 
-export const agentLeave = (file: string): Promise<AgentDoc | null> =>
-  invoke("agent_doc", { file, asked: { do: "leave" } });
-
 export const agentAgree = (file: string, print: string): Promise<AgentDoc | null> =>
   invoke("agent_doc", { file, asked: { do: "agree", print } });
 
@@ -244,21 +241,6 @@ export const agentsTakeable = (): Promise<string[] | null> => invoke("agents_tak
 export const agentsRows = (only?: string[]): Promise<AgentRow[]> =>
   invoke("agents_rows", { only: only ?? null });
 
-/// «New rule» under Global › Rules › an agent: made in Global for all computers, or the one rules file it already has.
-export const newRuleForAll = (level: string): Promise<{ id: string; title: string }> =>
-  invoke("agent_rule_new", { level });
-
-export interface CopyPlan {
-  readonly path: string;
-  readonly adds: string;
-  readonly made: boolean;
-  readonly already: boolean;
-  readonly outside: boolean;
-}
-
-export const ruleCopyPlan = (file: string, to: string): Promise<CopyPlan> =>
-  invoke("agent_rule_copy_plan", { file, to });
-
 /// `sync` is null to keep the switch as it is, as «Bring another file» does.
 export const agentsBring = (chosen: string[], sync: boolean | null): Promise<Brought> =>
   invoke("agents_bring", { chosen, sync });
@@ -371,14 +353,6 @@ export interface DistroHook {
   readonly kept: boolean;
 }
 
-export interface Tried {
-  readonly code: number | null;
-  readonly said: string;
-  readonly timedOut: boolean;
-  readonly tookMs: number;
-  readonly missing: string | null;
-}
-
 export interface NewHook {
   readonly name: string;
   readonly event: HookEvent;
@@ -433,55 +407,8 @@ export const hooksFound = (): Promise<FoundHook[]> => invoke("agent_hooks_found"
 export const hookBring = (key: string): Promise<{ id: string; title: string }> =>
   invoke("agent_hook_bring", { key });
 
-export type OriginalState =
-  | "offer"
-  | "waiting"
-  | "changed"
-  | "twice"
-  | "otherMoment"
-  | "scriptChanged"
-  | "speaks"
-  | "beside"
-  | "link"
-  | "taken"
-  | "putBack";
-
-/** An agent's own entry for a hook brought from it, and whether Tisty may take it out here. */
-export interface Original {
-  readonly agent: string;
-  readonly at: string;
-  readonly raw: string;
-  readonly print: string;
-  readonly script: string;
-  readonly state: OriginalState;
-  readonly codex: boolean;
-}
-
-export const hookOriginals = (file: string): Promise<Original[]> =>
-  invoke("agent_hook_originals", { file });
-
-export const hookTakeOriginal = (file: string, agent: string, print: string): Promise<Original[]> =>
-  invoke("agent_hook_take_original", { file, agent, print });
-
-export const hookPutBack = (
-  file: string,
-  agent: string,
-  at: string,
-  again: boolean,
-): Promise<Original[]> => invoke("agent_hook_put_back", { file, agent, at, again });
-
 export const hookRegister = (file: string, print: string, distro?: string): Promise<HookLook> =>
   invoke("agent_hook_register", { file, print, distro: distro ?? null });
-
-/** `back` is the person's answer about the entries Tisty took out of the agents for this hook: they go back first. */
-export const hookUnregister = (file: string, distro?: string, back = true): Promise<HookLook> =>
-  invoke("agent_hook_unregister", { file, distro: distro ?? null, back });
-
-export const hookTry = (file: string, print: string, distro?: string): Promise<Tried> =>
-  invoke("agent_hook_try", { file, print, distro: distro ?? null });
-
-export const hookLookWsl = (file: string, distro: string): Promise<AgentHook[]> =>
-  invoke("agent_hook_look_wsl", { file, distro });
 
 export const agentDraftApprove = (
   draft: Drafted,
@@ -496,12 +423,6 @@ export const agentDraftApprove = (
 
 export const agentDraftDiscard = (draft: Drafted): Promise<void> =>
   invoke("agent_draft_discard", { id: draft.id, print: draft.print });
-
-export const agentRuleCopy = (
-  file: string,
-  to: string,
-  seen: string,
-): Promise<{ id: string; title: string }> => invoke("agent_rule_copy", { file, to, seen });
 
 export const agentsTistySkills = (): Promise<TistySkills> => invoke("agents_tisty_skills");
 
@@ -529,9 +450,6 @@ export const agentsSkillNew = (
   here: boolean,
 ): Promise<{ id: string; title: string }> =>
   invoke("agents_skill_new", { name, about, level, here });
-
-export const agentsSkillWhom = (file: string, level: Whom): Promise<void> =>
-  invoke("agents_skill_whom", { file, level });
 
 export const agentsSkillsToAll = (files: readonly string[]): Promise<void> =>
   invoke("agents_skills_to_all", { files });

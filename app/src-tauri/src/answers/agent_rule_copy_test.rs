@@ -2,7 +2,7 @@ use tisty_core::DeviceId;
 use tisty_core::agents::{self, Card, GLOBAL, Kind, Ledger};
 
 use crate::answers::agent_docs::card_of;
-use crate::answers::agent_rule_copy::{CopyPlan, copy_plan, global_rule_made, rule_copied};
+use crate::answers::agent_rule_copy::{CopyPlan, copied, copy_plan, copying, global_rule_made};
 use crate::answers::agents_sync::tests::{HERE, Room, doc_here, put, room};
 use crate::answers::agents_sync::{bodies, rewritten_by, round_now};
 
@@ -60,8 +60,8 @@ fn copied_to(
     file: &str,
     to: &str,
 ) -> Result<tisty_core::docs::Doc, crate::Refusal> {
-    let seen = copy_plan(&room.session, &room.homes, file, to)?.adds;
-    rule_copied(&mut room.session, &room.homes, file, to, &seen)
+    let one = copying(&room.session, &room.homes, file, to)?;
+    copied(&mut room.session, &one)
 }
 
 fn rules_of(room: &Room, level: &str) -> Vec<String> {
@@ -407,32 +407,6 @@ fn a_target_written_with_crlf_still_holds_the_block() {
         refused(copied_to(&mut room, &global, "codex")),
         "agentRuleCopied"
     );
-}
-
-#[test]
-fn a_copy_of_what_was_not_seen_is_refused_as_moved_and_writes_nothing() {
-    let mut room = rooted();
-    let global = written(&mut room, "style.md", "Spanish.\n");
-    let into = doc_here(&mut room, "codex", Kind::Rule, "AGENTS.md", "Mine.\n");
-    let before = bodies(&room.session);
-    for seen in ["Other.", "", "Spanish.\n"] {
-        let said = rule_copied(&mut room.session, &room.homes, &global, "codex", seen);
-        assert_eq!(refused(said), "agentRuleMoved", "{seen:?}");
-    }
-    assert_eq!(bodies(&room.session), before);
-    assert!(!text_of(&room, &into).contains("Spanish."));
-}
-
-#[test]
-fn a_rule_edited_after_the_plan_is_refused_as_moved() {
-    let mut room = rooted();
-    let global = written(&mut room, "style.md", "Spanish.\n");
-    let seen = plan_of(&room, &global, "dsh").adds;
-    let body = agents::doc_of(GLOBAL, Kind::Rule, "style.md", b"English.\n").unwrap();
-    rewritten_by(&mut room.session, &global, &body, None).unwrap();
-    let said = rule_copied(&mut room.session, &room.homes, &global, "dsh", &seen);
-    assert_eq!(refused(said), "agentRuleMoved");
-    assert_eq!(rules_of(&room, "dsh"), Vec::<String>::new());
 }
 
 #[test]

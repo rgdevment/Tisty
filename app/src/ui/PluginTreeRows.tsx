@@ -9,7 +9,7 @@ import {
   type TistySeeing,
 } from "./AgentGroupRows";
 import type { Drawn, SkillGroup } from "./agentRows";
-import { IdleSkills } from "./HomeSkills";
+import IdleSkills from "./IdleSkills";
 import SkillReaders from "./SkillReaders";
 import SkillsShort from "./SkillsShort";
 import TreeSection, { type Sections, sectionKey } from "./TreeSection";

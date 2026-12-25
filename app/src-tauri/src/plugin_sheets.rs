@@ -74,13 +74,13 @@ fn holder<'a>(kind: &str, chosen: &Chosen, offered: &'a [Offer]) -> Option<&'a O
         made.or_else(|| offered.iter().find(|one| one.official))
     };
     match chosen.kinds.get(kind) {
-        Some(None) => None,
+        Some(None) if kind != FOLDER => None,
         Some(Some(id)) => offered
             .iter()
             .find(|one| one.plugin == *id)
             .or_else(official),
-        // Over the folder of the agents, one the person did not choose takes no place of Tisty's.
-        None => official().or(match offered {
+        // The folder of the agents always goes to one: the official, or another only once the person chose it.
+        _ => official().or(match offered {
             [only] if kind != FOLDER => Some(only),
             _ => None,
         }),
@@ -145,7 +145,7 @@ impl Sheets {
             .collect()
     }
 
-    /// The plugin that shows the folder of the agents, or none where Tisty does.
+    /// The plugin that shows the folder of the agents, or none where nobody does.
     pub fn keeper(&self, approved: &Approved, chosen: &Chosen) -> Option<String> {
         holder(FOLDER, chosen, &self.keepers(approved)).map(|one| one.plugin.clone())
     }
@@ -199,7 +199,7 @@ impl Sheets {
                 let kind = kind.as_str();
                 let offers = self.offers(approved, kind);
                 let holds = holder(kind, chosen, &offers).map(|one| one.plugin.clone());
-                let plain = chosen.kinds.get(kind) == Some(&None);
+                let plain = kind != FOLDER && chosen.kinds.get(kind) == Some(&None);
                 if offers.is_empty() {
                     return None;
                 }

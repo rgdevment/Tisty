@@ -1142,15 +1142,19 @@ fn a_community_plugin_the_person_chose_keeps_the_folder() {
 }
 
 #[test]
-fn with_none_chosen_for_the_folder_nobody_keeps_it_though_the_official_is_open() {
+fn a_folder_left_with_none_goes_back_to_the_official_once_it_is_open() {
     let room = room();
-    let (sheets, approved) = kept_in(&[community_folder("board"), official_folder()]);
-
-    let ways = chose(&room.private(), &sheets, &approved, FOLDER, None).unwrap();
-
-    assert!(the_way(&ways, FOLDER).plain);
+    let (sheets, approved) = kept_in(&[community_folder("board")]);
+    settled(&room.private(), &sheets, &approved, FOLDER).unwrap();
     let chosen = Chosen::read(&room.private());
     assert_eq!(sheets.keeper(&approved, &chosen), None);
+
+    let (sheets, approved) = kept_in(&with_board(vec![official_folder()]));
+
+    assert_eq!(sheets.keeper(&approved, &chosen).as_deref(), Some("agents"));
+    let ways = sheets.ways(&approved, &chosen);
+    assert!(!the_way(&ways, FOLDER).plain);
+    assert!(the_way(&ways, FOLDER).fresh.is_empty());
 }
 
 #[test]

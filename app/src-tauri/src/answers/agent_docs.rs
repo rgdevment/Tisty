@@ -602,21 +602,6 @@ pub(crate) fn global_made(session: &mut Session) -> Answer<tisty_core::model::Fo
     Ok(global)
 }
 
-#[tauri::command(async)]
-pub fn agent_rule_new(
-    session: tauri::State<'_, Mutex<Session>>,
-    level: String,
-) -> Answer<docs::Doc> {
-    let mut session = held(&session);
-    match level == agents::GLOBAL {
-        true => super::agent_rule_copy::global_rule_made(
-            &mut session,
-            &tisty_core::machine::here().unwrap_or_default(),
-        ),
-        false => rule_made(&mut session, &level),
-    }
-}
-
 /// The card of a document, or, given a file and something to do there, what doing it gives back.
 #[tauri::command(async)]
 pub fn agent_doc(
@@ -628,7 +613,6 @@ pub fn agent_doc(
     super::agents_sync::joined_here(&mut held(&session))?;
     match (at, asked) {
         (_, Some(Asked::Take { here })) => taken_here(&session, &file, here).map(carded),
-        (_, Some(Asked::Leave)) => left(&session, &file).map(carded),
         (_, Some(Asked::Agree { print })) => agreed(&session, &file, &print).map(carded),
         (_, Some(Asked::Approve { print, over })) => settled(&session, &file, |one| {
             super::agent_proposals::approve(one, &file, &print, &over)
@@ -664,18 +648,6 @@ fn settled(
 fn taken_here(session: &Mutex<Session>, file: &str, here: bool) -> Answer<Option<AgentDoc>> {
     let machine = tisty_core::machine::here().unwrap_or_default();
     take_here(&held(session), Homes::here().as_ref(), &machine, file, here)?;
-    card(session, file)
-}
-
-// A copy that could not be taken away is said, after everything else was done.
-fn left(session: &Mutex<Session>, file: &str) -> Answer<Option<AgentDoc>> {
-    let homes = super::agents_sync::homes()?;
-    let machine = tisty_core::machine::here().unwrap_or_default();
-    let untaken = super::agents_drop::left_here(&held(session), &homes, &machine, file)?;
-    if let Some(first) = untaken.first() {
-        let at: Vec<&str> = untaken.iter().map(|one| one.at.as_str()).collect();
-        return Err(Refusal::about(first.refusal.code, at.join(", ")));
-    }
     card(session, file)
 }
 
@@ -902,13 +874,6 @@ pub(crate) fn card_naming(
 #[derive(serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", tag = "do")]
 pub enum Asked {
-    /// The document as the file now says it, written in through the core so its history keeps what it said.
-    Bring {
-        #[serde(default)]
-        print: Option<String>,
-        #[serde(default)]
-        file: Option<String>,
-    },
     /// What the file holds now, or one of its backups, as text to look at.
     Held {
         backup: Option<u64>,
@@ -920,8 +885,6 @@ pub enum Asked {
     Take {
         here: bool,
     },
-    /// «Take it out of this computer» once applied: left here, and its untouched copies go with a backup.
-    Leave,
     Agree {
         print: String,
     },
@@ -941,19 +904,16 @@ pub(crate) fn done(
     data: &Path,
     ledger: &Ledger,
     target: &Target,
-    piece: usize,
     asked: &Asked,
 ) -> Answer<Option<String>> {
     match *asked {
         Asked::Held { backup: None } if !ledger.consented() => Err(Refused::NoConsent),
-        Asked::Bring { .. } => agents::bring(ledger, target, piece).map(Some),
         Asked::Held { backup: Some(n) } => {
             agents::read_kept(data, &target.at, n).map(|bytes| Some(text(&bytes)))
         }
         Asked::Held { backup: None } => now(&target.at).map(|bytes| Some(text(&bytes))),
         Asked::Restore { backup } => agents::restore(data, ledger, target, backup).map(|()| None),
         Asked::Take { .. }
-        | Asked::Leave
         | Asked::Agree { .. }
         | Asked::Approve { .. }
         | Asked::Discard { .. }
@@ -973,43 +933,15 @@ fn now(at: &Path) -> Result<Vec<u8>, Refused> {
     Ok(std::fs::read(at)?)
 }
 
-fn still_reads(at: &Path, seen: &str) -> bool {
-    now(at).is_ok_and(|bytes| attach::printed(&bytes) == seen)
-}
-
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
 fn done_at(session: &Mutex<Session>, file: &str, at: &str, asked: Asked) -> Answer<Option<String>> {
-    let (data, target, piece) = one_place(&held(session), file, at)?;
+    let (data, target, _) = one_place(&held(session), file, at)?;
     // What writes waits for any sync round, which writes the same files under the lock.
-    let mut writing =
-        matches!(asked, Asked::Restore { .. } | Asked::Bring { .. }).then(|| held(session));
-    if let Asked::Bring {
-        file: Some(seen), ..
-    } = &asked
-        && !still_reads(&target.at, seen)
-    {
-        return Err(Refusal::of("agentFileChangedSince"));
-    }
-    match (
-        done(&data, &ledger(&data), &target, piece, &asked)?,
-        writing.as_deref_mut(),
-        &asked,
-    ) {
-        (Some(body), Some(session), Asked::Bring { print, .. }) => kept_in(
-            session,
-            Homes::here().as_ref(),
-            Brought {
-                file,
-                body: &body,
-                by: &target.assistant,
-                seen: print.as_deref(),
-            },
-        ),
-        (told, _, _) => Ok(told),
-    }
+    let _writing = matches!(asked, Asked::Restore { .. }).then(|| held(session));
+    done(&data, &ledger(&data), &target, &asked)
 }
 
 // Brought words are written as the assistant whose file they come from, so the history keeps what the

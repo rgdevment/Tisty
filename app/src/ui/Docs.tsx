@@ -93,7 +93,6 @@ import { SweepLine } from "./sweepLine";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
 import { sameTailless } from "./tails";
-import { useAgentShelf } from "./useAgentCard";
 import { uncarded, useAgentDoc } from "./useAgentDoc";
 import { useCardsShown } from "./useCardsShown";
 import { useDocFacts } from "./useDocFacts";
@@ -546,7 +545,6 @@ export default function Docs({
   const agentsHold = useMemo(() => agentsTree(folders), [folders]);
   const inAgents = agentsHold.has(own?.folder ?? "");
   const agentShown = agent.doc !== null || (!agentsWent && agent.held && inAgents) || agent.writing;
-  const shelf = useAgentShelf(open?.file ?? null);
   const shownTitle = agent.doc?.label || called;
 
   const diaryWritten = (today: Today) => {
@@ -1136,20 +1134,14 @@ export default function Docs({
                     agentCard ? (
                       <>
                         {placed}
-                        <AgentCard
-                          card={agentCard}
-                          shelf={shelf}
-                          body={body}
-                          onEarlier={past.show}
-                          onRewrite={rewrote}
-                        />
+                        <AgentCard card={agentCard} body={body} onRewrite={rewrote} />
                       </>
                     ) : leftHere ? (
                       <>
                         {placed}
                         <div className="lent-above">
                           <ProposalLeft card={leftHere} went />
-                          <AgentCardLent card={leftHere} shelf={shelf} />
+                          <AgentCardLent card={leftHere} />
                         </div>
                       </>
                     ) : (
@@ -1159,7 +1151,7 @@ export default function Docs({
                   belowFolds={!above && !agentCard}
                   below={
                     agentCard ? (
-                      <AgentButtons card={agentCard} shelf={shelf} onEarlier={past.show} />
+                      <AgentButtons card={agentCard} onEarlier={past.show} />
                     ) : above ? (
                       next && <Onward next={next} onOpen={(doc) => onDoc?.(doc.file)} />
                     ) : (

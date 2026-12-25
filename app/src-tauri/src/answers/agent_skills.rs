@@ -434,19 +434,6 @@ fn changed_round(session: &Session) {
     }
 }
 
-#[tauri::command(async)]
-pub fn agents_skill_whom(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    level: String,
-) -> Answer<()> {
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    whom_changed(&mut session, &file, &level)?;
-    changed_round(&session);
-    Ok(())
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Short {

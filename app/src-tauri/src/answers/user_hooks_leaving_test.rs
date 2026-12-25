@@ -4,13 +4,21 @@ use std::time::{Duration, Instant};
 
 use tisty_core::processes::{Held, Ran, Started, run_held};
 
-use super::by_the_window;
 use crate::platform::{Current, Tether};
 
 const PLAYING: &str = "answers::user_hooks::leaving_tests::playing_a_part";
 const PART: &str = "TISTY_LEAVING_PART";
 const ROOM: &str = "TISTY_LEAVING_ROOM";
 const LONG: Duration = Duration::from_secs(50);
+
+// Cut short, or with Tisty gone, it takes all it started. Ended by itself it leaves it, as it will for the agent.
+fn by_the_window() -> Held<'static> {
+    Held {
+        stopped: &|| false,
+        tied: &|child| Current.tethered(child),
+        lets_go: true,
+    }
+}
 
 fn begun(room: &Path) -> PathBuf {
     room.join("begun")
