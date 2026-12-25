@@ -411,6 +411,10 @@ body {
   font-weight: 600;
   text-align: left;
 }
+.legend .head:focus-visible,
+.hits button:focus-visible {
+  outline-offset: -2px;
+}
 .legend .head:hover,
 .legend .more:hover {
   background: var(--tisty-hover);
@@ -431,7 +435,8 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 20px;
   min-height: 0;
-  padding: 0 12px 12px;
+  margin-top: -4px;
+  padding: 4px 12px 12px;
 }
 .legend .motion {
   display: flex;
@@ -583,11 +588,14 @@ body {
 .card .about {
   color: var(--tisty-faint);
 }
+/* What scrolls cuts the ring of the focus, unless there is room for it inside. */
 .card .scroller {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  margin: -4px;
+  padding: 4px;
 }
 .picture {
   flex-shrink: 0;
@@ -672,6 +680,10 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pointers li {
+  margin: -3px;
+  padding: 3px;
 }
 .pointers button {
   max-width: 100%;
