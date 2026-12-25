@@ -24,9 +24,20 @@ First, see `npm run check` pass.
    your tests again: what counts is that every check of that commit is green in
    your repository.
 3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`.
-4. Open a pull request here that adds or changes two files in
-   `community-plugins/<account>/<your-id>/`, and touches nothing else. The account
-   is the one that owns the repository, yours or an organization's, in lowercase.
+4. Fork Tisty, bring only this folder of it, and start a branch:
+
+   ```sh
+   gh repo fork rgment-dev/Tisty --clone --default-branch-only -- --filter=blob:none --sparse
+   cd Tisty
+   git sparse-checkout set community-plugins
+   git fetch upstream main
+   git switch --no-track -c chore/<your-id> upstream/main
+   ```
+
+   The next time you only need the last two, with another name for the branch.
+5. Put two files in `community-plugins/<account>/<your-id>/`, and touch nothing
+   else. The account is the one that owns the repository, yours or an
+   organization's, in lowercase.
    - `manifest.json`, byte for byte the one of that commit.
    - `source.json`:
 
@@ -34,13 +45,35 @@ First, see `npm run check` pass.
      { "commit": "<its 40 characters>", "repositoryId": 123456789, "accountId": 1234567 }
      ```
 
-     `gh api repos/<owner>/<name> --jq '.id, .owner.id'` tells both numbers, the
-     one of the repository and the one of its account.
-5. Add `?template=plugin.md` to the address of the page where you open it, and
-   fill in what it asks. Under **Evidence** go images, or a video: of the plugin
-   working in its first version, and of what changed in the next ones.
+     These tell the three values, in that order. The first one, in the folder of
+     your plugin:
 
-6. The first time, a bot asks you to accept the
+     ```sh
+     git rev-parse "v1.0.0^{commit}"
+     gh api repos/<owner>/<name> --jq '.id, .owner.id'
+     ```
+
+6. Commit them in one line and push:
+
+   ```sh
+   git add community-plugins
+   git commit -m "chore(plugins): add <your-id> 1.0.0"
+   git push -u origin chore/<your-id>
+   ```
+
+7. Open the pull request at this address, with your account in it:
+
+   ```text
+   https://github.com/rgment-dev/Tisty/compare/main...<you>:chore/<your-id>?expand=1&template=plugin.md
+   ```
+
+   - **The title** is `chore(plugins): add <your-id> 1.0.0`, and for a new version
+     `chore(plugins): update <your-id> to 1.1.0`. A check refuses one that does
+     not start with a type, as `chore(plugins):` does.
+   - **The text** is what the template asks. Under **Evidence** go images, or a
+     video: of the plugin working in its first version, and of what changed in the
+     next ones.
+8. The first time, a bot asks you to accept the
    [Plugin Creator Terms](../PLUGIN_TERMS.md). Read them, and reply yourself with
    the sentence it gives you. They are not the CLA: your code stays yours. Once
    is enough for all your plugins.
@@ -51,8 +84,7 @@ each thing it does in another way. It is read from the commit you propose and no
 from the pull request, and
 [the guide](../templates/plugin/sdk/README.md#say-what-changes) has an example.
 
-Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
-way, in one line. One pull request is for one plugin.
+One pull request is for one plugin.
 
 It needs no issue. If you are not sure that your plugin fits here, ask first with
 a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.yml).
@@ -66,8 +98,8 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | It is not what a moderator let run | Wait for the label again, or go back to the plugin it was put on |
 | Its description has to show it | Add images or a video under **Evidence** |
 | It is being built and checked | Wait. They go one at a time, from 01:00 to 07:00 in Chile |
-| It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
-| An automatic check stopped this version | Check the plugin, its manifest, its `CHANGELOG.md` and the text of the pull request, and bring a new commit and tag. It runs once a moderator puts the label again |
+| It did not pass | Open its details, and see [If it does not pass](#if-it-does-not-pass) |
+| An automatic check stopped this version | Check the plugin, its manifest, its `CHANGELOG.md` and the text of the pull request. Then [bring a higher version](#if-it-does-not-pass). It runs once a moderator puts the label again |
 | A moderator has to let it run again | Wait for the label |
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
@@ -105,6 +137,30 @@ If your account changes its name, your plugins stay in the folder they are in.
 With the next version, write the new address in `repository`, in `manifest.json`:
 a moderator approves that one. What says that it is still you is the number of
 your account.
+
+## If it does not pass
+
+**When you correct the plugin, raise its version.** Do not move a tag you already
+proposed.
+
+1. In your repository, do steps 1 to 3 of [the list](#propose-yours-or-a-new-version)
+   again with a higher number: `1.0.1` after `1.0.0`.
+2. In the same branch of your fork, copy the new `manifest.json`, write the new
+   commit in `source.json`, and push:
+
+   ```sh
+   git add community-plugins
+   git commit -m "chore(plugins): add <your-id> 1.0.1"
+   git push
+   ```
+
+3. Put the new number in the title of the same pull request.
+
+When only the two files here are wrong, as a copy of another commit or a number
+that is not yours, correct them and push, with the same version. And when
+something did not answer, wait: it is tried again by itself.
+[The guide of tisty-plugins](https://github.com/rgment-dev/tisty-plugins#if-it-does-not-pass)
+says what each reason asks for.
 
 ## Take one out
 
