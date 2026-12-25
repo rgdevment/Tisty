@@ -3,6 +3,7 @@ import { hangulSteps, imeOn } from "./ime.mjs";
 export const KEY_MS = 80;
 const BUSY_MS = 250;
 const HELD_PATIENCE_MS = 10_000;
+const JUMP_TRIES = 20;
 
 export const changeOf = (was, now) => {
   let from = 0;
@@ -35,13 +36,24 @@ export const handsOn = (page, frame) => {
   const clickAt = async (words, before = false, centred = false) => {
     await page.waitForFunction(() => window.engines.drawn());
     const spot = await frame.evaluate(
-      ([said, early, middle]) => {
+      async ([said, early, middle, tries]) => {
+        const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        // The blocks a jump brings in take their true height a frame later, and WebKit lets that move the words away.
+        const jumpedTo = async (one) => {
+          for (let time = 0; time < tries; time++) {
+            one.scrollIntoView({ block: "center" });
+            const { top } = one.getBoundingClientRect();
+            await painted();
+            if (Math.abs(one.getBoundingClientRect().top - top) < 1) return;
+          }
+          throw new Error(`the page never stood still around "${said}"`);
+        };
         const walk = document.createTreeWalker(document.querySelector(".page"), NodeFilter.SHOW_TEXT);
         for (let node = walk.nextNode(); node; node = walk.nextNode()) {
           const at = node.data.indexOf(said);
           if (at < 0) continue;
           const shown = node.parentElement.getBoundingClientRect();
-          if (middle || shown.top < 0 || shown.bottom > innerHeight) node.parentElement.scrollIntoView({ block: "center" });
+          if (middle || shown.top < 0 || shown.bottom > innerHeight) await jumpedTo(node.parentElement);
           const range = document.createRange();
           const end = early ? at : at + said.length;
           range.setStart(node, early ? end : end - 1);
@@ -51,7 +63,7 @@ export const handsOn = (page, frame) => {
         }
         return null;
       },
-      [words, before, centred],
+      [words, before, centred, JUMP_TRIES],
     );
     if (!spot) throw new Error(`no "${words}" on the page`);
     const sheet = await (await frame.frameElement()).boundingBox();
