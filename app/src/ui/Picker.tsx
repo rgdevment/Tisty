@@ -25,10 +25,12 @@ interface Keyed {
 
 // Whoever holds the words, a field of its own or the document's caret, hands its keys here.
 export function usePicker(rows: Pickable[], asked: string, onClose: () => void) {
-  const [at, setAt] = useState(0);
-  const on = rows.length === 0 ? -1 : Math.min(at, rows.length - 1);
+  const [picked, setPicked] = useState<{ at: number; key?: string }>({ at: 0 });
+  const still = picked.key ? rows.findIndex((row) => row.key === picked.key) : -1;
+  const on = still < 0 ? Math.min(picked.at, rows.length - 1) : still;
+  const setAt = (at: number) => setPicked({ at, key: rows[at]?.key });
 
-  useEffect(() => setAt(0), [asked]);
+  useEffect(() => setPicked({ at: 0 }), [asked]);
 
   const keyed = (event: Keyed): boolean => {
     if (event.key === "Escape") onClose();

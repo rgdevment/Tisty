@@ -177,7 +177,10 @@ export function useListening({
       setStarring(false);
       setOffering(null);
     });
-    const caught = onTold("captured", () => latest.current());
+    const caught = onTold("captured", () => {
+      latest.current();
+      carried.landed();
+    });
     const jotted = onTold("jotted", () => round.current?.ask({ papers: true, fresh: true }));
     // The snapshot carries no documents, so a paper written from outside would go unseen till relaunch.
     const stirred = onTold("stirred", (heard) => {
@@ -226,7 +229,7 @@ export function useListening({
       along.then((off) => off()).catch(() => {});
       blockWritten?.then((off) => off()).catch(() => {});
     };
-  }, [lookPapers, setLeaving, setAfoot, setOffering, setStarring, latest, carries]);
+  }, [lookPapers, setLeaving, setAfoot, setOffering, setStarring, latest, carries, carried]);
 
   const where = useRef(chosen);
   where.current = chosen;
