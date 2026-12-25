@@ -1,41 +1,31 @@
 import { useState } from "react";
-import { type AgentDoc, type Place, type Said, tistyMemory, touched } from "../agentDocs";
+import { type Place, type Said, tistyMemory, touched } from "../agentDocs";
 import { skillLacks, skillOf, withHeaderIn } from "../agentFronts";
 import { folderShown } from "../agentsSync";
 import type { Folded } from "../api/documents";
 import { asLink } from "../copying";
 import { fill, t } from "../locales";
 import { useCardHere } from "../plugins/cards";
-import PluginCard from "../plugins/PluginCard";
-import { useMinute } from "../today";
-import {
-  Action,
-  AgentFacts,
-  HereNote,
-  Link,
-  LinkedFact,
-  PauseMenu,
-  Pill,
-  STATE,
-  WhenFact,
-} from "./AgentCardParts";
-import AgentProposal from "./AgentProposal";
+import PluginCard, { CardBy } from "../plugins/PluginCard";
+import Action from "./Action";
+import { Link, LinkedFact, PauseMenu, Pill, STATE, WhenFact } from "./AgentCardParts";
+import { NativeFacts, NativeNotes } from "./AgentNative";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
-import { syncsOf, whenRow } from "./agentFile";
-import { fileSide, tistySide } from "./agentSides";
-import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
+import { whenRow } from "./agentFile";
+import FileChoice, { bringWord } from "./FileChoice";
 import Glyph from "./Glyph";
-import { askHookRegister, HookRegisterAsked, HookSeatFacts } from "./HookSeats";
+import HereNote from "./HereNote";
+import { askHookRegister, HookRegisterAsked } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
 import type { Anchor } from "./menuKeys";
-import OriginalEntries from "./OriginalEntries";
-import RuleCopies from "./RuleCopies";
+import ProposalAsk from "./ProposalAsk";
 import SkillHeadAsk from "./SkillHeadAsk";
-import SkillUse, { SkillChecks } from "./SkillUse";
+import SkillUse from "./SkillUse";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
-import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
+import { type AgentShelf, type CardHands, useAgentCard } from "./useAgentCard";
+import type { CardProps } from "./useProposal";
 
 const SHARED_RULE_NAME = /^[a-z0-9-]{1,64}\.md$/;
 
@@ -45,11 +35,6 @@ const KIND = {
   memory: "agentMemory",
   hook: "agentHook",
 } as const;
-
-const SAID_OF: Partial<Record<Said["state"], "agentBothSaid" | "agentUnprovenSaid">> = {
-  both: "agentBothSaid",
-  unproven: "agentUnprovenSaid",
-};
 
 const ORDER: readonly Said["state"][] = [
   "both",
@@ -77,55 +62,6 @@ interface Props {
   readonly onEarlier?: () => void;
   /** Writes the whole document: a hook's moment and a skill's header change apart from the words. */
   readonly onRewrite?: (body: string) => void;
-}
-
-function Sides({ wrote, place }: { wrote: AgentDoc["wrote"]; place: Place }) {
-  const minute = useMinute();
-  const tisty = tistySide(wrote, minute);
-  return (
-    <ul className="mt-0.5">
-      {tisty && <li>{tisty}</li>}
-      <li>{fileSide(place, minute)}</li>
-    </ul>
-  );
-}
-
-function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
-  const said = outside.said;
-  const differ = (outside.lines ?? []).filter((line) => line.side !== "same").length;
-  const word = bringWord(outside, hands.takes);
-  const chosen = () => {
-    if (reachesOthers(hands.props.doc)) void hands.show(outside);
-    else if (word === "agentKeepFile") void hands.keepFile(outside);
-    else void hands.bring(outside);
-  };
-  return (
-    <div
-      role="alert"
-      className="mt-3 flex gap-2 rounded-[10px] bg-hue-amber/10 px-3.5 py-2.5 text-[12.5px] text-hue-amber"
-    >
-      <Glyph name="alert" className="mt-0.5 h-[15px] w-[15px] shrink-0" />
-      <div className="min-w-0">
-        <p className="font-medium">{t(SAID_OF[said.state] ?? "agentOutsideSaid")}</p>
-        <p className="mt-0.5">{fill("agentOutsideWhere", outside.at)}</p>
-        {said.state === "both" && <Sides wrote={hands.props.doc.wrote} place={outside} />}
-        {differ > 0 && <p className="mt-0.5">{fill("agentOutsideLines", String(differ))}</p>}
-        <div className="mt-2 flex flex-wrap gap-2">
-          {word && <Action glyph="download" label={t(word)} onClick={chosen} />}
-          {!hands.own && hands.takes && (
-            <Action
-              glyph="upload"
-              label={t("agentOverwrite")}
-              onClick={() => hands.overwrite(outside)}
-            />
-          )}
-          {!(said.state === "outside" && said.gone) && (
-            <Action glyph="view" label={t("agentSeeFile")} onClick={() => hands.show(outside)} />
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function TheirsNotes({ hands }: { hands: CardHands }) {
@@ -191,17 +127,13 @@ function HeadNote({
 function Notices({
   hands,
   body,
-  whole,
   onRepair,
 }: {
   hands: CardHands;
   body: string;
-  /** Whether Tisty also draws what the card of its own plugin says in its place. */
-  whole: boolean;
   onRepair?: () => void;
 }) {
   const { doc } = hands.props;
-  const proposal = doc.proposal;
   return (
     <>
       {doc.places.length === 0 && (doc.here === "applied" || doc.here === "away") && (
@@ -217,19 +149,15 @@ function Notices({
         onAgree={hands.agree}
         onSettle={hands.settle}
       />
-      {proposal && (
-        <AgentProposal
-          proposal={proposal}
-          onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
-          onApproveRegister={
-            hands.takes && doc.kind === "hook" && doc.here !== "otherComputer"
-              ? () => hands.approve(proposal, () => askHookRegister(hands.props.file))
-              : undefined
-          }
-          onDiscard={() => hands.discard(proposal)}
-        />
-      )}
-      {!hands.takes && (proposal || doc.places.some(touched)) && (
+      <ProposalAsk
+        hands={hands}
+        onRegister={
+          doc.kind === "hook" && doc.here !== "otherComputer"
+            ? () => askHookRegister(hands.props.file)
+            : undefined
+        }
+      />
+      {!hands.takes && !doc.proposal && doc.places.some(touched) && (
         <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>
       )}
       <HeadNote body={body} hands={hands} onRepair={onRepair} />
@@ -237,70 +165,32 @@ function Notices({
       {doc.kind === "rule" && doc.level === "global" && !SHARED_RULE_NAME.test(doc.name) && (
         <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentRuleNameUnfit")}</p>
       )}
-      {whole && <Files hands={hands} />}
     </>
   );
 }
 
-/** What an assistant proposed before the person turned Agents off, which is still theirs to approve or discard. */
-export function AgentProposalLeft({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
+/** The card of the plugin that shows the folder, where Agents is off and Tisty draws none of its own. */
+export function AgentCardLent({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
   const hands = useAgentCard(card, shelf);
-  const { doc } = card;
-  if (!doc.proposal) return null;
-  const proposal = doc.proposal;
+  const lent = useCardHere(card.file, JSON.stringify([card.locked, card.doc.here]));
+  if (!lent.mounted) return null;
   return (
-    <div className="proposal-left">
-      <p className="px-3.5 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>
-      {doc.here === "notAgreed" && (
-        <HereNote
-          here={doc.here}
-          called={doc.called}
-          rivals={doc.rivals}
-          agreeing={doc.agreeing}
-          onTake={hands.take}
-          onAgree={hands.agree}
-          onSettle={hands.settle}
-        />
-      )}
-      <AgentProposal
-        proposal={proposal}
-        onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
-        onDiscard={() => hands.discard(proposal)}
+    <div>
+      <CardBy mounted={lent.mounted} />
+      <PluginCard
+        file={card.file}
+        mounted={lent.mounted}
+        locked={card.locked}
+        editing={card.editing}
+        rowsAbove={false}
+        stands={JSON.stringify(card.doc)}
+        onBefore={hands.before}
+        onWritten={hands.written}
+        places={card.doc.places.map((one) => one.at)}
+        onMenu={() => undefined}
+        onFailed={lent.failed}
       />
-      {!hands.takes && <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>}
     </div>
-  );
-}
-
-function Files({ hands }: { hands: CardHands }) {
-  const { doc } = hands.props;
-  return (
-    <>
-      {doc.places.some((one) => one.said.state === "fronted") && (
-        <p className="mt-3 text-[12.5px] text-soft">{t("agentFrontedSaid")}</p>
-      )}
-      {doc.places
-        .filter((one) => one.said.state === "held" && !one.theirs)
-        .map((one) => (
-          <div key={one.at} className="mt-3 text-[12.5px] text-hue-amber">
-            {(one.clash || one.heldBy.length === 0) && <p>{t("agentHeldClash")}</p>}
-            {one.heldBy.length > 0 && <p>{fill("agentHeldSaid", one.heldBy.join(", "))}</p>}
-          </div>
-        ))}
-      {doc.places
-        .filter((one) => one.said.state === "unled")
-        .map((one) => (
-          <div key={one.at} className="mt-3 text-[12.5px] text-hue-amber">
-            <p>{fill("agentUnledSaid", one.named)}</p>
-            <div className="mt-2 flex">
-              <Action glyph="refresh" label={t("agentsLeadAgain")} onClick={hands.lead} />
-            </div>
-          </div>
-        ))}
-      {doc.places.filter(touched).map((outside) => (
-        <Outside key={outside.at} hands={hands} outside={outside} />
-      ))}
-    </>
   );
 }
 
@@ -345,8 +235,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const { doc } = card;
   const state = worst(doc.places);
   const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
-  const official = lent.mounted?.official ?? false;
-  const whole = !lent.waiting && !official;
+  const whole = !lent.waiting && !lent.mounted;
   const head = skill && skill.trouble === null && (
     <LinkedFact label={t("skillHead")} value={skill.header.name}>
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
@@ -355,13 +244,15 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const onWhen = timed ? () => setWhenAsked(true) : undefined;
   const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
   const kept = !whole && Boolean(head || runs || (shared.shared && shared.panel?.kind === "held"));
+  // One signed with another's name starts below it, so no row of Tisty's reads as the plugin's.
+  const joined = kept && lent.mounted?.official === true;
   const lentCard = lent.mounted && (
     <PluginCard
       file={card.file}
       mounted={lent.mounted}
       locked={card.locked}
       editing={card.editing}
-      rowsAbove={official && kept}
+      rowsAbove={joined}
       stands={JSON.stringify(doc)}
       onBefore={hands.before}
       onWritten={hands.written}
@@ -410,65 +301,39 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
         </p>
       )}
       {whole && (
-        <AgentFacts
-          doc={doc}
+        <NativeFacts
+          card={card}
+          hands={hands}
           body={body}
+          seated={seated}
           onEarlier={onEarlier}
-          onError={hands.failed}
-          onTurn={hands.turnable}
-          turn={hands.turn}
           onWhom={
-            card.doc.kind === "skill" && card.doc.here !== "otherComputer" && !card.locked
+            doc.kind === "skill" && doc.here !== "otherComputer" && !card.locked
               ? (toAll) => setWhomAsked({ toAll })
               : undefined
           }
           onWhen={onWhen}
         >
-          {doc.kind === "hook" && (
-            <>
-              <HookSeatFacts
-                key={card.file}
-                file={card.file}
-                again={`${doc.here}:${doc.print}`}
-                writable={seated}
-                fallback={syncsOf(doc)}
-              />
-              <OriginalEntries
-                file={card.file}
-                again={`${doc.here}:${doc.print}`}
-                writable={seated}
-              />
-            </>
-          )}
-          {doc.kind === "skill" && doc.here === "applied" && seated && !card.locked && (
-            <LinkedFact label={t("agentHookSeatHere")} value={t("agentSkillApplied")}>
-              <Link label={t("agentSkillLeave")} onClick={hands.leave} />
-            </LinkedFact>
-          )}
           {head}
           {skill && doc.here !== "otherComputer" && <SkillUse name={doc.name} />}
           <SharedFact shared={shared} />
-        </AgentFacts>
+        </NativeFacts>
       )}
       <div className="group/facts">
         {kept && (
-          <dl className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
+          <dl
+            className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${joined ? GOES_ON : "rounded-[10px]"}`}
+          >
             {runs}
             {head}
             <SharedFact shared={shared} />
           </dl>
         )}
-        {official && lentCard}
+        {lent.mounted && <CardBy mounted={lent.mounted} />}
+        {lentCard}
       </div>
-      <Notices
-        hands={hands}
-        body={body}
-        whole={whole}
-        onRepair={headed ? () => setHeadAsked(true) : undefined}
-      />
-      {whole && skill && <SkillChecks doc={doc} body={body} />}
-      {whole && <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />}
-      {!official && lentCard}
+      <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />
+      {whole && <NativeNotes hands={hands} body={body} />}
       {menu && (
         <PauseMenu
           at={menu.point}

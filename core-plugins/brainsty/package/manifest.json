@@ -1,7 +1,7 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.20",
+  "version": "0.4.21",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "categories": ["visuals"],

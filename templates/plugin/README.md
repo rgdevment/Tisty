@@ -69,8 +69,10 @@ npm run check    # everything a plugin has to pass
 npm run update   # brings the last sdk/ Tisty published, for you to look at
 ```
 
-To see it, open Settings › Plugins in Tisty, turn on "Allow community plugins",
-choose "Install it from its folder" and pick `package/`.
+To see it, you need a Tisty that already allows community plugins. Open
+Settings › Plugins, turn on "Allow community plugins", choose "Install it from
+its folder" and pick `package/`. If Settings › Plugins does not offer it, that
+version does not have it yet.
 
 What else a plugin can add and where you would see it, how to make this one
 yours, test it and offer it to others is in [sdk/README.md](sdk/README.md). Start

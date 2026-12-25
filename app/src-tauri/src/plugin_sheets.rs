@@ -8,9 +8,12 @@ use tisty_core::api::documents::diary;
 use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::documents::policy;
 use tisty_core::model::Kept;
+use tisty_plugin::bridge::holds;
 use tisty_plugin::calls::sheets::SheetChanged as Told;
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::{Layout, Sheet, may_show, owner_of};
+use tisty_plugin::{cards, trees};
 
 use crate::plugin_bridge::{Approved, doc_judged, doc_reached, doc_writable};
 use crate::plugin_docs::class_reached;
@@ -18,6 +21,9 @@ use crate::plugin_open::Opened;
 use crate::{Answer, Refusal, Session, held};
 
 const FILE: &str = "addon-sheets.json";
+/// The folder of the agents, chosen for as a type of document is: who draws the card of its documents and its rows.
+/// No type can be named so.
+pub const FOLDER: &str = "folder:agents";
 const READS: &str = "docs.read";
 const WRITES: &str = "docs.write";
 
@@ -31,6 +37,8 @@ struct Brought {
     plugin: String,
     official: bool,
     sheets: Vec<Sheet>,
+    card: bool,
+    tree: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,7 +52,7 @@ pub struct Chosen {
 static CHOOSING: Mutex<()> = Mutex::new(());
 
 impl Chosen {
-    fn read(private: &Path) -> Self {
+    pub fn read(private: &Path) -> Self {
         std::fs::read(private.join(FILE))
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -70,8 +78,9 @@ fn holder<'a>(kind: &str, chosen: &Chosen, offered: &'a [Offer]) -> Option<&'a O
             .iter()
             .find(|one| one.plugin == *id)
             .or_else(official),
+        // Over the folder of the agents, one the person did not choose takes no place of Tisty's.
         None => official().or(match offered {
-            [only] => Some(only),
+            [only] if kind != FOLDER => Some(only),
             _ => None,
         }),
     }
@@ -105,13 +114,50 @@ pub struct Mounted {
 impl Sheets {
     pub fn keep<'a>(&self, open: impl Iterator<Item = (&'a Installed, &'a Opened)>) {
         *self.open.lock().unwrap_or_else(PoisonError::into_inner) = open
-            .filter(|(_, opened)| !opened.contributes.sheets.is_empty())
-            .map(|(record, opened)| Brought {
-                plugin: record.id.clone(),
-                official: record.is_official(),
-                sheets: opened.contributes.sheets.clone(),
+            .map(|(record, opened)| {
+                let adds = &opened.contributes;
+                Brought {
+                    plugin: record.id.clone(),
+                    official: record.is_official(),
+                    sheets: adds.sheets.clone(),
+                    card: adds.cards.iter().any(|one| one.root == Root::Agents),
+                    tree: adds.trees.iter().any(|one| one.root == Root::Agents),
+                }
             })
+            .filter(|one| one.card || one.tree || !one.sheets.is_empty())
             .collect();
+    }
+
+    fn keepers(&self, approved: &Approved) -> Vec<Offer> {
+        let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        open.iter()
+            .filter(|one| {
+                approved.record(&one.plugin).is_some_and(|record| {
+                    (one.card && cards::may_show(&record))
+                        || (one.tree && holds(&record, trees::PERMISSION))
+                })
+            })
+            .map(|one| Offer {
+                plugin: one.plugin.clone(),
+                official: one.official,
+            })
+            .collect()
+    }
+
+    /// The plugin that shows the folder of the agents, or none where Tisty does.
+    pub fn keeper(&self, approved: &Approved, chosen: &Chosen) -> Option<String> {
+        holder(FOLDER, chosen, &self.keepers(approved)).map(|one| one.plugin.clone())
+    }
+
+    fn offers(&self, approved: &Approved, kind: &str) -> Vec<Offer> {
+        match kind {
+            FOLDER => self.keepers(approved),
+            _ => self
+                .offered(approved, kind)
+                .into_iter()
+                .map(|(offer, ..)| offer)
+                .collect(),
+        }
     }
 
     fn offered(&self, approved: &Approved, kind: &str) -> Vec<(Offer, Installed, Sheet)> {
@@ -136,10 +182,12 @@ impl Sheets {
 
     fn contested(&self) -> BTreeSet<String> {
         let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        let folder = open.iter().any(|one| one.card || one.tree);
         open.iter()
             .flat_map(|one| one.sheets.iter().map(move |sheet| (one, sheet)))
             .filter(|(one, sheet)| owner_of(&sheet.kind) != Some(&one.plugin))
             .map(|(_, sheet)| sheet.kind.clone())
+            .chain(folder.then(|| FOLDER.to_owned()))
             .collect()
     }
 
@@ -148,11 +196,7 @@ impl Sheets {
             .into_iter()
             .filter_map(|kind| {
                 let kind = kind.as_str();
-                let offers: Vec<Offer> = self
-                    .offered(approved, kind)
-                    .into_iter()
-                    .map(|(offer, ..)| offer)
-                    .collect();
+                let offers = self.offers(approved, kind);
                 let holds = holder(kind, chosen, &offers).map(|one| one.plugin.clone());
                 let plain = chosen.kinds.get(kind) == Some(&None);
                 if offers.is_empty() {
@@ -291,9 +335,9 @@ fn chose(
     plugin: Option<String>,
 ) -> Answer<Vec<Way>> {
     let offered: BTreeSet<String> = sheets
-        .offered(approved, kind)
+        .offers(approved, kind)
         .into_iter()
-        .map(|(one, ..)| one.plugin)
+        .map(|one| one.plugin)
         .collect();
     if offered.is_empty() || plugin.as_ref().is_some_and(|id| !offered.contains(id)) {
         return Err(Refusal::of("notAllowed"));

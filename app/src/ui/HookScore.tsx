@@ -10,7 +10,6 @@ import {
   partSaid,
   restSaid,
   type ScorePart,
-  signalSaid,
   slowSaid,
   sparkShown,
   toolSaid,
@@ -18,6 +17,7 @@ import {
   waitSaid,
   weakestSaid,
 } from "../hookMeter";
+import { signalSaid } from "../hookWords";
 import { fill, perCount, t } from "../locales";
 import { useMinute } from "../today";
 import type { HookEvent } from "../userHooks";

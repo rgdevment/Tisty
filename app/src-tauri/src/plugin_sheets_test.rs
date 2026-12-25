@@ -1019,3 +1019,210 @@ fn a_month_that_is_locked_says_today_still_takes_an_entry_and_a_locked_today_doe
         assert!(!got.sheet.writable);
     }
 }
+
+fn over_folder(id: &str, provenance: Provenance, card: bool, tree: bool) -> (Installed, Opened) {
+    let mut granted = Vec::new();
+    granted.extend(card.then(|| grant(cards::PERMISSION, Reach::Everything)));
+    granted.extend(tree.then(|| grant(trees::PERMISSION, Reach::Everything)));
+    let mut one = opened(id, vec![]);
+    one.contributes = serde_json::from_value(json!({
+        "cards": if card {
+            json!([{ "id": "file", "title": "Files", "root": "agents", "entry": "card.html" }])
+        } else {
+            json!([])
+        },
+        "trees": if tree {
+            json!([{ "id": "agents", "root": "agents", "sections": [], "states": [] }])
+        } else {
+            json!([])
+        },
+    }))
+    .unwrap();
+    let mut who = record(id, provenance, granted);
+    // None is required, so the plugin stays open when the person takes one back.
+    for one in &mut who.declared {
+        one.required = false;
+    }
+    (who, one)
+}
+
+fn official_folder() -> (Installed, Opened) {
+    over_folder("agents", Provenance::ReviewedToChangeTisty, true, true)
+}
+
+fn community_folder(id: &str) -> (Installed, Opened) {
+    over_folder(id, Provenance::Listed, true, true)
+}
+
+#[test]
+fn the_official_one_keeps_the_folder_of_the_agents_and_another_is_new() {
+    let (sheets, approved) = kept_in(&[community_folder("board"), official_folder()]);
+
+    let ways = sheets.ways(&approved, &Chosen::default());
+
+    let folder = the_way(&ways, FOLDER);
+    assert_eq!(folder.plugin.as_deref(), Some("agents"));
+    assert_eq!(folder.others, text(&["board"]));
+    assert_eq!(folder.fresh, text(&["board"]));
+    assert_eq!(
+        sheets.keeper(&approved, &Chosen::default()).as_deref(),
+        Some("agents")
+    );
+}
+
+#[test]
+fn a_community_plugin_nobody_chose_does_not_take_the_folder_though_it_is_the_only_one() {
+    let (sheets, approved) = kept_in(&[community_folder("board")]);
+
+    let ways = sheets.ways(&approved, &Chosen::default());
+
+    let folder = the_way(&ways, FOLDER);
+    assert_eq!(folder.plugin, None);
+    assert!(!folder.plain);
+    assert_eq!(folder.fresh, text(&["board"]));
+    assert_eq!(sheets.keeper(&approved, &Chosen::default()), None);
+}
+
+#[test]
+fn a_community_plugin_the_person_chose_keeps_the_folder() {
+    let room = room();
+    let (sheets, approved) = kept_in(&[community_folder("board"), official_folder()]);
+
+    let ways = chose(
+        &room.private(),
+        &sheets,
+        &approved,
+        FOLDER,
+        Some("board".to_owned()),
+    )
+    .unwrap();
+
+    assert_eq!(the_way(&ways, FOLDER).plugin.as_deref(), Some("board"));
+    let chosen = Chosen::read(&room.private());
+    assert_eq!(sheets.keeper(&approved, &chosen).as_deref(), Some("board"));
+}
+
+#[test]
+fn with_none_chosen_for_the_folder_nobody_keeps_it_though_the_official_is_open() {
+    let room = room();
+    let (sheets, approved) = kept_in(&[community_folder("board"), official_folder()]);
+
+    let ways = chose(&room.private(), &sheets, &approved, FOLDER, None).unwrap();
+
+    assert!(the_way(&ways, FOLDER).plain);
+    let chosen = Chosen::read(&room.private());
+    assert_eq!(sheets.keeper(&approved, &chosen), None);
+}
+
+#[test]
+fn a_plugin_with_only_a_card_or_only_a_tree_is_offered_the_folder() {
+    for (card, tree) in [(true, false), (false, true)] {
+        let one = over_folder("board", Provenance::Listed, card, tree);
+        let (sheets, approved) = kept_in(&[one]);
+
+        let ways = sheets.ways(&approved, &Chosen::default());
+
+        assert_eq!(
+            the_way(&ways, FOLDER).others,
+            text(&["board"]),
+            "{card} {tree}"
+        );
+    }
+}
+
+#[test]
+fn a_plugin_without_the_permission_of_its_card_or_tree_is_not_offered_the_folder() {
+    for (card, tree) in [(true, false), (false, true)] {
+        let (mut who, one) = over_folder("board", Provenance::Listed, card, tree);
+        let other = if card {
+            trees::PERMISSION
+        } else {
+            cards::PERMISSION
+        };
+        who.granted = vec![grant(other, Reach::Everything)];
+        let (sheets, approved) = kept_in(&[(who, one)]);
+
+        assert!(
+            sheets.ways(&approved, &Chosen::default()).is_empty(),
+            "{card} {tree}"
+        );
+    }
+}
+
+fn chosen_keeper(official: bool) -> (Room, Sheets, Approved, Vec<(Installed, Opened)>) {
+    let room = room();
+    let mut all = with_board(official.then(official_folder).into_iter().collect());
+    let (sheets, approved) = kept_in(&all);
+    chose(
+        &room.private(),
+        &sheets,
+        &approved,
+        FOLDER,
+        Some("board".to_owned()),
+    )
+    .unwrap();
+    all.remove(0);
+    (room, sheets, approved, all)
+}
+
+fn stands_aside_and_comes_back(
+    room: &Room,
+    gone: (&Sheets, &Approved),
+    stand_in: Option<&str>,
+    back: &[(Installed, Opened)],
+) {
+    let (sheets, approved) = gone;
+    let chosen = Chosen::read(&room.private());
+    assert_eq!(sheets.keeper(approved, &chosen).as_deref(), stand_in);
+
+    settled(&room.private(), sheets, approved, FOLDER).unwrap();
+
+    let chosen = Chosen::read(&room.private());
+    assert_eq!(chosen.kinds[FOLDER], Some("board".to_owned()));
+    let (sheets, approved) = kept_in(back);
+    assert_eq!(sheets.keeper(&approved, &chosen).as_deref(), Some("board"));
+    let ways = sheets.ways(&approved, &chosen);
+    assert!(the_way(&ways, FOLDER).fresh.is_empty());
+}
+
+fn with_board(others: Vec<(Installed, Opened)>) -> Vec<(Installed, Opened)> {
+    let mut all = vec![community_folder("board")];
+    all.extend(others);
+    all
+}
+
+#[test]
+fn a_chosen_plugin_no_longer_open_stands_aside_until_it_is_back() {
+    for (official, stand_in) in [(true, Some("agents")), (false, None)] {
+        let (room, _, _, others) = chosen_keeper(official);
+        let (sheets, approved) = kept_in(&others);
+        let back = with_board(others);
+
+        stands_aside_and_comes_back(&room, (&sheets, &approved), stand_in, &back);
+    }
+}
+
+#[test]
+fn a_chosen_plugin_that_was_stopped_stands_aside_until_it_is_back() {
+    for (official, stand_in) in [(true, Some("agents")), (false, None)] {
+        let (room, sheets, approved, others) = chosen_keeper(official);
+        approved.close("board");
+        let back = with_board(others);
+
+        stands_aside_and_comes_back(&room, (&sheets, &approved), stand_in, &back);
+    }
+}
+
+#[test]
+fn a_chosen_plugin_whose_permission_was_taken_back_stands_aside_until_it_is_back() {
+    for (official, stand_in) in [(true, Some("agents")), (false, None)] {
+        let (room, sheets, approved, others) = chosen_keeper(official);
+        let (mut taken, _) = community_folder("board");
+        taken.granted.clear();
+        approved.renew(taken);
+        assert!(approved.record("board").is_some());
+        let back = with_board(others);
+
+        stands_aside_and_comes_back(&room, (&sheets, &approved), stand_in, &back);
+    }
+}

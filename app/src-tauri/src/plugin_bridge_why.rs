@@ -1,26 +1,23 @@
 use tisty_plugin::calls::{Fault, Reason, Refused};
-use tisty_plugin::record::Installed;
 
 use crate::Refusal;
 
-// The ones of a hook say what agents.getHook tells already, which asks for the same permissions.
-const FOR_ANY: [&str; 7] = [
-    "storeNewer",
+// Their name is what the plugin asked for, or how much Tisty takes. Any other may be a path, a computer or a title.
+const NAMING_NOTHING_NEW: [&str; 8] = [
     "docComing",
     "noSuchDoc",
-    "compactionUnjudged",
+    "documentMoved",
+    "documentTooLong",
+    "ideaTooLong",
     "agentHookNotFound",
-    "agentHookNoAgent",
-    "agentHookChangedSince",
+    "wslUnread",
+    "wslHome",
 ];
 
-fn may_know(record: &Installed, reason: &Reason) -> bool {
-    record.came_with_tisty() || FOR_ANY.contains(&reason.code)
-}
-
-pub fn told_to(record: &Installed, fault: Fault) -> Fault {
+/// The same to every plugin, whoever made it: why it was refused, unless that would name what it does not reach.
+pub fn told_out(fault: Fault) -> Fault {
     let Fault { why, data, reason } = fault;
-    let reason = reason.filter(|one| may_know(record, one));
+    let reason = reason.filter(|one| one.name.is_none() || NAMING_NOTHING_NEW.contains(&one.code));
     Fault { why, data, reason }
 }
 

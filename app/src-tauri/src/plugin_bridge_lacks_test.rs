@@ -7,7 +7,7 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
-use super::super::why::{failed, told as told_as, told_to};
+use super::super::why::{because, failed, told as told_as, told_out};
 use super::testing::{
     MAC, barring, in_tisty, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
@@ -528,78 +528,91 @@ fn a_file_of_tisty_is_not_named_though_a_pattern_reaches_it() {
     );
 }
 
-fn from(id: &str, provenance: Provenance) -> Installed {
-    Installed {
-        id: id.to_owned(),
-        provenance,
-        ..record(&[], &[], &[])
-    }
+fn told_of(fault: Fault) -> serde_json::Value {
+    serde_json::to_value(told_out(fault)).unwrap()
 }
 
 #[test]
-fn a_computers_name_goes_only_to_tistys_own_plugins() {
-    let behind = || {
-        failed(tisty_core::Error::BehindAPeer {
-            device: "Laptop".to_owned(),
-            version: 99,
-        })
-    };
-    let told = |record: &Installed| serde_json::to_value(told_to(record, behind())).unwrap();
+fn a_computers_name_goes_to_no_plugin() {
+    let behind = failed(tisty_core::Error::BehindAPeer {
+        device: "Laptop".to_owned(),
+        version: 99,
+    });
 
-    for provenance in [
-        Provenance::Loose,
-        Provenance::Listed,
-        Provenance::Reviewed,
-        Provenance::ReviewedToChangeTisty,
-    ] {
-        assert_eq!(
-            told(&from("kanban-board", provenance)),
-            json!({ "code": 13, "message": "behind" })
-        );
-    }
-    assert_eq!(
-        told(&from("brainsty", Provenance::ReviewedToChangeTisty)),
-        json!({ "code": 13, "message": "behind", "reason": { "code": "writesBehind", "name": "Laptop" } })
-    );
+    assert_eq!(told_of(behind), json!({ "code": 13, "message": "behind" }));
 }
 
 #[test]
-fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_none_but_tistys() {
-    let told = |refused: crate::Refusal, record: &Installed| {
-        serde_json::to_value(told_to(record, told_as(refused))).unwrap()
-    };
-    let loose = from("kanban-board", Provenance::Loose);
-
-    assert_eq!(
-        told(crate::Refusal::of("docComing"), &loose),
-        json!({ "code": 13, "message": "behind", "reason": { "code": "docComing" } })
-    );
+fn every_reason_without_a_name_goes_out() {
     for code in [
+        "storeNewer",
+        "storeBusy",
+        "documentLocked",
+        "documentAway",
+        "documentBeingWritten",
+        "documentHeldOpen",
         "compactionUnjudged",
         "agentHookNoAgent",
         "agentHookChangedSince",
+        "agentHookNoMachine",
+        "agentHookNameTaken",
+        "agentHookUnread",
+        "agentHookFoundGone",
+        "agentHookFoundSecret",
     ] {
+        let fault = because(Refused::Unfit, crate::Refusal::of(code));
+
+        assert_eq!(told_of(fault)["reason"], json!({ "code": code }), "{code}");
+    }
+}
+
+#[test]
+fn a_name_that_tells_nothing_new_is_kept_with_its_reason() {
+    for (code, name) in [
+        ("docComing", "2026-01-01-trip.md"),
+        ("noSuchDoc", "2026-01-01-trip.md"),
+        ("documentMoved", "2026-01-01-trip.md"),
+        ("documentTooLong", "50.0 MB"),
+        ("ideaTooLong", "140"),
+        ("agentHookNotFound", "claude"),
+        ("wslUnread", "Ubuntu"),
+        ("wslHome", "Ubuntu"),
+    ] {
+        let fault = told_as(crate::Refusal::about(code, name));
+
         assert_eq!(
-            told(crate::Refusal::of(code), &loose)["reason"]["code"],
-            code
+            told_of(fault)["reason"],
+            json!({ "code": code, "name": name }),
+            "{code}"
         );
     }
-    assert_eq!(
-        told(crate::Refusal::about("agentHookNotFound", "claude"), &loose)["reason"],
-        json!({ "code": "agentHookNotFound", "name": "claude" })
-    );
-    assert_eq!(
-        told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
-        json!({ "code": -32603, "message": "failed" })
-    );
-    let tisty = from("brainsty", Provenance::ReviewedToChangeTisty);
-    let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
-    for record in [&loose, &tisty] {
+}
+
+#[test]
+fn a_name_that_may_be_a_path_a_computer_or_a_title_drops_the_whole_reason() {
+    for (code, name) in [
+        ("internalNamed", "C:/secret"),
+        ("cannotWrite", "C:/secret/a.md"),
+        ("settingsMoved", "C:/secret/settings.json"),
+        ("diaryBehind", "Laptop"),
+        ("agentHookUntied", "A private title"),
+        ("notKeptBefore", "A private title"),
+    ] {
+        let fault = told_as(crate::Refusal::about(code, name));
+
         assert_eq!(
-            told(too_big(), record),
-            json!({ "code": 9, "message": "too-big" })
+            told_of(fault),
+            json!({ "code": -32603, "message": "failed" }),
+            "{code}"
         );
     }
+}
+
+#[test]
+fn a_document_too_big_is_told_as_that_with_no_reason() {
+    let too_big = told_as(crate::Refusal::about("documentTooBig", "50.0 MB"));
+
+    assert_eq!(told_of(too_big), json!({ "code": 9, "message": "too-big" }));
 }
 
 #[test]

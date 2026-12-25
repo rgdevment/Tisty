@@ -124,7 +124,12 @@ impl Stage {
     }
 
     fn now(&self) -> Vec<Standing> {
-        standing(&self.private(), &self.approved, &self.room.session.state)
+        standing(
+            &self.private(),
+            &self.approved,
+            &self.record.id,
+            &self.room.session.state,
+        )
     }
 
     fn rows(&self) -> Value {
@@ -306,7 +311,8 @@ fn a_plugin_not_open_yet_shows_nothing_and_loses_nothing() {
         .show(&json!([{ "kind": "doc", "id": stage.rule }]))
         .unwrap();
     let waiting = Approved::default();
-    assert!(standing(&stage.private(), &waiting, &stage.room.session.state).is_empty());
+    let state = &stage.room.session.state;
+    assert!(standing(&stage.private(), &waiting, "helpers", state).is_empty());
     assert_eq!(stage.now().len(), 1);
 }
 
@@ -346,22 +352,39 @@ fn turned_off_removed_or_updated_a_plugin_takes_its_rows_with_it() {
 }
 
 #[test]
-fn one_plugin_draws_a_folder_at_a_time_and_tistys_own_goes_first() {
+fn only_the_rows_of_the_keeper_are_given_be_it_tistys_own_or_another() {
     let stage = stage();
-    let reach = || Some(Reach::Root(Root::Agents));
     let cache = stage.room.session.paths.plugins();
-    let first = installed(&cache, "a-helper", reach());
     let own = Installed {
         provenance: Provenance::ReviewedToChangeTisty,
-        ..installed(&cache, "agents", reach())
+        ..installed(&cache, "agents", Some(Reach::Root(Root::Agents)))
     };
     assert!(own.is_official());
+    assert!(stage.approved.open(own.clone()));
     stage.show(&json!([])).unwrap();
-    for record in [&first, &own] {
-        assert!(stage.approved.open(record.clone()));
-        stage.show_at(record, &json!([]), stage.at).unwrap();
-        let now = stage.now();
-        assert_eq!(now.len(), 1);
-        assert_eq!(now[0].plugin, record.id);
+    stage.show_at(&own, &json!([]), stage.at).unwrap();
+
+    for keeper in ["helpers", "agents"] {
+        let now = standing(
+            &stage.private(),
+            &stage.approved,
+            keeper,
+            &stage.room.session.state,
+        );
+        let plugins: Vec<&str> = now.iter().map(|one| one.plugin.as_str()).collect();
+        assert_eq!(plugins, [keeper]);
     }
+}
+
+#[test]
+fn a_keeper_that_has_shown_nothing_gives_no_rows_though_another_has() {
+    let stage = stage();
+    let cache = stage.room.session.paths.plugins();
+    let quiet = installed(&cache, "quiet", Some(Reach::Root(Root::Agents)));
+    assert!(stage.approved.open(quiet));
+    stage.show(&json!([])).unwrap();
+
+    let state = &stage.room.session.state;
+
+    assert!(standing(&stage.private(), &stage.approved, "quiet", state).is_empty());
 }

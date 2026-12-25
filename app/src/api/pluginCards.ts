@@ -4,7 +4,7 @@ export interface MountedCard {
   readonly plugin: string;
   readonly card: string;
   readonly entry: string;
-  /** Only the card of an official takes the place of what Tisty itself draws there. */
+  /** Any other is signed with the name of its plugin. */
   readonly official: boolean;
 }
 

@@ -71,7 +71,7 @@ import { sure } from "../sure";
 import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
 import { useDress } from "../windowLook";
-import AgentCard, { AgentButtons, AgentProposalLeft, AgentTrail } from "./AgentCard";
+import AgentCard, { AgentButtons, AgentCardLent, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
@@ -86,6 +86,7 @@ import { PageMore, type Viewing } from "./liveSheet";
 import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
 import Picking, { type Picked } from "./Picking";
+import { ProposalLeft } from "./ProposalAsk";
 import { QuietBar } from "./QuietBar";
 import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
@@ -100,7 +101,7 @@ import { SweepLine } from "./sweepLine";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
 import { sameTailless } from "./tails";
-import { cardFor, useAgentShelf } from "./useAgentCard";
+import { useAgentShelf } from "./useAgentCard";
 import { uncarded, useAgentDoc } from "./useAgentDoc";
 import { useCardsShown } from "./useCardsShown";
 import { useDocFacts } from "./useDocFacts";
@@ -110,6 +111,7 @@ import { useLastWords } from "./useLastWords";
 import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { usePdfOut } from "./usePdfOut";
+import { cardFor } from "./useProposal";
 import { useToldAbove } from "./useToldAbove";
 import { useKeptNow, useWholeKeys } from "./wholeKeys";
 import { useWordsBackOnReturn, wordsBackAfter } from "./wordsBack";
@@ -797,7 +799,7 @@ export default function Docs({
   );
   const cardPage = { locked: bolted, flush, held, reread, onError };
   const agentCard = cardFor(agent, own, cardPage);
-  const proposalLeft = agentsWent && carded.doc?.proposal ? cardFor(carded, own, cardPage) : null;
+  const leftHere = agentsWent && carded.doc ? cardFor(carded, own, cardPage) : null;
   const wall = { maxWidth: `${across}px` };
   const sheetOf = useMemo(
     () => (sheets ? sheetFor(leaf, landscape, t("sheetsBreak")) : undefined),
@@ -1161,10 +1163,13 @@ export default function Docs({
                           onRewrite={rewrote}
                         />
                       </>
-                    ) : proposalLeft ? (
+                    ) : leftHere ? (
                       <>
                         {placed}
-                        <AgentProposalLeft card={proposalLeft} shelf={shelf} />
+                        <div className="lent-above">
+                          <ProposalLeft card={leftHere} />
+                          <AgentCardLent card={leftHere} shelf={shelf} />
+                        </div>
                       </>
                     ) : (
                       placed
