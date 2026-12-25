@@ -43,8 +43,11 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
-    # Its types cross into the windows crate's own Store API, so it moves only when windows does.
+    # webview2-com, wry, tao and tauri pin the windows crate's minor, so it moves only when they do.
+    # The types of windows-future cross into its Store API, so that one moves only when windows does.
     ignore:
+      - dependency-name: windows
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: windows-future
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # math-core 0.9.1 stops drawing align, gather, equation and multline inline, and writes what the contract refuses.
