@@ -365,6 +365,8 @@
   "pluginHookBrings": "A copy comes into Agents, for this computer alone. The agent's file stays as it is, and the copy does not run until it is registered.",
   "pluginHookLeaves": "Takes it out of:",
   "pluginHookReturns": "Puts back what Tisty had taken out of:",
+  "pluginHookTaken": "Tisty had taken this out of:",
+  "pluginHookPutBackAsk": "Should Tisty put it back? If not, those agents will no longer run their own script.",
   "pluginAgentsQuitsTitle": "{{name}} wants to take “{{other}}” out of this computer",
   "pluginAgentsQuits": "Its unchanged copies here are deleted, with a backup. The skill stays in Tisty and on your other computers, and you can apply it here again.",
   "pluginAgentsLeftChanged": "They changed since Tisty wrote them, so they stay:",

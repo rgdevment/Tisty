@@ -16,7 +16,7 @@ export function copying({ act, redraw }: With) {
   };
   const copies = (done: Word) => async () => {
     const text = unfronted(shown?.body ?? "").trim();
-    if (await act.copyText(text)) tells(({ t }) => t(done));
+    if (text && (await act.copyText(text))) tells(({ t }) => t(done));
   };
   const adding = each(
     (to: string) => to,
@@ -45,10 +45,10 @@ export function copying({ act, redraw }: With) {
     const isFronted = doc.places.some((place) => place.state.kind === "fronted");
     const all = [
       ...adding(to, now),
-      rights.copy && doc.clipboard
+      rights.copy && doc.clipboard && read.body !== null
         ? forCursor.draw({ label: words.t("agentCopyForCursor") })
         : null,
-      rights.copy && isFronted ? itsText.draw({ label: words.t("agentCopyText") }) : null,
+      rights.copy && isFronted && read.body !== null ? itsText.draw({ label: words.t("agentCopyText") }) : null,
     ];
     if (all.every((shows) => shows === null)) return null;
     place(buttons, all);

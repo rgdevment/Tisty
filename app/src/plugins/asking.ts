@@ -102,6 +102,9 @@ export interface AgentsAsked {
 // Why an agent the hook names does not take it.
 export type HookIdle = Exclude<HookPlace["state"], "there" | "missing" | "astray">;
 
+/** Marked at the yes to taking a hook out: the agents stay without the entry of their own that Tisty had taken. */
+export const LEAVES_OUT = "leaves-out";
+
 // A script the agents of this computer would run: shown whole, with every file that would name it or stop naming it.
 export interface HookAsked {
   readonly kind: "hook";

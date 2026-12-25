@@ -40,6 +40,10 @@ const moreOf = async (
 export async function readCard(id: string, seesHooks: boolean): Promise<CardRead | null> {
   const doc = await agentDoc(id);
   if (!doc) return null;
-  const [body, more] = await Promise.all([textOf(id), moreOf(doc, id, seesHooks)]);
-  return { doc, body, ...more };
+  const words = textOf(id).then(
+    (body) => ({ body }),
+    (why: unknown) => ({ body: null, bodyFailed: why }),
+  );
+  const [read, more] = await Promise.all([words, moreOf(doc, id, seesHooks)]);
+  return { doc, ...read, ...more };
 }

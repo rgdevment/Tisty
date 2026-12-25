@@ -125,8 +125,8 @@ const split = (words: string): SkillSplit | null => {
   };
 };
 
-export const skillOf = (doc: AgentDoc, body: string): SkillSplit | null =>
-  doc.kind === "skill" && SKILL_FILE.test(doc.name) ? split(unfronted(body)) : null;
+export const skillOf = (doc: AgentDoc, body: string | null): SkillSplit | null =>
+  body !== null && doc.kind === "skill" && SKILL_FILE.test(doc.name) ? split(unfronted(body)) : null;
 
 const ABOUT_MOST = 1024;
 const BODY_MOST = 500;
@@ -149,7 +149,7 @@ export type Fault =
   | { readonly kind: "long" | "body"; readonly many: number }
   | { readonly kind: "never-chosen" };
 
-export function faultsOf(doc: AgentDoc, body: string, meter?: SkillMeter): Fault[] {
+export function faultsOf(doc: AgentDoc, body: string | null, meter?: SkillMeter): Fault[] {
   const skill = skillOf(doc, body);
   if (!skill) return [];
   const faults: Fault[] = [];

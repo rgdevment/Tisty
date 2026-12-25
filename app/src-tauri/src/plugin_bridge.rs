@@ -1349,15 +1349,18 @@ fn undone(why: Refused) -> &'static str {
     }
 }
 
+/// `back`: whether an agent gets again its own entry, which Tisty had taken out, once the hook leaves.
 #[tauri::command]
 pub async fn plugin_agents_hook(
     app: tauri::AppHandle,
     approved: tauri::State<'_, Approved>,
     id: String,
     ticket: String,
+    back: bool,
 ) -> crate::Answer<crate::plugin_agents::write::Written> {
     said_yes(app, &approved, &id, move |session, record| {
-        crate::plugin_agents::hooks::said_yes(session, record, &ticket).map(|done| (true, done))
+        crate::plugin_agents::hooks::said_yes(session, record, &ticket, back)
+            .map(|done| (true, done))
     })
     .await
 }

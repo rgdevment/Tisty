@@ -82,7 +82,7 @@ impl Lab {
 
     pub(crate) fn yes(&self, asked: &Value) -> Result<Written, Refused> {
         let ticket = asked["ticket"].as_str().unwrap();
-        write(&self.lent.session, &self.record, &self.place, ticket)
+        write(&self.lent.session, &self.record, &self.place, ticket, true)
     }
 
     pub(crate) fn registered(&self) {
@@ -279,13 +279,13 @@ fn a_ticket_is_of_the_plugin_that_asked_and_dies_with_its_permission() {
     let ticket = asked["ticket"].as_str().unwrap();
     let other = plugin("hooks-tickets-other");
     assert_eq!(
-        write(&lab.lent.session, &other, &lab.place, ticket),
+        write(&lab.lent.session, &other, &lab.place, ticket, true),
         Err(Refused::Missing)
     );
     let mut without = plugin("hooks-tickets");
     without.granted.retain(|one| one.id != "agents.hooks");
     assert_eq!(
-        write(&lab.lent.session, &without, &lab.place, ticket),
+        write(&lab.lent.session, &without, &lab.place, ticket, true),
         Err(lacking("agents.hooks", tisty_plugin::calls::Ask::Settings))
     );
     assert_eq!(lab.yes(&asked), Err(Refused::Missing));
@@ -349,6 +349,27 @@ fn taking_it_out_puts_back_what_tisty_had_taken_and_says_so_first() {
     assert!(!lab.agents_file().contains("run-hook"));
     assert_eq!(lab.look()["state"], "waiting");
     assert_eq!(lab.turns(false).unwrap(), json!({ "kind": "settled" }));
+}
+
+#[test]
+fn taking_it_out_leaves_the_agent_without_its_own_entry_when_the_person_says_so() {
+    let lab = lab("hooks-stays-out");
+    lab.registered();
+    {
+        let session = held(&lab.lent.session);
+        let one = hooks_original::originals_of(&session, &lab.place, &lab.file)
+            .unwrap()
+            .remove(0);
+        hooks_original::taken_out(&session, &lab.place, &lab.file, CLAUDE, None, &one.print)
+            .unwrap();
+    }
+
+    let asked = lab.turns(false).unwrap();
+    let ticket = asked["ticket"].as_str().unwrap();
+    write(&lab.lent.session, &lab.record, &lab.place, ticket, false).unwrap();
+
+    assert!(!lab.agents_file().contains(".claude/hooks/guard.sh"));
+    assert!(!lab.agents_file().contains("run-hook"));
 }
 
 #[test]

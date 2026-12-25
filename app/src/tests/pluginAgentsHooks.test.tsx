@@ -123,7 +123,7 @@ describe("a plugin asks to register a hook", () => {
     await userEvent.click(button("agentHookAskYes"));
 
     await expect(promise).resolves.toStrictEqual({ answer: "done" });
-    expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
+    expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1", true);
     expect(pluginAgentsWrite).not.toHaveBeenCalled();
   });
 
@@ -208,6 +208,21 @@ describe("a plugin asks for any other step of a hook", () => {
     expect(screen.queryByText(t("pluginRunUnseen"))).toBeNull();
     await userEvent.click(button("agentHookUnregisterYes"));
     await expect(promise).resolves.toStrictEqual({ answer: "done" });
+  });
+
+  it.each([
+    ["agentHookOriginalPutBackYes", true],
+    ["agentHookOriginalPutBackNo", false],
+  ] as const)("asks whether each agent gets its own entry back: %s", async (word, back) => {
+    const { promise } = await up({
+      does: "unregisters",
+      script: null,
+      files: [{ agent: "Cursor", at: "/home/me/three.json", does: "returns", raw: "bash own.sh" }],
+    });
+    expect(screen.getByRole("dialog").textContent).toContain(t("pluginHookPutBackAsk"));
+    await userEvent.click(button(word));
+    await expect(promise).resolves.toStrictEqual({ answer: "done" });
+    expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1", back);
   });
 
   it.each([

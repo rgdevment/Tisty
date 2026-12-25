@@ -796,9 +796,10 @@ pub fn said_yes(
     session: &Mutex<Session>,
     record: &Installed,
     ticket: &str,
+    back: bool,
 ) -> Result<Written, Refused> {
     let place = wiring::hooks_place(None).map_err(|_| Refused::Failed)?;
-    write(session, record, &place, ticket)
+    write(session, record, &place, ticket, back)
 }
 
 fn write(
@@ -806,6 +807,7 @@ fn write(
     record: &Installed,
     place: &Place,
     ticket: &str,
+    back: bool,
 ) -> Result<Written, Refused> {
     let mut session = held(session);
     let shown = WAITING.of(&record.id, ticket)?;
@@ -814,7 +816,7 @@ fn write(
         return Err(why);
     }
     session.reload().map_err(|_| Refused::Failed)?;
-    let done = done(&mut session, record, place, &shown);
+    let done = done(&mut session, record, place, &shown, back);
     if done != Err(Refused::Failed) {
         WAITING.drop(&record.id);
     }
@@ -826,6 +828,7 @@ fn done(
     record: &Installed,
     place: &Place,
     shown: &Change,
+    back: bool,
 ) -> Result<Written, Refused> {
     let failed = |_: Refusal| Refused::Failed;
     let now = worked_out(session, record, place, shown.wish.clone()).map_err(|fault| fault.why)?;
@@ -860,7 +863,10 @@ fn done(
         }
         Wish::Off { file, distro } => {
             let there = distro.is_none().then_some(place);
-            turned(foreseeing::unregister(session, file, distro.as_deref(), there).map_err(failed)?)
+            turned(
+                foreseeing::unregister(session, file, distro.as_deref(), back, there)
+                    .map_err(failed)?,
+            )
         }
     })
 }

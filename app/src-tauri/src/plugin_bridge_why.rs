@@ -2,14 +2,17 @@ use tisty_plugin::calls::{Fault, Reason, Refused};
 
 use crate::Refusal;
 
-// Their name is what the plugin asked for, or how much Tisty takes. Any other may be a path, a computer or a title.
-const NAMING_NOTHING_NEW: [&str; 8] = [
+// Their name is what the plugin asked for or read, where an assistant keeps its rule, or how much Tisty takes. Any other
+// may be a path, a computer or a title.
+const NAMING_NOTHING_NEW: [&str; 10] = [
     "docComing",
     "noSuchDoc",
     "documentMoved",
     "documentTooLong",
     "ideaTooLong",
     "agentHookNotFound",
+    "agentRuleCopied",
+    "agentBringFirst",
     "wslUnread",
     "wslHome",
 ];

@@ -22,5 +22,17 @@ export const whomOf = (level: string): AgentWhom =>
 export const reachesOthers = (doc: AgentDoc): boolean =>
   doc.level === "global" || doc.places.length > 1;
 
+const namesOf = (places: readonly AgentPlace[]): string =>
+  [...new Set(places.map((one) => one.name))].join(", ");
+
+/** The other copies a file brought in is written to next, and the ones that changed outside too and so wait. */
+export const reachOf = (doc: AgentDoc, path: string) => {
+  const others = doc.places.filter((one) => one.path !== path);
+  return {
+    also: namesOf(others.filter(({ state }) => ["synced", "pending"].includes(state.kind))),
+    waits: namesOf(others.filter(touched)),
+  };
+};
+
 export const newestFirst = (copies: readonly AgentBackup[]): AgentBackup[] =>
   [...copies].sort((one, two) => Number(one.pinned) - Number(two.pinned) || two.copy - one.copy);

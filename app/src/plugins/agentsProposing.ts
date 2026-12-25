@@ -16,6 +16,7 @@ import {
   type EntryAsked,
   type FormAsked,
   type HookAsked,
+  LEAVES_OUT,
   LeftOut,
   oneAtATime,
 } from "./asking";
@@ -40,7 +41,7 @@ type Method =
   | (typeof AGENTS_WRITES)[number]
   | (typeof AGENTS_HOOKS)[number]
   | (typeof AGENTS_ENTRIES)[number];
-type Yes = (id: string, ticket: string) => Promise<AgentsWritten>;
+type Yes = (id: string, ticket: string, marked: readonly string[]) => Promise<AgentsWritten>;
 type Shown<T> = T extends { readonly plugin: string } ? Omit<T, "plugin"> : never;
 
 const MAKES: readonly Method[] = [
@@ -110,8 +111,8 @@ async function changed(
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   let done: { id: string | null } | undefined;
-  const write = async () => {
-    const written = await yes(plugin.id, ticket).catch(failing);
+  const write = async (marked: readonly string[]) => {
+    const written = await yes(plugin.id, ticket, marked).catch(failing);
     done = { id: written.id };
     if (written.left.length > 0) throw new LeftOut(written.left);
   };
@@ -152,8 +153,8 @@ export const writesAgents = (plugin: OpenPlugin, hand: Hand): Methods =>
   );
 
 export const writesHooks = (plugin: OpenPlugin, hand: Hand): Methods => ({
-  ...proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", (id, ticket) =>
-    pluginAgentsHook(id, ticket),
+  ...proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", (id, ticket, marked) =>
+    pluginAgentsHook(id, ticket, !marked.includes(LEAVES_OUT)),
   ),
   ...proposed(plugin, hand, AGENTS_ENTRIES, "agents.hooks", (id, ticket) =>
     pluginAgentsEntry(id, ticket),

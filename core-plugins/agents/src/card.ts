@@ -8,7 +8,7 @@ import { latest } from "./core/latest.ts";
 import { touched, whomOf } from "./core/places.ts";
 import { folderOf } from "./core/skill-head.ts";
 import { showTree } from "./handlers/show-tree.ts";
-import type { Actions } from "./ui/actions.ts";
+import type { Actions, Now } from "./ui/actions.ts";
 import { openCard } from "./ui/card.ts";
 import { wordsIn } from "./words/index.ts";
 
@@ -41,6 +41,11 @@ const hidesSecret = (why: unknown): boolean =>
   why.data.cause === "secret";
 const unreadSaid = (why: unknown): string =>
   hidesSecret(why) ? words().t("whySecret") : said(why);
+
+function partUnread({ bodyFailed, hookFailed }: CardRead): Now["partUnread"] {
+  if (bodyFailed !== undefined) return { what: "agentWordsUnread", why: said(bodyFailed) };
+  return hookFailed === undefined ? null : { what: "agentHookUnread", why: said(hookFailed) };
+}
 
 async function compare(id: string, path: string): Promise<Compared> {
   try {
@@ -106,8 +111,7 @@ export async function start(into: HTMLElement): Promise<void> {
     const rights = rightsOf(told, granted);
     const plan = plans.of(PLAN);
     const compared = compares.of;
-    const hookUnread = read?.hookFailed === undefined ? null : said(read.hookFailed);
-    const why = { trouble: trouble(), hookUnread };
+    const why = { trouble: trouble(), partUnread: read && partUnread(read) };
     show({ told, read, ...why, rights, busy, compared, plan, words: words() });
   };
   let further = Promise.resolve();
@@ -139,7 +143,11 @@ export async function start(into: HTMLElement): Promise<void> {
       return { id, card: await readCard(id, permissions.includes("agents.hooks")) };
     },
     (read) => {
+      const was = page.read?.id === read.id ? page.read.card?.hook?.look.state : undefined;
+      const state = read.card?.hook?.look.state;
       page.read = read;
+      // Registered or taken out from a window of Tisty's own, no document changed and the rows still say it as it was.
+      if (was !== undefined && state !== undefined && was !== state) showTree();
       page.unread = null;
       further = lookFurther();
       draw();

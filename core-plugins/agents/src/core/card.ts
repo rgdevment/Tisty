@@ -16,7 +16,9 @@ export interface Hooked {
 
 export interface CardRead {
   readonly doc: AgentDoc;
-  readonly body: string;
+  /** Null when it could not be read, and why in `bodyFailed`: the rest of the card stands without it. */
+  readonly body: string | null;
+  readonly bodyFailed?: unknown;
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
   readonly hookFailed?: unknown;
