@@ -1807,6 +1807,7 @@
   "quickIdea": "Idea rápida",
   "quickIdeaOn": "{{name}} abre el mismo campo listo para una idea. Cae en Ideas, con su fecha, y Tisty se queda donde estaba.",
   "quickIdeaOff": "Sin atajo. En la captura rápida, Tab sigue cambiando a idea.",
+  "quickIdeaGone": "Ideas está apagado o quitado: mientras siga así, este atajo abre la captura rápida en tarea.",
   "quickIdeaKeys": "Atajo de la idea rápida",
   "keysTaken": "Otra aplicación ya usa {{name}}. Elige otro.",
   "keysUnknown": "Ese atajo no es uno de los que ofrece Tisty.",

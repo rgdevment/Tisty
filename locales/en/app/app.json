@@ -1807,6 +1807,7 @@
   "quickIdea": "Quick idea",
   "quickIdeaOn": "{{name}} opens the same field ready for an idea. It lands in Ideas, dated, and Tisty stays where it was.",
   "quickIdeaOff": "No shortcut. Tab in the quick capture still switches to an idea.",
+  "quickIdeaGone": "Ideas is turned off or removed: while it is, this shortcut opens the quick capture for a task.",
   "quickIdeaKeys": "Shortcut for a quick idea",
   "keysTaken": "Another application already uses {{name}}. Pick another one.",
   "keysUnknown": "That shortcut is not one Tisty offers.",

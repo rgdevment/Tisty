@@ -1807,6 +1807,7 @@
   "quickIdea": "Idée rapide",
   "quickIdeaOn": "{{name}} ouvre le même champ, prêt pour une idée. Elle arrive dans Idées, datée, et Tisty reste où il était.",
   "quickIdeaOff": "Pas de raccourci. Tab, dans la saisie rapide, bascule toujours sur une idée.",
+  "quickIdeaGone": "Idées est désactivé ou supprimé : tant qu'il l'est, ce raccourci ouvre la capture rapide pour une tâche.",
   "quickIdeaKeys": "Raccourci de l'idée rapide",
   "keysTaken": "Une autre application utilise déjà {{name}}. Choisis-en un autre.",
   "keysUnknown": "Ce raccourci ne fait pas partie de ceux que propose Tisty.",

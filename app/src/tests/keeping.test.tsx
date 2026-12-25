@@ -9,6 +9,7 @@ import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { seeWays } from "../plugins/sheets";
+import { tellWent } from "../plugins/went";
 import {
   offered,
   ROW_IDS,
@@ -3156,6 +3157,15 @@ describe("the quick capture shortcut", () => {
 
     expect(await screen.findByText(fill("keysTaken", "Ctrl+Shift+T"))).toBeTruthy();
     expect((picker as HTMLSelectElement).value).toBe("Ctrl+Shift+Space");
+  });
+
+  it("says what the shortcut of an idea does once the person turned Ideas off", async () => {
+    tellWent(["ideas"]);
+    shown((keys) => Promise.resolve(keys));
+
+    expect(await screen.findByText(t("quickIdeaGone"))).toBeTruthy();
+    act(() => tellWent([]));
+    await waitFor(() => expect(screen.queryByText(t("quickIdeaGone"))).toBeNull());
   });
 
   it("keeps a shortcut of its own for an idea, beside the one for a task", async () => {
