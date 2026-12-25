@@ -65,54 +65,6 @@ export function packageOf(types, contract, license) {
   };
 }
 
-const NOBODYS = "2026 Your name";
-const OF_THE_REPOSITORY = /^(?:package\/|sdk\/|\.github\/|README\.md$|AGENTS\.md$|\.gitattributes$)/;
-const OF_EVERY_AUTHOR = /^(?:sdk\/|\.github\/|\.git(?:ignore|attributes)$|CHANGELOG\.md$)/;
-
-function swapped(name, text, pairs) {
-  return pairs.reduce((all, [was, now]) => {
-    if (all.split(was).length !== 2) throw new Error(`${name} has to say ${was} once, for a new plugin to say its own there`);
-    return all.replace(was, () => now);
-  }, text);
-}
-
-/** A plugin of Tisty as one to start from: with no owner, and with what the template gives to every author. */
-export function startOf(official, template) {
-  const [manifest, npm, lock] = ["manifest.json", "package.json", "package-lock.json"].map((name) => JSON.parse(official[name]));
-  const { version, scripts } = JSON.parse(template["package.json"]);
-  const said = (value) => JSON.stringify(value);
-  const its = (files, wanted) => Object.fromEntries(Object.entries(files).filter(([name]) => wanted(name)));
-  Object.assign(lock.packages[""], { version });
-  return {
-    ...its(official, (name) => !OF_THE_REPOSITORY.test(name)),
-    ...its(template, (name) => OF_EVERY_AUTHOR.test(name)),
-    "manifest.json": swapped("manifest.json", official["manifest.json"], [
-      [`"name": ${said(manifest.author.name)}`, '"name": "Your name"'],
-      [`"url": ${said(manifest.author.url)}`, '"url": "https://example.com"'],
-      [`"repository": ${said(manifest.repository)}`, `"repository": "https://example.com/${manifest.id}"`],
-      [`"version": ${said(manifest.version)}`, `"version": ${said(version)}`],
-    ]),
-    "package.json": `${JSON.stringify({ ...npm, version, description: manifest.description, scripts }, null, 2)}\n`,
-    "package-lock.json": `${JSON.stringify({ ...lock, version }, null, 2)}\n`,
-    // MIT asks to keep the notice of whoever wrote what is copied, so the new author goes before it.
-    LICENSE: swapped("LICENSE", official.LICENSE, [["Copyright (c) ", `Copyright (c) ${NOBODYS}\nCopyright (c) `]]),
-  };
-}
-
-// npm leaves out a .gitignore, wherever it is.
-const packed = (folder, files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name === ".gitignore" ? "gitignore" : name}`, text]));
-
-const OF_THE_DIARY = /^diary\//;
-const OF_THE_TEMPLATE = /^template\//;
-
-/** The package behind `npm create tisty-plugin`: the command, the template as it is now, and the Diary when it is given. */
-export const creatorOf = (template, diary, create) => ({
-  ...packed("template", template),
-  ...(diary ? packed("diary", startOf(diary, template)) : {}),
-  ...Object.fromEntries(Object.entries(create).filter(([name]) => !OF_THE_TEMPLATE.test(name) && (diary || !OF_THE_DIARY.test(name)))),
-  LICENSE: template.LICENSE.replace("Your name", "Mario Hidalgo García (rgdevment)"),
-});
-
 function told(what) {
   const ran = spawnSync("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--", what], {
     cwd: ROOT,
@@ -169,37 +121,14 @@ function writePackage(folder) {
   console.log(`ok the package of the types written in ${folder}`);
 }
 
-const tracked = (folder) => {
-  const said = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "."], { cwd: folder, encoding: "utf8" });
-  if (said.status !== 0) throw new Error(`git did not list ${folder}`);
-  const names = said.stdout.split(/\r?\n/).filter((name) => name && existsSync(join(folder, name)));
-  return Object.fromEntries(names.map((name) => [name, plain(join(folder, name))]));
-};
-
-function writeCreator(folder, diary) {
-  if (diary && !existsSync(join(diary, "manifest.json"))) throw new Error(`${diary} is not the folder of the Diary: it has no manifest.json`);
-  const files = creatorOf(tracked(dirname(KIT)), diary && tracked(diary), tracked(join(ROOT, "npm/create-plugin")));
-  for (const [name, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(folder, name)), { recursive: true });
-    writeFileSync(join(folder, name), text);
-  }
-  console.log(`ok create-tisty-plugin ${JSON.parse(files["package.json"]).version} written in ${folder}${diary ? "" : ", with the template alone: give the Diary with --diary <the folder of its repository>"}`);
-}
-
-const creatorAt = process.argv.indexOf("--create");
 const pagesAt = process.argv.indexOf("--pages");
 const packageAt = process.argv.indexOf("--package");
-const diaryAt = process.argv.indexOf("--diary");
 if (process.argv[1] === fileURLToPath(import.meta.url) && pagesAt > 0) {
   if (!process.argv[pagesAt + 1]) throw new Error("name the folder for the pages: node scripts/plugin-kit.mjs --pages <folder>");
   writePages(resolve(process.argv[pagesAt + 1]));
 } else if (process.argv[1] === fileURLToPath(import.meta.url) && packageAt > 0) {
   if (!process.argv[packageAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --package <folder>");
   writePackage(resolve(process.argv[packageAt + 1]));
-} else if (process.argv[1] === fileURLToPath(import.meta.url) && creatorAt > 0) {
-  if (!process.argv[creatorAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --create <folder> [--diary <folder>]");
-  if (diaryAt > 0 && !process.argv[diaryAt + 1]) throw new Error("name the folder of the repository of the Diary after --diary");
-  writeCreator(resolve(process.argv[creatorAt + 1]), diaryAt > 0 ? resolve(process.argv[diaryAt + 1]) : undefined);
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = made();
   const behind = Object.entries(wanted).filter(([at, text]) => !existsSync(at) || plain(at) !== text);
