@@ -108,11 +108,20 @@ fn fallen(
         while more.as_bool() {
             let mut address = PWSTR::null();
             frames.GetCurrent()?.Source(&mut address)?;
-            addresses.push(take_pwstr(address));
+            addresses.push(bare(&take_pwstr(address)));
             frames.MoveNext(&mut more)?;
         }
     }
     Ok(Some(addresses))
+}
+
+// What follows the path is the page's own to change, and may hold anything.
+fn bare(address: &str) -> String {
+    address
+        .split(['?', '#'])
+        .next()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn holds(
@@ -160,3 +169,7 @@ fn held(frame: &ICoreWebView2Frame, served: &str) -> windows::core::Result<()> {
     }));
     unsafe { frame.add_NavigationStarting(&leaving, &mut 0) }
 }
+
+#[cfg(test)]
+#[path = "plugin_frames_test.rs"]
+mod tests;

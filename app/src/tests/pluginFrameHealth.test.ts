@@ -232,6 +232,24 @@ describe("a page inside the page of a document, when a process ends and the engi
     expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
   });
 
+  it("asks one that wrote another path as its own, and leaves it when it answers", async () => {
+    told.mockResolvedValue("stopped");
+    const { one, pings, answers } = await talking("kanban-board", document);
+    const written = one.frame.src.replace("index.html", "a/page/of/its/own");
+
+    const alive = fell([written]);
+    await vi.waitFor(() => expect(pings()).toHaveLength(1));
+    answers();
+    await alive;
+    expect(told).not.toHaveBeenCalled();
+    expect(one.bridge.stopped).toBe(false);
+
+    const over = fell([written]);
+    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await over;
+    expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
+  });
+
   it("asks nothing of a page of the window itself, which the engine names", async () => {
     const { one, pings } = await talking("kanban-board", document);
 

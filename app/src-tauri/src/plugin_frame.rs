@@ -300,6 +300,11 @@ pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R>
         .build()
 }
 
+// A page may write its own path, so only the host is fit for a log.
+fn place_of(address: &str) -> &str {
+    address.split('/').nth(2).unwrap_or_default()
+}
+
 fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
     use crate::to_window::ToWindow;
@@ -321,7 +326,8 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
             log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
         }
         let fell = Box::new(move |addresses: Vec<String>| {
-            log::warn!("the process of a page ended in the window {shown}, naming {addresses:?}");
+            let places: Vec<_> = addresses.iter().map(|one| place_of(one)).collect();
+            log::warn!("the process of a page ended in the window {shown}, naming {places:?}");
             let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
         });
         if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {

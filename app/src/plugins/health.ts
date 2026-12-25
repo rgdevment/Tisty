@@ -22,8 +22,9 @@ interface Page {
   readonly address: string;
   /** Whether it runs in the process Tisty's own share. */
   readonly shared: boolean;
-  /** The bridge of a page inside the page of another frame, which the engine may not name when its process ends. */
-  readonly nested?: Bridge | undefined;
+  /** Whether it is inside the page of another frame, which the engine may not name when its process ends. */
+  readonly nested?: boolean;
+  readonly bridge?: Bridge;
 }
 
 interface Held {
@@ -92,15 +93,20 @@ export async function fell(addresses: readonly string[]): Promise<void> {
   );
   const named = here.flat().filter(({ page }) => addresses.includes(page.address));
   for (const { page } of named) doubted.add(page);
+  // A page may write any path as its own, though never another origin.
+  const origins = new Set(addresses.map(originOf));
+  const unsure = ({ page }: Held) => page.nested || origins.has(originOf(page.address));
   await Promise.all([
     ended(named),
     ...here.map(async (pages) => {
-      const unnamed = pages.filter((one) => !named.includes(one));
-      const quiet = await Promise.all(unnamed.map(({ page }) => silent(page)));
-      await ended(unnamed.filter((_, at) => quiet[at]));
+      const asked = pages.filter((one) => !named.includes(one) && unsure(one));
+      const quiet = await Promise.all(asked.map(({ page }) => silent(page)));
+      await ended(asked.filter((_, at) => quiet[at]));
     }),
   ]);
 }
+
+const originOf = (address: string): string => address.split("/", 3).join("/");
 
 async function ended(pages: readonly Held[]): Promise<void> {
   // What fell with the others says nothing of whose fault it was.
@@ -110,7 +116,7 @@ async function ended(pages: readonly Held[]): Promise<void> {
 }
 
 async function silent(page: Page): Promise<boolean> {
-  const bridge = page.nested;
+  const { bridge } = page;
   if (!bridge?.heard) return false;
   doubted.add(page);
   const asked = Date.now();
