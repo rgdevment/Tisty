@@ -185,6 +185,9 @@ export function mustBeLetAgain(comments, head) {
   return last >= 0 && !said.slice(last + 1).filter((one) => LET.test(one)).at(-1)?.endsWith(` at ${head}.`);
 }
 
+/// Whether nobody has let anything of this repository run yet: anyone can propose an update that names their own.
+const isFromElsewhere = ({ now, before }) => ["repositoryId", "accountId"].some((one) => before.source[one] !== now.source[one]);
+
 const isStopped = ({ moderator }) => Array.isArray(moderator) && moderator.includes("risk");
 
 // As Tisty decides it on an update, in `Grant::covers`.
@@ -234,8 +237,9 @@ export function decided({ now, before, ours, print, result, today, withdrawn, mo
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
   if (!isShown(body)) return stop("its description has to show it: add images or a video under Evidence");
   if (!moderators) return wait("the list of moderators could not be read");
-  if (!before && !mayRun(events(), moderators)) return wait("a moderator has to let its first version run");
-  if (!before && !isTheOneLet(comments(), now)) return wait("it is not what a moderator let run: the label has to be put on it again");
+  const waitsForLabel = !before || isFromElsewhere({ now, before });
+  if (waitsForLabel && !mayRun(events(), moderators)) return wait(before ? "it comes from another repository or account than before: a moderator has to let it run" : "a moderator has to let its first version run");
+  if (waitsForLabel && !isTheOneLet(comments(), now)) return wait("it is not what a moderator let run: the label has to be put on it again");
   if (!result) return wait(mustBeLetAgain(comments(), head) ? "a moderator has to let it run again" : "it is being built and checked");
   if (!isAbout(result, { print, now })) return wait("its result is not about this version");
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
