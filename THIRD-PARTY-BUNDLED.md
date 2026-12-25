@@ -53,8 +53,8 @@ written once with the crates that carry it.
 | `@mermaid-js/parser` | 2.0.1 | MIT |
 | `@solidjs/signals` | 2.0.5 | MIT |
 | `@solidjs/web` | 2.0.5 | MIT |
-| `@tanstack/react-virtual` | 3.15.3 | MIT |
-| `@tanstack/virtual-core` | 3.22.1 | MIT |
+| `@tanstack/react-virtual` | 3.15.4 | MIT |
+| `@tanstack/virtual-core` | 3.22.2 | MIT |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-clipboard-manager` | 2.5.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
@@ -150,7 +150,7 @@ written once with the crates that carry it.
 | `es-toolkit` | 1.53.2 | MIT |
 | `hachure-fill` | 0.5.2 | MIT |
 | `highlight.js` | 11.11.2 | BSD-3-Clause |
-| `i18next` | 27.2.13 | MIT |
+| `i18next` | 27.2.15 | MIT |
 | `iconv-lite` | 0.6.3 | MIT |
 | `import-meta-resolve` | 4.2.0 | MIT |
 | `internmap` | 1.0.1 | ISC |

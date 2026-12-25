@@ -4,8 +4,7 @@ import { type Carrying, cloudForget, type Moving, moveTo, type Toward } from "./
 
 /** Where a move stands, in the two steps the person sees: bringing home first, then sending on. */
 export type MoveAlong =
-  | { step: 1; bringing?: { done: number; whole: number } }
-  | ({ step: 2 } & Sum);
+  { step: 1; bringing?: { done: number; whole: number } } | ({ step: 2 } & Sum);
 
 export type Waited = "limit" | "offline" | "troubled" | "fetching";
 

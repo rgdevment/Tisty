@@ -60,13 +60,7 @@ export const waitsApproval = (one: Seen): boolean =>
   strayOf(one).length === 0;
 
 export type Need =
-  | "astray"
-  | "twoServers"
-  | "hooksTwice"
-  | "hooksStray"
-  | "hooksLeft"
-  | "hooksNewest"
-  | "approve";
+  "astray" | "twoServers" | "hooksTwice" | "hooksStray" | "hooksLeft" | "hooksNewest" | "approve";
 
 const leftBehind = (one: Seen): boolean =>
   !one.wired &&

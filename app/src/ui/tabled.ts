@@ -216,15 +216,7 @@ const barred = (page: Document, box: HTMLElement, view: Viewing | undefined) => 
 
 /** How the writing in a cell ended: where the caret goes next, or nowhere. */
 export type Leaving =
-  | "enter"
-  | "below"
-  | "out"
-  | "tab"
-  | "back"
-  | "up"
-  | "down"
-  | "blur"
-  | "cancel";
+  "enter" | "below" | "out" | "tab" | "back" | "up" | "down" | "blur" | "cancel";
 
 // A plain field over the cell: what it holds is the cell's Markdown, and the core writes it back.
 export const typing = (

@@ -488,8 +488,7 @@ export const keepHistoryDays = (days: number): Promise<number> =>
   invoke("keep_history_days", { days });
 
 export type Compared =
-  | { kind: "drawn"; html: string; gone: number; came: number }
-  | { kind: "tooLong" };
+  { kind: "drawn"; html: string; gone: number; came: number } | { kind: "tooLong" };
 
 /** Without `now`, `was` is compared with what the document says on disk. */
 export const docCompared = (id: string, was: string, now: string | null): Promise<Compared> =>

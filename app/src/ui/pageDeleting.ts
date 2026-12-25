@@ -80,8 +80,7 @@ const placedBeside = (one: Element, back: boolean) => {
 export type Retaken = (kind: string, named: StaticRange | undefined, standing: Standing) => void;
 
 export type KeyReach =
-  | { readonly gone: Span }
-  | { readonly reach: Span; readonly ended: Span | null };
+  { readonly gone: Span } | { readonly reach: Span; readonly ended: Span | null };
 
 export type Deleted = {
   readonly joining: boolean;
