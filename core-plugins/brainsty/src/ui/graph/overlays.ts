@@ -48,14 +48,18 @@ export function overlaysOn(
   Object.assign(canvas.style, LAID);
   container.prepend(canvas);
   const files = network.nodes.flatMap((one, node) =>
-    one.kind === "file" && pictures.shows(one.id) ? [{ node, id: one.id }] : [],
+    one.kind === "file" ? [{ node, id: one.id }] : [],
   );
   // A node whose picture never came has its icon back at once, not on the next move of the view.
-  const thumbs = thumbsIn(container, files, (id) =>
-    pictures.urlOf(id).catch((why: unknown) => {
-      drawing.redraw();
-      throw why;
-    }),
+  const thumbs = thumbsIn(
+    container,
+    files,
+    (id) =>
+      pictures.urlOf(id).catch((why: unknown) => {
+        drawing.redraw();
+        throw why;
+      }),
+    pictures.shows,
   );
   let zones: Zone[] = [];
   let placed: Spots | null = null;

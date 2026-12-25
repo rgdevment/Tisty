@@ -39,10 +39,13 @@ export function pictureOf(reference: string): Promise<string> {
     if (!said) throw new Error("no picture");
     return said.image;
   });
-  asked.catch(() => {
-    made.delete(reference);
-    lacking.add(reference);
-  });
+  asked.then(
+    () => lacking.delete(reference),
+    () => {
+      made.delete(reference);
+      lacking.add(reference);
+    },
+  );
   made.set(reference, asked);
   return asked;
 }

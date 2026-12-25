@@ -1145,7 +1145,7 @@ impl Described for AgentsSetHook {
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to register a hook in the assistants it names, or to take it out of them.",
-        description: "It registers what its document says now. Taken out, the entries it was brought from go back. In a distribution, which starts if it was stopped, it does so there. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+        description: "It registers what its document says now. Taken out, the person says whether the entries it was brought from go back. In a distribution, which starts if it was stopped, it does so there. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
         who: Who::Window,
         since: "1.0",
         result: "answered",

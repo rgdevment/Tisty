@@ -45,13 +45,14 @@ describe("the pictures asked of Tisty", () => {
     expect(shown.map((one) => one.status)).toEqual(["rejected", "fulfilled", "fulfilled"]);
   });
 
-  it("asks again after a refusal", async () => {
+  it("asks again after a refusal, and forgets the lack once the picture comes", async () => {
     call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue({ image: "data:two" });
 
     await expect(serve("two.png")).rejects.toThrow("refused");
 
-    await expect(serve("two.png")).resolves.toBe("data:two");
     expect(lacksPicture("two.png")).toBe(true);
+    await expect(serve("two.png")).resolves.toBe("data:two");
+    expect(lacksPicture("two.png")).toBe(false);
   });
 
   it("says which file got no picture, so its node keeps its icon", async () => {
