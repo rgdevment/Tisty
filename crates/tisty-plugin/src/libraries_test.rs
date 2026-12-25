@@ -130,8 +130,8 @@ fn mermaid_is_the_one_library_tisty_brings_and_only_by_its_major() {
         .map(|manifest| manifest.uses)
     };
 
-    assert_eq!(reading("mermaid@12"), Ok(vec!["mermaid@12".to_owned()]));
-    for other in ["mermaid@11", "mermaid@13", "mermaid", "react@19"] {
+    assert_eq!(reading("mermaid@13"), Ok(vec!["mermaid@13".to_owned()]));
+    for other in ["mermaid@11", "mermaid@14", "mermaid", "react@19"] {
         assert_eq!(
             reading(other),
             Err(Refusal::UnknownLibrary(other.to_owned()))

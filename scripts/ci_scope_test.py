@@ -56,7 +56,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_the_table_of_a_shared_library_runs_the_window_that_builds_it(self) -> None:
         scope, unclassified = ci_scope.classify(
-            ["crates/tisty-plugin/src/libraries/mermaid@12.sha256"], "pull_request"
+            ["crates/tisty-plugin/src/libraries/mermaid@13.sha256"], "pull_request"
         )
         self.assertEqual(unclassified, [])
         for job in ("rust", "rust_os", "window", "engines"):

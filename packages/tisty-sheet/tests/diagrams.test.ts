@@ -139,7 +139,7 @@ describe("a diagram on a page", () => {
 
     await diagrams(sheet("journey; Rina-->Walk"), false, () => true);
     expect(drawn.sources).toEqual(["journey; Rina-->Walk"]);
-    expect(drawn.themes).toEqual(["default"]);
+    expect(drawn.themes).toEqual(["classic"]);
   });
 
   it("is drawn again when the look turns dark", async () => {
@@ -148,7 +148,7 @@ describe("a diagram on a page", () => {
     const figure = page.querySelector("figure.diagram") as Element;
     await diagrams(page, true, () => true);
     expect(figure.getAttribute("data-theme")).toBe("dark");
-    expect(drawn.themes).toEqual(["default", "dark"]);
+    expect(drawn.themes).toEqual(["classic", "classic-dark"]);
     expect(decodeURIComponent(diagramShot(figure) ?? "")).toContain("Day--&gt;Night");
   });
 
@@ -173,7 +173,7 @@ describe("a diagram on a page", () => {
       drawing("journey; Three-->Four", false),
     ]);
     expect(drawn.overlapped).toBe(false);
-    expect(drawn.themes).toEqual(["default", "dark", "default"]);
+    expect(drawn.themes).toEqual(["classic", "classic-dark", "classic"]);
   });
 
   it("is drawn as the diagram window draws it when the window draws its kind, places and all", async () => {

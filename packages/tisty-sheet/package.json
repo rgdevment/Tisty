@@ -33,7 +33,7 @@
   },
   "peerDependencies": {
     "lowlight": "*",
-    "mermaid": "^12.4.0"
+    "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "jsdom": "*",

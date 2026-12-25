@@ -101,14 +101,14 @@ fn an_untouched_plugin_that_breaks_a_newer_rule_says_which_and_one_that_changed_
     };
 
     let about = |named: &str| Some(named.to_owned());
-    for (named, why) in [("mermaid@12", "libraryLent"), ("mermaid@11", "library")] {
+    for (named, why) in [("mermaid@13", "libraryLent"), ("mermaid@11", "library")] {
         let record = approved_with(&format!(r#""uses":["{named}"]"#));
         assert_eq!(told(record), ("disabled", Some(why), about(named), true));
     }
     let record = approved_with(r#""ends":"2.0.0""#);
     assert_eq!(told(record).1, Some("malformed"));
 
-    let record = approved_with(r#""uses":["mermaid@12"]"#);
+    let record = approved_with(r#""uses":["mermaid@13"]"#);
     std::fs::write(folder.join("more.js"), "1").unwrap();
     assert_eq!(told(record), ("disabled", Some("unbacked"), None, false));
 }

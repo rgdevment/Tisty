@@ -375,7 +375,7 @@ test("the manifest takes no less than it did: each field, word, limit and permis
     ["a place of an option is gone", (it) => bars(it).properties.where.enum.pop()],
     ["an icon is gone", (it) => it.words.icons.pop()],
     ["a licence is gone", (it) => it.words.licenses.shift()],
-    ["a library Tisty lends is gone", (it) => (it.words.libraries = ["mermaid@13"])],
+    ["a library Tisty lends is gone", (it) => (it.words.libraries = ["mermaid@14"])],
     ["a list of words is gone", (it) => delete it.words.theme],
     ["fewer views", (it) => (it.limits.viewsMost -= 1)],
     ["a shorter why", (it) => (it.limits.whyCharacters -= 1)],
@@ -404,7 +404,7 @@ test("what a manifest may say besides is an addition, and says since when", () =
   const more = (since) => (it) => {
     it.fields.properties.brandNew = { type: "boolean", "x-tisty-since": since };
     it.words.icons.push("rocket");
-    it.words.libraries.push("mermaid@13");
+    it.words.libraries.push("mermaid@14");
     it.permissions["brand.new"] = { risk: "minimal" };
     it.limits.brandNewMost = 5;
   };
@@ -440,7 +440,7 @@ test("a new major lets go of a permission or a library only once it was said", (
   const next = (said) => ({ ...said, info: { ...said.info, version: "2.0.0" } });
   for (const [of, one, drop] of [
     ["permissions", "tasks.read", (it) => delete it.permissions["tasks.read"]],
-    ["libraries", "mermaid@12", (it) => (it.words.libraries = ["mermaid@13"])],
+    ["libraries", "mermaid@13", (it) => (it.words.libraries = ["mermaid@14"])],
   ]) {
     const announced = manifest((it) => (it.going = { [of]: { [one]: { since: "1.1", instead: "b" } } }));
     assert.equal(judged(real, next(manifest(drop))).length, 1, one);

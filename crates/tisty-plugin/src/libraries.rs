@@ -31,8 +31,8 @@ pub struct Library {
 /// The ones the installer carries, once, for the window and the plugins alike. Their tables are written by
 /// `pnpm run libraries` in `app`, and the window does not build with files that say otherwise.
 pub const SHARED: &[Library] = &[Library {
-    named: "mermaid@12",
-    table: include_str!("libraries/mermaid@12.sha256"),
+    named: "mermaid@13",
+    table: include_str!("libraries/mermaid@13.sha256"),
     fence: Some(fences::MERMAID),
 }];
 

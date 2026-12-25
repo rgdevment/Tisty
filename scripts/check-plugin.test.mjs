@@ -547,7 +547,7 @@ for (const [name, one, text] of [
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
   ["a permission this Tisty does not offer", { manifest: { permissions: [...asks("ui.views"), { ...asks("share.folio")[0], required: false }] } }, /share\.folio/],
   ["a block under its bare id", { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [{ ...BLOCK, language: "demo-plugin" }] } } }, /blocks/],
-  ["a library lent only for its blocks", { manifest: { uses: ["mermaid@12"] } }, /lends mermaid@12 only to a plugin that draws its mermaid blocks/],
+  ["a library lent only for its blocks", { manifest: { uses: ["mermaid@13"] } }, /lends mermaid@13 only to a plugin that draws its mermaid blocks/],
   ["a library Tisty does not bring", { manifest: { uses: ["d3@7"] } }, /no library called "d3@7"/],
   ["a last Tisty it runs on", { manifest: { tisty: ">=1.60.0, <2.0.0" } }, /only the first Tisty the plugin runs on/],
   ["a last Tisty it runs on, implied", { manifest: { tisty: "^1.60.0" } }, /only the first Tisty the plugin runs on/],
@@ -1147,7 +1147,7 @@ test("what comes a moment later is waited for, and what never comes is told by i
   }
 });
 
-const BORROWS = `import(new URL("@uses/mermaid@12/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
+const BORROWS = `import(new URL("@uses/mermaid@13/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
 
 test("a view in index.html is one page, and what runs its commands another", async (t) => {
   const says = `window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = data.page; });`;
@@ -1177,9 +1177,9 @@ test("a library Tisty lends is there for the plugin that declares it: enough to 
     await mine.close();
     return said;
   };
-  assert.match(await drawn("lends", ["mermaid@12"]), /<svg[^>]*viewBox/);
-  assert.match(await drawn("lends-real", ["mermaid@12"], { uses: { "mermaid@12": join(lent, "library.js") } }), /id="real"/);
-  await assert.rejects(drawn("undeclared", [], { uses: { "mermaid@12": join(lent, "library.js") } }), /does not declare mermaid@12/);
+  assert.match(await drawn("lends", ["mermaid@13"]), /<svg[^>]*viewBox/);
+  assert.match(await drawn("lends-real", ["mermaid@13"], { uses: { "mermaid@13": join(lent, "library.js") } }), /id="real"/);
+  await assert.rejects(drawn("undeclared", [], { uses: { "mermaid@13": join(lent, "library.js") } }), /does not declare mermaid@13/);
 });
 
 test("what Node ran is told only of src/", () => {
