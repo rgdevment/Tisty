@@ -93,7 +93,11 @@ const lightViewer: Plugin = {
 };
 
 export default defineConfig(async () => ({
-  resolve: { alias: { "@locales": locales } },
+  resolve: {
+    alias: { "@locales": locales },
+    // The check of a plugin leaves a React of its own beside it, and a test that draws its code would run on two.
+    dedupe: ["react", "react-dom", "@xyflow/react"],
+  },
   define: defines(flags),
   plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, fromShared(), sharedLibraries()],
   build: {
