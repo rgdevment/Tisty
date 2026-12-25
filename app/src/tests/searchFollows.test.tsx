@@ -13,10 +13,6 @@ const bus = vi.hoisted(() => ({
   heard: new Map<string, Set<(said: { payload: unknown }) => void>>(),
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
 vi.mock("@tauri-apps/api/core", async () => ({
   invoke: (await import("./opened")).opening((cmd: string) => {
     switch (cmd) {
@@ -28,6 +24,11 @@ vi.mock("@tauri-apps/api/core", async () => ({
         return Promise.resolve({ asked: true });
       case "snapshot":
         return Promise.resolve(shot());
+      case "plugins_open":
+      case "officials_went":
+      case "plugin_captures":
+      case "plugin_runs":
+        return Promise.resolve([]);
       case "search":
         ipc.searches += 1;
         return ipc.search();
