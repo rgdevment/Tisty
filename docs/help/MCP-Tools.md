@@ -69,7 +69,7 @@ How an agent uses them in a real session is in [[How an agent works|How-an-Agent
 
 ## The Diary
 
-Your [Diary](Documents#diary) is outside every tool until you open it to agents from the Diary itself.
+Your [Diary](Documents#diary) is outside every tool until you open it to agents, from the Diary itself or in **Settings › Agents › Door**.
 
 **While it is closed**
 

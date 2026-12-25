@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => ({
-  on: true,
   asked: [] as { name: string; html: string; lent?: string[] }[],
   answered: [] as unknown[],
   looks: undefined as undefined | (() => Promise<unknown>),
@@ -10,12 +9,6 @@ const held = vi.hoisted(() => ({
   went: [] as string[],
 }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  get PLUGINS() {
-    return held.on;
-  },
-}));
 vi.mock("../api/app", () => ({
   finishingAsked: () => Promise.resolve(held.asked),
   finishingAnswered: (answers: unknown) => {
@@ -64,7 +57,6 @@ const fence = (language: string, source: string) =>
 type Answer = { name: string; html: string; notDrawn: number };
 
 beforeEach(() => {
-  held.on = true;
   held.asked = [];
   held.answered = [];
   held.blocks = [];
@@ -129,16 +121,6 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(held.answered).toEqual([[{ name: "a", html: "<p>hola</p>", notDrawn: 0 }]]);
   });
 
-  it("asks no plugin with the flag off, and shares the code", async () => {
-    held.on = false;
-    held.asked = [{ name: "a", html: fence("charts", "a=1") }];
-    await finishWhatIsAsked();
-    expect(held.blocks).toEqual([]);
-    const [answers] = held.answered as [Answer[]];
-    expect(answers[0].html).toContain("a=1");
-    expect(answers[0].html).not.toContain("<svg");
-  });
-
   it("shares anyway as code when asking the plugins fails", async () => {
     held.asked = [{ name: "a", html: fence("charts", "a=1") }];
     held.looks = () => Promise.reject(new Error("plugin down"));
@@ -147,7 +129,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers).toHaveLength(1);
     expect(answers[0].html).toContain("a=1");
     expect(answers[0].html).not.toContain("<svg");
-    expect(answers[0].notDrawn).toBe(0);
+    expect(answers[0].notDrawn).toBe(1);
   });
 
   it("shares anyway as code when the plugins in force cannot be read", async () => {
@@ -168,7 +150,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers[0].html).toContain("a=1");
   });
 
-  it("draws a shared diagram unless the person turned its plugin off or the plugins cannot be read", async () => {
+  it("draws a shared diagram only while its plugin is open", async () => {
     const asked = [
       {
         name: "a",
@@ -179,10 +161,13 @@ describe("finishing what is asked with what the plugins draw", () => {
       ...official,
       contributes: {
         ...charts.contributes,
-        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html", picture: "p.html" }],
       },
     };
     held.asked = asked;
+    const look = (said: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><text>${said}</text></svg>`;
+    held.looks = async () => () => ({ light: look("day"), dark: look("night") });
     held.inForce = async () => [drawer];
     await finishWhatIsAsked();
     held.inForce = async () => [];
@@ -196,7 +181,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     const kinds = (held.answered as Answer[][]).map(
       ([one]) => /<figure class="(\w+)">/.exec(one.html)?.[1],
     );
-    expect(kinds).toEqual(["diagram", "diagram", "code", "code"]);
+    expect(kinds).toEqual(["diagram", "code", "code", "code"]);
   });
 
   it("answers null when what is asked cannot be read", async () => {

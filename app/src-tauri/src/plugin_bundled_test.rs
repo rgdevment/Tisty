@@ -998,12 +998,6 @@ fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
 }
 
 #[test]
-fn the_page_leaves_its_fences_as_code_only_with_the_diagrams_plugin_in_the_installer() {
-    let carried = OFFICIALS.contains(&"diagrams");
-    assert!(carried || !tisty_markdown::diagrams::handed_over());
-}
-
-#[test]
 fn an_official_whose_package_and_record_were_both_changed_is_not_opened() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();

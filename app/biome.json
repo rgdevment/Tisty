@@ -89,8 +89,6 @@
         "src/**",
         "!src/tests/**",
         "!src/diagrams.ts",
-        "!src/drawing.ts",
-        "!src/ui/drawing/**",
         "!src/ui/DiagramFinder.tsx",
         "!src/ui/DiagramMaking.tsx"
       ],
@@ -115,8 +113,6 @@
     {
       "includes": [
         "src/diagrams.ts",
-        "src/drawing.ts",
-        "src/ui/drawing/**",
         "src/ui/DiagramFinder.tsx",
         "src/ui/DiagramMaking.tsx"
       ],
@@ -168,8 +164,6 @@
                   {
                     "group": [
                       "**/diagrams",
-                      "**/drawing",
-                      "**/drawing/**",
                       "**/Diagram*",
                       "**/diary*",
                       "**/Diary*"
@@ -199,8 +193,6 @@
                   {
                     "group": [
                       "**/diagrams",
-                      "**/drawing",
-                      "**/drawing/**",
                       "**/Diagram*",
                       "**/brainstorm",
                       "**/notes",

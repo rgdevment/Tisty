@@ -1,28 +1,22 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { platform } from "tisty-platform";
-import { newRuleForAll } from "../agentsSync";
 import { useAttended } from "../attended";
 import type { Filed, Folded, Papers, Wired } from "../core";
-import { useDeskActsIfAny } from "../desk";
 import { useGoing, useHiddenGoing } from "../dropLater";
 import { capped, exactly } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t } from "../locales";
-import { saidPlainly } from "../refusal";
 import { landedOn } from "../settingsRows";
 import { sifted } from "../sifting";
 import { shown } from "../tongues";
 import { usePinned } from "../usePinned";
-import { copilotHomes, hookAgentKnown } from "../userHooks";
 import type { Chosen, Lean } from "../views";
 import Glyph from "./Glyph";
 import LibraryGlance from "./LibraryGlance";
 import type { Choice } from "./Menu";
 import NewButton from "./NewButton";
-import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
 import { Leaning } from "./SideTasks";
-import SkillNew from "./SkillNew";
 import { searchField } from "./searchField";
 import Tree, { type useFolds } from "./Tree";
 
@@ -66,7 +60,7 @@ interface Props {
   onDocsMenu: (at: { x: number; y: number }) => void;
   onHereMenu: (at: { x: number; y: number }) => void;
   acts?: LibraryActs;
-  /// The connected agents Settings already read, for the Hooks group of Agents › Global.
+  /// The connected agents Settings already read, for Tisty's own rows in Agents.
   agents?: readonly Wired[] | null;
   known?: KnownAgents;
   onTrouble?: (text: string) => void;
@@ -138,16 +132,6 @@ function Wide({
   known,
   onTrouble,
 }: Props & { title: React.ReactNode; hidden: boolean }) {
-  const [hookAsked, setHookAsked] = useState(false);
-  const [skillAsked, setSkillAsked] = useState<{ here: boolean } | null>(null);
-  const desk = useDeskActsIfAny();
-  const newRule = (level: string) =>
-    newRuleForAll(level)
-      .then((made) => {
-        desk?.papersChanged();
-        onChoose({ named: "docs", doc: made.id });
-      })
-      .catch((problem) => onTrouble?.(saidPlainly(problem)));
   const [sifting, setSifting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const going = useHiddenGoing();
@@ -291,39 +275,10 @@ function Wide({
               agents={agents}
               known={known}
               onHooks={() => onChoose(landedOn({ page: "agents", shelf: "wired" }))}
-              onNewRule={newRule}
-              onNewHook={() => setHookAsked(true)}
-              onNewSkill={(here) => setSkillAsked({ here })}
               onTrouble={onTrouble}
             />
           </div>
         </div>
-        {skillAsked && (
-          <SkillNew
-            here={skillAsked.here}
-            onMade={(made) => {
-              setSkillAsked(null);
-              desk?.papersChanged();
-              onChoose({ named: "docs", doc: made.id });
-            }}
-            onClose={() => setSkillAsked(null)}
-          />
-        )}
-        {hookAsked && (
-          <NewHookAsk
-            connected={(agents ?? [])
-              .filter((one) => one.wired && !!one.hooks)
-              .map((one) => one.id)
-              .filter(hookAgentKnown)}
-            homes={copilotHomes(agents ?? [])}
-            onMade={(made) => {
-              setHookAsked(false);
-              desk?.papersChanged();
-              onChoose({ named: "docs", doc: made.id });
-            }}
-            onClose={() => setHookAsked(false)}
-          />
-        )}
         {acts && pickedDocs.length > 0 && (
           <PickedBar
             many={pickedDocs.length}

@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { held } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
@@ -347,7 +346,7 @@ describe("Settings > Plugins", () => {
       expect(tell).toHaveBeenCalledWith({ card: "pluginsAdd", text: t("pluginsResumed") }),
     );
     expect(called("plugins_resume")).toHaveLength(1);
-    expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0);
+    expect(called("plugins_open")).toHaveLength(1);
   });
 
   it("shows no notice after a start that opened", async () => {
@@ -491,8 +490,8 @@ describe("Settings > Plugins", () => {
 
     await userEvent.click(screen.getByRole("switch", { name: t("pluginsCommunity") }));
 
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
-    expect(openPlugins().map((one) => one.id)).toEqual(PLUGINS ? ["acme.tidy"] : []);
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(1));
+    expect(openPlugins().map((one) => one.id)).toEqual(["acme.tidy"]);
   });
 
   it("looks at the folder chosen and opens the install dialog for a plugin it can read", async () => {
@@ -550,7 +549,7 @@ describe("Settings > Plugins", () => {
     await userEvent.click(await screen.findByRole("button", { name: t("pluginInstallAnyway") }));
 
     await waitFor(() => expect(called("plugin_install")).toHaveLength(1));
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(1));
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
         card: "plugins",
@@ -558,9 +557,7 @@ describe("Settings > Plugins", () => {
       }),
     );
     const order = ipc.calls.map((one) => one.cmd);
-    if (PLUGINS) {
-      expect(order.indexOf("plugin_install")).toBeLessThan(order.indexOf("plugins_open"));
-    }
+    expect(order.indexOf("plugin_install")).toBeLessThan(order.indexOf("plugins_open"));
   });
 
   // A plugin's theme never dresses what asks for a plugin's permissions: the page and its dialogs keep Tisty's colours.
@@ -1133,6 +1130,6 @@ describe("a newer version of one of the community", () => {
         text: refusedAs("unwritable"),
       }),
     );
-    if (PLUGINS) expect(called("plugins_open").length).toBeGreaterThan(0);
+    expect(called("plugins_open").length).toBeGreaterThan(0);
   });
 });

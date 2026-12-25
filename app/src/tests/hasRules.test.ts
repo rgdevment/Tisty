@@ -79,8 +79,6 @@ const REWRITTEN = [
 const ALLOWED = [
   "bar.css: .cm-bar button:has(> .cm-pen-blue, > .cm-pen-pink)",
   "code.css: figure.code:has(> .code-lang)",
-  "diagrams.css: figure.diagram:has(> .diagram-bar)",
-  "diagrams.css: figure.diagram:has(> .diagram-sheet > svg[data-margined])",
   "diagrams.css: figure.diagram:not(.drawn, :has(> svg[data-theme]))",
   "diary.css: .diary-words > p:has(> .entry-off)",
   "diary.css: html:not(.tall) .page:has(> .diary-month)",

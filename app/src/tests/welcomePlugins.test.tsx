@@ -13,13 +13,10 @@ const ipc = vi.hoisted(() => ({
   answers: {} as Record<string, () => Promise<unknown>>,
 }));
 
-const flags = vi.hoisted(() => ({ plugins: true, community: false }));
+const flags = vi.hoisted(() => ({ community: false }));
 
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
-  get PLUGINS() {
-    return flags.plugins;
-  },
   get COMMUNITY_PLUGINS() {
     return flags.community;
   },
@@ -67,7 +64,6 @@ const toFolder = async () => {
 };
 
 beforeEach(() => {
-  flags.plugins = true;
   flags.community = false;
   ipc.calls = [];
   ipc.answers = {
@@ -182,24 +178,6 @@ describe("the plugins step of the welcome", () => {
     expect(await screen.findByText(t("welcomePlugins"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
   });
-
-  it("is not there with the plugins off", async () => {
-    flags.plugins = false;
-    vi.resetModules();
-    const { adopt: speak } = await import("../locales");
-    const { default: Plain } = await import("../ui/Welcome");
-    speak("en");
-    render(<Plain onDone={vi.fn()} />);
-    await toSigning();
-
-    await press(t("welcomeNotNow"));
-
-    expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
-    expect(dots()).toBe("4");
-    expect(screen.queryByText(t("welcomePlugins"))).toBeNull();
-    await press(t("welcomeBack"));
-    expect(await screen.findByRole("textbox", { name: t("alias") })).toBeTruthy();
-  });
 });
 
 describe("the plugins for who was already welcomed", () => {
@@ -312,16 +290,5 @@ describe("the plugins for who was already welcomed", () => {
     render(<News />);
 
     expect(await screen.findByText(t("welcomePlugins"))).toBeTruthy();
-  });
-
-  it("never shows with the plugins off", async () => {
-    flags.plugins = false;
-    due();
-    render(<News />);
-
-    await waitFor(() => expect(sent("news")).toHaveLength(1));
-    await new Promise((later) => setTimeout(later, 20));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(sent("sync_state")).toHaveLength(0);
   });
 });

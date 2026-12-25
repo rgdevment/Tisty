@@ -145,3 +145,14 @@ fn a_diagram_is_never_left_as_code_whoever_draws_it() {
     );
     assert!(!page.contains("figure class=\"code\""), "{page}");
 }
+
+#[cfg(feature = "mermaid")]
+#[test]
+fn the_code_of_a_diagram_says_where_it_is_written_as_any_other_code_does() {
+    let page = super::html_as(&read(FENCED), true);
+
+    for (tongue, place) in [("mermaid", "11-27"), ("mmd", "39-55")] {
+        let code = format!("<code class=\"language-{tongue}\" data-src=\"{place}\">");
+        assert!(page.contains(&code), "{page}");
+    }
+}

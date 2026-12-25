@@ -52,19 +52,14 @@ test("a file name that only starts with core counts zero", () => {
   assert.equal(pastApiIn(`import { x } from "../coreish";`), 0);
 });
 
-test("the files of Brainsty belong to it", () => {
-  assert.equal(pluginOf("brainsty.ts"), "brainsty");
-  assert.equal(pluginOf("ui/brainsty/looks.ts"), "brainsty");
-  assert.equal(pluginOf("ui/BrainstyView.tsx"), "brainsty");
-  assert.equal(pluginOf("ui/SideBrainsty.tsx"), "brainsty");
-  assert.equal(pluginOf("ui/brainstyLoaded.ts"), "brainsty");
+test("the row Tisty keeps for Brainsty while it is shut is the core's", () => {
+  assert.equal(pluginOf("ui/SideBrainsty.tsx"), undefined);
 });
 
 test("the files of Agents belong to it", () => {
   assert.equal(pluginOf("ui/AgentCard.tsx"), "agents");
   assert.equal(pluginOf("ui/Agents.tsx"), "agents");
   assert.equal(pluginOf("skillMeter.ts"), "agents");
-  assert.equal(pluginOf("ui/UserHooks.tsx"), "agents");
 });
 
 test("the AGENTS folder, connecting an agent and Tisty's own skills stay in the core", () => {
@@ -80,7 +75,6 @@ test("the pieces Tisty draws the rows of a plugin with stay in the core", () => 
   assert.equal(pluginOf("agentGroups.ts"), undefined);
   assert.equal(pluginOf("ui/agentRows.ts"), undefined);
   assert.equal(pluginOf("ui/AgentGroupRows.tsx"), undefined);
-  assert.equal(pluginOf("ui/HomeSkills.tsx"), undefined);
 });
 
 test("a file of the core belongs to no plugin", () => {
@@ -90,16 +84,16 @@ test("a file of the core belongs to no plugin", () => {
 });
 
 const at = fileURLToPath(new URL("../src/ui/Docs.tsx", import.meta.url));
-const known = new Set(["ui/BrainstyView.tsx", "ui/SideBrainsty.tsx", "ui/brainsty/looks.ts", "ui/Stage.tsx"]);
+const known = new Set(["ui/AgentsKeeper.tsx", "ui/AgentsDropping.tsx", "ui/AgentCard.tsx", "ui/Stage.tsx"]);
 const exists = (path) => known.has(path);
 
 test("an import of an entry point counts zero", () => {
-  assert.equal(insidesIn(`import BrainstyView from "./BrainstyView";`, at, exists), 0);
-  assert.equal(insidesIn(`import SideBrainsty from "./SideBrainsty";`, at, exists), 0);
+  assert.equal(insidesIn(`import AgentsKeeper from "./AgentsKeeper";`, at, exists), 0);
+  assert.equal(insidesIn(`import AgentsDropping from "./AgentsDropping";`, at, exists), 0);
 });
 
 test("an import of the insides of a plugin counts one", () => {
-  assert.equal(insidesIn(`import { AGENTS_HUE } from "./brainsty/looks";`, at, exists), 1);
+  assert.equal(insidesIn(`import AgentCard from "./AgentCard";`, at, exists), 1);
 });
 
 test("an import of the core or of a library counts zero", () => {
@@ -108,13 +102,13 @@ test("an import of the core or of a library counts zero", () => {
 });
 
 test("an import of a file that does not exist counts zero", () => {
-  assert.equal(insidesIn(`import x from "./brainsty/gone";`, at, exists), 0);
+  assert.equal(insidesIn(`import x from "./AgentGone";`, at, exists), 0);
 });
 
 test("an entry point and the insides add up to the insides only", () => {
   assert.equal(
     insidesIn(
-      `import BrainstyView from "./BrainstyView";\nimport { AGENTS_HUE } from "./brainsty/looks";`,
+      `import AgentsKeeper from "./AgentsKeeper";\nimport AgentCard from "./AgentCard";`,
       at,
       exists,
     ),
@@ -199,11 +193,10 @@ test("core-plugins/biome.json lets a plugin take tisty-api and its own files, an
 });
 
 test("the files of Diagrams, Ideas and the Diary belong to each", () => {
-  for (const path of ["diagrams.ts", "drawing.ts", "ui/drawing/Diagramming.tsx", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
+  for (const path of ["diagrams.ts", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
     assert.equal(pluginOf(path), "diagrams", path);
-  for (const path of ["brainstorm.ts", "notes.ts", "ui/Notes.tsx", "ui/FileIdea.tsx", "ui/IdeaMark.tsx"])
-    assert.equal(pluginOf(path), "ideas", path);
-  for (const path of ["diary.ts", "ui/DiaryComposer.tsx", "ui/DiaryHead.tsx", "ui/DiaryView.tsx", "ui/diaryLoaded.ts", "ui/diaryPaging.ts"])
+  assert.equal(pluginOf("brainstorm.ts"), "ideas");
+  for (const path of ["diary.ts", "ui/DiaryHead.tsx", "ui/DiaryView.tsx", "ui/diaryLoaded.ts", "ui/diaryPaging.ts"])
     assert.equal(pluginOf(path), "diary", path);
   for (const path of ["refusal.ts", "making.ts", "today.ts", "ui/DayCounts.tsx", "ui/RowNotes.tsx", "ui/Picking.tsx"])
     assert.equal(pluginOf(path), undefined, path);
@@ -212,13 +205,13 @@ test("the files of Diagrams, Ideas and the Diary belong to each", () => {
 test("only Diagrams names its own package, however it is imported", () => {
   for (const code of [
     `import { fenced } from "tisty-diagrams/read";`,
-    `const studio = await import("tisty-diagrams/studio");`,
+    `const studio = await import("tisty-diagrams/read");`,
     `type Studio = typeof import("tisty-diagrams");`,
     `export { modKey } from "tisty-diagrams/macKeys";`,
   ]) {
     assert.equal(packagesIn(code, "refusal.ts"), 1, code);
     assert.equal(packagesIn(code, "ui/Notes.tsx"), 1, code);
-    assert.equal(packagesIn(code, "ui/drawing/Diagramming.tsx"), 0, code);
+    assert.equal(packagesIn(code, "ui/DiagramFinder.tsx"), 0, code);
     assert.equal(packagesIn(code, "diagrams.ts"), 0, code);
   }
   assert.equal(packagesIn(`import { x } from "tisty-diagrams-more";`, "refusal.ts"), 0);
@@ -226,10 +219,10 @@ test("only Diagrams names its own package, however it is imported", () => {
 
 test("an official plugin that takes another is named, its entry points included", () => {
   const notes = fileURLToPath(new URL("../src/ui/Notes.tsx", import.meta.url));
-  const all = new Set(["diary.ts", "notes.ts", "api/documents.ts", "ui/SideBrainsty.tsx"]);
+  const all = new Set(["diary.ts", "notes.ts", "api/documents.ts", "ui/AgentsDropping.tsx"]);
   const others = (code) => othersIn(code, notes, (path) => all.has(path));
   assert.deepEqual(others(`import { diaryFileIdea } from "../diary";`), ["diary.ts"]);
-  assert.deepEqual(others(`import SideBrainsty from "./SideBrainsty";`), ["ui/SideBrainsty.tsx"]);
+  assert.deepEqual(others(`import AgentsDropping from "./AgentsDropping";`), ["ui/AgentsDropping.tsx"]);
   assert.deepEqual(others(`import { ordered } from "../notes";\nimport { jot } from "../api/documents";`), []);
 });
 
@@ -256,9 +249,9 @@ test("app/biome.json refuses the package of Diagrams past its files, and an offi
     `import { fenced } from "tisty-diagrams/read";`,
     `import { diaryFileIdea } from "../diary";`,
     `import { IDEA_AT_MOST } from "../notes";`,
-    `import { viewDiagram } from "../drawing";`,
+    `import { fencesOf } from "../diagrams";`,
     `import { jot } from "../api/documents";`,
-    `export const all: unknown[] = [fenced, diaryFileIdea, IDEA_AT_MOST, viewDiagram, jot];`,
+    `export const all: unknown[] = [fenced, diaryFileIdea, IDEA_AT_MOST, fencesOf, jot];`,
   ];
   try {
     copyFileSync(fileURLToPath(new URL("../biome.json", import.meta.url)), join(room, "biome.json"));

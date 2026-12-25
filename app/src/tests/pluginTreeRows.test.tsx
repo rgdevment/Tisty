@@ -20,6 +20,7 @@ const ipc = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     ipc.calls.push(cmd);
+    if (cmd === "plugin_kept") return Promise.resolve(null);
     if (cmd === "plugin_trees") return Promise.resolve(ipc.trees);
     if (cmd === "places_rules") {
       const open = { makes: ["doc"], pages: true, moves: true, copies: true };
@@ -44,7 +45,6 @@ vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
-  PLUGINS: true,
 }));
 
 const folder = (id: string, name: string, parent: string | null, more: Partial<Folded> = {}) =>
@@ -253,7 +253,6 @@ const drawn = async (papers: Papers = PAPERS, more: Partial<Parameters<typeof Tr
       onOpen={vi.fn()}
       onFile={vi.fn()}
       onHooks={vi.fn()}
-      onNewSkill={vi.fn()}
       agents={[claude]}
       unfolded
       {...more}
@@ -272,17 +271,6 @@ const byRow = (id: string) => {
 };
 
 // What the eye and a screen reader get: the marks for dragging and for walking are not in it.
-const seen = (box: Element): string => {
-  const copy = box.cloneNode(true) as Element;
-  for (const one of copy.querySelectorAll("*")) {
-    const said = [...one.attributes].map(({ name, value }) => [name, value]).sort();
-    for (const [name] of said) one.removeAttribute(name);
-    for (const [name, value] of said)
-      if (!/^(id|tabindex|aria-controls|data-.*)$/.test(name))
-        one.setAttribute(name, value.trim().split(/\s+/).join(" "));
-  }
-  return copy.innerHTML.replace(/></g, ">\n<");
-};
 
 const runner = vi.fn(() => Promise.resolve(null));
 
@@ -317,19 +305,6 @@ describe("the rows of a plugin in the folder of Agents", () => {
     await screen.findByText("Skills and hooks");
 
     expect(screen.queryAllByText(fill("pluginSheetBy", "Agents"))).toHaveLength(times);
-  });
-
-  it("look as the sidebar does today when the plugin says what Tisty drew", async () => {
-    const native = await drawn();
-    await screen.findByText("Skills and hooks");
-    const before = seen(native.container);
-    cleanup();
-
-    await show(AS_TODAY);
-    const theirs = await drawn();
-    await screen.findByText("Skills and hooks");
-    expect(theirs.container.querySelector("[data-drop-lights]")).not.toBeNull();
-    expect(seen(theirs.container)).toBe(before);
   });
 
   it("puts at the end, and never hides, every document no row names", async () => {
@@ -434,20 +409,22 @@ describe("the rows of a plugin in the folder of Agents", () => {
     );
   });
 
-  it("goes back to Tisty's own rows when the plugin leaves", async () => {
+  it("drops the plugin's rows when it leaves, and keeps every document", async () => {
     await show([{ kind: "section", id: "memory", rows: [d("r1")] }]);
     await drawn();
-    expect(only("section:G:skills")).toHaveLength(0);
+    expect(document.querySelector('[data-away="agents"]')).toBeNull();
+    expect(only("section:A:plugin:memory")).toHaveLength(1);
     act(() => setOpen([]));
-    expect(only("section:G:skills")).toHaveLength(1);
     expect(only("section:A:plugin:memory")).toHaveLength(0);
+    expect(only("r1")).toHaveLength(1);
+    await waitFor(() => expect(document.querySelector('[data-away="agents"]')).not.toBeNull());
   });
 
   it("takes no row without its permission, whatever Rust still says", async () => {
     setOpen([{ ...PLUGIN, granted: [] }]);
     await show([{ kind: "section", id: "memory", rows: [d("r1")] }]);
     await drawn();
-    expect(only("section:G:skills")).toHaveLength(1);
+    expect(only("r1")).toHaveLength(1);
     expect(only("section:A:plugin:memory")).toHaveLength(0);
   });
 

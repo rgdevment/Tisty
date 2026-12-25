@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, BroughtFrom, Event, HookYes, Ledger, Seen, Tools};
 use tisty_core::witness::{self, Fact, channel};
@@ -9,7 +8,7 @@ use crate::wiring::found_hooks::{self, Entry};
 use crate::wiring::hooks::Kind;
 use crate::wiring::places::Place;
 use crate::wiring::user_hooks::{self, AgentHook};
-use crate::{Answer, Refusal, Session, held, wiring};
+use crate::{Answer, Refusal, Session, wiring};
 use tisty_core::api::documents::attach;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -322,53 +321,6 @@ pub(super) fn any_out(ledger: &Ledger, file: &str) -> bool {
     ledger
         .brought(file)
         .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()))
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_originals(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-) -> Answer<Vec<Original>> {
-    originals_of(
-        &held(&session),
-        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
-        &file,
-    )
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_take_original(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    agent: String,
-    print: String,
-) -> Answer<Vec<Original>> {
-    taken_out(
-        &held(&session),
-        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
-        &file,
-        &agent,
-        None,
-        &print,
-    )
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_put_back(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    agent: String,
-    at: String,
-    again: bool,
-) -> Answer<Vec<Original>> {
-    put_back(
-        &held(&session),
-        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
-        &file,
-        &agent,
-        &at,
-        again,
-    )
 }
 
 #[cfg(test)]

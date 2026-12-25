@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LinkGroup } from "tisty-api";
-import { onFocused, onTold } from "../api/events";
+import { onFocused, onTold, tellWindows } from "../api/events";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
@@ -19,7 +19,7 @@ import {
 import { openedWith } from "./carrying";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { reopened, stopAll } from "./health";
+import { hearsFalls, reopened, stopAll } from "./health";
 import { ownPlace } from "./homes";
 import { COMMAND_METHOD, grantsOf, openPlugins, setOpen, setRunner, useHosted } from "./host";
 import { forgetItems, readItems } from "./items";
@@ -54,6 +54,7 @@ import { useThemeChosen, wearTheme } from "./theming";
 import { readTrees } from "./trees";
 import { useSleepers } from "./useSleepers";
 import { wentSeen } from "./went";
+import { backAgain } from "./whereabouts";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -214,6 +215,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, [hold, placed]);
 
   useEffect(() => {
+    const heard = onTold("pluginWanted", ({ payload }) => {
+      void backAgain(payload)
+        .catch(() => undefined)
+        .then(() => tellWindows("pluginTried", payload))
+        .catch(() => undefined);
+    });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
@@ -231,6 +242,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     });
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
+
+  useEffect(() => hearsFalls(), []);
 
   useEffect(() => {
     const heard = onTold("pluginItems", () => void readItems());

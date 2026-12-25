@@ -245,34 +245,6 @@ pub fn dropped(
     Ok(out)
 }
 
-// A copy changed by hand is not taken: it stays, asked about as loose.
-pub(crate) fn left_here(
-    session: &Session,
-    homes: &Homes,
-    here: &str,
-    file: &str,
-) -> Answer<Vec<NotTaken>> {
-    let data = session.paths.data().to_path_buf();
-    let mut ledger = Ledger::open(&data, here);
-    let gate = gated(session, &ledger);
-    let going = places::sides(homes, &gate, file).mine;
-    for one in &going {
-        ledger.take(one, false);
-    }
-    ledger.keep(&data).map_err(refused)?;
-    let mut untaken = Vec::new();
-    for (one, target) in freed_by(session, homes, &ledger, &going) {
-        if let Err(why) = taken_away(&data, &mut ledger, &one, &target) {
-            untaken.push(NotTaken {
-                at: one.at,
-                refusal: refused(why),
-            });
-        }
-    }
-    round_now(session, homes, &mut ledger);
-    Ok(untaken)
-}
-
 /// The copies these documents alone kept here, once that ledger no longer lets them in.
 pub(crate) fn freed_by(
     session: &Session,
@@ -305,7 +277,6 @@ pub(crate) fn taken_away(
 }
 
 /// The other copies of these documents, which stay here with nobody keeping them, and whether a paused agent is why.
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn staying(
     session: &Session,
     homes: &Homes,

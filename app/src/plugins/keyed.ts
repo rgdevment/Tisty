@@ -10,12 +10,16 @@ export const PRESSED = "pressed";
 export const TURNED = "turned";
 export const OVER = "over";
 export const AWAY = "away";
+export const ESCAPED = "escape";
 const POINTED = "tisty:frame-pointed";
+const ESCAPES = "tisty:frame-escapes";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
   readonly name: string;
   readonly key: string;
+  /** Another that asks for the same, as the one a layout writes with Shift. */
+  readonly alike?: string;
   readonly code: string;
   readonly shift: boolean | null;
   readonly command: boolean;
@@ -41,7 +45,11 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("fold", "b", { keeps: "fields" }),
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
+  letter("bigger", "+", { alike: "=", code: "NumpadAdd", shift: null }),
+  letter("smaller", "-", { alike: "_", code: "NumpadSubtract", shift: null }),
+  letter("even", "0", { code: "Numpad0", shift: null }),
   letter("seek", "f", { only: "block" }),
+  letter("reader", "r", { shift: true, only: "sheet" }),
 ];
 
 const ctrlCommands = modKey({ ctrlKey: true, metaKey: false });
@@ -50,10 +58,10 @@ const heardIn = (kind: PageKind, whole: boolean) =>
   SHORTCUTS.filter(({ only }) => (only ? only === kind : whole));
 
 export const told = (kind: PageKind = "view", whole = true) =>
-  heardIn(kind, whole).map(({ name, key, code, shift, command, keeps }) => ({
+  heardIn(kind, whole).map(({ name, key, alike, code, shift, command, keeps }) => ({
     name,
     lower: key.length === 1 ? key.toLowerCase() : key,
-    upper: key.toUpperCase(),
+    upper: alike ?? key.toUpperCase(),
     code,
     printed: code.startsWith("Key"),
     shift,
@@ -91,6 +99,10 @@ const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
 /** Tells a block's page whether the mouse rests on it, which the page cannot know until it moves. */
 export const pointsAt = (frame: HTMLIFrameElement, over: boolean) =>
   frame.dispatchEvent(new CustomEvent(POINTED, { detail: over }));
+
+/** Hands an Escape pressed outside a view to its page, which lets go of what it holds before it is left. False with no page to take it. */
+export const escapesIn = (frame: HTMLIFrameElement): boolean =>
+  !frame.dispatchEvent(new CustomEvent(ESCAPES, { cancelable: true }));
 
 let answering = false;
 
@@ -141,10 +153,17 @@ export function hearsKeys(
   };
   const points = (event: Event) =>
     port?.postMessage((event as CustomEvent<boolean>).detail ? OVER : AWAY);
+  const escapes = (event: Event) => {
+    if (!port) return;
+    port.postMessage(ESCAPED);
+    event.preventDefault();
+  };
   window?.addEventListener("message", met);
+  frame.addEventListener(ESCAPES, escapes);
   if (kind === "block") frame.addEventListener(POINTED, points);
   return () => {
     frame.removeEventListener(POINTED, points);
+    frame.removeEventListener(ESCAPES, escapes);
     window?.removeEventListener("message", met);
     port?.close();
   };

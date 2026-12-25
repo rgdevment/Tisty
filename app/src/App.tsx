@@ -6,17 +6,15 @@ import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
 import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
 import { deleteKey, hereChoices, NEW_DOC_KEY } from "./docMenus";
-import { PLUGINS } from "./featureFlags";
 import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
-import { AGENTS_PLUGIN } from "./officialPlugins";
 import { useAgentsWork } from "./plugins/agentsWork";
 import { finderOf } from "./plugins/finding";
-import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
 import { seeWent } from "./plugins/went";
+import { useBrainRow } from "./plugins/whereabouts";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
 import AgentsDropping from "./ui/AgentsDropping";
@@ -61,7 +59,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  const nativeBrain = useNativeBrain();
+  const brainRow = useBrainRow();
   const agentsWork = useAgentsWork();
   const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
@@ -190,15 +188,13 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <CornerStack>
             <Layers parcels={desk.parcels.shown} />
             <News />
-            {AGENTS_PLUGIN && <AgentsKeeper />}
+            <AgentsKeeper />
             {agentsWork && <AgentsDropping />}
-            {PLUGINS && (
-              <PluginHost
-                onOpen={findAsked}
-                onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
-                groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-              />
-            )}
+            <PluginHost
+              onOpen={findAsked}
+              onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
+              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+            />
           </CornerStack>
           <FolderDropping folders={papers.folders} />
           <DropUndo />
@@ -242,7 +238,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={nativeBrain ? desk.toBrain : undefined}
+            onBrainsty={brainRow ? desk.toBrain : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

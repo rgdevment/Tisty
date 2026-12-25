@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import diary from "../../../core-plugins/diary/manifest.json";
+import ideas from "../../../core-plugins/ideas/manifest.json";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
   type CaptureModes,
+  DIARY_MODE,
   endedAs,
   holdWords,
+  IDEA_MODE,
   isPluginMode,
   letWordsGo,
   modesOf,
   notKept,
   unkept,
+  withOfficials,
   withUnkept,
 } from "../plugins/captures";
 
@@ -117,7 +122,7 @@ describe("the words not yet kept", () => {
 
   it("are held with their mode and let go by key", () => {
     holdWords(mode, "hello");
-    expect(unkept.current()[mode.key]).toEqual({ text: "hello", mode });
+    expect(unkept.current()[mode.key]).toEqual({ text: "hello", mode, sent: false });
     expect(JSON.parse(localStorage.getItem("tisty.captures") ?? "{}")[mode.key].text).toBe("hello");
 
     letWordsGo(mode.key);
@@ -184,5 +189,23 @@ describe("how the plugin ended", () => {
     expect(theirs("failed", { reason: "It is full" })).toEqual({ how: "failed" });
     expect(notKept(new BridgeRefusal("invalid"))).toEqual({ how: "failed" });
     expect(notKept(new Error("broken"))).toEqual({ how: "failed" });
+  });
+});
+
+describe("the modes of Ideas and the Diary while their plugins do not run", () => {
+  it.each([
+    [ideas, IDEA_MODE],
+    [diary, DIARY_MODE],
+  ])("are the ones each brings once it is open", ({ id, contributes }, key) => {
+    const [one] = contributes.captures;
+    const mode = withOfficials([], []).find((mode) => mode.key === key);
+
+    expect(key).toBe(`plugin:${id}/${one.id}`);
+    expect(mode).toMatchObject({ id: one.id, icon: one.icon, title: one.title, hint: one.hint });
+    expect(mode?.most).toBe("most" in one ? one.most : undefined);
+  });
+
+  it("go with the plugin the person turned off", () => {
+    expect(withOfficials([], ["ideas"]).map((one) => one.key)).toEqual([DIARY_MODE]);
   });
 });

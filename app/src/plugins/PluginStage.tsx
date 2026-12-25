@@ -8,6 +8,7 @@ import { useBeside } from "./besideOf";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, official, useHosted, viewNames, viewOf } from "./host";
+import { escapesIn } from "./keyed";
 import { givesTheKeys } from "./keysKept";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
@@ -37,6 +38,10 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
 
 const NEAR = "links.getNetwork";
 
+const inAField = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  target.closest("input, textarea, select, [contenteditable]") !== null;
+
 // On a ground of its own, so the page under it can neither cover it nor lose it in its colours.
 const WhoseView = ({ name }: { readonly name: string }) => (
   <span
@@ -55,6 +60,8 @@ interface Props {
   readonly waited?: boolean;
   readonly onGone: () => void;
   readonly onLeave?: () => void;
+  // Whether Escape leaves it from anywhere in the window, and not only from inside its page.
+  readonly escapes?: boolean;
 }
 
 export default function PluginStage({
@@ -64,12 +71,15 @@ export default function PluginStage({
   waited = false,
   onGone,
   onLeave,
+  escapes = false,
 }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(true);
   const [busy, setBusy] = useState(true);
   const [stopped, setStopped] = useState(false);
   const [times, setTimes] = useState(0);
+  const answers = useRef(false);
+  answers.current = !busy && !covered && !stopped;
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
@@ -83,6 +93,20 @@ export default function PluginStage({
     if (plugin) void tellsShut(plugin);
     gone.current();
   }, [loaded, shown, plugin]);
+
+  const seen = shown !== undefined;
+  useEffect(() => {
+    if (!escapes || !seen) return;
+    // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
+    const leave = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || inAField(e.target)) return;
+      e.preventDefault();
+      const frame = answers.current ? into.current?.querySelector("iframe") : null;
+      if (!frame || !escapesIn(frame)) leaving.current?.();
+    };
+    window.addEventListener("keydown", leave);
+    return () => window.removeEventListener("keydown", leave);
+  }, [escapes, seen]);
 
   const owner = shown?.plugin;
   const { known, near } = useBeside(owner?.id, asked);

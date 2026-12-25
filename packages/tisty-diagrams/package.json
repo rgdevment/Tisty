@@ -2,31 +2,17 @@
   "name": "tisty-diagrams",
   "private": true,
   "version": "0.1.0",
-  "description": "Tisty's diagram studio: reads and writes Mermaid, draws it, and edits it by hand.",
+  "description": "Reads Mermaid and draws it, for the pages no plugin runs in.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
     "./macKeys": "./src/macKeys.ts",
-    "./read": "./src/read.ts",
-    "./studio": "./src/studio.ts"
+    "./read": "./src/read.ts"
   },
   "dependencies": {
     "tisty-platform": "workspace:*"
   },
-  "peerDependencies": {
-    "@xyflow/react": "^13.0.3",
-    "react": "*"
-  },
-  "peerDependenciesMeta": {
-    "@xyflow/react": {
-      "optional": true
-    },
-    "react": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "@testing-library/react": "*",
     "jsdom": "*",
     "mermaid": "^12.4.0",
     "vitest": "*"

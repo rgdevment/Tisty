@@ -1,23 +1,12 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
 import { makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
+import { type Official, tellWent } from "../plugins/went";
 import { useSlashAsks } from "../ui/slashAsks";
-
-const side = vi.hoisted(() => ({ own: true }));
-
-vi.mock("../plugins/handed", async (whole) => {
-  const real = await whole<typeof import("../plugins/handed")>();
-  return {
-    ...real,
-    tistyDrawsMermaid: () => side.own,
-    makesDiagrams: (plugins: readonly OpenPlugin[], own = side.own) =>
-      real.makesDiagrams(plugins, own),
-  };
-});
 
 const drawer = {
   id: "diagrams",
@@ -44,7 +33,7 @@ const hands = { papers: { folders: [], docs: [] } as unknown as Papers } as unkn
 const offered = () =>
   hereChoices(hands)
     .map((one) => one.key)
-    .filter((key) => key === "newDiagram" || key.startsWith("create:"));
+    .filter((key) => key.startsWith("create:"));
 
 const never = () => {};
 const kinds = () =>
@@ -63,30 +52,45 @@ const kinds = () =>
   ).result.current?.kinds.filter((kind) => kind.startsWith("diagram"));
 
 afterEach(() => {
-  side.own = true;
   setOpen(null);
+  tellWent([]);
 });
 
 describe("who makes a diagram", () => {
-  it("is Tisty while it draws them, with no plugin asked", () => {
-    expect(offered()).toEqual(["newDiagram"]);
-    expect(kinds()).toEqual(["diagram", "diagramFrom"]);
-  });
-
-  it("is only the plugin once the fence is handed over", () => {
-    side.own = false;
+  it("is the plugin, in the menus and in the slash alike", () => {
     setOpen([drawer]);
 
     expect(offered()).toEqual(["create:diagrams/flow"]);
     expect(kinds()).toEqual(["diagram", "diagramFrom"]);
   });
 
-  it("is nobody once the fence is handed over and the plugin is closed", () => {
-    side.own = false;
+  it("is still asked for while the plugin is wanted and shut", () => {
     setOpen([]);
 
     expect(offered()).toEqual([]);
+    expect(kinds()).toEqual(["diagram", "diagramFrom"]);
+    expect(makesDiagrams([])).toBe(false);
+  });
+
+  it.each<[string, Official[]]>([
+    ["wanted", []],
+    ["turned off", ["diagrams"]],
+  ])("is another plugin that brings one, with Tisty's own %s", (_, went: Official[]) => {
+    const other = { ...drawer, id: "mermaid" };
+    setOpen([other]);
+    tellWent(went);
+
+    expect(makesDiagrams([other])).toBe(true);
+    expect(offered()).toEqual(["create:mermaid/flow"]);
+    expect(kinds()).toEqual(["diagram", "diagramFrom"]);
+  });
+
+  it("is nobody once the person turned the plugin off", () => {
+    setOpen([]);
+    tellWent(["diagrams"]);
+
+    expect(offered()).toEqual([]);
     expect(kinds()).toEqual([]);
-    expect(makesDiagrams([], false)).toBe(false);
+    expect(makesDiagrams([])).toBe(false);
   });
 });

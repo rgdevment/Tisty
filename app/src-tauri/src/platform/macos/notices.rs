@@ -2,7 +2,6 @@ use tauri::AppHandle;
 
 use crate::booking::{Book, MARK};
 use crate::platform::{Current, Notices};
-#[cfg(tisty_flag = "plugins")]
 use crate::platform::{Notice, Shows};
 
 impl Notices for Current {
@@ -23,32 +22,26 @@ impl Notices for Current {
         center::listen(app);
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn shows(&self) -> Shows {
         center::shows()
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn ask(&self) {
         center::asked();
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn show(&self, notice: &Notice) -> bool {
         center::show(notice)
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn withdraw(&self, plugins: &[String]) {
         center::withdraw(plugins);
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 const OF_A_PLUGIN: &str = "plugin-";
 
 fn pressed(app: &AppHandle, key: &str) {
-    #[cfg(tisty_flag = "plugins")]
     if let Some(plugin) = key.strip_prefix(OF_A_PLUGIN) {
         return crate::plugin_bridge::notice_pressed(app, plugin);
     }
@@ -130,7 +123,6 @@ mod center {
         status == UNAuthorizationStatus::Authorized || status == UNAuthorizationStatus::Provisional
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub fn shows() -> crate::platform::Shows {
         use crate::platform::Shows;
         if book().is_none() {
@@ -143,14 +135,12 @@ mod center {
         }
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub fn asked() {
         if book().is_some() {
             ask();
         }
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub fn show(notice: &crate::platform::Notice) -> bool {
         if book().is_none() {
             return false;
@@ -165,7 +155,6 @@ mod center {
         )
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub fn withdraw(plugins: &[String]) {
         if book().is_none() {
             return;

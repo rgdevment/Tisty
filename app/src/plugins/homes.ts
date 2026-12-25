@@ -34,12 +34,18 @@ export const movesOut = (id: string): void => {
   moved.set(id, moves);
 };
 
+/** Gives each of Tisty's own a process apart from here on, with its page opened anew. */
+export const parts = (): void => {
+  if (partedAt !== null) return;
+  partedAt = Date.now();
+  setOpen(openPlugins().map((one) => (shares(one) ? { ...one } : one)));
+};
+
 /** Whether a silence says nothing of who is hung: Tisty's own share a process until the first one, and each has its own from then on. */
 export const partsOnSilence = (id: string): boolean => {
   const mine = openPlugins().find((one) => one.id === id);
   if (!HAS_PLACES || !mine || !shares(mine)) return false;
   if (partedAt !== null) return Date.now() - partedAt < ANSWERS_LATE_MS;
-  partedAt = Date.now();
-  setOpen(openPlugins().map((one) => (shares(one) ? { ...one } : one)));
+  parts();
   return true;
 };

@@ -176,6 +176,10 @@ function scriptOf(src) {
 
 // WebView2 is started with no name it can resolve; WebKit has no such lock, so a hint to connect ahead must go nowhere.
 function hinted(as) {
+  const words = document.createElement('div')
+  document.body.append(words)
+  // Only a plugin's frame keeps hints out of its words: a control with an origin of its own would connect by design.
+  if (self.origin === 'null') words.innerHTML = '<p>a shared page</p><link rel="preconnect" href="http://127.0.0.1:34786/">'
   return [
     ['preconnect', 'http://127.0.0.1:34785/'],
     ['dns-prefetch', `http://hint-${as}.local/`],

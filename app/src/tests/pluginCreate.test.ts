@@ -6,12 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Folded, Papers } from "../core";
 import { folderChoices, type Hands, hereChoices } from "../docMenus";
-import { PLUGINS } from "../featureFlags";
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import { draftedBy, placeOf } from "../making";
-import { AGENTS_PLUGIN } from "../officialPlugins";
 import { askedAs, createAsked, openedIn } from "../plugins/creating";
-import { createsOf, isTistysDiagram, offered, setOpen, spokenAs } from "../plugins/host";
+import { createsOf, DIAGRAMS_PLUGIN, isDiagram, offered, setOpen, spokenAs } from "../plugins/host";
+import { type Official, tellWent } from "../plugins/went";
 import { type InsertAsked, insertChoices } from "../ui/InsertMenu";
 import type { Choice } from "../ui/Menu";
 import { useSlashAsks } from "../ui/slashAsks";
@@ -20,6 +19,7 @@ const core = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   folders: [] as unknown[],
   fails: false,
+  open: [] as unknown[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -29,6 +29,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       return core.fails
         ? Promise.reject({ code: "notAllowed" })
         : Promise.resolve({ source: "a\n", fence: "```charts\na\n```" });
+    if (cmd === "plugins_open") return Promise.resolve(core.open);
     if (cmd === "docs") return Promise.resolve({ folders: core.folders });
     if (cmd === "folder_add") return Promise.resolve("new-folder");
     if (cmd === "doc_new") return Promise.resolve({ id: "d9" });
@@ -120,8 +121,9 @@ describe("what a plugin offers to make", () => {
     setOpen([plugin(), drawer("diagrams")]);
 
     expect(createsOf([plugin()]).map((one) => one.item.id)).toEqual(["pie"]);
-    expect(createsOf([plugin(), drawer()]).some(isTistysDiagram)).toBe(false);
-    expect(createsOf([plugin(), drawer("diagrams")]).some(isTistysDiagram)).toBe(true);
+    expect(createsOf([plugin()]).some(isDiagram)).toBe(false);
+    expect(createsOf([plugin(), drawer()]).some(isDiagram)).toBe(true);
+    expect(createsOf([plugin(), drawer("diagrams")]).some(isDiagram)).toBe(true);
     expect(createAsked("create:charts/pie")?.item.id).toBe("pie");
     expect(createAsked("diagram")?.item.id).toBe("flow");
     expect(createAsked("diagramFrom")?.item.id).toBe("flow");
@@ -191,26 +193,6 @@ const more = (h: Hands, one: Folded) =>
   folderChoices(one, h).find((choice) => choice.key === "more")?.into?.choices ?? [];
 
 describe("the New menus with a plugin that makes something", () => {
-  it.skipIf(PLUGINS)(
-    "list what the plugin makes beside Tisty's new diagram, in the folder asked about",
-    () => {
-      setOpen([plugin()]);
-      const h = hands();
-
-      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
-        expect(keys(list)).toEqual(expect.arrayContaining(["newDiagram", "create:charts/pie"]));
-        const one = list.find((choice) => choice.key === "create:charts/pie");
-        expect(one?.label).toBe("New chart");
-        one?.onPick?.();
-      }
-
-      expect(h.newFrom.mock.calls.map(([create, into]) => [create.item.id, into])).toEqual([
-        ["pie", "f1"],
-        ["pie", "f1"],
-      ]);
-    },
-  );
-
   it("mark a plugin's entry with its name, and leave the one of Tisty's own diagrams unmarked", () => {
     setOpen([plugin(), drawer("diagrams")]);
     const list = hereChoices(hands());
@@ -218,30 +200,6 @@ describe("the New menus with a plugin that makes something", () => {
 
     expect(marked("create:charts/pie")).toBe("Charts");
     expect(marked("create:diagrams/flow")).toBeUndefined();
-  });
-
-  it.skipIf(PLUGINS)(
-    "keep Tisty's new diagram beside the one another plugin makes, which goes by its name",
-    () => {
-      setOpen([drawer()]);
-      const h = hands();
-
-      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
-        expect(keys(list)).toContain("newDiagram");
-        expect(list.find((choice) => choice.key === "create:mermaid/flow")?.mark).toBe("Mermaid");
-        list.find((choice) => choice.key === "newDiagram")?.onPick?.();
-      }
-      expect(h.newDiagram.mock.calls).toEqual([["f1"], ["f1"]]);
-      expect(createAsked("diagram")).toBeUndefined();
-      expect(createAsked("diagramFrom")).toBeUndefined();
-    },
-  );
-
-  it.skipIf(PLUGINS)("keep Tisty's new diagram alone without a plugin", () => {
-    const h = hands();
-
-    expect(keys(hereChoices(h, "f1")).filter((key) => key.startsWith("create:"))).toEqual([]);
-    expect(keys(hereChoices(h, "f1"))).toContain("newDiagram");
   });
 
   it("give Tisty's new diagram its place to its own plugin", () => {
@@ -255,7 +213,7 @@ describe("the New menus with a plugin that makes something", () => {
     expect(createAsked("diagram")?.item.id).toBe("flow");
   });
 
-  it.skipIf(!AGENTS_PLUGIN)("offer nothing to make in the AGENTS folders", () => {
+  it("offer nothing to make in the AGENTS folders", () => {
     setOpen([plugin(), drawer()]);
     const h = hands();
 
@@ -359,7 +317,7 @@ describe("making a document from a plugin's start", () => {
 
   it("says the create's folder for one just made and not yet listed", () => {
     expect(placeOf([], "new-folder", "Charts")).toBe("Charts");
-    expect(placeOf([], "new-folder")).toBe(t("diagramsFolder"));
+    expect(placeOf([], "new-folder")).toBe("");
   });
 });
 
@@ -395,18 +353,14 @@ describe("the Insert menu with a plugin that makes something", () => {
     expect(picked([], [chart])).toEqual({ block: "```charts\n\n```", at: 14 });
   });
 
-  it("offers the block of Tisty's own plugin once, under Tisty's diagram row", () => {
-    setOpen([drawer("diagrams")]);
+  it("offers the diagram of whichever plugin draws them once, under Tisty's diagram row", () => {
+    for (const id of [DIAGRAMS_PLUGIN, "mermaid"]) {
+      setOpen([drawer(id)]);
 
-    expect(keys(inserted().rows)).not.toContain("plugin mermaid");
-  });
-
-  it("offers the diagram of another plugin in a row of its own, with its name", () => {
-    setOpen([drawer()]);
-
-    const rows = inserted().rows;
-    expect(keys(rows)).toContain("diagram");
-    expect(rows.find((row) => row.key === "plugin mermaid")?.mark).toBe("Mermaid");
+      const listed = keys(inserted().rows);
+      expect(listed).toContain("diagram");
+      expect(listed).not.toContain("plugin mermaid");
+    }
   });
 });
 
@@ -443,6 +397,101 @@ describe("asking for something a plugin makes from the slash menu", () => {
     expect(heard.picked).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "create:charts/pie", file: "ab12-0001" }),
     );
+  });
+});
+
+const asked = () => {
+  const heard = { error: vi.fn(), picked: vi.fn() };
+  const { result } = renderHook(() =>
+    useSlashAsks({
+      bolted: false,
+      leafy: true,
+      lodged: { agents: false, diary: false, agentFile: false },
+      file: "ab12-0001",
+      tags: [],
+      linkable: [],
+      headsOf: () => Promise.resolve([]),
+      onError: heard.error,
+      onPicked: heard.picked,
+    } as unknown as Parameters<typeof useSlashAsks>[0]),
+  );
+  return { ...heard, asking: result.current };
+};
+
+describe("a diagram asked for while its plugin is wanted and not open", () => {
+  afterEach(() => {
+    core.open = [];
+    tellWent([]);
+  });
+
+  it("stays in the menu, and opens the plugin before it is made", async () => {
+    setOpen([]);
+    core.open = [drawer(DIAGRAMS_PLUGIN)];
+    const { asking, picked, error } = asked();
+    expect(asking?.kinds).toContain("diagram");
+
+    asking?.ask("diagram", { x: 0, y: 0 }, () => true, false, "");
+
+    await vi.waitFor(() =>
+      expect(picked).toHaveBeenCalledWith(expect.objectContaining({ kind: "diagram" })),
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("is picked when what opens is another plugin that makes diagrams", async () => {
+    setOpen([]);
+    core.open = [drawer()];
+    const { asking, picked, error } = asked();
+
+    asking?.ask("diagram", { x: 0, y: 0 }, () => true, false, "");
+
+    await vi.waitFor(() =>
+      expect(picked).toHaveBeenCalledWith(expect.objectContaining({ kind: "diagram" })),
+    );
+    expect(core.calls.map((one) => one.cmd)).toContain("plugins_open");
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("says why when the plugin does not open", async () => {
+    setOpen([]);
+    const { asking, picked, error } = asked();
+
+    asking?.ask("diagram", { x: 0, y: 0 }, () => true, false, "");
+
+    const said = `${fill("pluginNotOpen", t("welcomePluginDiagrams"))}. ${t("pluginNotRead")}`;
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(said));
+    expect(picked).not.toHaveBeenCalled();
+  });
+
+  it("goes from the menu once the person turned it off", () => {
+    setOpen([]);
+    tellWent([DIAGRAMS_PLUGIN]);
+    expect(asked().asking?.kinds).not.toContain("diagram");
+  });
+});
+
+describe("a diagram made by a plugin other than Tisty's own", () => {
+  afterEach(() => tellWent([]));
+
+  it.each<[string, Official[]]>([
+    ["wanted", []],
+    ["turned off", [DIAGRAMS_PLUGIN]],
+  ])("is picked at once while Tisty's own is %s", async (_, went: Official[]) => {
+    setOpen([drawer()]);
+    tellWent(went);
+    const { asking, picked, error } = asked();
+    expect(asking?.kinds).toEqual(expect.arrayContaining(["diagram", "diagramFrom"]));
+
+    for (const kind of ["diagram", "diagramFrom"] as const) {
+      asking?.ask(kind, { x: 0, y: 0 }, () => true, false, "");
+      expect(picked).toHaveBeenLastCalledWith(expect.objectContaining({ kind }));
+    }
+    await new Promise((ready) => setTimeout(ready, 0));
+
+    const sent = core.calls.map((one) => one.cmd);
+    expect(sent).not.toContain("plugins_open");
+    expect(sent).not.toContain("plugin_turn_on");
+    expect(error).not.toHaveBeenCalled();
   });
 });
 

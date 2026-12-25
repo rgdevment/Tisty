@@ -13,6 +13,8 @@ const SEAL: &str = concat!(
     include_str!("plugin_seal.js"),
     include_str!("plugin_keys.js")
 );
+// Where a hint to connect ahead asks no rule, no words a frame writes into its page may carry one.
+const HINTLESS: &str = include_str!("plugin_hints.js");
 // Where the script names the origin of Tisty's window, the only page its port may go to.
 const WINDOW: &str = "{{window}}";
 const LONGEST_PATH: usize = 512;
@@ -110,7 +112,6 @@ impl Live {
         true
     }
 
-    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
     pub fn keep(&self, open: impl IntoIterator<Item = (String, Served)>) {
         let fresh = open
             .into_iter()
@@ -122,7 +123,6 @@ impl Live {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh;
     }
 
-    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -130,7 +130,7 @@ impl Live {
             .remove(id);
     }
 
-    #[cfg(all(test, tisty_flag = "plugins"))]
+    #[cfg(test)]
     pub(crate) fn folder(&self, id: &str) -> Option<PathBuf> {
         self.served(id).map(|one| one.folder)
     }
@@ -228,16 +228,21 @@ fn shared(open: &Served, shelf: &Shelf, rest: &str) -> Option<(PathBuf, Vec<u8>)
     Some((PathBuf::from(file), bytes))
 }
 
-// A window whose frames could leave their page is served none.
+// A window whose frames could leave their page is served none, and where a frame could reach the network only Tisty's own.
 fn serve_in(
     window: &str,
     live: &Live,
     shelf: &Shelf,
     request: &Request<Vec<u8>>,
+    hints_held: bool,
 ) -> Response<Vec<u8>> {
-    match live.is_guarded(window) {
-        true => serve(live, shelf, request),
-        false => refused(StatusCode::NOT_FOUND),
+    let asked = request.uri().path().trim_start_matches('/');
+    let id = asked.split('/').next().unwrap_or_default();
+    let lets_in = hints_held || live.served(id).is_some_and(|open| open.together);
+    if live.is_guarded(window) && lets_in {
+        serve(live, shelf, request)
+    } else {
+        refused(StatusCode::NOT_FOUND)
     }
 }
 
@@ -277,21 +282,35 @@ fn answered(policy: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
-fn seal(window: &str) -> String {
-    SEAL.replace(WINDOW, window)
+fn seal(window: &str, hints_held: bool) -> String {
+    let sealed = SEAL.replace(WINDOW, window);
+    if hints_held {
+        sealed
+    } else {
+        HINTLESS.to_owned() + &sealed
+    }
 }
 
 // connect-src does not govern WebRTC, so a plugin's frames, and any frame they make, never get its constructors.
 pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R> {
+    use crate::platform::{Current, PluginFrames};
     tauri::plugin::Builder::new("plugin-seal")
-        .js_init_script_on_all_frames(seal(window))
+        .js_init_script_on_all_frames(seal(window, Current.frames_kept_off_the_network()))
         .on_webview_ready(|webview| guarding(&webview))
         .build()
 }
 
+// A page may write its own path, so only the host is fit for a log.
+fn place_of(address: &str) -> &str {
+    address.split('/').nth(2).unwrap_or_default()
+}
+
 fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
+    use crate::to_window::ToWindow;
     use tauri::Manager;
+    use tisty_core::witness::{self, Fact, channel};
+    let (hears, shown) = (webview.app_handle().clone(), webview.label().to_owned());
     let (app, window) = (webview.app_handle().clone(), webview.label().to_owned());
     let says = move |holds: bool| {
         if let Some(live) = app.try_state::<Live>() {
@@ -307,6 +326,27 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
         if let Err(why) = held {
             log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
         }
+        let fell = Box::new(move |addresses: Vec<String>| {
+            let places: Vec<_> = addresses.iter().map(|one| place_of(one)).collect();
+            if !places.is_empty() {
+                witness::warn(
+                    channel::WINDOW,
+                    "the process of a page ended",
+                    &[
+                        ("in", Fact::Plain(shown.clone())),
+                        ("at", Fact::Plain(places.join(","))),
+                    ],
+                );
+            }
+            let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
+        });
+        if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {
+            witness::warn(
+                channel::WINDOW,
+                "a page whose process ends will be noticed late",
+                &[("why", Fact::Why(why))],
+            );
+        }
     });
     if let Err(why) = asked {
         log::warn!("no plugin is served in a window that could not be reached: {why}");
@@ -315,7 +355,7 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
 
 pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
     use tauri::Manager;
-    if !crate::plugin_native::plugins_run_here() {
+    if !crate::plugin_went::plugins_run_here() {
         return building;
     }
     building
@@ -331,13 +371,14 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> t
                     read: &|at| Some(assets.get(format!("{LIBRARIES}/{at}"))?.bytes),
                     shared: SHARED,
                 };
-                responder.respond(serve_in(&window, &live, &shelf, &request));
+                use crate::platform::{Current, PluginFrames};
+                let hints_held = Current.frames_kept_off_the_network();
+                responder.respond(serve_in(&window, &live, &shelf, &request, hints_held));
             });
         })
 }
 
 // What the plugins keep while Tisty runs: what they hear, what was approved, the calls running and their health.
-#[cfg(tisty_flag = "plugins")]
 pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     building
         .manage(crate::plugin_events::Hearing::default())
@@ -354,11 +395,6 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())
         .manage(crate::answers::directory::Browsing::default())
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
 }
 
 #[cfg(test)]

@@ -39,9 +39,9 @@ import { measureChoice, widens } from "./measureMenu";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { agentsWork } from "./plugins/agentsWork";
 import { askedAs, type Creating } from "./plugins/creating";
-import { tistyDrawsMermaid } from "./plugins/handed";
-import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
+import { createsOf, isDiagram, openPlugins } from "./plugins/host";
 import { hasWent } from "./plugins/went";
+import { diagramsAt, diagramsOpenedOrWhy, standsIn } from "./plugins/whereabouts";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
@@ -52,7 +52,6 @@ export interface Hands {
   papers: Papers;
   showing: string | null;
   newDoc: (folder?: string, pageOf?: string) => void;
-  newDiagram: (folder?: string) => void;
   newFrom: (create: Creating, folder?: string) => void;
   bringIn: (folder?: string) => void;
   makeFolderIn: (folder?: string) => void;
@@ -95,28 +94,27 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
 
 const creates = (h: Hands, folder?: string): Choice[] => {
   const all = createsOf(openPlugins());
-  const own =
-    !tistyDrawsMermaid() || all.some(isTistysDiagram)
-      ? []
-      : [
-          {
-            key: "newDiagram",
-            icon: "+",
-            label: t("newDiagram"),
-            onPick: () => h.newDiagram(folder),
-          },
-        ];
+  const made = all.map((one) => ({
+    key: askedAs(one),
+    icon: "+",
+    label: one.item.title,
+    hint: isDiagram(one) ? undefined : one.plugin.name,
+    mark: isDiagram(one) ? undefined : one.plugin.name,
+    onPick: () => h.newFrom(one, folder),
+  }));
+  if (!standsIn(diagramsAt())) return made;
   return [
-    ...own,
-    ...all.map((one) => ({
-      key: askedAs(one),
-      icon: "+",
-      label: one.item.title,
-      hint: isTistysDiagram(one) ? undefined : one.plugin.name,
-      mark: isTistysDiagram(one) ? undefined : one.plugin.name,
-      onPick: () => h.newFrom(one, folder),
-    })),
+    { key: "diagramShut", icon: "+", label: t("newDiagram"), onPick: () => diagramBack(h, folder) },
+    ...made,
   ];
+};
+
+// Wanted and nobody open to make it, the choice stays in its place: picked, it opens who does, or says why it could not.
+const diagramBack = async (h: Hands, folder?: string): Promise<void> => {
+  const why = await diagramsOpenedOrWhy();
+  const one = why === null ? createsOf(openPlugins()).find(isDiagram) : undefined;
+  if (one) return h.newFrom(one, folder);
+  if (why) h.failWith(why);
 };
 
 const moreToMake = (h: Hands, folder?: string, off: string | null = null): Choice =>

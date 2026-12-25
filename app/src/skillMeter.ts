@@ -2,9 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { AGENTS_CHANGED } from "./agentsSync";
 import type { SkillMeter } from "./api/agentShapes";
 import { agentSkillMeters, agentSkillUse, agentSkillUseSet } from "./api/linkedFiles";
-import { daysFrom, numbered } from "./format";
 import { lookSkillUse } from "./hookMeter";
-import { fill, locale, perCount, t } from "./locales";
 
 export type { SkillMeter } from "./api/agentShapes";
 export interface Measured {
@@ -90,32 +88,3 @@ export const meterFor = (meters: readonly SkillMeter[], name: string): SkillMete
 // Where an agent's use goes unseen, no use is no proof the skill is idle.
 export const unused = (meter: SkillMeter): boolean =>
   meter.uses === 0 && meter.unseenIn.length === 0;
-
-const lastSaid = (iso: string, now: Date): string =>
-  new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(
-    Math.min(0, daysFrom(iso, now)),
-    "day",
-  );
-
-const bySaid = (meter: SkillMeter): string | null => {
-  if (meter.byAgent > 0 && meter.byPerson > 0)
-    return fill("skillUseBy", numbered(meter.byAgent), numbered(meter.byPerson));
-  if (meter.byAgent > 0) return perCount("skillUseAgentOnly", meter.byAgent);
-  if (meter.byPerson > 0) return perCount("skillUseYouOnly", meter.byPerson);
-  return null;
-};
-
-export const usesSaid = (meter: SkillMeter, now = new Date()): string => {
-  if (meter.uses === 0) return t("skillUseNone");
-  const said = [perCount("skillUses", meter.uses)];
-  if (meter.last) said.push(fill("skillUseLast", lastSaid(meter.last, now)));
-  const by = bySaid(meter);
-  if (by) said.push(by);
-  return said.join(" · ");
-};
-
-export const unseenSaid = (meter: SkillMeter): string | null =>
-  meter.unseenIn.length === 0 ? null : fill("skillUseUnseen", meter.unseenIn.join(", "));
-
-export const costSaid = (meter: SkillMeter): string =>
-  fill("skillCostSaid", numbered(meter.alwaysTokens), numbered(meter.onUseTokens));

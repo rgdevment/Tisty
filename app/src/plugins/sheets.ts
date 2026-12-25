@@ -8,7 +8,6 @@ import {
   pluginSheetWays,
   type SheetWay,
 } from "../api/pluginSheets";
-import { PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { offered, useHosted } from "./host";
 import { readTrees } from "./trees";
@@ -24,9 +23,9 @@ const TISTYS: Readonly<Record<string, Word>> = {
 
 export const kindNamed = (kind: string): string => (TISTYS[kind] ? t(TISTYS[kind]) : kind);
 
-/** What the person reads for no plugin at all. */
+/** What the person reads for no plugin at all: the documents have a common sheet and the folder has nobody. */
 export const plainNamed = (kind: string): string =>
-  t(kind === FOLDER ? "pluginSheetTisty" : "pluginSheetCommon");
+  t(kind === FOLDER ? "pluginSheetNobody" : "pluginSheetCommon");
 
 const NONE: readonly SheetWay[] = [];
 let ways: readonly SheetWay[] = NONE;
@@ -89,7 +88,7 @@ interface Here {
 export function useSheetHere(file: string | undefined, stamp: string): Here {
   const { plugins } = useHosted();
   const chosen = useSheetWays();
-  const any = PLUGINS && file !== undefined && bringSheets(plugins);
+  const any = file !== undefined && bringSheets(plugins);
   const [held, setHeld] = useState<{ file: string; mounted: Mounted | null } | null>(null);
   const [plainly, setPlainly] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {

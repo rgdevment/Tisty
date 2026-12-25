@@ -253,10 +253,7 @@ fn said_once(named: &str) -> bool {
 }
 
 /// Whether this build takes plugins Tisty did not make.
-pub const COMMUNITY_PLUGINS: bool = cfg!(all(
-    tisty_flag = "plugins",
-    tisty_flag = "community_plugins"
-));
+pub const COMMUNITY_PLUGINS: bool = cfg!(tisty_flag = "community_plugins");
 
 impl Config {
     pub fn muted(&self) -> &[String] {

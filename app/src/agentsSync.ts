@@ -1,6 +1,5 @@
 import type { AgentsState } from "./api/linkedFiles";
 import {
-  agentRuleCopy,
   agentsTistyRound,
   agentsTistySkills,
   agentsTistySkillsLeftover,
@@ -32,16 +31,13 @@ export {
   agentsTurn,
   type Both,
   type Brought,
-  type CopyPlan,
   type Dropped,
   type FileSeen,
   type Line,
   type Loose,
-  newRuleForAll,
   type Reach,
   type Refused,
   type Rounded,
-  ruleCopyPlan,
   type Told,
 } from "./api/linkedFiles";
 
@@ -54,7 +50,7 @@ export const ASSISTANTS: readonly (readonly [string, string])[] = [
   ["cursor", "Cursor"],
   ["dsh", "DeepSeek Harness"],
 ];
-export const ASSISTANT_FOLDERS: ReadonlySet<string> = new Set(ASSISTANTS.map(([, name]) => name));
+const ASSISTANT_FOLDERS: ReadonlySet<string> = new Set(ASSISTANTS.map(([, name]) => name));
 export const AGENTS_ICON = "robot";
 // What a plugin's dialog brought is on the disk of Tisty already; the sidebar still has to hear of it.
 export const AGENTS_BROUGHT = "tisty:agents-brought";
@@ -135,15 +131,6 @@ export const askAgents = () => window.dispatchEvent(new Event(AGENTS_FIRST));
 export const AGENTS_SYNC = "tisty:agents-sync";
 /// «Sync», from the folder's line, its menu or the settings card: at once where this computer said yes, else the first time.
 export const syncAgents = () => window.dispatchEvent(new Event(AGENTS_SYNC));
-export const ruleCopy = async (
-  file: string,
-  to: string,
-  seen: string,
-): Promise<{ id: string; title: string }> => {
-  const made = await agentRuleCopy(file, to, seen);
-  window.dispatchEvent(new Event(AGENTS_CHANGED));
-  return made;
-};
 export const AGENTS_STAYED = "tisty:agents-stayed";
 export const askAgentsStayed = () => window.dispatchEvent(new Event(AGENTS_STAYED));
 

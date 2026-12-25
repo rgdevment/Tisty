@@ -293,11 +293,6 @@ fn every_action_against(writer: &str) {
             super::super::earlier::emptied(now, &alone, mine)
         })
     });
-    the_window_acting_while_an_agent_writes(writer, "brainstorm_filing", |session, mine, turn| {
-        through(session, |now, alone| {
-            super::super::brainstorming::filing(now, alone, mine, &format!("idea {turn}"), "Idea")
-        })
-    });
     the_window_acting_while_an_agent_writes(writer, "merge_rewrite", |session, mine, turn| {
         let whole = format!(
             "# Mine

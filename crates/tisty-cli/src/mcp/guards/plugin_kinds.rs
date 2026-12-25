@@ -59,9 +59,6 @@ const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this 
 const SETTLED_BY_THE_PERSON: &str = "Tell the person: Settings › Plugins says why, and there they turn it on again, reinstall it or remove it. Nothing was written.";
 
 fn ruled(paths: &Paths, kind: &str) -> Option<Ruled> {
-    if !cfg!(tisty_flag = "plugins") {
-        return None;
-    }
     let (id, _) = kind.split_once('/')?;
     let (manifest, guided) = match speaking(paths, id) {
         Speaking::Absent => return None,
@@ -85,9 +82,6 @@ pub(in crate::mcp) fn guide_of(
     kept: &Kept,
     body: &str,
 ) -> Option<Value> {
-    if !cfg!(tisty_flag = "plugins") {
-        return None;
-    }
     let kinds = kinds(body);
     if kinds.is_empty() || policy::class_held(&paths.docs(), state, kept) != policy::DOC {
         return None;
@@ -168,9 +162,6 @@ pub(super) fn refuses(paths: &Paths, kept: &Kept, name: &str, args: &Value) -> b
 }
 
 pub(in crate::mcp) fn shut_by(paths: &Paths, file: &str) -> Option<String> {
-    if !cfg!(tisty_flag = "plugins") {
-        return None;
-    }
     let body = docs::read(&paths.docs(), file).ok()?;
     ruled_in(paths, &body)
         .into_iter()
@@ -193,9 +184,6 @@ pub(super) fn kept_to_its_type(
     name: &str,
     args: &Value,
 ) -> Result<Option<Value>, Refused> {
-    if !cfg!(tisty_flag = "plugins") {
-        return Ok(None);
-    }
     let (Some(how), Some(which)) = (writing(name, args), text(args, "doc")) else {
         return Ok(None);
     };

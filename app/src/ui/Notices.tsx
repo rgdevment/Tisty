@@ -3,6 +3,7 @@ import { platform } from "tisty-platform";
 import { type CalendarChoice, keepCalendar, offered } from "../calendaring";
 import { type Settings, shortcut } from "../core";
 import { fill, t } from "../locales";
+import { useWent } from "../plugins/went";
 import { tipsAgain } from "../tipCalls";
 import { QUIET } from "../tipOffer";
 import type { Run, Which, Word } from "./Card";
@@ -24,6 +25,7 @@ interface Props {
 
 export default function Notices({ kept, amend, keys, setKeys, busy, run, tell, remember }: Props) {
   const chosenOff = kept?.quickKeys === "off";
+  const ideasWent = useWent("ideas");
   const [ideaKeys, setIdeaKeys] = useState<string | null>(null);
   useEffect(() => {
     shortcut("idea")
@@ -53,7 +55,13 @@ export default function Notices({ kept, amend, keys, setKeys, busy, run, tell, r
           door="idea"
           which="jot"
           row="idea"
-          why={ideaKeys ? fill("quickIdeaOn", ideaKeys) : t("quickIdeaOff")}
+          why={
+            ideasWent
+              ? t("quickIdeaGone")
+              : ideaKeys
+                ? fill("quickIdeaOn", ideaKeys)
+                : t("quickIdeaOff")
+          }
           label={t("quickIdeaKeys")}
           ready={Boolean(kept)}
           keys={ideaKeys}

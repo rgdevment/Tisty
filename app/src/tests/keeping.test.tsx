@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
-import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { seeWays } from "../plugins/sheets";
+import { tellWent } from "../plugins/went";
 import {
   offered,
   ROW_IDS,
@@ -494,7 +495,7 @@ const folders = async () => {
 };
 
 const met = async () => {
-  if (PLUGINS) await userEvent.click(await screen.findByTestId("welcome-plugins-next"));
+  await userEvent.click(await screen.findByTestId("welcome-plugins-next"));
 };
 
 const turnedOn = async () => {
@@ -2307,7 +2308,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeKeepWorking") }));
     await screen.findByRole("button", {
-      name: t(PLUGINS ? "welcomeNext" : "welcomeAgentsNo"),
+      name: t("welcomeNext"),
     });
     expect(screen.queryByRole("button", { name: /^back$/i })).toBeNull();
     await met();
@@ -2734,9 +2735,8 @@ describe("the first-run assistant", () => {
     await met();
 
     expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
-    const last = PLUGINS ? "5" : "4";
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(last);
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(last);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("5");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("5");
     expect(done).not.toHaveBeenCalled();
     expect(sent("sign")).toHaveLength(0);
   });
@@ -2763,7 +2763,7 @@ describe("the first-run assistant", () => {
     await screen.findByText(t("welcomeAgents"));
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
-    if (PLUGINS) await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
 
     expect(await screen.findByRole("textbox", { name: /^alias$/i })).toBeTruthy();
   });
@@ -2775,14 +2775,11 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
 
-    if (PLUGINS) {
-      await screen.findByTestId("welcome-plugins-next");
-      expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
-      await met();
-    }
+    await screen.findByTestId("welcome-plugins-next");
+    expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
+    await met();
     expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
-    if (!PLUGINS) expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(PLUGINS ? "4" : "3");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("4");
   });
 
   it("ends with No, thanks, touching no agent", async () => {
@@ -3160,6 +3157,15 @@ describe("the quick capture shortcut", () => {
 
     expect(await screen.findByText(fill("keysTaken", "Ctrl+Shift+T"))).toBeTruthy();
     expect((picker as HTMLSelectElement).value).toBe("Ctrl+Shift+Space");
+  });
+
+  it("says what the shortcut of an idea does once the person turned Ideas off", async () => {
+    tellWent(["ideas"]);
+    shown((keys) => Promise.resolve(keys));
+
+    expect(await screen.findByText(t("quickIdeaGone"))).toBeTruthy();
+    act(() => tellWent([]));
+    await waitFor(() => expect(screen.queryByText(t("quickIdeaGone"))).toBeNull());
   });
 
   it("keeps a shortcut of its own for an idea, beside the one for a task", async () => {
@@ -3998,7 +4004,7 @@ describe("the settings search index", () => {
     "copies",
     "storage",
     "agents",
-    ...(PLUGINS ? (["plugins"] as const) : []),
+    "plugins",
     "health",
   ];
 
@@ -4089,7 +4095,7 @@ describe("the settings search index", () => {
   };
 
   it("holds every row a page draws, alone and synced, the door shut and open", async () => {
-    if (PLUGINS) await opensDiary();
+    await opensDiary();
     const alone = await visit();
     carrying.chosen = "C:/Users/someone/OneDrive/Tisty";
     Object.assign(serving, { on: true, called: "espino 3" });
@@ -4102,8 +4108,8 @@ describe("the settings search index", () => {
       (id) => offered(id) && ROWS[id].page !== "about" && !seen.has(id),
     );
     expect(unseen).toEqual([]);
-    expect(seen.has("pluginSheets")).toBe(PLUGINS);
-    expect(seen.has("docTypes")).toBe(PLUGINS);
+    expect(seen.has("pluginSheets")).toBe(true);
+    expect(seen.has("docTypes")).toBe(true);
     setOpen(null);
     await act(() => seeWays([]));
   });

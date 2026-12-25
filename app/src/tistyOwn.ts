@@ -97,6 +97,3 @@ export function ownOf({ agent, agents, skills }: Seen): Own {
 
 export const shown = (own: Own): boolean =>
   own.skills !== null || own.hooks !== null || own.asking.length > 0;
-
-export const adds = (own: Own): boolean =>
-  (own.skills?.adds ?? false) || (own.hooks?.adds.length ?? 0) > 0;

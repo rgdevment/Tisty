@@ -361,7 +361,6 @@ pub fn watch(
         let mut heard = stirring::rung(&paths);
         let mut round = std::time::Instant::now();
         rebooked(&app, &mut watching, &paths);
-        #[cfg(tisty_flag = "plugins")]
         let mut waiting = Waiting::default();
         loop {
             std::thread::sleep(LISTENS);
@@ -370,10 +369,7 @@ pub fn watch(
             }
             let bell = stirring::rung(&paths);
             let nudged = nudge.taken();
-            #[cfg(tisty_flag = "plugins")]
             let plugins_hear = crate::plugin_events::wanted(&app);
-            #[cfg(not(tisty_flag = "plugins"))]
-            let plugins_hear = false;
             if bell == heard && round.elapsed() < EVERY && !(nudged && plugins_hear) {
                 if nudged {
                     rebooked(&app, &mut watching, &paths);
@@ -388,7 +384,6 @@ pub fn watch(
             let now = jiff::Timestamp::now();
             let mut kept: Option<jiff::Timestamp> = None;
             watching.alone = only_the_main_window_writes(&app);
-            #[cfg(tisty_flag = "plugins")]
             waiting.begins(plugins_hear, &mut watching);
 
             let Some((owed, read, stirred)) = survived(
@@ -431,7 +426,6 @@ pub fn watch(
             }
             since = if read { onward(now, kept) } else { since };
             // Last, so nothing of the person's waits for the session to read the store again.
-            #[cfg(tisty_flag = "plugins")]
             waiting.ends(&mut watching, |written, stood, states| {
                 crate::plugin_events::tell(&app, written, stood, states)
             });
@@ -454,14 +448,12 @@ fn rebooked(app: &tauri::AppHandle, watching: &mut Watching, paths: &tisty_core:
 }
 
 /// How all stood when the plugins were last told.
-#[cfg(tisty_flag = "plugins")]
 struct Untold {
     print: String,
     papers: String,
     stood: crate::plugin_events::Stands,
 }
 
-#[cfg(tisty_flag = "plugins")]
 impl Untold {
     fn since(watching: &Watching) -> Self {
         Self {
@@ -492,7 +484,6 @@ impl Untold {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 fn moved_between<'a>(was: &'a str, now: &'a str) -> std::collections::HashSet<&'a str> {
     let told =
         |print: &'a str| -> std::collections::HashSet<&'a str> { print.split('|').collect() };
@@ -503,11 +494,9 @@ fn moved_between<'a>(was: &'a str, now: &'a str) -> std::collections::HashSet<&'
 }
 
 /// What the plugins are still to be told, kept over every round in which it could not be.
-#[cfg(tisty_flag = "plugins")]
 #[derive(Default)]
 struct Waiting(Option<Untold>);
 
-#[cfg(tisty_flag = "plugins")]
 impl Waiting {
     fn begins(&mut self, hear: bool, watching: &mut Watching) {
         watching.hears = hear;
@@ -563,10 +552,8 @@ struct Watching {
     known: bool,
     own: Own,
     alone: bool,
-    #[cfg(tisty_flag = "plugins")]
     hears: bool,
     /// The state the plugins were last told of, kept only until they hear of the next one.
-    #[cfg(tisty_flag = "plugins")]
     left: Option<tisty_core::State>,
     /// The store moved by this window's own answered writes alone, which may still have moved its documents.
     glanced: bool,
@@ -595,7 +582,6 @@ impl Watching {
             // Reminders need titles and times, not bodies; the window keeps the cache current.
             match tisty_core::cache::summarised(&paths.store(), paths.cache()) {
                 Ok(state) => {
-                    #[cfg(tisty_flag = "plugins")]
                     if self.hears && self.left.is_none() {
                         self.left = Some(std::mem::take(&mut self.state));
                     }
@@ -623,7 +609,6 @@ impl Watching {
         (owed, read, stirred)
     }
 
-    #[cfg(tisty_flag = "plugins")]
     fn left_docs(&self) -> impl Iterator<Item = &tisty_core::model::Kept> {
         self.left.iter().flat_map(|state| state.docs.values())
     }
@@ -790,6 +775,6 @@ pub fn told(app: &tauri::AppHandle, what: Happening) -> Told {
 #[path = "herald_test.rs"]
 mod tests;
 
-#[cfg(all(test, tisty_flag = "plugins"))]
+#[cfg(test)]
 #[path = "herald_plugins_test.rs"]
 mod plugins_tests;

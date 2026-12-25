@@ -1,30 +1,23 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type {
-  MeterAdvice as Advice,
-  MeterCounts as Counts,
   MeterDay as Day,
   MeterOutcome as Outcome,
-  MeterPartKind as PartKind,
-  MeterRest as Rest,
   MeterScorePart as ScorePart,
-  MeterSlow as Slow,
 } from "tisty-api";
 import { AGENTS_CHANGED } from "./agentsSync";
-import type { Meter, Times, Tool } from "./api/agentShapes";
+import type { Meter, Times } from "./api/agentShapes";
 import { agentHookMeters, agentSkillUse } from "./api/linkedFiles";
-import { numbered, stamped } from "./format";
+import { numbered } from "./format";
 import { signalSaid, TOOLS_WORD } from "./hookWords";
-import { type Counted, fill, locale, perCount, t, type Word } from "./locales";
+import { fill, locale, perCount, t, type Word } from "./locales";
 import { stored } from "./stored";
 import { type HookEvent, type HookTools, hookAgentNamed } from "./userHooks";
 
 export type {
-  MeterAdvice as Advice,
   MeterCounts as Counts,
   MeterDay as Day,
   MeterGraded as Graded,
   MeterOutcome as Outcome,
-  MeterPartKind as PartKind,
   MeterRest as Rest,
   MeterScorePart as ScorePart,
   MeterSlow as Slow,
@@ -41,20 +34,6 @@ export type {
   Tool,
   Warning,
 } from "./api/agentShapes";
-
-const COUNTED: readonly (readonly [keyof Counts, Counted])[] = [
-  ["timedOut", "hookMeterTimedOut"],
-  ["cutByAgent", "hookMeterCutByAgent"],
-  ["failed", "hookMeterFailed"],
-  ["changed", "hookMeterChanged"],
-  ["noInterpreter", "hookMeterNoInterpreter"],
-  ["notStarted", "hookMeterNotStarted"],
-  ["unregistered", "hookMeterUnregistered"],
-  ["distroUnread", "hookMeterDistroUnread"],
-  ["notAllowed", "hookMeterNotAllowed"],
-  ["turnedOff", "hookMeterTurnedOff"],
-  ["published", "hookMeterPublished"],
-];
 
 const REASON: Partial<Record<Outcome, Word>> = {
   failed: "hookMeterWhyFailed",
@@ -107,17 +86,11 @@ export function useMeters(): readonly Meter[] {
   return now;
 }
 
-export const meterOf = (all: readonly Meter[], hook: string): Meter | undefined =>
-  all.find((one) => one.hook === hook);
-
 export const seconds = (ms: number): string =>
   `${new Intl.NumberFormat(locale(), { maximumFractionDigits: ms < 10_000 ? 1 : 0 }).format(ms / 1000)} s`;
 
 const percent = (share: number): string =>
   new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(share);
-
-export const countsSaid = (counts: Counts): string[] =>
-  COUNTED.filter(([key]) => counts[key] > 0).map(([key, word]) => perCount(word, counts[key]));
 
 export const warningSaid = (meter: Meter): string[] => {
   const warning = meter.warning;
@@ -243,56 +216,15 @@ export function useSkillUse(): boolean {
 }
 
 export const LITTLE_USE = 20;
-export const SPARK_DAYS = 3;
 const WINDOW_DAYS = 30;
-
-const PART_WORD: Record<PartKind, Word> = {
-  reliable: "hookPartReliable",
-  effect: "hookPartEffect",
-  fast: "hookPartFast",
-  fits: "hookPartFits",
-};
-
-export const partNamed = (kind: PartKind): string => t(PART_WORD[kind]);
-
-const ADVICE_WORD: Record<Exclude<Advice, "narrow">, Word> = {
-  verify: "hookDoVerify",
-  faster: "hookDoFaster",
-  deadline: "hookDoDeadline",
-  reason: "hookDoReason",
-  leave: "hookDoLeave",
-};
 
 const familyNamed = (family: string | undefined): string =>
   family && family in TOOLS_WORD ? t(TOOLS_WORD[family as HookTools]) : (family ?? "");
 
-export const adviceSaid = (part: ScorePart): string | null => {
-  if (!part.advice) return null;
-  if (part.advice === "narrow") return part.to ? fill("hookDoNarrow", familyNamed(part.to)) : null;
-  return t(ADVICE_WORD[part.advice]);
-};
-
-const stoppedWord = (event: HookEvent | undefined): Counted =>
-  event === "stop" ? "hookFactHandedBack" : "hookFactStopped";
-
-/** A version's grade, «3 of 5» or «no rating»; null where the hook is not graded or the version not listed. */
-export const versionGraded = (meter: Meter, name: string | null): string | null => {
-  const graded = meter.score?.versions.find((one) => one.version === name);
-  if (!graded) return null;
-  return graded.grade === null
-    ? t("hookVersionNoGrade")
-    : fill("hookScoreOf", String(graded.grade));
-};
-
 const currentTimes = (meter: Meter): Times =>
   meter.versions.find((one) => one.name !== null && one.name === meter.version) ?? meter;
 
-export const partSaid = (
-  part: ScorePart,
-  meter: Meter,
-  event?: HookEvent,
-  full = false,
-): string | null => {
+const partSaid = (part: ScorePart, meter: Meter, event?: HookEvent): string | null => {
   const count = part.count ?? 0;
   switch (part.why) {
     case "all":
@@ -320,10 +252,7 @@ export const partSaid = (
     case "said": {
       const times = currentTimes(meter);
       if (times.typicalMs === null || times.slowMs === null) return null;
-      const said = fill("hookFastSaid", seconds(times.typicalMs), seconds(times.slowMs));
-      return full && times.timeoutS !== null
-        ? `${said} ${fill("hookFastDeadline", String(times.timeoutS))}`
-        : said;
+      return fill("hookFastSaid", seconds(times.typicalMs), seconds(times.slowMs));
     }
     case "narrow":
       return fill("hookFitsNarrow", familyNamed(part.name));
@@ -383,38 +312,6 @@ export const lasted = (ms: number): string => {
   return rest > 0 ? `${unit(minutes, "minute")} ${unit(rest, "second")}` : unit(minutes, "minute");
 };
 
-const dayAndMonth = (iso: string): string =>
-  new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(new Date(iso));
-
-export const factsSaid = (meter: Meter, event?: HookEvent): string[] => {
-  const said = [perCount("hookFactRan", meter.ran)];
-  if (meter.acted > 0) said.push(perCount(stoppedWord(event), meter.acted));
-  if (meter.totalMs > 0) said.push(fill("hookFactAdded", lasted(meter.totalMs)));
-  said.push(fill("hookFactSince", dayAndMonth(meter.first)));
-  return said;
-};
-
-export const toolSaid = (tool: Tool, event?: HookEvent): string =>
-  [
-    tool.name ?? t("hookMeterNoTool"),
-    perCount("hookFactRan", tool.ran),
-    lasted(tool.totalMs),
-    ...(tool.acted > 0 ? [perCount(stoppedWord(event), tool.acted)] : []),
-  ].join(" · ");
-
-export const restSaid = (rest: Rest): string =>
-  perCount("hookMoreRest", rest.tools, {
-    name: `${perCount("hookFactRan", rest.calls)}, ${lasted(rest.totalMs)}`,
-  });
-
-export const slowSaid = (slow: Slow, event?: HookEvent, now = new Date()): string =>
-  [
-    seconds(slow.tookMs),
-    slow.tool ?? t("hookMeterNoTool"),
-    stamped(slow.at, now),
-    ...(slow.acted ? [t(event === "stop" ? "hookSlowHandedBack" : "hookSlowStopped")] : []),
-  ].join(" · ");
-
 export const dayKey = (at: Date): string =>
   `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 
@@ -444,6 +341,3 @@ export const calendar = (meter: Meter, now = new Date()): Bar[] => {
     bars[at] = { ...bars[at], starts: true };
   return bars;
 };
-
-export const sparkShown = (meter: Meter): boolean =>
-  meter.days.filter((one) => one.calls > 0).length >= SPARK_DAYS;

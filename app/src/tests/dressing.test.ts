@@ -1176,16 +1176,16 @@ describe("a plugin's block pressed on the page", () => {
     expect(shots.map((one) => one.nth)).toEqual([1]);
   });
 
-  it("ignores a double click on its bar, as for a diagram's, and one with no place on the page", () => {
+  it("ignores a double click on one with no place on the page", () => {
     const own = page(
-      `${drawnBlock()}<figure class="plugin-block drawn" data-language="chart"><div class="diagram-bar"><button>x</button></div></figure>`,
+      `${drawnBlock()}<figure class="plugin-block drawn" data-language="chart"><svg/></figure>`,
     );
     const [first, second] = Array.from(own.querySelectorAll("figure"));
     const open = opened(first);
     const other = opened(second);
     wired(own, () => looked().reach);
 
-    gesture(own.querySelector(".diagram-bar button"), 2, "dblclick");
+    gesture(second.querySelector("svg"), 2, "dblclick");
 
     expect(open).not.toHaveBeenCalled();
     expect(other).not.toHaveBeenCalled();
@@ -1204,32 +1204,7 @@ describe("a plugin's block pressed on the page", () => {
     expect(own.getSelection()?.rangeCount ?? 0).toBe(0);
   });
 
-  it("goes on opening a native diagram's window on a double press and looking at it on one", () => {
-    const own = page(
-      '<figure class="diagram drawn" data-at="0-30"><pre><code class="language-mermaid">graph TD</code></pre></figure>',
-    );
-    const diagrams: [number, number, string][] = [];
-    const { shots, reach } = looked();
-    wired(own, () => ({
-      ...reach,
-      onDiagram: (at, nth, source) => diagrams.push([at, nth, source]),
-    }));
-    const figure = own.querySelector("figure");
-
-    gesture(figure, 1);
-    vi.advanceTimersByTime(DOUBLE_MS);
-    expect(shots).toHaveLength(1);
-
-    gesture(figure, 1);
-    gesture(figure, 2);
-    gesture(figure, 2, "dblclick");
-    vi.advanceTimersByTime(DOUBLE_MS);
-
-    expect(diagrams).toEqual([[0, 0, "graph TD"]]);
-    expect(shots).toHaveLength(1);
-  });
-
-  it("looks at a native diagram at once where the page cannot open its window", () => {
+  it("looks at once at a diagram Tisty draws, which has no window", () => {
     const own = page(
       '<figure class="diagram drawn" data-at="0-30"><div class="diagram-sheet"><svg/></div></figure>',
     );

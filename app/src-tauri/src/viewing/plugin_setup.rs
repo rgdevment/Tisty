@@ -3,8 +3,8 @@ use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Manager};
 use tisty_plugin::approved;
 
-use crate::diagramming::brought;
 use crate::to_window::ToWindow;
+use crate::viewing::brought;
 use crate::viewing::{self, Shown, Views};
 use crate::{Answer, Refusal, Session, held};
 

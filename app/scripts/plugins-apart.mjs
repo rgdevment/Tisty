@@ -3,60 +3,44 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PLUGINS = {
-  brainsty: /^(ui\/brainsty\/|ui\/(Brainsty|BrainstyView|SideBrainsty)\.tsx$|ui\/brainstyLoaded\.ts$|brainsty\.ts$)/,
   agents:
-    /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|UserHooks|userHooks|BringHooks|NewHookAsk|HomeSkills|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
-  diagrams: /^(diagrams\.ts$|drawing\.ts$|ui\/drawing\/|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
-  ideas: /^(brainstorm\.ts$|notes\.ts$|ui\/(Notes|FileIdea|IdeaMark)\.tsx$)/,
-  diary: /^(diary\.ts$|ui\/(DiaryComposer|DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
+    /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|userHooks|BringHooks|NewHookAsk|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
+  diagrams: /^(diagrams\.ts$|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
+  ideas: /^brainstorm\.ts$/,
+  diary: /^(diary\.ts$|ui\/(DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
 };
 
 // What each plugin keeps in a package of its own: its files name it, and no one else does.
 export const PACKAGES = { "tisty-diagrams": "diagrams" };
 
-// The core opens a plugin only here, behind its flag in `officialPlugins.ts`.
+// The core opens a plugin only here.
 export const ENTRIES = new Set([
-  "ui/BrainstyView.tsx",
-  "ui/SideBrainsty.tsx",
   "ui/AgentsKeeper.tsx",
   "ui/AgentsDropping.tsx",
 ]);
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
-const PAST_API = {
-  "ui/FileIdea.tsx": 1,
-  "ui/IdeaMark.tsx": 1,
-  "ui/Notes.tsx": 1,
-  "ui/drawing/Diagramming.tsx": 4,
-  "ui/drawing/exporting.ts": 3,
-};
+const PAST_API = {};
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
-  "Quick.tsx": 3,
-  "Viewing.tsx": 1,
   "agentsMending.ts": 1,
   "attention.ts": 1,
   "desk.tsx": 2,
   "docMenus.ts": 1,
-  "making.ts": 1,
-  "ui/AgentGroupRows.tsx": 1,
-  "ui/Docs.tsx": 9,
+  "ui/Docs.tsx": 6,
   "ui/Earlier.tsx": 1,
   "ui/EarlierCopies.tsx": 1,
-  "ui/FileChoice.tsx": 1,
   "ui/Folder.tsx": 3,
-  "ui/HomeSkills.tsx": 1,
+  "ui/IdleSkills.tsx": 1,
   "ui/Keeping.tsx": 1,
   "ui/KeepingPages.tsx": 1,
   "ui/Layers.tsx": 1,
   "ui/MendAsk.tsx": 1,
-  "ui/OriginalEntries.tsx": 1,
   "ui/Picking.tsx": 2,
-  "ui/Sheet.tsx": 2,
+  "ui/Sheet.tsx": 1,
   "ui/SideRail.tsx": 1,
   "ui/Sidebar.tsx": 2,
-  "ui/Sparkline.tsx": 1,
   "ui/Tree.tsx": 1,
   "ui/WiredRow.tsx": 1,
   "ui/Wiring.tsx": 2,
@@ -64,7 +48,6 @@ const INSIDE_A_PLUGIN = {
   "ui/paging.ts": 1,
   "ui/tableChart.ts": 1,
   "ui/useRestrips.ts": 1,
-  "usePapers.ts": 2,
   "usePinned.ts": 1,
 };
 
@@ -113,7 +96,6 @@ export const STAYS_IN_THE_CORE = new Set([
   "ui/SkillWhom.tsx",
   "ui/TistySkills.tsx",
   "ui/WelcomeAgents.tsx",
-  "ui/HomeSkills.tsx",
   "ui/SkillReaders.tsx",
   "ui/SkillsShort.tsx",
   "ui/agentRows.ts",

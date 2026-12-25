@@ -12,10 +12,6 @@ const page = vi.hoisted(() => ({ heard: true }));
 const told = vi.hoisted(() => new Map<string, Set<(said: { payload: unknown }) => void>>());
 const drawn = vi.hoisted(() => ({ next: undefined as (() => void) | undefined }));
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../api/plugins", () => ({
   pluginItems: () => Promise.resolve([]),
   pluginItemsForget: vi.fn(async () => undefined),

@@ -284,8 +284,6 @@ function Drawing(props: Readonly<Props>) {
             onFormat: current("onFormat"),
             onMenu: current("onMenu"),
             onMore: current("onMore"),
-            onDiagram: current("onDiagram"),
-            onDiagramExport: current("onDiagramExport"),
             onTable: current("onTable"),
             tablesRead: current("tablesRead"),
             drawnCards: reach.current.cardsShown ? cards.current : undefined,

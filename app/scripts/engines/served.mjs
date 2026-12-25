@@ -67,6 +67,10 @@ export const served = async (entry = "page.ts", { bridged = true, files = {} } =
           response.writeHead(200, { "content-type": "application/json" }).end(said);
           return;
         }
+        if (request.url.startsWith("/plugin/")) {
+          response.writeHead(200, { "content-type": "text/html" }).end(readFileSync(join(here, "drawer.html")));
+          return;
+        }
         if (files[request.url]) {
           response.writeHead(200, { "content-type": "application/json" }).end(readFileSync(files[request.url]));
           return;

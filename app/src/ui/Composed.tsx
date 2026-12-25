@@ -1,13 +1,16 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { asCode, diagrams, ending, iconed, markup, saidKinds } from "tisty-editor/read";
+import { asCode, ending, iconed, markup, saidKinds } from "tisty-editor/read";
 import { opened, openLink, revealed } from "../core";
 import { serve, showing } from "../inUse";
 import { t } from "../locales";
 import { addressed, docOf, INSIDE, TASK } from "../markdown";
-import { drawsMermaid } from "../plugins/handed";
-import { useHosted } from "../plugins/host";
+import DiagramsAway from "../plugins/DiagramsAway";
+import { MERMAID, useHosted } from "../plugins/host";
+import { lentAnywhere } from "../plugins/lending";
+import { pages } from "../plugins/pictures";
 import { named, pictured } from "../previews";
+import { composedBlocks } from "./composedBlocks";
 import { darkNow, followTheme } from "./theming";
 
 interface Props {
@@ -38,7 +41,7 @@ export default function Composed({
   const box = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const cut = onWhole !== undefined;
-  const asWords = !drawsMermaid(undefined, useHosted());
+  const drawer = pages(lentAnywhere(useHosted().plugins)).get(MERMAID)?.plugin;
 
   useEffect(() => {
     const holder = box.current;
@@ -77,8 +80,13 @@ export default function Composed({
     });
 
     measure();
-    if (asWords) asCode(holder);
-    const drawn = () => diagrams(holder, darkNow(), () => live).then(measure);
+    asCode(holder);
+    const blocks = composedBlocks(holder, drawer ? [drawer] : []);
+    const drawn = () =>
+      blocks
+        .draw(darkNow(), () => live)
+        .then(measure)
+        .catch(() => undefined);
     void drawn();
     const unfollow = followTheme(() => void drawn());
     return () => {
@@ -86,10 +94,11 @@ export default function Composed({
       unfollow();
       for (const gone of shown) gone();
     };
-  }, [html, cut, asWords]);
+  }, [html, cut, drawer]);
 
   return (
     <div>
+      <DiagramsAway className="mb-2" holds={() => html.includes('<figure class="diagram"')} />
       <div
         ref={box}
         tabIndex={tabIndex}

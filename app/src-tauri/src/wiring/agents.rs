@@ -228,7 +228,6 @@ impl Homes {
         &self.home
     }
 
-    #[cfg(tisty_flag = "plugins")]
     pub(crate) fn moved(&self) -> impl Iterator<Item = (&str, &Path)> {
         self.told.iter().map(|(name, at)| (*name, at.as_path()))
     }

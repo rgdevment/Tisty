@@ -1,13 +1,11 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { platform } from "tisty-platform";
 import type { AgentKind } from "../agentDocs";
-import { agentGroups } from "../agentGroups";
 import {
   agentsDrawn,
   agentsPaint,
   askAgents,
   folderShown,
-  holdsTistySkills,
   inAgents,
   ofAnother,
 } from "../agentsSync";
@@ -19,13 +17,15 @@ import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
 import { placeOf, rulesOf, useRuling } from "../places";
+import AgentsAway from "../plugins/AgentsAway";
 import { useAgentsWork } from "../plugins/agentsWork";
 import { official } from "../plugins/host";
 import { runAdd, useTree } from "../plugins/trees";
 import { useWent } from "../plugins/went";
+import { standsIn, useWhereabouts } from "../plugins/whereabouts";
 import { compactedBy } from "../tidying";
 import { clientNamed } from "../who";
-import AgentGroupRows, { groupsDrawn, type RowOf } from "./AgentGroupRows";
+import type { RowOf } from "./AgentGroupRows";
 import { useAgentsStage, useSkillsRow } from "./AgentsMark";
 import { FolderMark } from "./AssistantMark";
 import {
@@ -52,7 +52,6 @@ import {
   zoneIn,
 } from "./dragging";
 import Glyph from "./Glyph";
-import HomeSkills, { isHome, outsideSkills, rowTone } from "./HomeSkills";
 import { painted } from "./Hue";
 import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { letterOf, modKey, shortcut } from "./macKeys";
@@ -66,6 +65,12 @@ import { pagesIn, remembered, standingIn, treeIndex } from "./treeIndex";
 import { type LaidRow, layRows } from "./treeLaying";
 
 const STIRS = 4;
+const NOWHERE: ReadonlySet<string> = new Set();
+
+const isHome = (folder: Folded): boolean => !!folder.agents?.computer && folder.agents.mine;
+
+const rowTone = (folder: Folded, faint: boolean): string =>
+  `relative${faint ? " text-faint" : ""}${isHome(folder) ? " mt-2 border-t border-hair pt-2" : ""}`;
 
 const KINDS: AgentKind[] = ["rule", "skill", "memory", "hook"];
 
@@ -124,13 +129,10 @@ interface Props {
   onPicked?: (docs: string[]) => void;
   onDelete?: (row: { id: string; kind: "doc" | "folder" }) => void;
   onRename?: (folder: Folded) => void;
-  /// The connected agents Settings already read, for the Hooks group of Global.
+  /// The connected agents Settings already read, for Tisty's own rows in Agents.
   agents?: readonly Wired[] | null;
   known?: KnownAgents;
   onHooks?: () => void;
-  onNewRule?: (level: string) => void;
-  onNewHook?: () => void;
-  onNewSkill?: (here: boolean) => void;
   onTrouble?: (text: string) => void;
 }
 
@@ -165,14 +167,12 @@ export default function Tree({
   agents = null,
   known,
   onHooks,
-  onNewRule,
-  onNewHook,
-  onNewSkill,
   onTrouble,
 }: Props) {
   useRuling();
   const works = useAgentsWork();
   const went = useWent("agents");
+  const at = useWhereabouts("agents");
   const { root, stage: seen, stance } = useAgentsStage(papers);
   const stage = went ? null : seen;
   const waiting = useMemoryWaiting(!!root);
@@ -191,27 +191,9 @@ export default function Tree({
     () => (root && hosted ? layRows(hosted, papers, agentRows, root) : null),
     [papers, agentRows, root, hosted],
   );
-  const groups = useMemo(
-    () =>
-      root && !laid && !went ? agentGroups(papers.docs, papers.folders, agentRows, root) : null,
-    [papers, agentRows, root, laid, went],
-  );
+  // What the plugin draws in its rows is not drawn again where it is kept.
+  const projected = laid?.apart ?? NOWHERE;
   const index = useMemo(() => treeIndex(papers.docs), [papers.docs]);
-  // What Global draws in its groups is not drawn again where it is kept.
-  const projected = useMemo(
-    () =>
-      laid?.apart ??
-      new Set(
-        (groups?.rules ?? [])
-          .flatMap((one) => one.docs)
-          .concat(
-            (groups?.skills ?? []).flatMap((one) => ("doc" in one ? [one.doc] : one.skill.docs)),
-          )
-          .concat(groups?.hooks ?? [])
-          .map((one) => one.id),
-      ),
-    [groups, laid],
-  );
   const own = useFolds();
   const { opened, setOpened, spread, setSpread, shut, setShut } = folds ?? own;
   const [over, setOver] = useState<string | null>(null);
@@ -668,9 +650,7 @@ export default function Tree({
     agentsDrawn(under(parent), papers.folders, root).filter(
       (one) =>
         one.away ||
-        (!veiled(one.id) &&
-          !(one.id === root && agentsVeiled) &&
-          !(laid?.folders ?? groups?.emptied)?.has(one.id)),
+        (!veiled(one.id) && !(one.id === root && agentsVeiled) && !laid?.folders.has(one.id)),
     );
 
   const gathered = (one: Filed) => Boolean(onDiary && one.diary && !one.pageOf && !one.away);
@@ -1143,7 +1123,6 @@ export default function Tree({
     rowOf,
     paper,
     skill,
-    onNewSkill,
     sections,
   };
   const dropOf: TreeDraw["dropOf"] = (folder, section) => ({
@@ -1165,14 +1144,10 @@ export default function Tree({
     const kids = drawnUnder(folder.id);
     const given = isRoot ? laid?.rows : rows;
     const papersIn = inside(folder.id).filter((one) => !laid?.placed.has(one.id));
-    const global = !laid && holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
-    const papersHere = laid ? papersIn : outsideSkills(folder, papersIn, agentRows);
-    const home = !laid && !went && isHome(folder);
-    const within = depth + (home && kids.length > 0 ? 2 : 1);
     const rest = () => [
-      ...kids.map((child) => branch(child, within)),
-      ...byKind(grouped(papersHere, agentRows), within, folder.id),
+      ...kids.map((child) => branch(child, depth + 1)),
+      ...byKind(grouped(papersIn, agentRows), depth + 1, folder.id),
     ];
     return (
       <li key={folder.id} className={rowTone(folder, folder.away || theirs)}>
@@ -1265,6 +1240,9 @@ export default function Tree({
                 {fill("pluginSheetBy", hosted.plugin.name)}
               </li>
             )}
+            {isRoot && !laid && standsIn(at) && (
+              <AgentsAway at={at} indent={8 + (depth + 1) * STEP} />
+            )}
             {hosted && given && (
               <PluginTreeRows
                 rows={given}
@@ -1280,40 +1258,10 @@ export default function Tree({
                 }}
               />
             )}
-            {home ? (
-              <HomeSkills
-                top={folder.id}
-                depth={depth + 1}
-                folders={kids.length > 0}
-                rest={rest()}
-                {...homeDraw}
-              />
-            ) : (
-              rest()
-            )}
-            {global && groups && (
-              <AgentGroupRows
-                groups={groups}
-                scope={folder.id}
-                sections={sections}
-                depth={depth + 1}
-                step={STEP}
-                paper={(doc, depth, trail) => paper(doc, depth, false, false, trail)}
-                skill={skill}
-                rowOf={rowOf}
-                tistySkills={skillsRow}
-                agents={agents}
-                known={known}
-                onHooks={onHooks}
-                onNewRule={onNewRule}
-                onNewHook={onNewHook}
-                onNewSkill={onNewSkill && (() => onNewSkill(false))}
-              />
-            )}
+            {rest()}
             {!agentsDrawn(under(folder.id), papers.folders, root).length &&
               !papersIn.length &&
-              !given?.length &&
-              !(global && groups && groupsDrawn(groups, skillsRow, agents, !!onHooks)) && (
+              !given?.length && (
                 <li
                   className="py-0.5 text-[11.5px] text-faint italic"
                   style={{ paddingLeft: `${8 + (depth + 1) * STEP + ICON}px` }}

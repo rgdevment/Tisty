@@ -7,7 +7,7 @@ import { folderChoices, type Hands, hereChoices } from "../docMenus";
 import { showAll } from "../hiding";
 import { adopt, fill, t } from "../locales";
 import { tellWent } from "../plugins/went";
-import { offered } from "../settingsRows";
+import { found, offered } from "../settingsRows";
 import Agents from "../ui/Agents";
 import Folder from "../ui/Folder";
 import type { Choice } from "../ui/Menu";
@@ -22,7 +22,6 @@ const ipc = vi.hoisted(() => ({
   discarded: [] as unknown[],
 }));
 
-vi.mock("../officialPlugins", () => ({ BRAINSTY_PLUGIN: true, AGENTS_PLUGIN: true }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: () => Promise.resolve(true) }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: unknown) => {
@@ -164,6 +163,7 @@ describe("AGENTS while the person has its plugin off", () => {
     expect(screen.getByText("Doc D1")).toBeTruthy();
     expect(screen.queryByText(new RegExp(t("agentsNotSynced")))).toBeNull();
     expect(ipc.calls).not.toContain("agents_memory_waiting");
+    expect(screen.queryByRole("button", { name: new RegExp(`^${t("agentsRescan")}`) })).toBeNull();
     expect(ipc.calls).toContain("agents_drafts");
     expect(screen.queryByText(t("agentProposalsOff"))).toBeNull();
 
@@ -200,6 +200,17 @@ describe("AGENTS while the person has its plugin off", () => {
     expect(screen.getByRole("button", { name: t("agentsName") })).toBeTruthy();
   });
 
+  it("draws no grey row of its own while there is no folder yet", () => {
+    const unborn = () =>
+      screen.queryByRole("button", { name: `${t("agentsName")} — ${t("agentsUnbroughtSaid")}` });
+    render(<Tree papers={{ folders: [], docs: [] }} onOpen={vi.fn()} onFile={vi.fn()} />);
+    expect(screen.getByRole("button", { name: t("unfiled") })).toBeTruthy();
+    expect(unborn()).toBeNull();
+
+    act(() => tellWent([]));
+    expect(unborn()).toBeTruthy();
+  });
+
   it("leaves Connections with what connects an agent, and shows the folder's tab again when it is back", () => {
     const tab = () => screen.queryByRole("tab", { name: t("agentsTabFolder") });
     render(
@@ -214,7 +225,15 @@ describe("AGENTS while the person has its plugin off", () => {
     );
     expect(tab()).toBeNull();
     expect(screen.getByRole("tab", { name: t("agentsTabWired") })).toBeTruthy();
-    expect([offered("agentsFolder"), offered("door")]).toEqual([false, true]);
+    expect([offered("agentsFolder"), offered("measure"), offered("door")]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(found(t("skillUseSetting")).map((hit) => hit.id)).not.toContain("measure");
+    expect(
+      screen.getByRole("tab", { name: t("agentsTabDoor") }).getAttribute("aria-selected"),
+    ).toBe("true");
 
     act(() => tellWent([]));
     expect(tab()).toBeTruthy();

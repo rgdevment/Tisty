@@ -151,8 +151,8 @@ describe("the blocks a plugin draws for where no page runs", () => {
       600,
       [plugin("charts", "p.html")],
     );
-    expect(waits).toEqual([8_000, 8_000, 6_000]);
-    expect(found.size).toBe(3);
+    expect(waits).toEqual([8_000, 8_000, 8_000, 3_000]);
+    expect(found.size).toBe(4);
   });
 
   it("leaves one plugin's trouble out of another's drawings", async () => {

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type MountedCard, pluginCard } from "../api/pluginCards";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { PLUGINS } from "../featureFlags";
 import { stored } from "../stored";
 import { offered, official, useHosted } from "./host";
 import { FOLDER, useSheetWays } from "./sheets";
@@ -35,16 +34,19 @@ export function keepHeight(whose: Whose, file: string, height: number) {
 const bringing = (plugins: readonly OpenPlugin[]) =>
   plugins.filter((one) => (offered(one).cards ?? []).length > 0);
 
-interface Here {
+export interface CardHere {
   readonly mounted: MountedCard | null;
   // Until it is known, what a plugin would take the place of is not drawn, so it never comes and goes.
   readonly waiting: boolean;
+  /** Its page failed, and it is not drawn until the person asks for it `again`. */
+  readonly fell: boolean;
   readonly failed: () => void;
+  readonly again: () => void;
 }
 
-export function useCardHere(file: string, stamp: string): Here {
+export function useCardHere(file: string, stamp: string): CardHere {
   const { plugins } = useHosted();
-  const all = PLUGINS ? bringing(plugins) : [];
+  const all = bringing(plugins);
   const any = all.length > 0;
   const ways = useSheetWays();
   const way = ways.find((one) => one.kind === FOLDER);
@@ -64,11 +66,14 @@ export function useCardHere(file: string, stamp: string): Here {
   }, [any, file, stamp, plugins, ways]);
   const answered = held !== null && held.file === file;
   const failed = useCallback(() => setFell({ file, plugins }), [file, plugins]);
+  const again = useCallback(() => setFell(null), []);
   // Tried again once the open plugins are another list, as when Tisty puts one of its own back.
   const down = fell !== null && fell.file === file && fell.plugins === plugins;
   return {
     mounted: any && answered && !down ? held.mounted : null,
     waiting: taken && !answered && !down,
+    fell: down,
     failed,
+    again,
   };
 }

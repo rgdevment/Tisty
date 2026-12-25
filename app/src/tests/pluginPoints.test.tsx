@@ -32,7 +32,6 @@ vi.mock("../api/plugins", async (original) => ({
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: true,
-  PLUGINS: true,
 }));
 vi.mock("../plugins/health", async (original) => ({
   ...(await original<typeof import("../plugins/health")>()),

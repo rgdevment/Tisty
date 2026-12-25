@@ -87,7 +87,7 @@ const sheetOf = (body: string, drawn: "formula" | "diagram") => {
     const span = `${one.index}-${(one.index ?? 0) + one[0].length}`;
     return drawn === "formula"
       ? `<div class="math" data-at="${span}"><math><mi>x</mi></math></div>`
-      : `<figure class="diagram drawn" data-at="${span}"><div class="diagram-sheet"><svg viewBox="0 0 10 10"><text>A</text></svg></div><div class="diagram-bar"><button type="button" data-asked="diagram"></button></div></figure>`;
+      : `<figure class="diagram drawn" data-at="${span}"><div class="diagram-sheet"><svg viewBox="0 0 10 10"><text>A</text></svg></div></figure>`;
   });
   const fin = body.indexOf("Fin");
   const span = `${fin}-${fin + 3}`;
@@ -704,47 +704,14 @@ describe("writing a diagram in its place on the page", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
-  it("opens the source after a single press once a double press can no longer come", async () => {
+  it("opens the source at once, with no window to wait for", async () => {
     open(DIAGRAM, "diagram");
-    press(figure()?.querySelector("svg"));
-    await vi.advanceTimersByTimeAsync(DOUBLE_MS - 20);
-    expect(area()).toBeNull();
-    await vi.advanceTimersByTimeAsync(40);
-
-    expect(area()?.value).toBe("flowchart LR\n  A --> B");
-    expect(area()?.getAttribute("aria-label")).toBe(t("inPlaceDiagram"));
-    expect(figure()?.nextElementSibling?.classList.contains("in-place")).toBe(true);
-  });
-
-  it("opens the source at once where no window draws the diagram", async () => {
-    open(DIAGRAM, "diagram");
-    figure()?.querySelector(".diagram-bar")?.remove();
     press(figure()?.querySelector("svg"));
     await vi.advanceTimersByTimeAsync(0);
 
     expect(area()?.value).toBe("flowchart LR\n  A --> B");
-  });
-
-  it("does not open on a double press, and the window of the diagram still hears it", async () => {
-    open(DIAGRAM, "diagram");
-    const heard: [number, number, string][] = [];
-    const reach: Reaching = {
-      body: DIAGRAM,
-      onDoc: () => {},
-      onDiagram: (at, nth, source) => heard.push([at, nth, source]),
-    };
-    wired(document, () => reach);
-    const label = figure()?.querySelector("text");
-
-    press(label, 1);
-    press(label, 2);
-    press(label, 2, "dblclick");
-    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
-
-    expect(area()).toBeNull();
-    expect(calls("piece_in_place")).toEqual([]);
-    expect(heard).toHaveLength(1);
-    expect(heard[0][0]).toBe(5);
+    expect(area()?.getAttribute("aria-label")).toBe(t("inPlaceDiagram"));
+    expect(figure()?.nextElementSibling?.classList.contains("in-place")).toBe(true);
   });
 
   it("writes an edited diagram on Escape and takes it back with undo", async () => {

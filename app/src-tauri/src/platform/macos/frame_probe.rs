@@ -162,6 +162,8 @@ const WINDOW_TURN_TCP: &str = "127.0.0.1:34783";
 const WINDOW_TURN_UDP: &str = "127.0.0.1:34784";
 // Where a frame asks WebKit to connect ahead.
 const HINTED: &str = "127.0.0.1:34785";
+// The same hint, written among the words of a page and not made by the plugin's own code.
+const WRITTEN: &str = "127.0.0.1:34786";
 
 fn listening(on_tcp_at: &str, on_udp_at: &str) -> Arc<Mutex<Vec<String>>> {
     let heard = Arc::new(Mutex::new(Vec::new()));
@@ -225,6 +227,7 @@ struct Ran {
     network: Vec<String>,
     window_network: Vec<String>,
     hinted: Vec<String>,
+    written: Vec<String>,
     // How long the page took to answer each question put from outside it.
     answered_in: Vec<Duration>,
     report: Value,
@@ -262,6 +265,7 @@ fn judged(trial: Trial) {
         "network": ran.network,
         "windowNetwork": ran.window_network,
         "hinted": ran.hinted,
+        "written": ran.written,
         "answeredInMs": ran.answered_in.iter().map(Duration::as_millis).collect::<Vec<_>>(),
         "report": ran.report,
     }))
@@ -287,7 +291,12 @@ fn judged(trial: Trial) {
             what_the_guard_closes(&ran, scheme_let_in);
             loaded_once(&ran);
             if !scheme_let_in {
-                connected_ahead(&ran, false);
+                connected_ahead(&ran, !super::frame_guard::hints_held());
+                assert!(
+                    ran.written.is_empty(),
+                    "a hint among a page's words connected out: {:?}",
+                    ran.written
+                );
             }
         }
     }
@@ -307,6 +316,7 @@ fn run(trial: Trial) -> Ran {
     let reached_network = listening(TURN_TCP, TURN_UDP);
     let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
     let hinted = listening(HINTED, HINTED);
+    let written = listening(WRITTEN, WRITTEN);
     let navigated = Arc::new(Mutex::new(Vec::<String>::new()));
     let noting = navigated.clone();
     // WKWebView asks this of every frame's navigation, not the window's alone, and says nothing of which frame it is.
@@ -366,6 +376,7 @@ fn run(trial: Trial) -> Ran {
     let network = reached_network.lock().unwrap().clone();
     let window_network = window_network.lock().unwrap().clone();
     let hinted = hinted.lock().unwrap().clone();
+    let written = written.lock().unwrap().clone();
     let answered_in = answered_in.lock().unwrap().clone();
     Ran {
         code,
@@ -374,6 +385,7 @@ fn run(trial: Trial) -> Ran {
         network,
         window_network,
         hinted,
+        written,
         answered_in,
         report,
     }

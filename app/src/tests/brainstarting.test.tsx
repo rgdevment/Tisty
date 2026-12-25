@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Snapshot } from "../core";
-import { t } from "../locales";
-import { BRAINSTY_PLUGIN } from "../officialPlugins";
+import { fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
-import { PLUGINS_WITHIN_MS, QUIET_WAIT_MS } from "../plugins/nativeBrain";
 import { OPENS_WITHIN_MS } from "../plugins/PluginStage";
 import { tellWent } from "../plugins/went";
+import { QUIET_WAIT_MS } from "../plugins/whereabouts";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
 
@@ -18,12 +17,10 @@ const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   listing: [] as unknown[],
   went: [] as string[],
+  kept: null as unknown,
+  run: true,
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
@@ -106,6 +103,8 @@ function answer(cmd: string): Promise<unknown> {
       );
     case "officials_went":
       return Promise.resolve(ipc.went);
+    case "plugins_run":
+      return Promise.resolve(ipc.run);
     case "settle_in":
       return Promise.resolve({ ran: false, brought: false, agrees: true });
     case "docs":
@@ -120,8 +119,8 @@ function answer(cmd: string): Promise<unknown> {
     case "plugin_runs":
     case "help_pages":
       return Promise.resolve([]);
-    case "brain_network":
-      return Promise.resolve({ nodes: [], edges: [] });
+    case "plugin_kept":
+      return ipc.kept ? Promise.resolve(ipc.kept) : Promise.reject({ code: "gone" });
     case "help_reference_here":
     case "help_reference":
       return Promise.resolve("");
@@ -132,9 +131,7 @@ function answer(cmd: string): Promise<unknown> {
 
 const listing = () => ipc.listing as Listed[];
 const readings = () =>
-  ipc.calls
-    .filter(({ cmd, args }) => cmd === "brain_network" || args.method === "links.getNetwork")
-    .map(({ cmd }) => cmd);
+  ipc.calls.filter(({ args }) => args.method === "links.getNetwork").map(({ cmd }) => cmd);
 const frames = () => document.querySelectorAll("iframe").length;
 const loads = (open: OpenPlugin[]) =>
   act(async () => {
@@ -155,6 +152,8 @@ beforeEach(() => {
   ipc.calls = [];
   ipc.listing = [];
   ipc.went = [];
+  ipc.kept = null;
+  ipc.run = true;
   setOpen(null);
 });
 afterEach(() => {
@@ -163,10 +162,10 @@ afterEach(() => {
   tellWent([]);
 });
 
-describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known", () => {
+describe("Brainsty opened before the plugins are known", () => {
   it("waits, and opens the plugin's view alone, reading the network once", async () => {
     await openedBefore();
-    expect(await screen.findByText(t("brainstyReading"))).toBeTruthy();
+    expect(await screen.findByText(t("viewOpening"))).toBeTruthy();
     expect(readings()).toEqual([]);
 
     await loads([brain]);
@@ -177,7 +176,7 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
 
   it("keeps the title and the notice while the plugin's page loads, and lets go of a page that never asks", async () => {
     await openedBefore();
-    await screen.findByText(t("brainstyReading"));
+    await screen.findByText(t("viewOpening"));
 
     await loads([brain]);
 
@@ -204,25 +203,72 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
     expect(screen.getByText(t("viewOpening"))).toBeTruthy();
   });
 
-  it("opens Tisty's own as soon as no plugin draws it, or none can be read", async () => {
-    await openedBefore();
+  const stopped = {
+    row: {
+      id: "brainsty",
+      name: "Brainsty",
+      standing: "ready",
+      official: true,
+      failed: false,
+      stopped: true,
+      granted: [],
+      off: [],
+    },
+    paused: null,
+    package: null,
+  };
+
+  it("says why it is shut, keeps its place in the sidebar, and opens it from the notice", async () => {
+    ipc.kept = stopped;
+    const user = await openedBefore();
+    await loads([]);
+
+    expect(await screen.findByText(fill("pluginNotOpen", "Brainsty"))).toBeTruthy();
+    expect(screen.getByText(t("pluginStoppedWhy"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Brainsty" })).toBeTruthy();
+    expect([frames(), readings()]).toEqual([0, []]);
+
+    await user.click(screen.getByRole("button", { name: t("pluginTurnOn") }));
+    await loads([brain]);
+
+    expect(
+      ipc.calls.some(({ cmd, args }) => cmd === "plugin_turn_on" && args.id === "brainsty"),
+    ).toBe(true);
+    expect(frames()).toBe(1);
+  });
+
+  it("offers to try again when not even its copy can be read", async () => {
+    const user = await openedBefore();
     await act(async () => {
       for (const one of listing()) one.fail();
     });
 
-    expect(await screen.findByText(t("brainstyEmpty"))).toBeTruthy();
-    expect([frames(), readings()]).toEqual([0, ["brain_network"]]);
+    expect(await screen.findByText(fill("pluginNotOpen", "Brainsty"))).toBeTruthy();
+    expect(screen.getByText(t("pluginNotRead"))).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("tryAgain") }));
+    await loads([brain]);
+    expect(frames()).toBe(1);
   });
 
-  it("opens Tisty's own when the plugins are late, and keeps it when they come", async () => {
+  it("offers nothing to press where no plugin runs on this computer", async () => {
+    ipc.run = false;
     await openedBefore();
-    await act(() => vi.advanceTimersByTimeAsync(PLUGINS_WITHIN_MS));
-    expect(await screen.findByText(t("brainstyEmpty"))).toBeTruthy();
+    await loads([]);
+
+    expect(await screen.findByText(fill("pluginNotOpen", "Brainsty"))).toBeTruthy();
+    expect(screen.getByText(t("pluginNoUnsupported"))).toBeTruthy();
+    expect(screen.queryByText(t("pluginNotRead"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("tryAgain") })).toBeNull();
+  });
+
+  it("keeps waiting for plugins that are late, and opens the view when they come", async () => {
+    await openedBefore();
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(screen.getByText(t("viewOpening"))).toBeTruthy();
 
     await loads([brain]);
 
-    expect(screen.getByText(t("brainstyEmpty"))).toBeTruthy();
-    expect([frames(), readings()]).toEqual([0, ["brain_network"]]);
+    expect([frames(), readings()]).toEqual([1, ["plugin_call"]]);
   });
 
   it("goes back to the tasks when the person turned the plugin off, and reads no network", async () => {
@@ -258,15 +304,18 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
     expect(screen.queryByRole("button", { name: t("brainsty") })).toBeNull();
   });
 
-  it("opens the plugin's view the next time, once a late one was left", async () => {
+  it("is left with Escape pressed anywhere in the window but in a field", async () => {
     const user = await openedBefore();
-    await act(() => vi.advanceTimersByTimeAsync(PLUGINS_WITHIN_MS));
     await loads([brain]);
-
-    await user.keyboard("{Escape}");
-    await screen.findByText("buy bread");
-    await user.click(screen.getByRole("button", { name: "Brainsty" }));
-
     expect(frames()).toBe(1);
+
+    await user.click(screen.getAllByRole("textbox")[0]);
+    await user.keyboard("{Escape}");
+    expect(frames()).toBe(1);
+
+    screen.getByRole("button", { name: "Brainsty" }).focus();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText("buy bread")).toBeTruthy();
+    expect(frames()).toBe(0);
   });
 });

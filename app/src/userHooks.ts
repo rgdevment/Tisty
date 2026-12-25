@@ -13,19 +13,10 @@ export {
   type HookTools,
   hookBring,
   hookLook,
-  hookLookWsl,
   hookNew,
-  hookOriginals,
-  hookPutBack,
   hookRegister,
   hooksFound,
-  hookTakeOriginal,
-  hookTry,
-  hookUnregister,
   type NewHook,
-  type Original,
-  type OriginalState,
-  type Tried,
 } from "./api/linkedFiles";
 
 export const HOOK_EVENTS: readonly HookEvent[] = [

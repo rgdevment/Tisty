@@ -7,7 +7,7 @@ import { docSealed, type Told, toldPlainly } from "../sharing";
 const invoked = vi.hoisted(() => vi.fn());
 const finished = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invoked }));
-vi.mock("tisty-editor/read", () => ({ finished }));
+vi.mock("tisty-editor/read", () => ({ finished, fencesIn: () => [] }));
 
 beforeEach(() => {
   invoked.mockReset();

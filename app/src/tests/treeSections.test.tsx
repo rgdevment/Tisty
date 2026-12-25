@@ -10,6 +10,8 @@ const ipc = vi.hoisted(() => ({ rows: [] as unknown[] }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
+    if (["plugins_open", "officials_went", "plugin_captures", "plugin_runs"].includes(cmd))
+      return Promise.resolve([]);
     if (cmd === "places_rules") {
       const open = { makes: ["doc"], pages: true, moves: true, copies: true };
       const shut = { makes: [], pages: false, moves: false, copies: false };
@@ -118,46 +120,6 @@ const shownTree = async (props: Partial<Parameters<typeof Tree>[0]> = {}) => {
 const heading = (key: string) =>
   document.querySelector(`button[aria-controls="holds-${key}"]`) as HTMLButtonElement;
 
-describe("the sections of All your computers", () => {
-  it("draws the Rules of Global as a section that arrives open", async () => {
-    await shownTree();
-    await screen.findByText("Estilo");
-    expect(heading("section:G:rules").getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("collapses Rules and brings it back, and leaves the assistant's folder alone", async () => {
-    await shownTree();
-    await screen.findByText("Estilo");
-
-    fireEvent.click(heading("section:G:rules"));
-    expect(screen.queryByText("Estilo")).toBeNull();
-    expect(heading("section:G:rules").getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText("Horario")).toBeTruthy();
-
-    fireEvent.click(heading("section:G:rules"));
-    expect(screen.getByText("Estilo")).toBeTruthy();
-  });
-
-  it("folds with the arrow keys from the heading", async () => {
-    await shownTree();
-    await screen.findByText("Estilo");
-    const button = heading("section:G:rules");
-    button.focus();
-    fireEvent.keyDown(button, { key: "ArrowLeft" });
-    expect(screen.queryByText("Estilo")).toBeNull();
-    fireEvent.keyDown(heading("section:G:rules"), { key: "ArrowRight" });
-    expect(screen.getByText("Estilo")).toBeTruthy();
-  });
-
-  it("clears what was picked when a section is turned", async () => {
-    const onPicked = vi.fn();
-    await shownTree({ picked: new Set(["r1"]), onPicked });
-    await screen.findByText("Estilo");
-    fireEvent.click(heading("section:G:rules"));
-    expect(onPicked).toHaveBeenCalledWith([]);
-  });
-});
-
 describe("the sections of an assistant's folder", () => {
   it("draws a section for each kind when there are two or more", async () => {
     await shownTree();
@@ -181,6 +143,22 @@ describe("the sections of an assistant's folder", () => {
     });
     expect(heading("section:C:rule")).toBeNull();
   });
+
+  it("folds with the arrow keys from the heading", async () => {
+    await shownTree();
+    heading("section:C:rule").focus();
+    fireEvent.keyDown(heading("section:C:rule"), { key: "ArrowLeft" });
+    expect(screen.queryByText("Horario")).toBeNull();
+    fireEvent.keyDown(heading("section:C:rule"), { key: "ArrowRight" });
+    expect(screen.getByText("Horario")).toBeTruthy();
+  });
+
+  it("clears what was picked when a section is turned", async () => {
+    const onPicked = vi.fn();
+    await shownTree({ picked: new Set(["r1"]), onPicked });
+    fireEvent.click(heading("section:C:rule"));
+    expect(onPicked).toHaveBeenCalledWith([]);
+  });
 });
 
 function Host({ shown, unfolded }: Readonly<{ shown: boolean; unfolded?: boolean }>) {
@@ -199,7 +177,6 @@ describe("where the folded sections are kept", () => {
     opening();
     await screen.findByText("Horario");
     fireEvent.click(heading("section:C:rule"));
-    fireEvent.click(heading("section:G:rules"));
     expect(screen.queryByText("Horario")).toBeNull();
 
     rerender(<Host shown={false} />);
@@ -208,7 +185,6 @@ describe("where the folded sections are kept", () => {
 
     await screen.findByText("Apuntes");
     expect(screen.queryByText("Horario")).toBeNull();
-    expect(screen.queryByText("Estilo")).toBeNull();
     expect(heading("section:C:rule").getAttribute("aria-expanded")).toBe("false");
     expect(heading("section:C:memory").getAttribute("aria-expanded")).toBe("true");
   });
@@ -229,12 +205,10 @@ describe("where the folded sections are kept", () => {
     opening();
     await screen.findByText("Horario");
     fireEvent.click(heading("section:C:rule"));
-    fireEvent.click(heading("section:G:rules"));
     expect(screen.queryByText("Horario")).toBeNull();
 
     rerender(<Host shown unfolded />);
     await waitFor(() => expect(screen.getByText("Horario")).toBeTruthy());
-    expect(screen.getByText("Estilo")).toBeTruthy();
     expect(heading("section:C:rule").getAttribute("aria-expanded")).toBe("true");
 
     rerender(<Host shown />);

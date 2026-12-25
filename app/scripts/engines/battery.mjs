@@ -674,8 +674,8 @@ const inPlace = [
     name: "p01AClickOnADiagramWritesItsCodeUnderIt",
     doc: DIAGRAM,
     run: async (hands) => {
-      await hands.frame.locator("figure.diagram.drawn svg").waitFor();
-      await writtenIn("figure.diagram", "\n  B --> C", DIAGRAM)(hands);
+      await hands.frame.locator("figure.plugin-block.drawn").waitFor();
+      await writtenIn("figure.plugin-block", "\n  B --> C", DIAGRAM)(hands);
     },
     want: DIAGRAM.replace("A --> B\n", "A --> B\n  B --> C\n"),
   },
@@ -689,8 +689,8 @@ const inPlace = [
     name: "p01ADiagramWrittenInPlaceGoesBackInOneStep",
     doc: DIAGRAM,
     run: async (hands) => {
-      await hands.frame.locator("figure.diagram.drawn svg").waitFor();
-      await writtenIn("figure.diagram", "\n  B --> C", DIAGRAM)(hands);
+      await hands.frame.locator("figure.plugin-block.drawn").waitFor();
+      await writtenIn("figure.plugin-block", "\n  B --> C", DIAGRAM)(hands);
       await hands.command("z");
     },
     want: DIAGRAM,

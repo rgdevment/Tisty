@@ -5,10 +5,6 @@ import Sheet from "../ui/Sheet";
 
 const reached: (BlockReach | undefined)[] = [];
 
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../plugins/blocks", async (original) => ({
   ...(await original<typeof import("../plugins/blocks")>()),
   pluginBlocks: (_page: Document, _plugins: unknown, reach?: BlockReach) => {

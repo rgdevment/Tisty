@@ -34,7 +34,6 @@ export type BlockShowing = {
 
 export type Showing =
   | PieceShowing
-  | { kind: "diagram"; paper: Viewed; source: string }
   | BlockShowing
   | { kind: "plugin"; id: string; permission: string | null };
 

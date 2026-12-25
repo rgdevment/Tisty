@@ -7,6 +7,8 @@ Brainsty draws everything you keep, with what joins it, as one network:
 - From afar, it is a map of your projects.
 - Up close, you see every document and every task with its neighbours.
 
+Brainsty is one of the [[plugins|Plugins]] Tisty comes with, and it is on from the start.
+
 This page covers opening it, what each shape and each line means, moving through it and filtering it.
 
 - The ties it draws are the ones you make as you write: [[Linking documents|Linking-Documents]] and [[Tasks in documents|Tasks-in-Documents]].

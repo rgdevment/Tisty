@@ -1,13 +1,12 @@
 use std::collections::BTreeSet;
-use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, Card, Endings, GLOBAL, Kind, Ledger};
 use tisty_core::witness;
 
 use super::agent_docs::{global_made, rule_for_all};
-use super::agents_sync::{bodies, homes, joined_here, rewritten_by, round_now};
+use super::agents_sync::{bodies, rewritten_by};
 use crate::wiring::agents::{self as places, Homes};
-use crate::{Answer, Refusal, Session, held};
+use crate::{Answer, Refusal, Session};
 use tisty_core::api::documents::docs;
 
 pub const COPIED_TO: [&str; 3] = ["codex", "dsh", "copilot"];
@@ -204,44 +203,4 @@ pub(crate) fn copied(session: &mut Session, one: &Copying) -> Answer<docs::Doc> 
         title: docs::titled(&one.now),
         id: into.clone(),
     })
-}
-
-pub(crate) fn rule_copied(
-    session: &mut Session,
-    homes: &Homes,
-    file: &str,
-    to: &str,
-    seen: &str,
-) -> Answer<docs::Doc> {
-    if copy_plan(session, homes, file, to)?.adds != seen {
-        return Err(Refusal::of("agentRuleMoved"));
-    }
-    let one = copying(session, homes, file, to)?;
-    copied(session, &one)
-}
-
-#[tauri::command(async)]
-pub fn agent_rule_copy_plan(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    to: String,
-) -> Answer<CopyPlan> {
-    let homes = homes()?;
-    copy_plan(&held(&session), &homes, &file, &to)
-}
-
-#[tauri::command(async)]
-pub fn agent_rule_copy(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    to: String,
-    seen: String,
-) -> Answer<docs::Doc> {
-    let homes = homes()?;
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    let made = rule_copied(&mut session, &homes, &file, &to, &seen)?;
-    let mut ledger = Ledger::open(session.paths.data(), &super::agents_sync::here());
-    round_now(&session, &homes, &mut ledger);
-    Ok(made)
 }

@@ -73,7 +73,7 @@ What you can choose, and what each implies:
 | **A document you share by link through Folio** | Whoever has the link. Folio holds the document sealed and cannot read what is in it, but sees what [Sharing by link](#sharing-by-link) lists |
 | **What you keep in Agents** | The same as your other documents, plus, while it syncs, each assistant whose files Tisty writes, and whatever service that assistant talks to — even one you never let in. See [Your assistants' files, in Agents](#your-assistants-files-in-agents) |
 | **A task you save to your calendar** | Google or Microsoft, under their terms and their jurisdiction, when the calendar is theirs; with Apple Calendar, the Calendar app on your Mac and whatever account it keeps that calendar in. Only the task you pressed the button on, and only what [Saving a task to your calendar](#saving-a-task-to-your-calendar) lists |
-| **A document you share through a plugin instead of Folio** (once plugins can be installed) | The servers that plugin named and you approved, under that plugin's terms. Tisty does not seal it for them, and Folio's limits do not apply. See [Plugins](#plugins) |
+| **A document you share through a plugin instead of Folio** (once plugins made by others can be installed) | The servers that plugin named and you approved, under that plugin's terms. Tisty does not seal it for them, and Folio's limits do not apply. See [Plugins](#plugins) |
 
 With a folder, Tisty only ever reads and writes local paths. It has no network
 code for it, no credentials, and no idea which provider — if any — is behind the
@@ -208,6 +208,13 @@ visible instead of making it for you.
   document or on a task's page is written as you type to `private/drafts/` on
   this computer, so a crash keeps it. A draft goes once its words are saved,
   and a document's goes too when the document leaves the trash for good. It is
+  never synced, backed up, put in a parcel or shared by link.
+- **What you write in the Diary and have not sent** — the words in the box on
+  top of the Diary, and whether they are a note, are kept as you type in
+  `private/addon-store/diary.json` on this computer, so leaving the Diary or
+  closing Tisty does not lose them. It is one draft for the whole Diary, of up
+  to 64 KB, and it is not encrypted. It goes once you send it or empty the box,
+  or when you remove the Diary plugin, and stays if you turn it off. It is
   never synced, backed up, put in a parcel or shared by link.
 - **Words a save refused** — if a document got locked or too long while you
   were writing, or a table's change came after you left its page or while that
@@ -606,9 +613,9 @@ megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
 be, and nothing is asked for.
 
-The community's directory of plugins, once installing them is offered, asks for
-nothing until you press a button in it; what each button asks for is in
-[Plugins](#plugins).
+The community's directory of plugins, once plugins made by others can be
+installed, asks for nothing until you press a button in it; what each button
+asks for is in [Plugins](#plugins).
 
 **No installer is downloaded or installed unless you ask for it**: by pressing the
 button, or by turning on **Install updates automatically** once. What the daily
@@ -899,17 +906,19 @@ What travels, and what stays:
 Turning it off loses nothing. You can pause one assistant, or **Stop syncing**
 for the whole folder; either way Tisty neither opens nor writes those files on
 its own: they stay as its last write left them, and your documents stay in
-Tisty. A pause belongs to this computer, like the yes. Deleting a rule or skill
-from Agents asks once, right then, whether to take it away from the assistants
-Tisty wrote it for: **Take away too** deletes each file after a backup, and
-**Only from Tisty** leaves them and notes them on this computer, listed with
-**Review** in Settings › Agents › Agents folder. A copy changed outside, or one
-a paused assistant reads, stays and is asked about apart. When a rule
-leaves Agents any other way, or is deleted on another computer, Tisty asks here
-before deleting its file. Short of those answers Tisty never empties or deletes
-an assistant's file, apart from its own skills' copies, below, and what a WSL
-distro no longer gets, above. The help page
-[The Agents folder](https://www.tisty.app/docs/agents-folder/) tells each step.
+Tisty. A pause belongs to this computer, like the yes. Turning the Agents
+plugin off, in Settings › Plugins, also stops Tisty from writing those files
+until you turn it on again. Deleting a rule or skill from Agents asks once,
+right then, whether to take it away from the assistants Tisty wrote it for:
+**Take away too** deletes each file after a backup, and **Only from Tisty**
+leaves them and notes them on this computer, listed with **Review** in Settings
+› Agents › Agents folder. A copy changed outside, or one a paused assistant
+reads, stays and is asked about apart. When a rule leaves Agents any other way,
+or is deleted on another computer, Tisty asks here before deleting its file.
+Short of those answers Tisty never empties or deletes an assistant's file,
+apart from its own skills' copies, below, and what a WSL distro no longer gets,
+above. The help page [The Agents
+folder](https://www.tisty.app/docs/agents-folder/) tells each step.
 
 ## Tisty's own skills
 
@@ -1113,42 +1122,39 @@ happens on its own:
   done, yours too — which marks it for you and closes nothing; its account goes
   into that task's journal, and the branch and pull request, when it names
   them, are kept with that task, and both travel with it like any note — ask
-  you to reopen a task closed as done, with its reason written into that
-  task's journal, which travels like any note, while the task stays closed
-  until you press **Reopen** or **Leave closed**, work
-  any task the way it works a document, write a
-  document, write one again whole, mark a document that had its day for you to
-  delete, archive or keep, put one away or bring it back when you ask, jot
-  ideas on your Ideas sheet and mark the old ones the same way, keep a copy of a
-  file you point it at, and read what is already there, including the text of a
-  text file attached to a note of a task it may read. It may also copy such a
-  task's page and the files on its notes, or a document, out to Downloads,
-  Documents, Pictures, the desktop or the temporary folder; what it reads or
-  copies of an attachment comes only from the files Tisty keeps, never from
-  elsewhere on your disk. Writing a document
-  in Agents only leaves a proposal: nothing reaches the files your assistants
-  read until you approve it on the document's card, and then only on the
-  computers where Agents syncs and you applied it. It may not
-  close, reopen or delete anything, tick a step of yours or finish a task of yours,
-  move a day you set, reach a task you hid, or read more of one you dropped
-  than its title, its day and the reason noted, which it gets only as your
-  decision not to do it — where you linked either, it reads «a task out of
-  sight», and your link comes back intact if it
-  rewrites that document — read your diary until you open it
-  to agents from the Diary itself, change what you wrote in it once you do —
-  open, it only adds to the end of today, signed, and makes the month's page if
-  today has none — or start a diary where there is none, or
+  you to reopen a task closed as done, with its reason written into that task's
+  journal, which travels like any note, while the task stays closed until you
+  press **Reopen** or **Leave closed**, work any task the way it works a
+  document, write a document, write one again whole, mark a document that had
+  its day for you to delete, archive or keep, put one away or bring it back
+  when you ask, jot ideas on your Ideas sheet and mark the old ones the same
+  way, keep a copy of a file you point it at, and read what is already there,
+  including the text of a text file attached to a note of a task it may read.
+  It may also copy such a task's page and the files on its notes, or a
+  document, out to Downloads, Documents, Pictures, the desktop or the temporary
+  folder; what it reads or copies of an attachment comes only from the files
+  Tisty keeps, never from elsewhere on your disk. Writing a document in Agents
+  only leaves a proposal: nothing reaches the files your assistants read until
+  you approve it on the document's card, and then only on the computers where
+  Agents syncs and you applied it. It may not close, reopen or delete anything,
+  tick a step of yours or finish a task of yours, move a day you set, reach a
+  task you hid, or read more of one you dropped than its title, its day and the
+  reason noted, which it gets only as your decision not to do it — where you
+  linked either, it reads «a task out of sight», and your link comes back
+  intact if it rewrites that document — read your diary until you open it to
+  agents, from the Diary itself or in Settings › Agents, change what you wrote
+  in it once you do — open, it only adds to the end of today, signed, and makes
+  the month's page if today has none — or start a diary where there is none, or
   take files from anywhere but Downloads, Documents, Pictures, the desktop and
   the temporary folder. The diary's door holds on Tisty 1.48 or later, so the
   Diary does not start one while a computer of yours runs an older version, and
   once one exists a computer on an older version stops syncing before it
-  receives it.
-  Bringing a markdown file in copies what that file's text points at, and only
-  what sits in that file's own folder or below it, so what leaves your disk is
-  bounded by the file you named rather than by what its text asks for. To
-  replace a whole document it has to send back the print it read that document
-  at, so what you wrote while it was thinking cannot be taken. What it reads
-  comes back without the paths of your disk.
+  receives it. Bringing a markdown file in copies what that file's text points
+  at, and only what sits in that file's own folder or below it, so what leaves
+  your disk is bounded by the file you named rather than by what its text asks
+  for. To replace a whole document it has to send back the print it read that
+  document at, so what you wrote while it was thinking cannot be taken. What it
+  reads comes back without the paths of your disk.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you
   like, in the agent you choose. Each one helps your agents in its own way,
   like reminding them to finish tasks, update documents or leave in Tisty what
@@ -1252,14 +1258,24 @@ and **Stop it** closes it whenever you like.
 
 ## Plugins
 
-Installing plugins is not offered yet. What follows is what already holds for
-the ones that will come, and for Tisty's own.
+Tisty comes with five plugins of its own, turned on: Agents, Brainsty,
+Diagrams, Diary and Ideas. They come with all their permissions already given,
+and none of them asks for the one to connect to the internet. In Settings ›
+Plugins you see those permissions, take any of them back, and turn each plugin
+off or remove it. Removing one deletes what it had saved, never your tasks or
+documents, and an update does not bring it back. One you install again shows
+you its permissions first, with the optional ones left for you to mark. If a
+new version of one asks for a new permission, even an optional one, it stays
+closed until you answer. Plugins made by others cannot be installed yet. What
+follows holds for Tisty's
+own and for the ones that will come.
 
 - **A plugin reaches only the servers you approved.** It runs in a frame of its
-  own, on Windows or on macOS 15.5 or later, under a policy that lets it load
-  and fetch nothing but its own package's files, from your disk. WebRTC is
-  blocked in that frame and in any frame it makes, since that policy does not
-  govern it. A plugin may declare the hosts it would talk to, behind the
+  own, under a policy that lets it load and fetch nothing but its own package's
+  files, from your disk. On a Mac older than macOS 15.5, where WebKit lets a
+  frame hint at a connection, only Tisty's own run, and they hint at none.
+  WebRTC is blocked in that frame and in any frame it makes, since that policy
+  does not govern it. A plugin may declare the hosts it would talk to, behind the
   `network.fetch` permission; with your yes, Tisty sends its requests for it, over
   `https` and to those hosts alone, never to this computer or your own network,
   and follows a redirect only to another of them. Your router's own address on
@@ -1302,20 +1318,21 @@ the ones that will come, and for Tisty's own.
   settings, the key stays here but is sent nowhere until you give it back.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
-  you approved for it. Locked and archived documents need a permission of
-  their own. Your diary stays out of every reach, the whole store and the
-  folder that holds it included, unless you approve the diary itself. A plugin
-  may ask for the AGENTS folder alone, and that is the folder Tisty keeps for
-  assistants on each computer, never another one with that name. The
-  links between tasks and documents show it only what those reads already
-  reach. The same reads let it search, with Tisty's own search and among those
-  alone: a task is found by its title, description, tags, steps and page, never
-  by its notes, which those reads do not give. It is never told that anything
-  else matched. With `ui.blocks` too, it may list the blocks of its own
-  languages in those documents, never in an archived one. A task's page is a
-  document, so it takes both reads. A command of a plugin, or a view of its own
-  as you open it, learns which task or document you have open only when it may
-  read it.
+  you approved for it. Locked and archived documents need a permission of their
+  own. Your diary stays out of every reach, the whole store and the folder that
+  holds it included, unless you approve the diary itself. Of Tisty's own, Diary
+  adds what you write in it to today and is never given the words of your days,
+  and Ideas only adds to today the idea you send there. A plugin may ask for
+  the AGENTS folder alone, and that is the folder Tisty keeps for assistants on
+  each computer, never another one with that name. The links between tasks and
+  documents show it only what those reads already reach. The same reads let it
+  search, with Tisty's own search and among those alone: a task is found by its
+  title, description, tags, steps and page, never by its notes, which those
+  reads do not give. It is never told that anything else matched. With
+  `ui.blocks` too, it may list the blocks of its own languages in those
+  documents, never in an archived one. A task's page is a document, so it takes
+  both reads. A command of a plugin, or a view of its own as you open it, learns
+  which task or document you have open only when it may read it.
 - **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
   languages and is handed the words of each of those, never the document's title
   nor anything else in it. That holds also where it may not read the document,
@@ -1470,6 +1487,11 @@ the ones that will come, and for Tisty's own.
   Tisty's own window for bringing rules, skills and memories into Tisty. You
   pick them there. The plugin names no file and is told of none, only how many
   came in. It cannot open it until you have turned Agents on yourself.
+- **When you say no.** One of Tisty's own that asks to change your files, bring
+  them in or run something asks again the next time you press its button: a no
+  counts for that time alone. One made by others does not ask again for the same
+  change or the same script until Tisty opens again, and after three noes in a
+  row it asks for none until then.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
@@ -1510,13 +1532,12 @@ the ones that will come, and for Tisty's own.
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
   them.
-- **The community's directory.** Settings › Plugins opens a list of the plugins
-  others publish. No version asks for that list yet: until Tisty ships the keys
-  that verify it, its button only answers that there is nothing to update. From
-  then on, opening it reads the copy kept in `private/plugins/` on this computer,
-  never synced, and searching it happens here, so what you look for goes nowhere.
-  It stays empty, and nothing in it can be installed, until you turn on **Allow
-  community plugins**. Only two buttons ask the network:
+- **The community's directory.** No version shows it or asks for it yet. When
+  one does, Settings › Plugins will open a list of the plugins others publish.
+  Opening it reads the copy kept in `private/plugins/` on this computer, never
+  synced, and searching it happens here, so what you look for goes nowhere. It
+  stays empty, and nothing in it can be installed, until you turn on **Allow
+  community plugins**. Only these buttons ask the network:
   - **Update the directory** reads
     `https://github.com/rgment-dev/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
@@ -1527,11 +1548,12 @@ the ones that will come, and for Tisty's own.
     first says which versions were withdrawn too: Tisty compares them with what
     you have installed on this computer alone, and pauses one withdrawn for
     security or for breaking the terms until you choose.
-  - **Install** reads the package at the address the signed directory gives for
-    that plugin, which may be its author's own server, and its signature at that
-    same address with `.seal.json` added. What it asks to do is shown after that,
-    and nothing is installed until you approve it. One of Tisty's own is installed
-    from the copy that came with Tisty, and asks nothing of the network.
+  - **Install**, and **Update** on one with a newer version, read the package at
+    the address the signed directory gives for that plugin, which may be its
+    author's own server, and its signature at that same address with
+    `.seal.json` added. What it asks to do is shown after that, and nothing is
+    installed until you approve it. One of Tisty's own is installed from the copy
+    that came with Tisty, and asks nothing of the network.
 
   Whoever answers sees this computer's network address and `tisty/<version>`,
   and for a package, which plugin was asked for. GitHub hands a release's files

@@ -228,16 +228,12 @@ describe("what an assistant proposed", () => {
     });
   });
 
-  it("is one press away over notes, ideas and a plugin's page", async () => {
+  it("is one press away over a page that a plugin draws, of ideas or of its own", async () => {
     const back = async (name: string) => {
       fireEvent.click(await screen.findByRole("button", { name }));
       expect(await seen()).toBeTruthy();
       cleanup();
     };
-    ipc.rule = ruled("view: notes\n");
-    render(docs());
-    await back(t("notesAsText"));
-
     ipc.rule = ruled("kind: board/recipe\n");
     ipc.sheet = own("board/recipe");
     setOpen([sheets("board/recipe")]);
@@ -251,11 +247,13 @@ describe("what an assistant proposed", () => {
     await back(t("pluginSheetPlain"));
   });
 
-  it("is one press away over ideas that no plugin draws", async () => {
-    ipc.rule = ruled("view: notes\nbrainstorm: on\n");
-    render(docs());
-    fireEvent.click(await screen.findByRole("button", { name: t("notesAsText") }));
-    expect(await seen()).toBeTruthy();
+  it("is in sight over notes and ideas that no plugin draws, with nothing to press", async () => {
+    for (const front of ["view: notes\n", "view: notes\nbrainstorm: on\n"]) {
+      ipc.rule = ruled(front);
+      render(docs());
+      expect(await seen()).toBeTruthy();
+      cleanup();
+    }
   });
 });
 

@@ -9,7 +9,7 @@ interface Props {
   readonly onPick: (id: string | null) => void;
 }
 
-// Asked while a plugin that is not Tisty's own may draw them. Without Tisty's own open, Tisty itself is one to choose.
+// Asked while a plugin that is not Tisty's own may draw them. Without Tisty's own open, nobody is one to choose.
 export default function MermaidPicker({ plugins, working, onPick }: Props) {
   const able = plugins.filter((one) => one.drawsMermaid);
   const drawing = blocksOf(plugins).find((one) => one.item.language === MERMAID)?.plugin.id;

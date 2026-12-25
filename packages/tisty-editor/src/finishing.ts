@@ -113,12 +113,15 @@ const diagramsIn = async (page: Document, draw: Draw) => {
 const languageOf = (code: Element) =>
   [...code.classList].find((one) => one.startsWith("language-"))?.slice("language-".length) ?? "";
 
-export const fencesIn = (page: ParentNode) =>
-  [...page.querySelectorAll("figure.code > pre > code[class*='language-']")].map((code) => ({
+/** The fences of a page; with `asWords`, its diagrams too, which Tisty leaves for a plugin to draw. */
+export const fencesIn = (page: ParentNode, asWords = false) => {
+  if (asWords) fencesAsCode(page);
+  return [...page.querySelectorAll("figure.code > pre > code[class*='language-']")].map((code) => ({
     figure: code.closest("figure") as Element,
     language: languageOf(code),
     source: code.textContent ?? "",
   }));
+};
 
 const apart = () => {
   const held = document.createElement("iframe");

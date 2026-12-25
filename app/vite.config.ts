@@ -8,7 +8,6 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defines, OVERRIDE, parseFlags, turnedOn } from "./src/flagsFile";
 import { fromShared, sharedLibraries } from "./scripts/sharedLibraries";
-import { globeShaders } from "./src/ui/brainsty/globeShader";
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -93,11 +92,14 @@ const lightViewer: Plugin = {
   },
 };
 
-export default defineConfig(async ({ command }) => ({
-  resolve: { alias: { "@locales": locales } },
+export default defineConfig(async () => ({
+  resolve: {
+    alias: { "@locales": locales },
+    // The check of a plugin leaves a React of its own beside it, and a test that draws its code would run on two.
+    dedupe: ["react", "react-dom", "@xyflow/react"],
+  },
   define: defines(flags),
-  plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" }), fromShared(), sharedLibraries()],
-  optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
+  plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, fromShared(), sharedLibraries()],
   build: {
     rolldownOptions: {
       output: {

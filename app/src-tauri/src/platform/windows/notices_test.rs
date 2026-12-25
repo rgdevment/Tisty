@@ -1,5 +1,4 @@
 use super::{NAMED, joined, page, ticks, toast, urgent_on};
-#[cfg(tisty_flag = "plugins")]
 use super::{NotificationSetting, Shows, plugins};
 use crate::booking::Ring;
 
@@ -112,7 +111,6 @@ fn the_name_toasts_go_out_under_is_the_app_s_own() {
     assert!(config.contains(&format!("\"identifier\": \"{NAMED}\"")));
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_plugin_s_notice_stays_text_with_no_address_no_sound_and_no_urgency() {
     let page = super::plugins::toast(&crate::platform::Notice {
@@ -137,7 +135,6 @@ fn a_plugin_s_notice_stays_text_with_no_address_no_sound_and_no_urgency() {
     assert!(super::loaded(&page).is_ok());
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_program_windows_never_heard_from_may_show_its_first_notice_and_one_turned_off_may_not() {
     assert_eq!(plugins::shows(None), Shows::Yes);

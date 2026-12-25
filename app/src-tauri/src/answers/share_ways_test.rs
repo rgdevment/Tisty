@@ -121,7 +121,6 @@ fn a_plugin_called_folio_is_not_taken_for_folio() {
     assert_eq!(code_of(answer), UNAVAILABLE);
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn only_the_open_plugins_approved_to_share_and_to_reach_a_host_are_offered_by_id() {
     use tisty_plugin::manifest::Reach;
@@ -312,7 +311,6 @@ fn a_text_goes_only_while_its_message_fits_the_bridge() {
     assert!(!fits(&"\n".repeat(LONGEST_TEXT / 2)));
 }
 
-#[cfg(tisty_flag = "plugins")]
 fn a_doc(state: &mut State, diary: bool, brainstorm: bool) -> String {
     use tisty_core::Op;
     use tisty_core::event::{DeviceId, DocAdd, Event, Said};
@@ -347,7 +345,6 @@ fn a_doc(state: &mut State, diary: bool, brainstorm: bool) -> String {
 }
 
 // The stricter of the two words closes: sharing it is handing it over, and the plugin may not take it.
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_may_see_it() {
     use tisty_core::api::documents::policy::{Plugins, Policy, Share};
@@ -383,7 +380,6 @@ fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_m
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is() {
     use tisty_core::Op;
@@ -441,7 +437,6 @@ fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is(
     );
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_type_the_person_keeps_from_plugins_goes_to_none_and_one_kept_to_its_own_only_to_it() {
     use tisty_core::api::documents::policy::{Plugins, Policy};

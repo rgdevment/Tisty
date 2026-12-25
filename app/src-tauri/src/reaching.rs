@@ -266,20 +266,17 @@ pub fn seed_secrets(scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {
 }
 
 /// What a person gave a plugin to send: beside the tokens, so leaving takes it as it takes them.
-#[cfg(tisty_flag = "plugins")]
 pub fn plugin_secrets() -> Result<Arc<dyn Secrets>, Hitch> {
     secrets_in(Shelf::Tokens, "plugin-secrets")
 }
 
 /// Where it is noted which ones there are. Beside them where an install seals them for itself, so two that share the
 /// person's folder never note each other's.
-#[cfg(tisty_flag = "plugins")]
 pub fn plugin_secrets_noted(private: &Path) -> PathBuf {
     noted_in(noted_beside(), private)
 }
 
 // Each folder of Tisty apart, as a sandbox lets go of its own and of no other's.
-#[cfg(tisty_flag = "plugins")]
 fn noted_in(beside: Option<PathBuf>, private: &Path) -> PathBuf {
     match beside {
         Some(folder) => folder.join(attach::printed(private.as_os_str().as_encoded_bytes())),
@@ -287,14 +284,14 @@ fn noted_in(beside: Option<PathBuf>, private: &Path) -> PathBuf {
     }
 }
 
-#[cfg(all(tisty_flag = "plugins", not(test)))]
+#[cfg(not(test))]
 fn noted_beside() -> Option<PathBuf> {
     use crate::platform::{Current, Vault};
 
     Current.noted()
 }
 
-#[cfg(all(tisty_flag = "plugins", test))]
+#[cfg(test)]
 fn noted_beside() -> Option<PathBuf> {
     None
 }

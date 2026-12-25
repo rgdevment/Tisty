@@ -401,7 +401,6 @@ pub struct Carried {
     verbatim: Option<bool>,
 }
 
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn planned_from_an_idea(
     state: &tisty_core::State,
     text: &str,
@@ -434,7 +433,6 @@ pub(crate) fn planned_from_an_idea(
     Ok(tisty_core::api::tasks::capture::plan(state, draft)?)
 }
 
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn from_an_idea(
     session: &mut Session,
     text: &str,

@@ -101,12 +101,14 @@ La más nueva va primero.
 - Para cambiarla de lugar, arrástrala por su borde sobre otra nota. Queda en ese lugar.
 - También puedes presionar `Alt` (`Ctrl` + `Alt` en un Mac) y una flecha sobre ella.
 - Al moverla, sigue tan torcida como estaba.
+- Se guarda sola. Con `Ctrl`/`⌘` + `S` la guardas al momento, y la hoja dice **Guardado**.
+- Para leerla sin cambiar nada, usa el modo de lectura: `Ctrl`/`⌘` + `Shift` + `R`.
 
 **Ordénalas después**
 
 Cada nota tiene dos botones:
 
-- **Anexar a un documento** la agrega al final del documento que elijas. Queda como la misma nota adhesiva, con su fecha y su color, junto al texto.
+- **Anexar a un documento** la agrega al final del documento que elijas. Queda como la misma nota adhesiva, con su fecha y su color, junto al texto. También la lleva al [Diario](#diario), en hoy o en otro día.
 - **Convertir en tarea** la guarda como tarea. Se lee como cualquier captura rápida, con sus fechas, listas y etiquetas.
 
 En los dos casos, la idea sale de la hoja.
@@ -136,9 +138,14 @@ Junto a Ideas, la Biblioteca muestra cuántas esperan todavía.
 - Cada idea queda escrita en él como una nota adhesiva `[!IDEA]`, con su fecha y su color. Es la misma nota que puede llevar cualquier documento.
 - La primera línea de cada `[!IDEA]` dice el día y el minuto en que llegó, y su color.
 - El color se elige al crearla y no cambia aunque la muevas.
-- **Ver Markdown** muestra el texto, solo para leer.
+- **Ver como Markdown** muestra el texto.
 - Una idea es texto suelto. Las tablas y los diagramas van en un documento propio.
-- Cualquier documento con `view: notes` en sus [propiedades](https://markdown.tisty.app/es/propiedades) se ve igual.
+- Cualquier documento con `view: notes` en sus [propiedades](https://markdown.tisty.app/es/propiedades) se ve igual. Si está bloqueado o archivado, se ve igual y solo se lee.
+
+**Lo dibuja el complemento Ideas**
+
+- Si se detiene o está en pausa, Tisty lo dice sobre el documento, con un botón para abrirlo otra vez. Mientras tanto, ves las notas en Markdown y puedes escribir en ellas.
+- Si lo apagas o lo quitas, tus ideas siguen ahí, en el mismo documento.
 
 ## Diario
 
@@ -160,6 +167,12 @@ Un día en el que no escribiste nunca aparece.
 1. En la Biblioteca, toca **Diario**. Se abre en hoy.
 2. Arriba ves el cuadro «¿Qué pasó hoy?». Escribe ahí.
 3. Guarda con `Ctrl`/`⌘` + `Enter` o con el botón redondo.
+
+**Si sales sin guardar, no pierdes lo que escribiste.** Queda en el cuadro como borrador, aunque cierres Tisty.
+
+- El borrador se queda en este equipo: no viaja a los otros.
+- Se borra cuando lo guardas o cuando vacías el cuadro.
+- Si el texto es demasiado largo para quedar como borrador, el cuadro te lo dice. Guárdalo antes de salir.
 
 **Diario en la Biblioteca abre hoy.** La primera vez en el año crea el libro de ese año y la página del mes. El día nace cuando escribes en él.
 Bajo la fila, los años y sus meses se abren como cualquier libro.
@@ -200,7 +213,7 @@ Sirve, por ejemplo, para una que un agente dejó en el día equivocado.
 **Desde cualquier parte**
 
 - En la captura rápida, `Tab` pasa de **Tarea** a **Idea** y después a **Diario**. **Diario** escribe en hoy sin abrir la ventana.
-- En una nota de Ideas, **Anexar a un documento** ofrece primero **Diario de hoy**.
+- En una nota de Ideas, **Anexar a un documento** ofrece primero **Diario de hoy**, y con **Otro día del diario…** eliges uno anterior.
 
 **Las tareas que terminaste ese día**
 
@@ -221,6 +234,11 @@ Ningún agente ve tu diario hasta que tú lo abres a los agentes.
 Abierto, un agente lo lee.
 Solo cuando se lo pides, agrega al final de hoy, o de un día pasado que nombres, bajo una línea con el minuto y su nombre.
 Nunca cambia lo que escribiste.
+
+**La caja de arriba es del complemento Diario**
+
+- Si se detiene o está en pausa, Tisty lo dice en ese lugar, con un botón para abrirlo otra vez. Mientras tanto, puedes leer tus días y corregir uno donde está.
+- Si lo apagas o lo quitas, tus años y sus meses se abren como documentos.
 
 **Si tienes varios equipos**
 

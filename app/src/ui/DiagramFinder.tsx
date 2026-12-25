@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { firstWords, kindName, kindOf, svgFor, titleOf } from "tisty-diagrams/read";
-import { drawing, matched } from "tisty-editor/read";
+import { firstWords, kindName, kindOf, titleOf } from "tisty-diagrams/read";
+import { matched } from "tisty-editor/read";
+import { diagramsEverywhere, type FoundDiagram } from "../api/documents";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { useAttended } from "../attended";
-import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";
 import type { Creating } from "../plugins/creating";
 import { MERMAID } from "../plugins/host";
@@ -25,11 +25,7 @@ const firstLine = (source: string) =>
 const named = (one: FoundDiagram) => titleOf(one.source) || firstWords(one.source);
 
 // Only the diagram being looked at is drawn: drawing every one at once would hold the list back.
-const usePreview = (
-  source: string | undefined,
-  language: string | undefined,
-  lent: readonly OpenPlugin[],
-) => {
+const usePreview = (source: string | undefined, language: string, lent: readonly OpenPlugin[]) => {
   const [shot, setShot] = useState<string | null>(null);
   useEffect(() => {
     if (source === undefined) return setShot(null);
@@ -43,13 +39,6 @@ const usePreview = (
         .catch(() => {
           if (live) setShot(null);
         });
-    if (!language) {
-      const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-      void shown(svgFor(source, darkNow(), false, font, drawing).then((one) => one.svg));
-      return () => {
-        live = false;
-      };
-    }
     setShot(null);
     const rested = setTimeout(() => {
       void shown(
@@ -71,12 +60,12 @@ export default function DiagramFinder({
   onPick,
   onError,
 }: Readonly<{
-  create?: Creating;
+  create: Creating;
   onPick: (source: string) => void;
   onError?: (problem: unknown) => void;
 }>) {
-  const language = create?.item.language;
-  const other = language !== undefined && language !== MERMAID;
+  const { language } = create.item;
+  const other = language !== MERMAID;
   const [found, setFound] = useState<FoundDiagram[] | null>(null);
   const [lends, setLends] = useState<LentIn>(() => () => lentAnywhere());
   const [word, setWord] = useState("");
@@ -86,10 +75,8 @@ export default function DiagramFinder({
   useEffect(() => {
     diagramsEverywhere(other ? language : undefined)
       .then(async (all) => {
-        if (language) {
-          const to = await lentIn([...new Set(all.map((one) => one.file))]);
-          setLends(() => to);
-        }
+        const to = await lentIn([...new Set(all.map((one) => one.file))]);
+        setLends(() => to);
         setFound(all);
       })
       .catch((problem) => {
@@ -99,7 +86,7 @@ export default function DiagramFinder({
   }, [onError, other, language]);
 
   const kindSaid = (one: FoundDiagram) =>
-    other ? (create?.item.title ?? "") : kindName(kindOf(one.source), locale());
+    other ? create.item.title : kindName(kindOf(one.source), locale());
   const called = (one: FoundDiagram) => (other ? firstLine(one.source) : named(one));
   const shown = (found ?? []).filter((one) =>
     matched(`${placed(one)} ${other ? "" : titleOf(one.source)} ${kindSaid(one)}`, word),

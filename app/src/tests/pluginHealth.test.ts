@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { BRAINSTY_PLUGIN } from "../officialPlugins";
 
 vi.mock("../api/plugins", () => ({
   pluginFailed: vi.fn(),
@@ -23,8 +22,7 @@ import {
   worked,
 } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
-import { useNativeBrain } from "../plugins/nativeBrain";
-import { tellWent } from "../plugins/went";
+import { tellWent, useWent } from "../plugins/went";
 
 const plugin = (id: string): OpenPlugin => ({
   id,
@@ -127,20 +125,20 @@ describe("reopened", () => {
   });
 
   it("hears with the list which officials the person turned off, and that they are back, with no restart", async () => {
-    const { result } = renderHook(() => useNativeBrain());
+    const { result } = renderHook(() => useWent("brainsty"));
     vi.mocked(officialsWent).mockResolvedValueOnce(["brainsty"]);
     await act(reopened);
-    expect(result.current).toBe(false);
+    expect(result.current).toBe(true);
 
     await act(reopened);
-    expect(result.current).toBe(BRAINSTY_PLUGIN);
+    expect(result.current).toBe(false);
   });
 
   it("keeps what it knew of them when Rust does not answer", async () => {
     tellWent(["brainsty"]);
     vi.mocked(officialsWent).mockRejectedValueOnce(new Error("no"));
     await reopened();
-    expect(renderHook(() => useNativeBrain()).result.current).toBe(false);
+    expect(renderHook(() => useWent("brainsty")).result.current).toBe(true);
   });
 
   it("stops nothing when every plugin with a frame is still listed", async () => {

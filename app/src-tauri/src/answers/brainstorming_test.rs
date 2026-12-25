@@ -27,11 +27,6 @@ fn jotted_held(
     jotting(session, alone, idea, title, at, roll)
 }
 
-fn filed_held(session: &mut Session, file: &str, idea: &str, heading: &str) -> Answer<()> {
-    let alone = tisty_core::docs::hold(&session.paths.docs()).unwrap();
-    filing(session, alone, file, idea, heading)
-}
-
 #[test]
 fn the_first_idea_makes_the_brainstorm_and_every_later_one_lands_in_it() {
     let (_tmp, mut session) = session();
@@ -121,70 +116,6 @@ fn a_locked_brainstorm_refuses_the_idea_rather_than_making_a_second() {
 
     assert_eq!(refused.code, "documentLocked");
     assert_eq!(session.state.docs.len(), 1, "no second brainstorm");
-}
-
-#[test]
-fn an_idea_filed_in_a_document_lands_at_its_end_and_leaves_the_rest_as_it_was() {
-    let (_tmp, mut session) = session();
-    let brainstorm = jotted_held(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
-    let made = tisty_core::docs::create(
-        &session.paths.docs(),
-        &session.config.device_id,
-        "# Recetas\n\nPan amasado.\n",
-    )
-    .unwrap();
-    session
-        .commit(Op::DocAdd {
-            id: ulid::Ulid::generate(),
-            d: tisty_core::event::DocAdd {
-                step_of: None,
-                wrote: None,
-                guest: false,
-                sown: false,
-                made: None,
-                by: None,
-                said: None,
-                file: made.id.clone(),
-                order: made.id.clone(),
-                folder: None,
-                page_of: None,
-                task_of: None,
-                edited: None,
-            },
-        })
-        .unwrap();
-
-    filed_held(
-        &mut session,
-        &made.id,
-        "  Probar con harina integral  ",
-        "2026-11-12 09:40 · yellow",
-    )
-    .unwrap();
-
-    assert_eq!(
-        body(&session, &made.id),
-        "# Recetas\n\nPan amasado.\n\n> [!IDEA] 2026-11-12 09:40 · yellow · right\n> Probar con harina integral\n"
-    );
-    assert!(
-        body(&session, &brainstorm.file).contains("una idea"),
-        "the brainstorm is left to the window"
-    );
-}
-
-#[test]
-fn an_idea_is_not_filed_in_a_document_that_is_not_there() {
-    let (_tmp, mut session) = session();
-
-    let refused = filed_held(
-        &mut session,
-        "nadie-0001",
-        "una idea",
-        "2026-11-12 09:40 · blue",
-    )
-    .unwrap_err();
-
-    assert_eq!(refused.code, "noSuchDoc");
 }
 
 #[test]

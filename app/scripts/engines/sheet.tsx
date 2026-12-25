@@ -64,8 +64,10 @@ Object.assign(window, {
   __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
 });
 
+const { drawnBy, pictured, tistyDrawsIt } = await import("./drawing.ts");
 const { default: Sheet } = await import("/src/ui/Sheet.tsx");
 const { useWholeKeys } = await import("/src/ui/wholeKeys.ts");
+const { guideFiles } = await import("/src/plugins/handed.ts");
 const { unnavigated } = await import("/src/unnavigated.ts");
 const { pageReach } = await import("/src/ui/editorReach.ts");
 const { pageActions } = await import("/src/editorActions.ts");
@@ -115,8 +117,10 @@ const open = async (doc: string, inline = false, shaping = false) => {
   const holder = document.createElement("div");
   holder.style.cssText = "display:flex;flex-direction:column;width:900px;height:760px";
   document.getElementById("root")?.append(holder);
+  const file = `case-${count}.md`;
+  guideFiles(tistyDrawsIt() ? [file] : []);
   root = createRoot(holder);
-  root.render(createElement(Held, { key: count, doc, inline, shaping, file: `case-${count}.md` }));
+  root.render(createElement(Held, { key: count, doc, inline, shaping, file }));
   const shownPage = () =>
     holder.querySelector("iframe")?.contentDocument?.querySelector(".page[contenteditable='true']");
   const until = Date.now() + 20_000;
@@ -124,6 +128,7 @@ const open = async (doc: string, inline = false, shaping = false) => {
     if (Date.now() > until) throw new Error("the sheet never opened a page to write on");
     await new Promise((done) => setTimeout(done, 20));
   }
+  await pictured(() => holder.querySelector("iframe")?.contentDocument);
 };
 
 const reached = () => pageActions(pageReach());
@@ -131,6 +136,7 @@ const reached = () => pageActions(pageReach());
 Object.assign(window, {
   engines: {
     open,
+    drawnBy,
     reached: () => reached().map((one) => one.key),
     reachedFromAField: () => {
       const field = document.createElement("input");

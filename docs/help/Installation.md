@@ -74,6 +74,8 @@ Tisty asks up to four things:
 3. **What should Tisty call you?**: an optional alias to sign what you share. **Not now** skips it. It is not asked when the Tisty you join already has one.
 4. **Do you use AI agents?**: **Yes, turn them on** turns on listening, skills and hooks for the agents it finds on this computer. **No, thanks** leaves them as they are. You can change it whenever you want in **Settings › Agents**.
 
+Before the last one it shows you the five [[plugins|Plugins]] it comes with, already on.
+
 Then it **writes you a guide**. When it is there, a notice at the bottom right says **The guide is ready**: press **Open it** to read it.
 There is one exception: if the place you chose already holds your Tisty, it brings that instead.
 The guide is an ordinary document in your own store, in a folder of its own. It is yours: read it, edit it or throw it away.
@@ -86,7 +88,7 @@ Tisty starts with the computer and waits out of the way.
 ## Settings
 
 Click the gear at the foot of the sidebar. Settings opens on **Overview**, which tells you how everything stands, and **Search a setting** finds any setting by its name.
-Its ten pages, in four groups, are described one by one in [[Settings]].
+Its eleven pages, in four groups, are described one by one in [[Settings]].
 
 ## Updates
 

@@ -17,7 +17,6 @@ vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
-  PLUGINS: true,
 }));
 vi.mock("../api/plugins", async (original) => ({
   ...(await original<typeof import("../api/plugins")>()),
@@ -293,6 +292,83 @@ describe("a silence while Tisty's own share a process", () => {
     expect(host.openPlugins()).toBe(before);
     for (const id of ["kanban", "brainsty", "agents"])
       expect(frame.pluginAddress(id)).toBe(`${origin}/${id}/index.html`);
+  });
+});
+
+describe("when the process of a page ends", () => {
+  const listed = () => [community("kanban"), own("brainsty"), own("agents")];
+
+  it("opens all that shared it anew, each apart, and blames none", async () => {
+    const { host, health, frame } = await on("windows");
+    host.setOpen(listed());
+    const pages = [`${SHARED}/brainsty/index.html`, `${SHARED}/agents/card.html`];
+    health.held("brainsty", () => {}, { address: pages[0], shared: true });
+    health.held("agents", () => {}, { address: pages[1], shared: true });
+
+    await health.fell(pages);
+
+    expect(ipc.failed).not.toHaveBeenCalled();
+    expect(frame.pluginAddress("brainsty")).toBe(`${alone("brainsty")}/brainsty/index.html`);
+    expect(frame.pluginAddress("agents")).toBe(`${alone("agents")}/agents/index.html`);
+  });
+
+  it("tells it at once of one apart, even just after they parted, and once for all its pages", async () => {
+    const { host, health, frame } = await on("windows");
+    host.setOpen(listed());
+    const [stop, other] = [vi.fn(), vi.fn()];
+    const pages = ["index.html", "card.html"].map((one) => `${alone("agents")}/agents/${one}`);
+    health.held("agents", stop, { address: pages[0], shared: false });
+    health.held("agents", other, { address: pages[1], shared: false });
+    await health.failed("brainsty", "silent");
+    ipc.failed.mockResolvedValue("restored");
+    ipc.open.mockResolvedValue(listed());
+
+    await health.fell(pages);
+
+    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("agents", "fallen");
+    expect(stop).toHaveBeenCalledOnce();
+    expect(other).toHaveBeenCalledOnce();
+    expect(frame.pluginAddress("agents")).toMatch(movedTo("agents"));
+  });
+
+  it("asks a page inside a document only when the engine names none, or one of its own origin", async () => {
+    const { host, health } = await on("windows");
+    host.setOpen(listed());
+    const call = vi.fn(async () => null);
+    const bridge = { heard: true, stopped: false, usedAt: 0, call, stop: vi.fn() };
+    const address = `${alone("kanban")}/kanban/block.html`;
+    health.held("kanban", () => {}, { address, shared: false, nested: true, bridge });
+
+    await health.fell([`${alone("agents")}/agents/index.html`]);
+    expect(call).not.toHaveBeenCalled();
+
+    await health.fell([`${alone("kanban")}/kanban/index.html`]);
+    expect(call).toHaveBeenCalledTimes(1);
+
+    await health.fell([]);
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(ipc.failed).not.toHaveBeenCalled();
+  });
+
+  it("knows one that moved out, and says nothing of a page that ended in another window", async () => {
+    const { host, health, frame } = await on("windows");
+    host.setOpen(listed());
+    health.stopAll("kanban");
+    const moved = frame.pluginAddress("kanban");
+    health.held("kanban", () => {}, { address: moved, shared: false });
+    health.held("agents", () => {});
+
+    await health.fell([
+      `${alone("agents")}/agents/index.html`,
+      `${SHARED}/brainsty/index.html`,
+      "",
+    ]);
+    expect(ipc.failed).not.toHaveBeenCalled();
+    expect(frame.pluginAddress("brainsty")).toBe(`${SHARED}/brainsty/index.html`);
+
+    await health.fell([moved]);
+
+    expect(ipc.failed).toHaveBeenCalledExactlyOnceWith("kanban", "fallen");
   });
 });
 

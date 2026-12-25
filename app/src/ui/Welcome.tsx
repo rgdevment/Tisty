@@ -18,7 +18,6 @@ import {
   syncState,
   wakeFor,
 } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { adopt, spokenTongues, t, tongueNow } from "../locales";
 import { folderAhead, saidPlainly } from "../refusal";
 import { causeSaid, lasts } from "../syncSaid";
@@ -36,16 +35,10 @@ interface Props {
 
 type Step = "tongue" | "copies" | "signing" | "plugins" | "agents";
 
-const STEPS: Step[] = [
-  "tongue",
-  "copies",
-  "signing",
-  ...(PLUGINS ? (["plugins"] as const) : []),
-  "agents",
-];
+const STEPS: Step[] = ["tongue", "copies", "signing", "plugins", "agents"];
 
 // The step after the alias, or after the copies for who already signs.
-const PRESENTED: Step = PLUGINS ? "plugins" : "agents";
+const PRESENTED: Step = "plugins";
 
 const TRIES = 3;
 
@@ -372,7 +365,7 @@ export default function Welcome({ onDone }: Props) {
       <WelcomeAgents
         at={at}
         steps={path}
-        onBack={PLUGINS ? () => setStep("plugins") : toAlias}
+        onBack={() => setStep("plugins")}
         onDone={() => void finish()}
       />
     );

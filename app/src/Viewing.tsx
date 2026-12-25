@@ -1,13 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Showing, viewShown } from "./core";
-import { PLUGINS } from "./featureFlags";
 import { adopt, t } from "./locales";
 import { pieceSave } from "./pieceWindow";
 import BlockWindow from "./plugins/BlockWindow";
 import PluginWindow from "./plugins/PluginWindow";
 import { saidPlainly } from "./refusal";
-import Diagramming from "./ui/drawing/Diagramming";
 import Menu from "./ui/Menu";
 import { modKey } from "./ui/macKeys";
 import Quill from "./ui/Quill";
@@ -19,7 +17,6 @@ import PiecePreview from "./ui/viewer/PiecePreview";
 import Stage, { type Preset } from "./ui/viewer/Stage";
 import WindowChrome from "./ui/WindowChrome";
 
-// A diagram's window is its own thing: none of the piece's state is set up for it.
 const DRAWN_PAUSE = 250;
 const SAVED_PAUSE = 700;
 
@@ -52,10 +49,8 @@ export default function Viewing() {
     [],
   );
 
-  if (shown?.kind === "diagram") return <Diagramming paper={shown.paper} source={shown.source} />;
-  if (PLUGINS && shown?.kind === "block") return <BlockWindow shown={shown} onAgain={look} />;
-  if (PLUGINS && shown?.kind === "plugin")
-    return <PluginWindow id={shown.id} permission={shown.permission} />;
+  if (shown?.kind === "block") return <BlockWindow shown={shown} onAgain={look} />;
+  if (shown?.kind === "plugin") return <PluginWindow id={shown.id} permission={shown.permission} />;
   return <Piece shown={shown} trouble={trouble} />;
 }
 

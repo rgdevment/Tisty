@@ -21,7 +21,6 @@ pub fn cut_off(config: &mut tauri::Config) {
         window.browser_accelerator_keys = BROWSER_KEYS;
         // Plugins run in the main window's page, and what is captured reaches them while it is out of sight: WebKit
         // would put a hidden page to sleep. Only macOS reads this.
-        #[cfg(tisty_flag = "plugins")]
         if window.label == "main" {
             window.background_throttling =
                 Some(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);

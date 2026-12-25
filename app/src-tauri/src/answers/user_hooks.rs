@@ -13,7 +13,6 @@ use tisty_core::api::mcp::hook_runs::{self, Call, Calls};
 use tisty_core::processes::Held;
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::platform::{Current, Tether};
 use crate::wiring::places::Place;
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
 use crate::{Answer, Refusal, Session, held, wiring};
@@ -509,19 +508,6 @@ pub(crate) fn unregistered(
     looked_at(session, file, at)
 }
 
-fn looked_in(session: &Session, file: &str, distro: &str) -> Answer<Vec<AgentHook>> {
-    let open = opened(session, file)?;
-    let (ledger, wsl) = ledger_at(session, Some(distro))?;
-    let place = wiring::hooks_place(Some(distro)).map_err(super::wired::stuck)?;
-    let (hook, asked) = running(ledger.hook_yes(file), wsl.as_deref()).unwrap_or_else(|| {
-        (
-            hook_of(&open.card, &open.trigger, wsl.as_deref()),
-            open.trigger.agents.as_slice(),
-        )
-    });
-    Ok(user_hooks::verify(&place, &hook, asked))
-}
-
 // What the agents' files hold is what the last yes wrote there, whatever the words say since.
 pub(super) fn running<'a>(
     yes: Option<&'a HookYes>,
@@ -583,19 +569,6 @@ pub(crate) fn trial(
         timeout: Duration::from_secs(u64::from(open.trigger.timeout)),
         reach: distro.map(reach_of).transpose()?,
     })
-}
-
-fn tried(trial: Trial) -> Answer<Tried> {
-    tried_held(trial, by_the_window())
-}
-
-// Cut short, or with Tisty gone, it takes all it started. Ended by itself it leaves it, as it will for the agent.
-fn by_the_window() -> Held<'static> {
-    Held {
-        stopped: &|| false,
-        tied: &|child| Current.tethered(child),
-        lets_go: true,
-    }
 }
 
 /// The same dry run, which its holder may stop.
@@ -855,43 +828,6 @@ pub fn agent_hook_register(
     distro: Option<String>,
 ) -> Answer<HookLook> {
     registered(&held(&session), &file, &print, distro.as_deref())
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_unregister(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    distro: Option<String>,
-    back: Option<bool>,
-) -> Answer<HookLook> {
-    // Asked nothing, the entries Tisty took out go back: none is ever left out with nothing running.
-    unregistered(
-        &held(&session),
-        &file,
-        distro.as_deref(),
-        back.unwrap_or(true),
-        None,
-    )
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_look_wsl(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    distro: String,
-) -> Answer<Vec<AgentHook>> {
-    looked_in(&held(&session), &file, &distro)
-}
-
-#[tauri::command(async)]
-pub fn agent_hook_try(
-    session: tauri::State<'_, Mutex<Session>>,
-    file: String,
-    print: String,
-    distro: Option<String>,
-) -> Answer<Tried> {
-    let trial = trial(&held(&session), &file, &print, distro.as_deref())?;
-    tried(trial)
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]

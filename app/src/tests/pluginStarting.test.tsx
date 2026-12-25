@@ -18,10 +18,6 @@ vi.mock("@tauri-apps/api/core", () => ({
     return ipc.refuse ? Promise.reject({ code: "unwritable" }) : Promise.resolve(null);
   },
 }));
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
 vi.mock("../plugins/frame", async (original) => ({
   ...(await original<typeof import("../plugins/frame")>()),
   mountPlugin: vi.fn((_into: HTMLElement, plugin: { id: string }) => {

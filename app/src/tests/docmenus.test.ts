@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentsState } from "../agentsSync";
 import type { Filed, Folded, Papers } from "../core";
 import { docChoices, folderChoices, type Hands, hereChoices, stageFor } from "../docMenus";
-import { PLUGINS } from "../featureFlags";
 import { AGENTS, hide, isHidden, showAll } from "../hiding";
 import { fill, t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
 import { placesRules, type Ruling } from "../places";
+import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { asksSure } from "../sure";
 import { TRASH_OPEN } from "../trashing";
 import type { Choice } from "../ui/Menu";
@@ -127,7 +127,7 @@ const hands = () => {
     papers,
     showing: doc.file,
     newDoc: vi.fn(),
-    newDiagram: vi.fn(),
+    newFrom: vi.fn(),
     bringIn: vi.fn(),
     makeFolderIn: vi.fn(),
     rename: vi.fn(),
@@ -184,14 +184,55 @@ describe("the menu of the documents themselves", () => {
     expect(h.parcels.packUp).toHaveBeenCalledWith([], "tisty");
   });
 
-  it("makes a diagram there and in a folder, unless that is left to a plugin and none does", () => {
+  it("keeps the choice of a new diagram while its plugin is shut, and says why when it does not open", async () => {
+    setOpen([]);
     const h = hands();
-    const more = pick(folderChoices(folder, h), "more").into?.choices ?? [];
+    const shut = pick(hereChoices(h, "f1"), "diagramShut");
+    expect(shut.label).toBe(t("newDiagram"));
 
-    for (const choices of [hereChoices(h, "f1"), hereChoices(h), more])
-      choices.find((one) => one.key === "newDiagram")?.onPick?.();
+    shut.onPick?.();
 
-    expect(h.newDiagram.mock.calls).toEqual(PLUGINS ? [] : [["f1"], [undefined], ["f1"]]);
+    await vi.waitFor(() => expect(h.failWith).toHaveBeenCalled());
+    expect(h.failWith.mock.calls[0][0]).toContain(
+      fill("pluginNotOpen", t("welcomePluginDiagrams")),
+    );
+    expect(h.newFrom).not.toHaveBeenCalled();
+  });
+
+  it("has no choice of a new diagram once the person turned its plugin off", () => {
+    setOpen([]);
+    tellWent(["diagrams"]);
+    expect(hereChoices(hands()).some((one) => one.key === "diagramShut")).toBe(false);
+    tellWent([]);
+  });
+
+  it("makes a new diagram with whichever other plugin draws them", () => {
+    setOpen([
+      {
+        id: "mermaid",
+        name: "Mermaid",
+        granted: ["ui.blocks"],
+        contributes: {
+          commands: [],
+          views: [],
+          bars: [],
+          blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+          create: [{ id: "flow", title: "New flow", language: "mermaid", starts: [] }],
+        },
+      },
+    ]);
+    const h = hands();
+    const choices = hereChoices(h, "f1");
+    setOpen([]);
+
+    expect(choices.some((one) => one.key === "diagramShut")).toBe(false);
+    const made = pick(choices, "create:mermaid/flow");
+    expect(made.mark).toBeUndefined();
+    made.onPick?.();
+    expect(h.newFrom).toHaveBeenCalledWith(
+      expect.objectContaining({ plugin: expect.objectContaining({ id: "mermaid" }) }),
+      "f1",
+    );
   });
 
   it("offers the trash only when something waits in it", () => {
@@ -246,7 +287,7 @@ describe("the menu of a folder", () => {
 });
 
 describe("the menu inside AGENTS", () => {
-  it.skipIf(!AGENTS_PLUGIN)("brings another agent file from the AGENTS folders alone", () => {
+  it("brings another agent file from the AGENTS folders alone", () => {
     const h = hands();
     h.papers = { folders: [folder, agentsRoot, agentsClaude], docs: [] } as unknown as Papers;
     const asked = vi.fn();
@@ -266,7 +307,7 @@ describe("the menu inside AGENTS", () => {
   };
   const keys = (choices: Choice[]) => choices.map((one) => one.key);
 
-  it.skipIf(!AGENTS_PLUGIN)("offers Sync, Look again and Hide on a brought Agents", () => {
+  it("offers Sync, Look again and Hide on a brought Agents", () => {
     const h = withRoot(hands());
     const choices = folderChoices(agentsRoot, h, "brought");
     expect(keys(choices)).toEqual(["agentsSync", "agentsRescan", "hide"]);
@@ -280,27 +321,24 @@ describe("the menu inside AGENTS", () => {
     expect(sent()).toEqual([]);
   });
 
-  it.skipIf(!AGENTS_PLUGIN)(
-    "offers only Stop syncing on an Agents that syncs, and on one whose stage is unknown",
-    async () => {
-      const h = withRoot(hands());
-      const choices = folderChoices(agentsRoot, h, "syncs");
-      expect(keys(choices)).toEqual(["agentsUnsync", "agentsRescan", "hide"]);
-      expect(keys(folderChoices(agentsRoot, h))).toEqual(["agentsUnsync", "agentsRescan", "hide"]);
-      const heard = vi.fn();
-      window.addEventListener("tisty:agents-changed", heard);
-      const stop = pick(choices, "agentsUnsync");
-      expect(stop.label).toBe("Stop syncing");
-      stop.onPick?.();
-      await flush();
-      window.removeEventListener("tisty:agents-changed", heard);
-      expect(calls).toEqual([{ cmd: "agents_turn", args: { assistant: null, on: false } }]);
-      expect(h.changed).toHaveBeenCalled();
-      expect(heard).toHaveBeenCalled();
-    },
-  );
+  it("offers only Stop syncing on an Agents that syncs, and on one whose stage is unknown", async () => {
+    const h = withRoot(hands());
+    const choices = folderChoices(agentsRoot, h, "syncs");
+    expect(keys(choices)).toEqual(["agentsUnsync", "agentsRescan", "hide"]);
+    expect(keys(folderChoices(agentsRoot, h))).toEqual(["agentsUnsync", "agentsRescan", "hide"]);
+    const heard = vi.fn();
+    window.addEventListener("tisty:agents-changed", heard);
+    const stop = pick(choices, "agentsUnsync");
+    expect(stop.label).toBe("Stop syncing");
+    stop.onPick?.();
+    await flush();
+    window.removeEventListener("tisty:agents-changed", heard);
+    expect(calls).toEqual([{ cmd: "agents_turn", args: { assistant: null, on: false } }]);
+    expect(h.changed).toHaveBeenCalled();
+    expect(heard).toHaveBeenCalled();
+  });
 
-  it.skipIf(!AGENTS_PLUGIN)("looks for agent files again from the Agents menu", () => {
+  it("looks for agent files again from the Agents menu", () => {
     const h = withRoot(hands());
     const heard = vi.fn();
     window.addEventListener("tisty:agents-rescan", heard);
@@ -319,29 +357,26 @@ describe("the menu inside AGENTS", () => {
     expect(keys(folderChoices(folder, h))).toContain("hide");
   });
 
-  it.skipIf(!AGENTS_PLUGIN)(
-    "offers inside Agents only a new document, another file, pausing, hiding and deleting",
-    () => {
-      const h = withRoot(hands());
-      h.papers = {
-        folders: [folder, agentsRoot, agentsClaude, agentsGlobal, ownFolder],
-        docs: [],
-      } as unknown as Papers;
-      const turning = ["newDoc", "agentsMore", "agentsTurn", "hide", "drop"];
-      const plain = ["newDoc", "agentsMore", "hide", "drop"];
-      expect(keys(folderChoices(agentsClaude, h, "syncs", lit()))).toEqual(turning);
-      expect(keys(folderChoices(ownFolder, h, "syncs", lit()))).toEqual(turning);
-      expect(keys(folderChoices(agentsGlobal, h, "syncs", lit()))).toEqual(plain);
-      expect(keys(folderChoices(agentsClaude, h, "brought", lit()))).toEqual(plain);
-      expect(keys(folderChoices(agentsClaude, h, "syncs", null))).toEqual(plain);
-      expect(keys(folderChoices(agentsClaude, h, null))).toEqual(plain);
-      const shelved = { ...agentsClaude, away: true, archived: true } as unknown as Folded;
-      const back = folderChoices(shelved, h, "brought");
-      expect(keys(back)).toEqual(["newDoc", "agentsMore", "hide", "away", "drop"]);
-      expect(pick(back, "away").off).toBe(false);
-      expect(pick(back, "newDoc").off).toBe(true);
-    },
-  );
+  it("offers inside Agents only a new document, another file, pausing, hiding and deleting", () => {
+    const h = withRoot(hands());
+    h.papers = {
+      folders: [folder, agentsRoot, agentsClaude, agentsGlobal, ownFolder],
+      docs: [],
+    } as unknown as Papers;
+    const turning = ["newDoc", "agentsMore", "agentsTurn", "hide", "drop"];
+    const plain = ["newDoc", "agentsMore", "hide", "drop"];
+    expect(keys(folderChoices(agentsClaude, h, "syncs", lit()))).toEqual(turning);
+    expect(keys(folderChoices(ownFolder, h, "syncs", lit()))).toEqual(turning);
+    expect(keys(folderChoices(agentsGlobal, h, "syncs", lit()))).toEqual(plain);
+    expect(keys(folderChoices(agentsClaude, h, "brought", lit()))).toEqual(plain);
+    expect(keys(folderChoices(agentsClaude, h, "syncs", null))).toEqual(plain);
+    expect(keys(folderChoices(agentsClaude, h, null))).toEqual(plain);
+    const shelved = { ...agentsClaude, away: true, archived: true } as unknown as Folded;
+    const back = folderChoices(shelved, h, "brought");
+    expect(keys(back)).toEqual(["newDoc", "agentsMore", "hide", "away", "drop"]);
+    expect(pick(back, "away").off).toBe(false);
+    expect(pick(back, "newDoc").off).toBe(true);
+  });
 
   it("pauses and resumes the assistant of the folder as its page does", async () => {
     const h = withRoot(hands());
@@ -705,7 +740,7 @@ describe("the menus of the folders and documents of the computers in Agents", ()
     expect(keys(docChoices(mineRule, h))).not.toContain("lock");
   });
 
-  it.skipIf(!AGENTS_PLUGIN)("leaves the folders inside Agents with the menu they had", () => {
+  it("leaves the folders inside Agents with the menu they had", () => {
     const h = inComputers();
     expect(keys(folderChoices(mineClaude, h, "syncs", lit()))).toEqual([
       "newDoc",

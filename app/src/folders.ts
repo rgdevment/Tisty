@@ -75,3 +75,18 @@ export function destinations(
       })),
   ];
 }
+
+/// A folder and all those below it.
+export const below = (folders: readonly Folded[], top: string): Set<string> => {
+  const all = new Set([top]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const one of folders)
+      if (one.parent && all.has(one.parent) && !all.has(one.id)) {
+        all.add(one.id);
+        grew = true;
+      }
+  }
+  return all;
+};

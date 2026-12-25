@@ -12,11 +12,6 @@ const ipc = vi.hoisted(() => ({
   asked: [] as string[],
 }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: false,
-}));
-
 // Each answer comes on a later turn, as from the core, so what a change sets off is not drawn in one batch.
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {

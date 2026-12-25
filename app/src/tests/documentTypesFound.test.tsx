@@ -5,11 +5,6 @@ import Found from "../ui/Found";
 
 const ipc = vi.hoisted(() => ({ types: [] as unknown[] }));
 
-vi.mock("../featureFlags", async (real) => ({
-  ...(await real<typeof import("../featureFlags")>()),
-  PLUGINS: true,
-}));
-
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) =>
     Promise.resolve(

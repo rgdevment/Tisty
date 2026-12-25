@@ -14,7 +14,7 @@ import BlockHeader, { type Pressed } from "./BlockHeader";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { commanded, handWhile, oneGesture } from "./gesture";
-import { answered, PING_METHOD, stopAll } from "./health";
+import { answered, hearsFalls, PING_METHOD, stopAll } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
 import { givesTheKeys } from "./keysKept";
@@ -323,6 +323,8 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       frame.stop();
     };
   }, [shown.window, shown.language, shown.asks, shown.source, documentTitle, blockTitle, plugin]);
+
+  useEffect(() => hearsFalls(), []);
 
   useEffect(() => {
     const heard = onToldHere("pluginItems", () => void readItems());

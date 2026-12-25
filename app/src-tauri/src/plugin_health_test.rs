@@ -51,7 +51,7 @@ fn a_plugin_keeps_its_place_until_its_third_failure_in_a_row_and_then_leaves_bri
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
         assert_eq!(said, Told::Again);
@@ -62,7 +62,7 @@ fn a_plugin_keeps_its_place_until_its_third_failure_in_a_row_and_then_leaves_bri
         cache.path(),
         &approved,
         Some(&live),
-        "kanban-board",
+        ("kanban-board", "main"),
         Fault::Silent,
     );
 
@@ -85,13 +85,53 @@ fn a_mark_names_the_fault_that_stopped_it_and_keeps_the_others() {
     ] {
         let (approved, live) = opened(id);
         for _ in 0..FAILURES_BEFORE_STOP {
-            told(&warding, cache.path(), &approved, Some(&live), id, fault);
+            told(
+                &warding,
+                cache.path(),
+                &approved,
+                Some(&live),
+                (id, "main"),
+                fault,
+            );
         }
     }
 
     let kept = marks(cache.path());
     assert_eq!(kept.stopped("kanban-board"), Some(Fault::Flooded));
     assert_eq!(kept.stopped("calendar-view"), Some(Fault::Navigated));
+}
+
+#[test]
+fn one_whose_process_ends_twice_is_stopped_and_marked_as_one_that_does_not_answer() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    let fell = |id, window, (approved, live): &(Approved, Live)| {
+        told(
+            &warding,
+            cache.path(),
+            approved,
+            Some(live),
+            (id, window),
+            Fault::Fallen,
+        )
+    };
+
+    let kanban = opened("kanban-board");
+    assert_eq!(fell("kanban-board", "main", &kanban), Told::Restored);
+    assert_eq!(marks(cache.path()).stopped("kanban-board"), None);
+    assert_eq!(fell("kanban-board", "main", &kanban), Told::Stopped);
+    assert!(kanban.0.record("kanban-board").is_none());
+    assert_eq!(
+        marks(cache.path()).stopped("kanban-board"),
+        Some(Fault::Silent)
+    );
+
+    let ideas = opened("ideas");
+    assert_eq!(fell("ideas", "main", &ideas), Told::Restored);
+    assert_eq!(fell("ideas", "block-1", &ideas), Told::Restored);
+    assert!(ideas.0.record("ideas").is_some());
+    assert_eq!(fell("ideas", "main", &ideas), Told::Stopped);
+    assert!(ideas.0.record("ideas").is_none());
 }
 
 #[test]
@@ -107,7 +147,7 @@ fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
             cache.path(),
             &approved,
             Some(&live),
-            "brainsty",
+            ("brainsty", "main"),
             Fault::Silent,
         ));
     }
@@ -130,7 +170,7 @@ fn where_no_frame_is_served_a_stop_still_leaves_the_bridge_and_is_marked() {
             cache.path(),
             &approved,
             None,
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Unreadable,
         );
     }
@@ -160,7 +200,7 @@ fn a_plugin_turned_on_again_in_the_same_run_starts_from_no_failures() {
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
     }
@@ -171,7 +211,7 @@ fn a_plugin_turned_on_again_in_the_same_run_starts_from_no_failures() {
         cache.path(),
         &approved,
         Some(&live),
-        "kanban-board",
+        ("kanban-board", "main"),
         Fault::Silent,
     );
 
@@ -191,7 +231,7 @@ fn a_plugin_turned_on_again_loses_its_mark_and_keeps_the_others() {
                 cache.path(),
                 &approved,
                 Some(&live),
-                id,
+                (id, "main"),
                 Fault::Silent,
             );
         }
@@ -216,7 +256,7 @@ fn a_stopped_plugin_the_person_turns_on_loses_its_mark_and_is_not_stopped_by_one
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
     }
@@ -235,7 +275,7 @@ fn a_stopped_plugin_the_person_turns_on_loses_its_mark_and_is_not_stopped_by_one
         cache.path(),
         &approved,
         Some(&live),
-        "kanban-board",
+        ("kanban-board", "main"),
         Fault::Silent,
     );
     assert_eq!(said, Told::Again);
@@ -254,7 +294,7 @@ fn a_stopped_plugin_turned_on_again_needs_three_new_failures_to_stop() {
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
     }
@@ -268,7 +308,7 @@ fn a_stopped_plugin_turned_on_again_needs_three_new_failures_to_stop() {
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
         assert_eq!(said, Told::Again);
@@ -278,7 +318,7 @@ fn a_stopped_plugin_turned_on_again_needs_three_new_failures_to_stop() {
         cache.path(),
         &approved,
         Some(&live),
-        "kanban-board",
+        ("kanban-board", "main"),
         Fault::Silent,
     );
 
@@ -393,7 +433,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
             cache.path(),
             &approved,
             Some(&live),
-            "brainsty",
+            ("brainsty", "main"),
             Fault::Silent,
         );
     }
@@ -402,7 +442,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brainsty",
+        ("brainsty", "main"),
         Fault::Silent,
     );
     assert_eq!(said, Told::Restored);
@@ -414,7 +454,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
             cache.path(),
             &approved,
             Some(&live),
-            "brainsty",
+            ("brainsty", "main"),
             Fault::Silent,
         );
     }
@@ -423,7 +463,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brainsty",
+        ("brainsty", "main"),
         Fault::Silent,
     );
 
@@ -444,7 +484,7 @@ fn one_plugin_stopping_leaves_the_others_in_the_bridge_and_the_frames() {
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Silent,
         );
     }
@@ -467,7 +507,7 @@ fn an_answered_call_in_between_keeps_a_plugin_from_ever_being_stopped() {
                 cache.path(),
                 &approved,
                 Some(&live),
-                "kanban-board",
+                ("kanban-board", "main"),
                 Fault::Silent,
             );
             assert_eq!(said, Told::Again);
@@ -496,7 +536,7 @@ fn a_mark_file_that_does_not_read_is_replaced_by_the_next_stop() {
             cache.path(),
             &approved,
             Some(&live),
-            "kanban-board",
+            ("kanban-board", "main"),
             Fault::Navigated,
         );
     }
@@ -520,7 +560,7 @@ fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge(
             cache.path(),
             &approved,
             Some(&live),
-            "brainsty",
+            ("brainsty", "main"),
             Fault::Silent,
         ));
     }

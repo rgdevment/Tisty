@@ -11,6 +11,7 @@ import Modal from "./Modal";
 import PdfTicks from "./PdfTicks";
 import { usePreviewing } from "./previewing";
 import { pdfOf, STAMPING, type Stamp, type Stamping, seenNow, stampOf } from "./printing";
+import { leftAsCode } from "./useLeaving";
 import { clearOfChrome } from "./WindowChrome";
 import type { Dateline } from "./webPage";
 
@@ -68,7 +69,7 @@ export const usePdfOut = (asked: Asked) => {
     return { bodies: [body, ...read.written], lent, file: open.file };
   };
 
-  const blobOf = async (stamp: Stamp): Promise<Blob | null> => {
+  const blobOf = async (stamp: Stamp): Promise<Awaited<ReturnType<typeof pdfOf>> | null> => {
     const read = await leaves();
     if (!read) return null;
     await drawn.current?.document.fonts?.ready;
@@ -86,8 +87,10 @@ export const usePdfOut = (asked: Asked) => {
     if (!open || making) return;
     setMaking(true);
     try {
-      const blob = await blobOf(await stampOf(open.file, body, chosen));
-      if (blob) setSeeing(URL.createObjectURL(blob));
+      const made = await blobOf(await stampOf(open.file, body, chosen));
+      if (!made) return;
+      setSeeing(URL.createObjectURL(made.blob));
+      if (made.notDrawn) onError(leftAsCode(made.notDrawn));
     } catch (e) {
       onError(saidPlainly(e));
     } finally {
@@ -131,15 +134,16 @@ export const usePdfOut = (asked: Asked) => {
     setPdfAsked(false);
     setMaking(true);
     try {
-      const blob = await blobOf(await stampOf(open.file, body, chosen));
-      if (!blob) return;
+      const made = await blobOf(await stampOf(open.file, body, chosen));
+      if (!made) return;
       const where = await intoFile({
         defaultPath: `${called || t("untitledDoc")}.pdf`,
         filters: [{ name: "PDF", extensions: ["pdf"] }],
       });
       if (!where) return;
-      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const bytes = new Uint8Array(await made.blob.arrayBuffer());
       await keepFile(where, Array.from(bytes));
+      if (made.notDrawn) onError(leftAsCode(made.notDrawn));
     } catch (e) {
       onError(saidPlainly(e));
     } finally {

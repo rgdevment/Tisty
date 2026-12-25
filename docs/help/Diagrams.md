@@ -1,7 +1,7 @@
 # Diagrams
 
 A diagram in Tisty is a `mermaid` block inside a document.
-It is a few lines of text that Tisty draws. GitHub, Notion, Obsidian or an agent read them just the same.
+It is a few lines of text, drawn by the **Diagrams** [plugin](Plugins), which comes turned on. Without it, you see those lines as a code block. GitHub, Notion, Obsidian or an agent read them just the same.
 You can write them yourself, but you don't have to: the diagram window draws it with you and saves the result as that same text.
 On the page it is drawn light or dark with the window, redrawn when you switch, and legible at any width.
 
@@ -71,9 +71,11 @@ It writes the diagram back into its block and touches nothing else in the docume
 
 The window tells you. Choose **Use the document's** or **Save mine over it**.
 
+If Tisty no longer recognizes that diagram, for example because you took it out of the document, it saves nothing there and tells you so. Copy your text before you close the window.
+
 **If you close with unsaved changes**
 
-The window asks first.
+The window asks first, also when you were halfway through the name of a shape.
 
 ## Drawing by hand
 

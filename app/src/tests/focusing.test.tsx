@@ -25,7 +25,6 @@ import { owned } from "./theme";
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: true,
-  PLUGINS: false,
 }));
 
 const full = vi.hoisted(() => ({ calls: [] as boolean[], was: false, fail: false }));

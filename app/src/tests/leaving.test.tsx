@@ -11,6 +11,7 @@ const sent = vi.hoisted(() => ({
   pages: [] as string[][],
   datelines: [] as (Dateline | undefined)[],
   facts: null as null | Record<string, string | number>,
+  notDrawn: 0,
   pdf: [] as { html: string; paper: string }[],
 }));
 
@@ -49,7 +50,7 @@ vi.mock("../ui/webPage", () => ({
   ) => {
     sent.pages.push(bodies);
     sent.datelines.push(dateline);
-    return Promise.resolve(`<html>${bodies.join("|")}</html>`);
+    return Promise.resolve({ html: `<html>${bodies.join("|")}</html>`, notDrawn: sent.notDrawn });
   },
 }));
 
@@ -116,6 +117,18 @@ describe("a document leaving as a web page or a Word file", () => {
     sent.where = "D:/salida/Plan";
   });
 
+  it("says how many diagrams went as code, once the file is written", async () => {
+    const onError = vi.fn();
+    const before = sent.kept.length;
+    sent.notDrawn = 2;
+    leave(() => Promise.resolve(["# Plan"]), onError);
+    window.dispatchEvent(new CustomEvent("tisty:to-html"));
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.stringContaining("2")));
+    expect(sent.kept).toHaveLength(before + 1);
+    sent.notDrawn = 0;
+  });
+
   it("says what went wrong instead of failing in silence", async () => {
     const onError = vi.fn();
     leave(() => Promise.reject({ code: "cannotRead", name: "Plan" }), onError);
@@ -129,7 +142,7 @@ describe("the PDF as the page on paper", () => {
   it("lays the page out on the chosen sheet", async () => {
     const made = await pdfOf(["# Plan"], { leaf: "letter", stamp: { credited: true } });
 
-    expect(made.type).toBe("application/pdf");
+    expect(made.blob.type).toBe("application/pdf");
     expect(sent.pdf[sent.pdf.length - 1]?.paper).toBe("letter");
   });
 

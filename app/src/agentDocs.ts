@@ -10,7 +10,6 @@ export {
   agentApprove,
   agentDiscard,
   agentDoc,
-  agentLeave,
   agentSettle,
   agentTake,
   type Backup,
@@ -64,13 +63,6 @@ export const agentHead = (body: string): string => {
   }
   return body.slice(0, at);
 };
-
-export const agentBring = (
-  file: string,
-  at: string,
-  print: string,
-  seen: string | null = null,
-): Promise<void> => agentDo(file, at, { do: "bring", print, file: seen }).then(() => undefined);
 export const agentHeld = (file: string, at: string, backup: number | null): Promise<string> =>
   agentDo(file, at, { do: "held", backup }).then((text) => text ?? "");
 export const agentRestore = (file: string, at: string, backup: number): Promise<void> =>
@@ -78,7 +70,7 @@ export const agentRestore = (file: string, at: string, backup: number): Promise<
 
 const MARKDOWN = new Set(["md", "markdown", "mdc"]);
 
-export const extensionOf = (at: string): string | undefined =>
+const extensionOf = (at: string): string | undefined =>
   at.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
 
 export const fencedFile = (text: string, at: string): string => {

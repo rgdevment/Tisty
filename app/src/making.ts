@@ -1,9 +1,7 @@
 import { HUES } from "tisty-editor/read";
 import { docNewDiagram } from "./api/documents";
 import { docNew, docs, docWrite, type Folded, folderAdd } from "./core";
-import { fenced, type Start, startOf } from "./diagrams";
 import { trail } from "./folders";
-import { locale, t } from "./locales";
 import { docCard } from "./markdown";
 import { type Creating, startedAs } from "./plugins/creating";
 
@@ -23,26 +21,17 @@ export const spawned = (name: string, folder?: string, pageOf?: string): Promise
 export interface Drafted {
   readonly id: string;
   readonly title: string;
-  readonly folder: string;
+  readonly folder?: string;
   // In bytes, as the core counts, since the diagram window finds its block by it.
   readonly at: number;
   readonly source: string;
 }
-
-export const DIAGRAMS_ICON = "shapes";
-export const DIAGRAMS_HUE = "purple";
 
 interface Home {
   readonly title: string;
   readonly icon?: string;
   readonly hue?: string;
 }
-
-const diagramsHome = (): Home => ({
-  title: t("diagramsFolder"),
-  icon: DIAGRAMS_ICON,
-  hue: DIAGRAMS_HUE,
-});
 
 // Diagrams made outside any folder gather in one, found by its name rather than a setting kept somewhere.
 const homeOf = async (into: string | undefined, home: Home): Promise<string> => {
@@ -60,12 +49,7 @@ const homeOf = async (into: string | undefined, home: Home): Promise<string> => 
   );
 };
 
-const written = async <F extends string | undefined>(
-  said: string,
-  folder: F,
-  source: string,
-  fence: string,
-) => {
+const written = async (said: string, folder: string | undefined, source: string, fence: string) => {
   const head = `# ${said}\n\n`;
   const made = await docNewDiagram(folder);
   await docWrite(made.id, `${head}${fence}\n`);
@@ -77,7 +61,7 @@ export const draftedBy = async (
   create: Creating,
   start: string,
   into?: string,
-): Promise<Omit<Drafted, "folder"> & { readonly folder?: string }> => {
+): Promise<Drafted> => {
   const said = name.trim();
   if (!said) throw new Error("untitled");
   const { source, fence } = await startedAs(create, start);
@@ -86,14 +70,6 @@ export const draftedBy = async (
   return written(said, folder, source, fence);
 };
 
-export const drafted = async (name: string, kind: Start, into?: string): Promise<Drafted> => {
-  const said = name.trim();
-  if (!said) throw new Error("untitled");
-  const folder = await homeOf(into, diagramsHome());
-  const source = startOf(kind, locale());
-  return written(said, folder, source, fenced(source));
-};
-
 // The window names the folder it was made in; one made a moment ago is not on the list yet.
-export const placeOf = (folders: Folded[], folder: string, home = t("diagramsFolder")): string =>
+export const placeOf = (folders: Folded[], folder: string, home = ""): string =>
   trail(folders, folder) || home;

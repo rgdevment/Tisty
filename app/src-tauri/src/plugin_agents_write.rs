@@ -200,6 +200,14 @@ pub fn answered(
 }
 
 // A skill told in part: the person fills in the rest.
+fn assistant_of(to: &str) -> Result<Option<String>, Refused> {
+    if to == agents::GLOBAL {
+        return Ok(None);
+    }
+    let one = places::assistant(to).ok_or(Refused::Invalid)?;
+    Ok(Some(one.name.to_owned()))
+}
+
 fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Fault> {
     if method != Method::AgentsCreateSkill {
         return Ok(None);
@@ -560,8 +568,7 @@ impl<'a> Desk<'a> {
         if card.kind != Kind::Skill {
             return Err(Refused::Unfit.into());
         }
-        self.awake(&card.level)?;
-        let level = self.rules_of(to)?;
+        let level = assistant_of(to)?;
         let one = agent_skills::moving(self.session, file, to).map_err(|why| match why.code {
             "agentSkillTaken" => because(Refused::Unfit, why),
             _ => Refused::Invalid.into(),
@@ -720,12 +727,9 @@ impl<'a> Desk<'a> {
     }
 
     fn rules_of(&self, to: &str) -> Result<Option<String>, Refused> {
-        if to == agents::GLOBAL {
-            return Ok(None);
-        }
-        let name = places::assistant(to).ok_or(Refused::Invalid)?.name;
+        let named = assistant_of(to)?;
         self.awake(to)?;
-        Ok(Some(name.to_owned()))
+        Ok(named)
     }
 
     // The folder shared by all, or the one it will be made in.

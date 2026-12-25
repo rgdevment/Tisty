@@ -183,7 +183,6 @@ fn a_backup_is_seen_then_put_back_and_the_file_reads_as_changed_outside() {
         data,
         &room.ledger,
         &codex.target,
-        0,
         &Asked::Held { backup: Some(1) },
     )
     .unwrap();
@@ -192,7 +191,6 @@ fn a_backup_is_seen_then_put_back_and_the_file_reads_as_changed_outside() {
         data,
         &room.ledger,
         &codex.target,
-        0,
         &Asked::Held { backup: None },
     )
     .unwrap();
@@ -202,7 +200,6 @@ fn a_backup_is_seen_then_put_back_and_the_file_reads_as_changed_outside() {
             data,
             &room.ledger,
             &codex.target,
-            0,
             &Asked::Restore { backup: 1 }
         )
         .unwrap(),
@@ -218,7 +215,6 @@ fn a_backup_is_seen_then_put_back_and_the_file_reads_as_changed_outside() {
             data,
             &room.ledger,
             &codex.target,
-            0,
             &Asked::Restore { backup: 9 }
         )
         .is_err()
@@ -233,7 +229,7 @@ fn a_file_too_big_to_draw_is_refused_not_read() {
     let big = vec![b'a'; tisty_core::docs::READ_AT_MOST as usize + 1];
     std::fs::write(&codex.target.at, big).unwrap();
     let asked = Asked::Held { backup: None };
-    assert!(done(room.data.path(), &room.ledger, &codex.target, 0, &asked).is_err());
+    assert!(done(room.data.path(), &room.ledger, &codex.target, &asked).is_err());
 }
 
 #[test]
@@ -243,10 +239,10 @@ fn a_computer_that_has_not_said_yes_never_shows_the_file() {
     std::fs::create_dir_all(codex.target.at.parent().unwrap()).unwrap();
     std::fs::write(&codex.target.at, "Be brief.\n").unwrap();
     let asked = Asked::Held { backup: None };
-    let shown = done(room.data.path(), &room.ledger, &codex.target, 0, &asked);
+    let shown = done(room.data.path(), &room.ledger, &codex.target, &asked);
     assert_eq!(shown.unwrap().as_deref(), Some("Be brief.\n"));
     let stranger = Ledger::fresh("machine-a");
-    assert!(done(room.data.path(), &stranger, &codex.target, 0, &asked).is_err());
+    assert!(done(room.data.path(), &stranger, &codex.target, &asked).is_err());
 }
 
 #[test]
@@ -478,19 +474,6 @@ fn the_card_has_no_note_once_the_person_chose_to_write_tistys() {
 }
 
 #[test]
-fn a_file_still_reads_as_seen_only_while_its_bytes_keep_the_same_print() {
-    let room = room();
-    let at = room.home.path().join("rules.md");
-    std::fs::write(&at, "Use Rust.\n").unwrap();
-    let seen = tisty_core::attach::printed(b"Use Rust.\n");
-    assert!(still_reads(&at, &seen));
-    std::fs::write(&at, "Use Go.\n").unwrap();
-    assert!(!still_reads(&at, &seen));
-    std::fs::remove_file(&at).unwrap();
-    assert!(!still_reads(&at, &seen));
-}
-
-#[test]
 fn a_place_changed_outside_shows_its_lines_and_print_and_one_up_to_date_shows_none() {
     let mut room = room();
     let codex = codex_of(&room);
@@ -505,12 +488,4 @@ fn a_place_changed_outside_shows_its_lines_and_print_and_one_up_to_date_shows_no
         outside.file_print,
         Some(tisty_core::attach::printed(b"Use Go.\n"))
     );
-}
-
-#[test]
-fn bring_asked_takes_the_file_print_and_defaults_it_to_none() {
-    let with: Asked = serde_json::from_str(r#"{"do":"bring","print":"p","file":"f"}"#).unwrap();
-    let without: Asked = serde_json::from_str(r#"{"do":"bring","print":"p"}"#).unwrap();
-    assert!(matches!(with, Asked::Bring { file: Some(one), .. } if one == "f"));
-    assert!(matches!(without, Asked::Bring { file: None, .. }));
 }

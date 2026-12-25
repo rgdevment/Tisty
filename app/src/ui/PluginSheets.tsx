@@ -2,7 +2,14 @@ import { useRef, useState } from "react";
 import type { SheetWay } from "../api/pluginSheets";
 import { fill, t } from "../locales";
 import { useHosted } from "../plugins/host";
-import { chooseSheet, kindNamed, plainNamed, settleSheet, useSheetWays } from "../plugins/sheets";
+import {
+  chooseSheet,
+  FOLDER,
+  kindNamed,
+  plainNamed,
+  settleSheet,
+  useSheetWays,
+} from "../plugins/sheets";
 import { saidPlainly } from "../refusal";
 import type { Word as Heard } from "./Card";
 import Modal from "./Modal";
@@ -41,7 +48,9 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
                 onChange={(event) => choose(way.kind, event.target.value)}
                 className="w-44 min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
               >
-                <option value={COMMON}>{plainNamed(way.kind)}</option>
+                {!(way.kind === FOLDER && way.plugin) && (
+                  <option value={COMMON}>{plainNamed(way.kind)}</option>
+                )}
                 {[...(way.plugin ? [way.plugin] : []), ...way.others].map((id) => (
                   <option key={id} value={id}>
                     {named(id)}
@@ -62,6 +71,7 @@ function Asked({ way }: { way: SheetWay }) {
   const [trouble, setTrouble] = useState<string>();
   const [busy, setBusy] = useState(false);
   const holds = way.plugin ? named(way.plugin) : plainNamed(way.kind);
+  const nobody = way.kind === FOLDER && !way.plugin;
   const done = (work: Promise<void>) => {
     setBusy(true);
     work.catch((e: unknown) => setTrouble(saidPlainly(e))).finally(() => setBusy(false));
@@ -69,7 +79,9 @@ function Asked({ way }: { way: SheetWay }) {
   const keep = () => done(settleSheet(way.kind));
   return (
     <Modal title={fill("pluginSheetAskTitle", kindNamed(way.kind))} first={stay} onClose={keep}>
-      <p className="text-[13px] leading-relaxed">{fill("pluginSheetAskNow", holds)}</p>
+      <p className="text-[13px] leading-relaxed">
+        {nobody ? t("pluginSheetAskNobody") : fill("pluginSheetAskNow", holds)}
+      </p>
       <p className="mt-1 text-[12.5px] leading-relaxed text-faint">{t("pluginSheetAskWhy")}</p>
       {trouble && (
         <p role="alert" className="mt-3 text-[12.5px] text-urgent">
@@ -89,7 +101,7 @@ function Asked({ way }: { way: SheetWay }) {
           </button>
         ))}
         <button ref={stay} type="button" disabled={busy} className={strong} onClick={keep}>
-          {fill("pluginSheetAskKeep", holds)}
+          {nobody ? t("pluginSheetAskLater") : fill("pluginSheetAskKeep", holds)}
         </button>
       </div>
     </Modal>

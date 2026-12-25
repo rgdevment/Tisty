@@ -1,5 +1,5 @@
 import { type Clashing, docMerge, docOpened, docWrite, type Opened, type Woven } from "./core";
-import { draftLanded, draftOf, draftSent, fromDisk, keepDraft, letDraftGo } from "./drafts";
+import { draftLanded, draftLeft, draftSent, fromDisk, keepDraft, letDraftGo } from "./drafts";
 import { kept, landedWords, lostTrack, readAgain, turned, unansweredWords } from "./saving";
 
 const REMEMBERS = 12;
@@ -28,7 +28,7 @@ export const opening = async (file: string): Promise<Left> => {
   readAgain(file);
   // A crash leaves the draft only on the disk: the window's storage may never have been written.
   await fromDisk();
-  const draft = draftOf(file);
+  const draft = draftLeft(file);
   // Opened all the same, so this window holds the file's turn even when the core outlived a reload.
   const opened = await docOpened(file, turned());
   if (!draft) return opened;

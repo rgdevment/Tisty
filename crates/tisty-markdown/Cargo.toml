@@ -25,7 +25,6 @@ math = ["dep:math-core"]
 mermaid = []
 
 [build-dependencies]
-tisty-flags.workspace = true
 tisty-locales.workspace = true
 
 [dependencies]

@@ -14,7 +14,6 @@ use crate::{Answer, Refusal, Session, held};
 
 pub(super) const ELSEWHERE: &str = "shareWayElsewhere";
 pub(super) const UNAVAILABLE: &str = "shareWayUnavailable";
-#[cfg(tisty_flag = "plugins")]
 const KEPT_FROM_PLUGINS: &str = "shareWayKeptFromPlugins";
 const GARBLED: &str = "shareWayGarbled";
 const TOO_LONG: &str = "shareWayTooLong";
@@ -23,19 +22,12 @@ const TOO_LONG: &str = "shareWayTooLong";
 static CHOOSING: Mutex<()> = Mutex::new(());
 
 // The plugins open now that may share, as the person approved them; with none, Folio is the only way.
-#[cfg(tisty_flag = "plugins")]
 pub(super) fn ways_here(app: &tauri::AppHandle) -> Ways {
     use tauri::Manager;
     app.try_state::<crate::plugin_bridge::Approved>()
         .map_or_else(Ways::folio_only, |approved| offered_by(&approved.records()))
 }
 
-#[cfg(not(tisty_flag = "plugins"))]
-pub(super) fn ways_here(_: &tauri::AppHandle) -> Ways {
-    Ways::folio_only()
-}
-
-#[cfg(tisty_flag = "plugins")]
 fn offered_by(records: &[tisty_plugin::record::Installed]) -> Ways {
     let mut offered: Vec<Offered> = records
         .iter()
@@ -74,8 +66,6 @@ fn through_plugin<'a>(
 
 // Handing a document to a plugin to share is handing it over: what Folio may not take, or a plugin may not read, stays.
 fn handed_over(root: &Path, state: &State, file: &str, plugin: &str) -> Answer<()> {
-    #[cfg(not(tisty_flag = "plugins"))]
-    let _ = plugin;
     let kept = state
         .docs
         .values()
@@ -85,7 +75,6 @@ fn handed_over(root: &Path, state: &State, file: &str, plugin: &str) -> Answer<(
         return Err(Refusal::of("documentsStayHere"));
     }
     // Without plugins there is none to hand it to, and their bridge is not built.
-    #[cfg(tisty_flag = "plugins")]
     if crate::plugin_bridge::kept_from_plugins(root, state, plugin, kept) {
         return Err(Refusal::of(KEPT_FROM_PLUGINS));
     }

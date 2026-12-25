@@ -3,6 +3,8 @@ import { hangulSteps, imeOn } from "./ime.mjs";
 export const KEY_MS = 80;
 const BUSY_MS = 250;
 const HELD_PATIENCE_MS = 10_000;
+const JUMP_TRIES = 20;
+const STILL_FRAMES = 6;
 
 export const changeOf = (was, now) => {
   let from = 0;
@@ -35,13 +37,30 @@ export const handsOn = (page, frame) => {
   const clickAt = async (words, before = false, centred = false) => {
     await page.waitForFunction(() => window.engines.drawn());
     const spot = await frame.evaluate(
-      ([said, early, middle]) => {
+      async ([said, early, middle, tries, still]) => {
+        const topOf = (one) => one.getBoundingClientRect().top;
+        const stands = async (one) => {
+          const top = topOf(one);
+          for (let frame = 0; frame < still; frame++) {
+            await new Promise((done) => requestAnimationFrame(done));
+            if (Math.abs(topOf(one) - top) >= 1) return false;
+          }
+          return true;
+        };
+        // The blocks a jump brings in take their true height some frames later, and that can move the words away.
+        const jumpedTo = async (one) => {
+          for (let time = 0; time < tries; time++) {
+            one.scrollIntoView({ block: "center" });
+            if (await stands(one)) return;
+          }
+          throw new Error(`the page never stood still around "${said}"`);
+        };
         const walk = document.createTreeWalker(document.querySelector(".page"), NodeFilter.SHOW_TEXT);
         for (let node = walk.nextNode(); node; node = walk.nextNode()) {
           const at = node.data.indexOf(said);
           if (at < 0) continue;
           const shown = node.parentElement.getBoundingClientRect();
-          if (middle || shown.top < 0 || shown.bottom > innerHeight) node.parentElement.scrollIntoView({ block: "center" });
+          if (middle || shown.top < 0 || shown.bottom > innerHeight) await jumpedTo(node.parentElement);
           const range = document.createRange();
           const end = early ? at : at + said.length;
           range.setStart(node, early ? end : end - 1);
@@ -51,7 +70,7 @@ export const handsOn = (page, frame) => {
         }
         return null;
       },
-      [words, before, centred],
+      [words, before, centred, JUMP_TRIES, STILL_FRAMES],
     );
     if (!spot) throw new Error(`no "${words}" on the page`);
     const sheet = await (await frame.frameElement()).boundingBox();
@@ -231,5 +250,6 @@ export const launched = async (type, url, launch = {}, native = false) => {
 
 export const sheetOf = async (page, doc, inline, shaping) => {
   await page.evaluate(([one, task, shaped]) => window.engines.open(one, task, shaped), [doc, Boolean(inline), Boolean(shaping)]);
-  return page.frames().find((other) => other !== page.mainFrame() && !other.isDetached());
+  // The plugin that draws the diagrams has a frame of its own beside the sheet.
+  return page.frames().find((other) => other !== page.mainFrame() && !other.isDetached() && !other.url().includes("/plugin/"));
 };

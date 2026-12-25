@@ -66,17 +66,14 @@ compare one pass with another and are not what a person's computer shows.
 
 ## The build
 
-The release installer: `pnpm exec tauri build --bundles nsis` from `app/`, with
-no `TISTY_FLAGS`, so with the flags `features.toml` ships. Both passes use this
-profile, and never a debug build.
+The native pass measures the installer of 1.60.0, the last version that drew
+Agents, Brainsty, diagrams, the diary and ideas by itself. The plugin pass
+measures the release installer of this tree: `pnpm exec tauri build --bundles
+nsis` from `app/`, with no `TISTY_FLAGS`. Never a debug build in either.
 
-For the plugin pass that build changes in one way: `TISTY_FLAGS=plugins`, as
-`features.toml` ships the flag off. The official plugins need no signature: a
-build knows each of those in `OFFICIALS` (`app/src-tauri/src/plugin_bundled.rs`)
-by the print it was compiled with, and installs it on the first launch.
-
-To tell what the flag costs from what the plugins cost, run the pass once more
-with the flag on and no official installed.
+The official plugins need no signature: a build knows each of those in
+`OFFICIALS` (`app/src-tauri/src/plugin_bundled.rs`) by the print it was compiled
+with, and installs it on the first launch.
 
 ## The workspace
 

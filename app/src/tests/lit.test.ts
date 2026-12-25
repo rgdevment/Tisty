@@ -12,6 +12,8 @@ vi.mock("../core", async (original) => ({
 
 import { webPage } from "../ui/webPage";
 
+const htmlOf = async (...asked: Parameters<typeof webPage>) => (await webPage(...asked)).html;
+
 const TOKENS = readFileSync(above("packages/tisty-sheet/src/tokens.css"), "utf8");
 // The at-rules at its head are Tailwind's, for the bundler to read.
 const WINDOW = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8").replace(
@@ -82,7 +84,7 @@ describe.each([
   });
 
   it("defines every colour the exported page asks for", async () => {
-    const page = new DOMParser().parseFromString(await webPage(["Plan"], "Plan"), "text/html");
+    const page = new DOMParser().parseFromString(await htmlOf(["Plan"], "Plan"), "text/html");
     const tokens = said(page.head.querySelector("style")?.textContent ?? "");
     const asked = new Set(
       [...`${DRAWN}${page.documentElement.outerHTML}`.matchAll(/var\((--tisty-[a-z0-9-]+)\)/g)].map(

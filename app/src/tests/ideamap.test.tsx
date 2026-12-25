@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Diagramming from "../ui/drawing/Diagramming";
+import { dictionaryOf, sayIn } from "../../../core-plugins/diagrams/src/ui/studio/words";
+import Studio from "./studio/Studio";
 
 // The studio says its own words; these tests read them as it does, in English.
 const say = sayIn(dictionaryOf("en"));
@@ -31,9 +31,7 @@ vi.mock("tisty-editor/read", async (real) => ({
 }));
 
 const MAP = "mindmap\n  root((Share))\n    Cifrado\n      Frase\n    Servidor\n";
-const paper = { id: "D1", file: "f1", title: "Ideas", place: "" };
-
-const opened = (source = MAP) => render(<Diagramming paper={paper} source={source} />);
+const opened = (source = MAP) => render(<Studio source={source} />);
 const text = () => (screen.getByLabelText(say("diagramText")) as HTMLTextAreaElement).value;
 const idea = (words: string) => screen.getByRole("button", { name: words });
 const chosenWords = () => (screen.getByLabelText(say("diagramIdea")) as HTMLInputElement).value;

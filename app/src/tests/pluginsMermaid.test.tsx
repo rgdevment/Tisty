@@ -2,7 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { refusedAs } from "../plugins/keeping";
@@ -141,11 +140,9 @@ describe("the mermaid picker in Settings > Plugins", () => {
 
     await waitFor(() => expect(called("plugin_draws_mermaid")).toHaveLength(1));
     expect(called("plugin_draws_mermaid")[0].args).toEqual({ id: "acme-b" });
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(1));
     const order = ipc.calls.map((one) => one.cmd);
-    if (PLUGINS) {
-      expect(order.indexOf("plugin_draws_mermaid")).toBeLessThan(order.indexOf("plugins_open"));
-    }
+    expect(order.indexOf("plugin_draws_mermaid")).toBeLessThan(order.indexOf("plugins_open"));
   });
 
   it("follows the plugins opened again: once the pick carries the block it stays shown with that one", async () => {
@@ -154,7 +151,7 @@ describe("the mermaid picker in Settings > Plugins", () => {
 
     await userEvent.selectOptions(picker() as HTMLSelectElement, "acme-b");
 
-    if (PLUGINS) await waitFor(() => expect((picker() as HTMLSelectElement).value).toBe("acme-b"));
+    await waitFor(() => expect((picker() as HTMLSelectElement).value).toBe("acme-b"));
   });
 });
 

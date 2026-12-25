@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import Diagramming from "../ui/drawing/Diagramming";
+import { dictionaryOf, sayIn } from "../../../core-plugins/diagrams/src/ui/studio/words";
+import Studio from "./studio/Studio";
 
 // The studio says its own words; these tests read them as it does, in English.
 const say = sayIn(dictionaryOf("en"));
@@ -58,8 +58,7 @@ beforeAll(() => {
 const SCHEMA =
   "erDiagram\n  personas ||--o{ compartidos : publica\n  personas {\n    uuid id PK\n  }\n  compartidos {\n    text id PK\n    uuid persona_id\n  }\n";
 
-const paper = { id: "D1", file: "f1", title: "Share", place: "" };
-const opened = (source = SCHEMA) => render(<Diagramming paper={paper} source={source} />);
+const opened = (source = SCHEMA) => render(<Studio source={source} />);
 const text = () => (screen.getByLabelText(say("diagramText")) as HTMLTextAreaElement).value;
 const card = (name: string) => document.querySelector(`[data-table="${name}"]`) as HTMLElement;
 const title = (name: string) => within(card(name)).getAllByRole("button")[0];

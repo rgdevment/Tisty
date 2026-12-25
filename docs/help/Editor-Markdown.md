@@ -87,6 +87,7 @@ Si iba solo en su línea, la línea se va con él.
 - Un clic abre su código justo bajo el dibujo, y el dibujo sigue lo que escribes. `Esc` lo cierra y deja el bloque elegido. Lo que cambiaste es un solo paso de deshacer.
 - Un doble clic lo abre en la [[ventana de diagramas|Diagramas]].
 - Con el teclado: ↑ o ↓ lo eligen al pasar, y `Enter` abre su código.
+- Si el diagrama cambia en otro sitio mientras editas su código, como en su ventana o en otro equipo, un aviso te deja elegir **Guardar lo mío** o **Descartar lo mío**. Si sales sin elegir, el documento queda como está y lo tuyo se guarda aparte en ese equipo: abajo, en la página, **Recuperar lo que escribiste** te lo devuelve. Con una fórmula pasa lo mismo.
 
 **Un widget**
 

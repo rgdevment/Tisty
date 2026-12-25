@@ -11,15 +11,8 @@ import { SHARE_METHODS } from "../plugins/sharing";
 import ShareWay from "../ui/ShareWay";
 
 const invoked = vi.hoisted(() => vi.fn());
-const flags = vi.hoisted(() => ({ PLUGINS: true }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invoked }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
-vi.mock("../featureFlags", async (original) => ({
-  ...(await original<typeof import("../featureFlags")>()),
-  get PLUGINS() {
-    return flags.PLUGINS;
-  },
-}));
 vi.mock("../core", async (original) => ({
   ...(await original<typeof import("../core")>()),
   copied: vi.fn(() => Promise.resolve()),
@@ -92,7 +85,6 @@ const found = (name: string) => screen.findByRole("button", { name });
 beforeEach(() => {
   invoked.mockReset();
   vi.mocked(copied).mockClear();
-  flags.PLUGINS = true;
   adopt("en");
   setOpen([SENDER]);
 });
@@ -108,14 +100,6 @@ describe("choosing what to share with", () => {
     shown();
     expect(await screen.findByText(t("shareClosedTitle"))).toBeTruthy();
     expect(screen.queryByText(t("shareWayWith"))).toBeNull();
-  });
-
-  it("asks for no way with the plugins flag off", async () => {
-    flags.PLUGINS = false;
-    answering({});
-    shown();
-    expect(await screen.findByText(t("shareClosedTitle"))).toBeTruthy();
-    expect(asked("doc_share_ways")).toHaveLength(0);
   });
 
   it("leaves with Folio what plugins may not take, whatever was chosen", async () => {

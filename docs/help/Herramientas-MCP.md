@@ -69,7 +69,7 @@ Cómo las usa un agente en una sesión real está en [[Cómo trabaja un agente|C
 
 ## El Diario
 
-Tu [Diario](Documentos#diario) queda fuera de todas las herramientas hasta que lo abres a los agentes desde el propio Diario.
+Tu [Diario](Documentos#diario) queda fuera de todas las herramientas hasta que lo abres a los agentes, desde el propio Diario o en **Configuración › Agentes › Puerta**.
 
 **Mientras está cerrado**
 

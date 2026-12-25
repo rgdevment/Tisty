@@ -25,6 +25,7 @@
   const editableOf = getter(self.HTMLElement, 'isContentEditable')
   const nameOf = getter(self.Element, 'localName')
   const { preventDefault, stopImmediatePropagation, composedPath } = self.Event.prototype
+  const { dispatchEvent } = self.EventTarget.prototype
   const { toggleAttribute } = self.Element.prototype
   const say = self.MessagePort.prototype.postMessage
   const letterAt = String.prototype.charCodeAt
@@ -101,9 +102,16 @@
     apply(toggleAttribute, self.document.documentElement, ['data-pointed', over])
   }
 
+  // Pressed in the window while the keys are elsewhere, and heard here as the page hears its own.
+  const escaped = () =>
+    apply(dispatchEvent, self.document, [
+      new KEYS('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+    ])
+
   port1.onmessage = (event) => {
     const told = apply(dataOf, event, [])
     if (told === 'menu') menus = true
+    else if (told === 'escape') escaped()
     else if (told === 'over' || told === 'away') points(told === 'over')
     else list = told
   }

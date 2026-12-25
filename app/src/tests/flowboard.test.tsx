@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ReactFlow } from "@xyflow/react";
-import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import Diagramming from "../ui/drawing/Diagramming";
+import { dictionaryOf, sayIn } from "../../../core-plugins/diagrams/src/ui/studio/words";
+import Studio from "./studio/Studio";
 
 // The studio says its own words; these tests read them as it does, in English.
 const say = sayIn(dictionaryOf("en"));
@@ -50,8 +50,7 @@ beforeAll(() => {
 const FLOW =
   "flowchart LR\n  A[Inicio] --> B{¿Pago?}\n  B -->|sí| C(Cobro)\n  subgraph g1 [Caja]\n    C\n  end\n  C --> D --> E\n";
 
-const paper = { id: "D1", file: "f1", title: "Pagos", place: "" };
-const opened = (source = FLOW) => render(<Diagramming paper={paper} source={source} />);
+const opened = (source = FLOW) => render(<Studio source={source} />);
 const text = () => (screen.getByLabelText(say("diagramText")) as HTMLTextAreaElement).value;
 const node = (id: string) => document.querySelector(`[data-node="${id}"]`) as HTMLElement;
 const pickNode = (id: string) => fireEvent.click(within(node(id)).getByRole("button"));

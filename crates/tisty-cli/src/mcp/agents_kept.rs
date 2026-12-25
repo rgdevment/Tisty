@@ -39,7 +39,7 @@ pub(super) fn proposed_or_left(
 
 /// The person turned the Agents plugin off or removed it, so nothing new waits for them to approve.
 pub(super) fn went(paths: &Paths) -> bool {
-    cfg!(tisty_flag = "plugins") && tisty_plugin::approved::went(&paths.plugins(), "agents")
+    tisty_plugin::approved::went(&paths.plugins(), "agents")
 }
 
 /// Only a document with the `agent:` key is kept so, and one holding a page that has it: any other in AGENTS is as

@@ -1,5 +1,4 @@
 import { fill, hole, t, type Word } from "./locales";
-import { BRAINSTY_PLUGIN } from "./officialPlugins";
 import type { Calling, Tip } from "./tipCalls";
 import { shortcut } from "./ui/macKeys";
 
@@ -36,7 +35,7 @@ const STEMS: Record<string, string> = {
   "quick-capture": "Quick",
   natural: "Natural",
   palette: "Palette",
-  ...(BRAINSTY_PLUGIN ? { brainsty: "Brainsty" } : {}),
+  brainsty: "Brainsty",
 };
 
 const GOING: Record<string, { label: Word; to: Going }> = {

@@ -212,7 +212,7 @@ impl Served {
     }
 }
 
-#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
+#[cfg(tisty_flag = "community_plugins")]
 mod on {
     use super::*;
 
@@ -420,32 +420,5 @@ mod on {
         let marked = served.rewrites(&file, &marked_as("kanban-board/other", plain));
 
         assert!(!refused(&marked), "{marked}");
-    }
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-mod off {
-    use super::*;
-
-    #[test]
-    fn a_choice_written_in_the_log_closes_the_document_even_in_a_build_without_the_flag() {
-        let served = Served::new();
-        let marked = served
-            .person()
-            .writes_doc(&marked_as(KIND, &format!("# Factura de luz\n\n{SECRET}\n")));
-        let plain = served
-            .person()
-            .writes_doc(&format!("# Paseos\n\n{SECRET} tambien\n"));
-        served
-            .person()
-            .sets_the_policy(KIND, json!({ "agents": "closed" }));
-
-        let read = served.call("workspace_read", json!({ "doc": marked }));
-        let found = served.call("workspace_search", json!({ "query": "Factura" }));
-        let other = served.call("workspace_read", json!({ "doc": plain }));
-
-        assert!(!read.to_string().contains(SECRET), "{read}");
-        assert!(!found.to_string().contains(&marked), "{found}");
-        assert!(other.to_string().contains(SECRET), "{other}");
     }
 }

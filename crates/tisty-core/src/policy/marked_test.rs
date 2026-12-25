@@ -421,17 +421,10 @@ fn a_type_looser_than_another_on_some_axis_is_told_so_and_a_tighter_one_is_not()
     assert!(!plain.looser_than(note));
 }
 
-#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_body_read_with_the_flag_says_its_marks_even_when_there_are_none() {
     assert_eq!(Said::of("# Nada\n").kinds, marks(&[]));
     assert_eq!(Said::of(&front(INVOICE)).kinds, marks(&[INVOICE]));
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-#[test]
-fn a_body_read_without_the_flag_says_nothing_of_marks() {
-    assert_eq!(Said::of(&front(INVOICE)).kinds, None);
 }
 
 #[test]

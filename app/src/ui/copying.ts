@@ -79,7 +79,6 @@ const FURNITURE = [
   ".page-drop",
   ".page-drop-caret",
   ".tag-list",
-  ".diagram-bar",
   ".math-bar",
   ".picture-away",
   ".note-off",

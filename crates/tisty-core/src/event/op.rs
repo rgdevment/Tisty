@@ -1304,7 +1304,7 @@ impl Said {
             key: Some(crate::tongues::key_of(body)),
             brainstorm: tisty_markdown::front::brainstorm(body),
             diary: tisty_markdown::front::diary(body),
-            kinds: cfg!(tisty_flag = "plugins").then(|| tisty_markdown::front::kinds(body)),
+            kinds: Some(tisty_markdown::front::kinds(body)),
             agreed: false,
             knows_computers: card.is_some(),
             with_task: Some(crate::task_docs::with_task_in(body)),

@@ -2947,5 +2947,115 @@
         "said": "Tisty continue de trouver ses nouvelles versions même si l'endroit d'où elles viennent change, et vérifie leur signature avant de leur faire confiance. Lire un dépôt ne peut plus exécuter un programme caché dedans, et l'aperçu d'un lien ne peut plus servir à entrer dans ton réseau local."
       }
     ]
+  },
+  {
+    "version": "1.61.0",
+    "headline": {
+      "es": "Llegan los complementos y los temas: usa solo lo que te sirve, con el aspecto que te guste",
+      "en": "Plugins and themes are here: use only what you need, with the look you like",
+      "fr": "Les extensions et les thèmes arrivent : n'utilise que ce qui te sert, avec l'allure qui te plaît"
+    },
+    "es": [
+      {
+        "title": "Tisty ahora tiene complementos",
+        "said": "un complemento es una parte de Tisty que puedes encender, apagar o quitar. Vienen cinco: Diario, para contar tu día; Ideas, para lo que se te ocurre; Brainsty, el mapa de lo que se enlaza; Diagramas, para dibujar en tus documentos; y Agentes, para ordenar las reglas de tus asistentes de IA. Ya vienen encendidos y no tienes que hacer nada."
+      },
+      {
+        "title": "Quita lo que no usas",
+        "said": "en Configuración › Complementos apagas uno con su interruptor o lo eliminas. Tus tareas y documentos se quedan contigo, y lo vuelves a instalar cuando quieras, sin internet."
+      },
+      {
+        "title": "Mira qué puede hacer cada uno",
+        "said": "cada complemento muestra sus permisos, con el motivo de cada uno, y puedes retirarle el que quieras. Ninguno de los cinco se conecta a internet. Si una versión nueva pide más, te pregunta antes."
+      },
+      {
+        "title": "Cuatro temas para tu ventana",
+        "said": "Armonía, Sereno, Simetría y Clásico cambian cómo se ve Tisty. Viene puesto Armonía; si te gustaba la ventana de antes, elige Clásico. En los otros tres también eliges el color de los lados: Frío, Neutro o Cálido. Están en Configuración › Aspecto y ventana."
+      },
+      {
+        "title": "En Mac, tus documentos vuelven a abrirse",
+        "said": "si en la 1.60.0 se quedaban en gris, sin texto, ya está arreglado. Lo que habías escrito sigue ahí."
+      },
+      {
+        "title": "Tu semana entera, de un vistazo",
+        "said": "el Reparto muestra la semana en siete columnas, una agenda o el mes, y arrastras una tarea a otro día."
+      },
+      {
+        "title": "Lo que escribes no se pierde a medio camino",
+        "said": "tu texto te espera si sales del Diario sin guardar o cierras con una fórmula o un diagrama a medias. Si un diagrama o una fórmula cambia en otro sitio mientras lo editas, eliges cuál queda o Tisty guarda el tuyo aparte."
+      },
+      {
+        "title": "Y además",
+        "said": "los avisos de Resumen se pueden dejar para más adelante, hay más que puedes hacer solo con el teclado, y un diagrama que no se puede guardar te dice por qué."
+      }
+    ],
+    "en": [
+      {
+        "title": "Tisty now has plugins",
+        "said": "a plugin is a part of Tisty that you can turn on, turn off or remove. Five come with it: Diary, to tell your day; Ideas, for whatever comes to mind; Brainsty, the map of what links to what; Diagrams, to draw in your documents; and Agents, to keep the rules of your AI assistants in order. They come turned on and you don't have to do anything."
+      },
+      {
+        "title": "Remove what you don't use",
+        "said": "in Settings › Plugins you turn one off with its switch, or remove it. Your tasks and documents stay with you, and you can install it again whenever you like, with no internet."
+      },
+      {
+        "title": "See what each one can do",
+        "said": "each plugin shows its permissions, with the reason for each, and you can take back any of them. None of the five connects to the internet. If a new version asks for more, it asks you first."
+      },
+      {
+        "title": "Four themes for your window",
+        "said": "Harmony, Serene, Symmetry and Classic change how Tisty looks. Harmony comes set; if you liked the window of before, choose Classic. In the other three you also choose the colour of the sides: Cool, Neutral or Warm. They are in Settings › Look and window."
+      },
+      {
+        "title": "On Mac, your documents open again",
+        "said": "if they stayed grey, with no text, in 1.60.0, that is fixed. What you had written is still there."
+      },
+      {
+        "title": "Your whole week at a glance",
+        "said": "the Spread shows the week in seven columns, an agenda or the month, and you drag a task to another day."
+      },
+      {
+        "title": "What you write is not lost halfway",
+        "said": "your words wait for you if you leave the Diary without keeping them, or close with a formula or a diagram half written. If a diagram or a formula changes somewhere else while you edit it, you choose which one stays, or Tisty keeps yours aside."
+      },
+      {
+        "title": "And also",
+        "said": "notices in Overview can wait until later, there is more you can do with just the keyboard, and a diagram that cannot be saved tells you why."
+      }
+    ],
+    "fr": [
+      {
+        "title": "Tisty a maintenant des extensions",
+        "said": "une extension est une partie de Tisty que tu peux activer, désactiver ou désinstaller. Il y en a cinq : Journal, pour raconter ta journée ; Idées, pour ce qui te passe par la tête ; Brainsty, la carte de ce qui est relié ; Diagrammes, pour dessiner dans tes documents ; et Agents, pour ranger les règles de tes assistants d'IA. Elles sont déjà activées et tu n'as rien à faire."
+      },
+      {
+        "title": "Retire ce que tu n'utilises pas",
+        "said": "dans Réglages › Extensions, tu en désactives une avec son interrupteur, ou tu la désinstalles. Tes tâches et tes documents restent avec toi, et tu la réinstalles quand tu veux, sans internet."
+      },
+      {
+        "title": "Vois ce que chacune peut faire",
+        "said": "chaque extension montre ses autorisations, avec la raison de chacune, et tu peux retirer celle que tu veux. Aucune des cinq ne se connecte à internet. Si une nouvelle version en demande plus, elle te le demande d'abord."
+      },
+      {
+        "title": "Quatre thèmes pour ta fenêtre",
+        "said": "Harmonie, Serein, Symétrie et Classique changent l'allure de Tisty. Harmonie est déjà en place ; si tu préférais la fenêtre d'avant, choisis Classique. Dans les trois autres, tu choisis aussi la couleur des côtés : Froid, Neutre ou Chaud. Ils sont dans Réglages › Apparence et fenêtre."
+      },
+      {
+        "title": "Sur Mac, tes documents s'ouvrent à nouveau",
+        "said": "s'ils restaient gris, sans texte, dans la 1.60.0, c'est réparé. Ce que tu avais écrit est toujours là."
+      },
+      {
+        "title": "Ta semaine entière d'un coup d'œil",
+        "said": "la Répartition montre la semaine en sept colonnes, un agenda ou le mois, et tu fais glisser une tâche vers un autre jour."
+      },
+      {
+        "title": "Ce que tu écris ne se perd plus en route",
+        "said": "ton texte t'attend si tu quittes le Journal sans enregistrer, ou si tu fermes avec une formule ou un diagramme à moitié écrit. Si un diagramme ou une formule change ailleurs pendant que tu l'écris, tu choisis lequel reste, ou Tisty met le tien de côté."
+      },
+      {
+        "title": "Et aussi",
+        "said": "les avis de Vue d'ensemble peuvent attendre, tu peux faire plus de choses au clavier seul, et un diagramme qui ne peut pas être enregistré te dit pourquoi."
+      }
+    ]
   }
 ]

@@ -48,6 +48,7 @@ export default function HelpArticle({
       draw={draw}
       label={entry.title}
       cardsShown={EXAMPLES}
+      tistys
       onDoc={() => undefined}
       onOutline={onOutline}
       onHere={(id) => {

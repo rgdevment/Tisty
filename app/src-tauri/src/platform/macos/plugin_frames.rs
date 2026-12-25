@@ -7,6 +7,10 @@ impl PluginFrames for Current {
         super::frame_guard::installed()
     }
 
+    fn frames_kept_off_the_network(&self) -> bool {
+        super::frame_guard::hints_held()
+    }
+
     // A document's page is a frame, so what it loads is asked about; `frame_guard` answers first for a plugin's.
     fn frames_ask_the_window(&self) -> bool {
         true

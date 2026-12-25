@@ -40,15 +40,17 @@ static HEARD_APART: AtomicBool = AtomicBool::new(false);
 pub fn installed() -> bool {
     static INSTALLED: OnceLock<bool> = OnceLock::new();
     // The handlers first: only the second lets a plugin's frame in, and never with the first one missing.
-    *INSTALLED.get_or_init(|| {
-        tauri::webview_version().is_ok_and(|one| hints_ask_the_rules(&one))
-            && handlers_watched()
-            && delegates_watched()
-    })
+    *INSTALLED.get_or_init(|| handlers_watched() && delegates_watched())
+}
+
+/// Whether a frame's hints to connect ahead are held to the rules too; `false` where WebKit does not say what it is.
+pub fn hints_held() -> bool {
+    static HELD: OnceLock<bool> = OnceLock::new();
+    *HELD.get_or_init(|| tauri::webview_version().is_ok_and(|one| hints_ask_the_rules(&one)))
 }
 
 // Before 621.2.5, which came with macOS 15.5, the hints asked the rules nothing either, so a frame could still connect
-// out. The first part leads with the system's own number: 20621 is 621 on macOS 15, and 22625 is 625 on macOS 27.
+// out, and only Tisty's own plugins open there. The first part leads with the system's own number: 20621 is 621 on macOS 15, and 22625 is 625 on macOS 27.
 pub(super) fn hints_ask_the_rules(webkit: &str) -> bool {
     let mut parts = webkit.split('.').map(str::parse::<u32>);
     let mut next = || parts.next().and_then(Result::ok);

@@ -405,6 +405,29 @@ fn a_move_of_a_skill_of_this_computer_alone_does_not_reach_the_others() {
 }
 
 #[test]
+fn a_skill_moves_from_and_to_an_agent_paused_and_the_question_says_its_file_waits() {
+    for (paused, to) in [("codex", "claude"), ("claude", "claude")] {
+        let (room, one, two) = shared_skill();
+        let lab = lab(&format!("move-paused-{paused}"), room);
+        lab.turn_off(paused);
+
+        let asked = lab.asks(Method::AgentsMoveSkill, moved(&one, to)).unwrap();
+
+        assert_eq!(asked["does"], "moves", "{asked}");
+        let waits = asked["untouched"].as_array().unwrap();
+        assert_eq!(
+            waits.iter().any(|one| one["why"] == "paused"),
+            paused == to,
+            "{asked}"
+        );
+        lab.yes(&asked).unwrap();
+        assert_eq!(lab.level(&one), to);
+        assert_eq!(lab.level(&two), to);
+        assert_eq!(lab.at(CLAUDES).is_file(), paused != to, "{asked}");
+    }
+}
+
+#[test]
 fn a_move_to_the_level_a_skill_already_has_is_settled() {
     let (room, one, _) = shared_skill();
     let lab = lab("move-settled", room);

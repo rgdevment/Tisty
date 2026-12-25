@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Kept, Row } from "../api/pluginKeeping";
 import type { OpenPlugin } from "../api/pluginOpened";
-import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 
 const ipc = vi.hoisted(() => ({
@@ -129,7 +128,7 @@ describe.each(["en", "es", "fr"] as const)(
       await userEvent.click(screen.getByRole("button", { name: t("pluginTurnOn") }));
 
       expect(called("plugin_turn_on")[0]?.args).toEqual({ id: "board" });
-      if (PLUGINS) await waitFor(() => expect(note()).toBeNull());
+      await waitFor(() => expect(note()).toBeNull());
     });
   },
 );

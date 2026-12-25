@@ -42,7 +42,7 @@ pub(crate) fn within(at: i32, length: u32, start: i32, room: u32) -> i32 {
 pub(crate) fn parting<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     use tauri::Manager;
 
-    if crate::diagramming::holds_back(app) {
+    if crate::viewing::plugin_unsaved::any_holds_back(app) {
         return;
     }
     if app

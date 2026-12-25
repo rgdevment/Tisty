@@ -310,7 +310,6 @@ pub(crate) fn agent_place_left(place: &Place, id: &str) -> Option<(String, Place
 }
 
 /// The name a person knows an agent of a hook by; another Copilot home keeps its id beside it.
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn hook_agent_named(id: &str) -> Option<String> {
     let (client, home) = id
         .split_once('@')

@@ -20,7 +20,7 @@ const TASK_PAGE = "## Descripción\n\nAntes de la lista con **negrita**.\n\n## P
 const WIDE = `# Ancho\n\nAntes.\n\n${["| uno | dos | tres | cuatro | cinco | seis | siete | ocho |", "|---|---|---|---|---|---|---|---|", "| palabra larga | palabra larga | palabra larga | palabra larga | palabra larga | palabra larga | palabra larga | palabra larga |"].join("\n")}\n\n\`\`\`js\nconst unaLineaDeCodigoMuyLarga = "${"x".repeat(160)}";\n\`\`\`\n\nFin.\n`;
 const SHORT = "# Acta\n\nPrimer párrafo con palabras.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nÚltimo.\n";
 
-const sheetOf = (page) => page.frames().find((one) => one !== page.mainFrame() && !one.isDetached());
+const sheetOf = (page) => page.frames().find((one) => one !== page.mainFrame() && !one.isDetached() && !one.url().includes("/plugin/"));
 
 const opening = async (page, doc, inline = false) => {
   await page.evaluate(([one, task]) => window.engines.open(one, task), [doc, inline]);

@@ -119,12 +119,6 @@ pub fn opening(
     })
 }
 
-#[tauri::command(async)]
-pub fn diary_write(session: tauri::State<'_, Mutex<Session>>, text: String) -> Answer<Today> {
-    let (mut session, alone) = super::papers::held_alone(&session)?;
-    writing(&mut session, alone, &text, now().date())
-}
-
 pub fn writing(
     session: &mut Session,
     alone: docs::Alone,
@@ -135,12 +129,6 @@ pub fn writing(
         return Err(Refusal::of("untitled"));
     }
     written_today(session, alone, today, |_| text.to_string())
-}
-
-#[tauri::command(async)]
-pub fn diary_stick(session: tauri::State<'_, Mutex<Session>>, note: String) -> Answer<Today> {
-    let (mut session, alone) = super::papers::held_alone(&session)?;
-    sticking(&mut session, alone, &note, now(), brainstorm::roll())
 }
 
 pub fn sticking(
@@ -162,16 +150,6 @@ pub fn sticking(
     written_today(session, alone, at.date(), |was| {
         brainstorm::stuck_beside(was, note, at, roll)
     })
-}
-
-#[tauri::command(async)]
-pub fn diary_file_idea(
-    session: tauri::State<'_, Mutex<Session>>,
-    idea: String,
-    heading: String,
-) -> Answer<Today> {
-    let (mut session, alone) = super::papers::held_alone(&session)?;
-    filing(&mut session, alone, &idea, &heading, now().date())
 }
 
 pub fn filing(

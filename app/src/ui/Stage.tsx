@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { brainGroups } from "../brainGroups";
 import { taskStepMarked } from "../citing";
 import { discard, patch, sow } from "../core";
 import { seeing, useDesk } from "../desk";
 import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { useRounds } from "../freshness";
 import { cameFrom as helpFrom } from "../guide/help";
-import { fill } from "../locales";
-import { BRAINSTY_PLUGIN } from "../officialPlugins";
+import { fill, t } from "../locales";
 import { BRAIN_PLUGIN, brainViewOf, useHosted } from "../plugins/host";
-import { useBrainDrawer, useQuiet } from "../plugins/nativeBrain";
+import PluginAway from "../plugins/PluginAway";
 import PluginStage from "../plugins/PluginStage";
+import { useQuiet, useWhereabouts } from "../plugins/whereabouts";
 import { saidPlainly } from "../refusal";
 import { afterMove } from "../relocation";
 import type { Article } from "../settingsPages";
@@ -22,7 +21,6 @@ import { usePinned } from "../usePinned";
 import { title } from "../views";
 import About from "./About";
 import Board from "./Board";
-import BrainstyView, { openedHere } from "./BrainstyView";
 import Detail from "./Detail";
 import Docs from "./Docs";
 import Folder from "./Folder";
@@ -97,12 +95,8 @@ export default function Stage() {
   const pinned = usePinned(papers);
   // A tip or a kept place that asks for the brain lands on the plugin's view while it draws one.
   const brainView = brainViewOf(useHosted().plugins);
-  const brainDrawer = useBrainDrawer(chosen.named === "brainsty");
+  const brainAt = useWhereabouts(BRAIN_PLUGIN);
   const rounds = useRounds(carried);
-  const groups = useMemo(
-    () => brainGroups(papers.folders, data.every ?? data.lists),
-    [papers.folders, data.every, data.lists],
-  );
   const refreshed = () => {
     load();
     lookPapers();
@@ -131,13 +125,13 @@ export default function Stage() {
   useEffect(() => afterMove(() => fresh.current()), []);
   const brainPlugged =
     brainView !== undefined &&
-    ((chosen.named === "brainsty" && brainDrawer === "plugin") ||
+    (chosen.named === "brainsty" ||
       (chosen.named === "plugin" && chosen.plugin === brainView.plugin.id));
   const quiet = useQuiet(chosen.named === "brainsty" || brainPlugged);
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
-  const brainGone = chosen.named === "brainsty" && brainDrawer === "gone";
+  const brainGone = chosen.named === "brainsty" && brainAt === "gone";
   const leaveView = () => {
     setChosen(chosen.before ?? { named: "tasks" });
     if (chosen.besideTask) setSelected(chosen.besideTask);
@@ -157,19 +151,12 @@ export default function Stage() {
       waited={!quiet}
       onGone={() => setChosen({ named: "tasks" })}
       onLeave={leaveView}
+      escapes
     />
-  ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN ? (
-    <BrainstyView
-      near={chosen.near}
-      waiting={brainDrawer === "waiting"}
-      quiet={quiet}
-      groups={groups}
-      onOpen={(one) => {
-        setCameFrom(null);
-        openedHere(one, desk);
-      }}
-      onLeave={leaveView}
-    />
+  ) : chosen.named === "brainsty" ? (
+    <section aria-label={t("brainsty")} className="grid min-h-0 min-w-0 place-items-center">
+      <PluginAway plugin={BRAIN_PLUGIN} at={brainAt === "open" ? "shut" : brainAt} whole />
+    </section>
   ) : chosen.named === "plugin" ? (
     <PluginStage
       plugin={chosen.plugin}

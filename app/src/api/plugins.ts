@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Answered, BarPlace, Body, Lacks, SaveKind } from "tisty-api";
-import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 import type { Official } from "../plugins/went";
 import type { NewHook, Whom } from "./linkedFiles";
@@ -195,17 +194,16 @@ export const pluginStart = (
   tongue: string,
 ): Promise<PluginStarted> => invoke("plugin_start", { plugin, create, start, tongue });
 
-// With the plugins flag off the command is not built, so nothing is open.
-export const pluginsOpen = (): Promise<OpenPlugin[]> =>
-  PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
+export const pluginsOpen = (): Promise<OpenPlugin[]> => invoke("plugins_open");
 
-// The officials the person turned off or removed, where plugins can run: none with the flag off.
-export const officialsWent = (): Promise<readonly Official[]> =>
-  PLUGINS ? invoke<readonly Official[]>("officials_went") : Promise.resolve([]);
+// The officials the person turned off or removed, where plugins can run.
+export const officialsWent = (): Promise<readonly Official[]> => invoke("officials_went");
 
-// What the open plugins add to the quick capture: nothing with the flag off, as with every plugin.
-export const pluginCaptures = (): Promise<readonly CaptureModes[]> =>
-  PLUGINS ? invoke<readonly CaptureModes[]>("plugin_captures") : Promise.resolve([]);
+// Whether this computer can run any plugin at all.
+export const pluginsRun = (): Promise<boolean> => invoke("plugins_run");
+
+// What the open plugins add to the quick capture.
+export const pluginCaptures = (): Promise<readonly CaptureModes[]> => invoke("plugin_captures");
 
 // Settles once the plugin says it wrote the words; refused, they are still the person's to send again.
 export const pluginCapture = (plugin: string, mode: string, text: string): Promise<void> =>

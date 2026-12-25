@@ -174,36 +174,21 @@ export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[]
   plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
 
 export const MERMAID = "mermaid";
+export const isMermaid = (language: string): boolean => language === MERMAID || language === "mmd";
 // The id of Tisty's own, which no other plugin can carry.
 export const DIAGRAMS_PLUGIN = "diagrams";
 
-/** What stands in for Tisty's own «New diagram»: only its own plugin does, and any other is offered beside it. */
-export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
-  plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
+/** What «New diagram» makes, whoever made its plugin: only the one the person has draw them brings it. */
+export const isDiagram = ({ item }: Shown<{ readonly language: string }>) =>
+  item.language === MERMAID;
 
 export const BRAIN_PLUGIN = "brainsty";
 
-// Until the brain plugin does all the native brain view does, its view stays out of sight.
-export const BRAIN_VIEW_READY: boolean = true;
+export const viewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
+  plugins.flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
 
-export const viewsOf = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): Shown<PluginView>[] =>
-  plugins
-    .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
-    .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
-export const brainViewOf = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): Shown<PluginView> | undefined =>
-  ready ? viewsOf(plugins, ready).find((one) => one.plugin.id === BRAIN_PLUGIN) : undefined;
-
-export const drawsTheBrain = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): boolean => brainViewOf(plugins, ready) !== undefined;
+export const brainViewOf = (plugins: readonly OpenPlugin[]): Shown<PluginView> | undefined =>
+  viewsOf(plugins).find((one) => one.plugin.id === BRAIN_PLUGIN);
 
 /** What a plugin says it is, in the spoken language or in English; nothing when it wrote none. */
 export const aboutOf = ({ locales }: OpenPlugin, chain: readonly string[] = chainOf()) =>

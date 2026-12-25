@@ -16,13 +16,9 @@ use crate::{Answer, Refusal, Session, held};
 use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
-#[cfg(tisty_flag = "plugins")]
 mod known_block;
-#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_setup;
-#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_unsaved;
-#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_window;
 
 const OPENS: [&str; 5] = ["md", "markdown", "txt", "ics", "ical"];
@@ -65,10 +61,7 @@ pub enum Shown {
         place: Option<tisty_markdown::diagrams::Place>,
         code: bool,
     },
-    Diagram(crate::diagramming::Drawn),
-    #[cfg(tisty_flag = "plugins")]
     Block(Fenced),
-    #[cfg(tisty_flag = "plugins")]
     Plugin {
         id: String,
         name: String,
@@ -77,7 +70,6 @@ pub enum Shown {
 }
 
 // A block a plugin draws, opened in a window of its own: the plugin and the language say whose it is.
-#[cfg(tisty_flag = "plugins")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fenced {
     pub paper: Paper,
@@ -99,13 +91,7 @@ pub enum Showing {
         code: bool,
         writable: bool,
     },
-    Diagram {
-        paper: Paper,
-        source: String,
-    },
-    #[cfg(tisty_flag = "plugins")]
     Block(Box<plugin_window::BlockShown>),
-    #[cfg(tisty_flag = "plugins")]
     Plugin {
         id: String,
         permission: Option<String>,
@@ -129,15 +115,12 @@ pub struct Views {
     calendars: Mutex<Vec<PathBuf>>,
     task_owed: Mutex<Option<String>>,
     unsaved: Mutex<std::collections::HashSet<String>>,
-    #[cfg(tisty_flag = "plugins")]
     asking: Mutex<HashMap<String, plugin_unsaved::Leaving>>,
-    #[cfg(tisty_flag = "plugins")]
     last_words: Mutex<HashMap<String, plugin_unsaved::LastWords>>,
     pub(crate) waiting_pieces: Mutex<HashMap<String, Vec<String>>>,
     edits_owed: Mutex<Vec<String>>,
     docs_owed: Mutex<Vec<String>>,
     docs_opening: Mutex<()>,
-    #[cfg(tisty_flag = "plugins")]
     setups_opening: Mutex<()>,
     links_owed: Mutex<Vec<url::Url>>,
     links_arriving: Mutex<LinksArriving>,
@@ -649,10 +632,7 @@ pub fn heard(app: &AppHandle, argv: &[String], cwd: Option<&Path>) -> bool {
     let found = wanted(argv, cwd);
     let any = !found.is_empty();
     show(app, found);
-    #[cfg(tisty_flag = "plugins")]
     let noticed = crate::plugin_bridge::notices_told(app, argv);
-    #[cfg(not(tisty_flag = "plugins"))]
-    let noticed = false;
     any || tasked || papers || noticed
 }
 
@@ -678,7 +658,6 @@ const WIDE: f64 = 1400.0;
 // The sheet and its panels side by side, with their gaps and the scrollbar, and nothing to spare.
 const LIGHT_WIDE: f64 = 1200.0;
 const SIZED: (f64, f64) = (WIDE, 656.0);
-#[cfg(tisty_flag = "plugins")]
 const SETUP_WIDE: f64 = 640.0;
 
 fn scaled(height: f64) -> (f64, f64) {
@@ -693,7 +672,6 @@ struct Look {
 
 fn wide_of(shown: &Shown, beside: f64) -> f64 {
     match shown {
-        #[cfg(tisty_flag = "plugins")]
         Shown::Plugin { .. } => SETUP_WIDE,
         _ if light(shown) => LIGHT_WIDE,
         _ => beside,
@@ -720,10 +698,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
     let title = match &shown {
         Shown::File(at) => named(at),
         Shown::Doc(paper) => paper.title.clone(),
-        Shown::Diagram(drawn) => drawn.paper.title.clone(),
-        #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => fenced.paper.title.clone(),
-        #[cfg(tisty_flag = "plugins")]
         Shown::Plugin { name, .. } => {
             crate::native::with(lang, "pluginConfigure", &[("name", name)])
         }
@@ -759,7 +734,6 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
             let gone = app.clone();
             let named = label.clone();
             window.on_window_event(move |event| {
-                #[cfg(tisty_flag = "plugins")]
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event
                     && plugin_unsaved::holds_back(&gone, &named, plugin_unsaved::Leaving::Window)
                 {
@@ -773,7 +747,6 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                     held.remove(&named);
                 }
                 mark_unsaved(&views, &named, false);
-                #[cfg(tisty_flag = "plugins")]
                 {
                     plugin_unsaved::forgotten(&views, &named);
                     gone.state::<crate::plugin_items::Items>().closed(&named);
@@ -856,13 +829,14 @@ pub(crate) fn mark_unsaved(views: &Views, label: &str, unsaved: bool) {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
 fn is_unsaved(views: &Views, label: &str) -> bool {
     views.unsaved.lock().is_ok_and(|held| held.contains(label))
 }
 
-pub(crate) fn first_unsaved(views: &Views) -> Option<String> {
-    views.unsaved.lock().ok()?.iter().next().cloned()
+pub(crate) fn brought<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
 }
 
 fn session_of(app: &AppHandle) -> Answer<tauri::State<'_, Mutex<Session>>> {
@@ -905,13 +879,7 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
             code,
             writable: place.is_some(),
         },
-        Shown::Diagram(drawn) => Showing::Diagram {
-            paper: drawn.paper,
-            source: drawn.was,
-        },
-        #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
-        #[cfg(tisty_flag = "plugins")]
         Shown::Plugin { id, permission, .. } => Showing::Plugin { id, permission },
     })
 }
@@ -944,10 +912,7 @@ pub fn view_facts(
         Shown::File(at) => crate::answers::papers::outside_facts(&at),
         Shown::Doc(paper) if paper.id.is_empty() => Err(Refusal::of("noSuchDoc")),
         Shown::Doc(paper) => crate::answers::papers::doc_facts(session, paper.file),
-        Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
-        #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
-        #[cfg(tisty_flag = "plugins")]
         Shown::Plugin { .. } => Err(Refusal::of("notAllowed")),
         Shown::Piece { .. } => Err(Refusal::of("notAllowed")),
     }

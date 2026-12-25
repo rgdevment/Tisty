@@ -763,7 +763,6 @@ fn approving_a_hook_that_leaves_an_agent_is_refused_while_its_entry_cannot_go_ba
 }
 
 // The same script under two spellings of one matcher, which Tisty reads as one hook.
-#[cfg(tisty_flag = "plugins")]
 pub(crate) fn twofold() -> Set {
     let set = set();
     let more = "\"PreToolUse\": [\n      { \"matcher\": \"Bash|PowerShell\", \"hooks\": [{ \"type\": \"command\", \"command\": \"bash ~/.claude/hooks/guard.sh\", \"timeout\": 20 }] },";

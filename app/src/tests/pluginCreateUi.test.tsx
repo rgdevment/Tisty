@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PluginCreate } from "tisty-api";
-import { nameOf } from "tisty-diagrams/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
@@ -22,7 +21,8 @@ const core = vi.hoisted(() => ({
   release: () => {},
 }));
 
-vi.mock("../drawing", () => ({
+vi.mock("../api/documents", async (real) => ({
+  ...(await real<typeof import("../api/documents")>()),
   diagramsEverywhere: (language?: string) => {
     found.asked.push(language);
     return Promise.resolve(found.all);
@@ -99,7 +99,7 @@ describe("naming something a plugin makes", () => {
     expect(field.value).toBe("Blank");
     await userEvent.click(screen.getByLabelText("Sales"));
     expect(field.value).toBe("Sales");
-    expect(screen.queryByLabelText(nameOf("mindmap", "en"))).toBeNull();
+    expect(screen.queryByLabelText("Mind map")).toBeNull();
     fireEvent.keyDown(field, { key: "Enter" });
 
     expect(make).toHaveBeenCalledWith("Sales", "sales");
@@ -140,7 +140,7 @@ describe("picking what a plugin's block starts from", () => {
     const { put, error } = shown("create:charts/pie");
     act(() => setOpen([]));
 
-    expect(screen.queryByRole("menuitem", { name: nameOf("mindmap", "en") })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Mind map" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Sales" }));
 
     await waitFor(() => expect(error).toHaveBeenCalled());

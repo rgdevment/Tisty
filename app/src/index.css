@@ -1,6 +1,5 @@
 @import "katex/dist/katex.min.css";
 @import "tailwindcss";
-@source "../../packages/tisty-diagrams/src";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -23,27 +22,8 @@
   --tisty-docs-head: 30px;
   --tisty-lift: 0 4px 14px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
   --tisty-lift-tall: 0 16px 44px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.08);
-  --tisty-note-0: var(--tisty-idea-pink);
-  --tisty-note-1: var(--tisty-idea-coral);
-  --tisty-note-2: var(--tisty-idea-orange);
-  --tisty-note-3: var(--tisty-idea-yellow);
-  --tisty-note-4: var(--tisty-idea-lime);
-  --tisty-note-5: var(--tisty-idea-green);
-  --tisty-note-6: var(--tisty-idea-teal);
-  --tisty-note-7: var(--tisty-idea-cyan);
-  --tisty-note-8: var(--tisty-idea-blue);
-  --tisty-note-9: var(--tisty-idea-lavender);
-  --tisty-note-10: var(--tisty-idea-violet);
-  --tisty-note-11: var(--tisty-idea-magenta);
   --tisty-brain: #c2336b;
   --tisty-diary: #1b8fcf;
-  --tisty-pin-0: var(--tisty-idea-pin-0);
-  --tisty-pin-1: var(--tisty-idea-pin-1);
-  --tisty-pin-2: var(--tisty-idea-pin-2);
-  --tisty-pin-3: var(--tisty-idea-pin-3);
-  --tisty-pin-needle: var(--tisty-idea-needle);
-  --tisty-note-ink: var(--tisty-idea-ink);
-  --tisty-note-tape: var(--tisty-idea-tape);
 }
 
 [data-theme="dark"] {
@@ -62,27 +42,8 @@
   --tisty-hue-coral: #ff8f73;
   --tisty-lift: 0 4px 14px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
   --tisty-lift-tall: 0 16px 44px rgb(0 0 0 / 0.62), 0 2px 8px rgb(0 0 0 / 0.45);
-  --tisty-note-0: var(--tisty-idea-pink);
-  --tisty-note-1: var(--tisty-idea-coral);
-  --tisty-note-2: var(--tisty-idea-orange);
-  --tisty-note-3: var(--tisty-idea-yellow);
-  --tisty-note-4: var(--tisty-idea-lime);
-  --tisty-note-5: var(--tisty-idea-green);
-  --tisty-note-6: var(--tisty-idea-teal);
-  --tisty-note-7: var(--tisty-idea-cyan);
-  --tisty-note-8: var(--tisty-idea-blue);
-  --tisty-note-9: var(--tisty-idea-lavender);
-  --tisty-note-10: var(--tisty-idea-violet);
-  --tisty-note-11: var(--tisty-idea-magenta);
   --tisty-brain: #f27aa8;
   --tisty-diary: #6cc6f5;
-  --tisty-pin-0: var(--tisty-idea-pin-0);
-  --tisty-pin-1: var(--tisty-idea-pin-1);
-  --tisty-pin-2: var(--tisty-idea-pin-2);
-  --tisty-pin-3: var(--tisty-idea-pin-3);
-  --tisty-pin-needle: var(--tisty-idea-needle);
-  --tisty-note-ink: var(--tisty-idea-ink);
-  --tisty-note-tape: var(--tisty-idea-tape);
 }
 
 @theme inline {

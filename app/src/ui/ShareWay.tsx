@@ -10,7 +10,6 @@ import {
   shareWays,
 } from "../api/shareWays";
 import { copied } from "../core";
-import { PLUGINS } from "../featureFlags";
 import { fill, perCount, t, type Word } from "../locales";
 import { openPlugins } from "../plugins/host";
 import { providerOf } from "../plugins/providing";
@@ -423,5 +422,5 @@ function ShareAnyWay(props: Props) {
 
 // Folio's terms are asked again only for what it already holds, so that goes straight to it.
 export default function ShareWay(props: Props) {
-  return PLUGINS && !props.termsOnly ? <ShareAnyWay {...props} /> : <Sharing {...props} />;
+  return props.termsOnly ? <Sharing {...props} /> : <ShareAnyWay {...props} />;
 }
