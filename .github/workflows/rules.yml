@@ -67,7 +67,7 @@ jobs:
           || needs.changes.outputs.rust == 'true'
           || github.event_name == 'schedule'
           || github.event_name == 'workflow_dispatch'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: >-
           needs.changes.outputs.workflows == 'true'
           || needs.changes.outputs.window == 'true'
@@ -102,7 +102,7 @@ jobs:
           echo "every workflow parses"
 
       # Parsing says nothing of a needs that names a job that is gone, or of input expanded into a shell.
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         if: >-
           needs.changes.outputs.workflows == 'true'
           || github.event_name == 'schedule'
@@ -199,7 +199,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -277,7 +277,7 @@ jobs:
           shared-key: ${{ runner.os == 'Linux' && 'crates-on-linux' || format('workspace-{0}', runner.os) }}
           save-if: false
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: nextest
 
