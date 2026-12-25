@@ -38,7 +38,9 @@ const spelledBeside = (held: Element): boolean =>
 
 const losesWords = (svg: string): boolean =>
   Array.from(
-    new DOMParser().parseFromString(svg, "image/svg+xml").getElementsByTagName("foreignObject"),
+    new DOMParser()
+      .parseFromString(svg, "image/svg+xml")
+      .getElementsByTagNameNS("http://www.w3.org/2000/svg", "foreignObject"),
   ).some((one) => one.textContent?.trim() && !spelledBeside(one));
 
 const made = async ({ kind, text }: UiSaveArgs): Promise<Uint8Array> => {

@@ -47,7 +47,7 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
         const open = () => onChoose({ named: "plugin", plugin: plugin.id, view: item.id });
         const count = countSaid(itemOf(plugin.id, "view", item.id, items)?.count);
         const said = [...viewNames(shown), count].filter(Boolean).join(" · ");
-        const told = aboutOf(plugin) ?? said;
+        const told = [said, aboutOf(plugin)].filter(Boolean).join("\n");
         return rail ? (
           <button
             key={`${plugin.id}:${item.id}`}
