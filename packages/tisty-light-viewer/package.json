@@ -29,7 +29,7 @@
     "@vitest/coverage-v8": "*",
     "jsdom": "*",
     "typescript": "*",
-    "vite": "^8.4.0",
+    "vite": "^8.4.4",
     "vitest": "*"
   }
 }
