@@ -112,7 +112,7 @@ function seat(distro: Distro | undefined, tools: With) {
         {
           label: one.label,
           value:
-            distro && shown?.state === "registered"
+            distro && !one.registers && shown?.state === "registered"
               ? seatSaid(shown, missedBy(shown), words)
               : one.value,
           opened: shown !== null || one.missed.length > 0,

@@ -76,6 +76,26 @@ describe("a hook", () => {
     ]);
   });
 
+  it("says a hook changed in a distro even while its earlier check is open", async (t) => {
+    const at = (state: "registered" | "changed") =>
+      hookLook({ state: "registered", distros: [{ ...ubuntu, state }] });
+    let here = at("registered");
+    const { frame, press, tell } = await card(
+      t,
+      { shown, hooked: here },
+      {
+        answers: {
+          "agents.getHook": (args: { distro?: string }) => (args.distro ? at("registered") : here),
+        },
+      },
+    );
+    await press("Verify", 1);
+    await becomes(async () => (await text(frame)).includes("not checked"), false);
+    here = at("changed");
+    await tell();
+    await says(frame, "Changed since you registered it");
+  });
+
   it("verifies here and in a distro, and says when nothing can run it", async (t) => {
     const hooked = hookLook({ needs: "py", distros: [ubuntu] });
     const { mine, frame, press } = await card(t, { shown, hooked });
