@@ -141,10 +141,13 @@ PERFORMANCE OF THIS SOFTWARE.`;
 
 const STANDARD = { MIT, ISC };
 
+// Its name alone, with no address: `Ana <ana@example.com>` is Ana.
+const nameIn = (author) => author.split("<").map((one, at) => (at === 0 ? one : one.split(">").slice(1).join(">")).trim()).join("");
+
 const authored = (pkg) => {
   const who = typeof pkg.author === "string" ? pkg.author : pkg.author?.name;
   const named = who ?? pkg.contributors?.[0]?.name ?? pkg.maintainers?.[0]?.name;
-  return named ? named.replace(/\s*<[^>]*>\s*/g, "").trim() : null;
+  return named ? nameIn(named) : null;
 };
 
 const homed = (pkg) => {
