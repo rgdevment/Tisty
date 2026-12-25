@@ -34,7 +34,7 @@ jobs:
         with:
           scan-args: |-
             --recursive
-            ./plugin-template
+            ./create-tisty-plugin/template
 
   moved:
     name: the crates an advisory names move past it
