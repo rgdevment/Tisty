@@ -98,6 +98,7 @@ const ranIn = async (engine, entry, url) => {
       if ((one.macOnly && !mac) || (one.slowOnly && native) || (only && !named(one.name))) continue;
       let threw = null;
       try {
+        await page.evaluate((who) => window.engines.drawnBy(who), one.draws ?? "plugin");
         const frame = await sheetOf(page, one.doc, one.inline);
         await page.waitForTimeout(400);
         await one.run(handsOn(page, frame));

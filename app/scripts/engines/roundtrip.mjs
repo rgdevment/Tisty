@@ -23,7 +23,7 @@ const BLOCKS = [
     block: `\`\`\`text\n${"una línea de código que sigue y sigue ".repeat(6).trim()}\n\`\`\``,
     says: "sigue y sigue",
   },
-  { named: "Diagram", block: "```mermaid\ngraph TD\n  A --> B\n```", says: "```mermaid", drawn: "figure.diagram.drawn" },
+  { named: "Diagram", block: "```mermaid\ngraph TD\n  A --> B\n```", says: "```mermaid", drawn: "figure.plugin-block.drawn" },
   {
     named: "Widget",
     block: '```widget\n<div class="grid"><div class="stat"><small>Ingresos</small><b>1.240</b></div></div>\n```',
@@ -73,6 +73,7 @@ const GUIDE_DIAGRAMS = (GUIDE.match(/^```(mermaid|mmd)\b/gm) ?? []).length;
 
 ROUNDTRIP.push({
   name: "copyingTheWholeGuideCarriesEveryDiagramInEachFace",
+  draws: "tisty",
   doc: GUIDE,
   run: async ({ command, faces, frame }) => {
     await frame.parentFrame().waitForFunction(() => window.engines.drawn());

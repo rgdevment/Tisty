@@ -152,7 +152,7 @@ const typedAt = async (page, name, frame, spot) => {
   };
 };
 
-const frameOf = (page) => page.frames().find((other) => other !== page.mainFrame() && !other.isDetached());
+const frameOf = (page) => page.frames().find((other) => other !== page.mainFrame() && !other.isDetached() && !other.url().includes("/plugin/"));
 
 const openedIn = async (page, name, doc, ran) => {
   if (!WINDOWED) return sheetOf(page, doc);

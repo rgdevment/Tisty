@@ -95,6 +95,9 @@ const answered = (cmd: string, args: Record<string, unknown>) => {
       return { quiet: [] };
     case "task_story":
       return { id: String(args.id ?? ""), pages: [] };
+    case "plugins_open":
+    case "plugin_runs":
+    case "officials_went":
     case "owed":
     case "docs_with_task":
     case "let_go":

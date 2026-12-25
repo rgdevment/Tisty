@@ -73,6 +73,7 @@ Object.assign(window, {
   __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
 });
 
+const { drawnBy, pictured } = await import("./drawing.ts");
 const { default: Docs } = await import("/src/ui/Docs.tsx");
 const { DeskProvider } = await import("/src/desk.tsx");
 const { t } = await import("/src/locales.ts");
@@ -142,11 +143,13 @@ const open = async (doc: string) => {
     if (Date.now() > until) throw new Error("the document never opened a page to write on");
     await new Promise((done) => setTimeout(done, 20));
   }
+  await pictured(() => holder.querySelector("iframe")?.contentDocument);
 };
 
 Object.assign(window, {
   engines: {
     open,
+    drawnBy,
     drawn: () => awaited === 0,
     text: () => disk.get(file) ?? "",
     leave: () => goTo(OTHER),

@@ -231,5 +231,6 @@ export const launched = async (type, url, launch = {}, native = false) => {
 
 export const sheetOf = async (page, doc, inline, shaping) => {
   await page.evaluate(([one, task, shaped]) => window.engines.open(one, task, shaped), [doc, Boolean(inline), Boolean(shaping)]);
-  return page.frames().find((other) => other !== page.mainFrame() && !other.isDetached());
+  // The plugin that draws the diagrams has a frame of its own beside the sheet.
+  return page.frames().find((other) => other !== page.mainFrame() && !other.isDetached() && !other.url().includes("/plugin/"));
 };
