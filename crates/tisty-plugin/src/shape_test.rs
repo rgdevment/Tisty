@@ -111,13 +111,13 @@ fn what_goes_away_is_told_by_the_list_it_is_in_and_is_there_to_go() {
         instead,
     };
     let two = [
-        ("libraries", gone("mermaid@12", "mermaid@13")),
+        ("libraries", gone("mermaid@13", "mermaid@14")),
         (PERMISSIONS, gone("sync.read", "sync.run")),
     ];
     assert_eq!(
         json!(going(&two)),
         json!({
-            "libraries": { "mermaid@12": { "since": "1.1", "instead": "mermaid@13" } },
+            "libraries": { "mermaid@13": { "since": "1.1", "instead": "mermaid@14" } },
             "permissions": { "sync.read": { "since": "1.1", "instead": "sync.run" } },
         })
     );

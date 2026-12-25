@@ -3783,7 +3783,7 @@
   ],
   "reserved_prefix": "tisty-",
   "libraries": {
-    "mermaid@12": "mermaid"
+    "mermaid@13": "mermaid"
   },
   "limits": {
     "packed_bytes": 2097152,

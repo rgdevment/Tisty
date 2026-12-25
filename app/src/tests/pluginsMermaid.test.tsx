@@ -159,10 +159,10 @@ describe("the refusal of a plugin that wants Tisty's mermaid and does not draw i
   it("names the library and says it can bring its own, in each language", () => {
     for (const tongue of ["en", "es", "fr"] as const) {
       adopt(tongue);
-      expect(refusedAs("libraryLent", "mermaid@12")).toBe(
-        fill("pluginNoLibraryLent", "mermaid@12"),
+      expect(refusedAs("libraryLent", "mermaid@13")).toBe(
+        fill("pluginNoLibraryLent", "mermaid@13"),
       );
-      expect(refusedAs("libraryLent", "mermaid@12")).toContain("mermaid@12");
+      expect(refusedAs("libraryLent", "mermaid@13")).toContain("mermaid@13");
     }
   });
 });

@@ -4222,7 +4222,7 @@ export interface PluginManifest {
     readonly trees?: readonly PluginTree[];
     readonly cards?: readonly PluginCard[];
   };
-  // Libraries Tisty lends, as "name@major": `mermaid@12`, and only to a plugin that draws the `mermaid` blocks. Any other
+  // Libraries Tisty lends, as "name@major": `mermaid@13`, and only to a plugin that draws the `mermaid` blocks. Any other
   // carries its own copy, in `bundles`. Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
   // What it carries beyond those, which asks for the `libraries.bundled` permission as required.

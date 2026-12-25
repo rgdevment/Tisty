@@ -615,7 +615,7 @@ html:not(.tall) .page,
   color: #1d1d1f;
 }
 
-.note {
+p.note {
   width: min(var(--layout-width), 100% - 2 * var(--desk-gap));
   margin: 10px auto 0;
   padding: 8px 12px;
@@ -707,7 +707,7 @@ html:not(.tall) .page,
   .panels,
   .menu,
   .finder,
-  .note {
+  p.note {
     display: none;
   }
 

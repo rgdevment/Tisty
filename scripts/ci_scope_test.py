@@ -56,7 +56,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_the_table_of_a_shared_library_runs_the_window_that_builds_it(self) -> None:
         scope, unclassified = ci_scope.classify(
-            ["crates/tisty-plugin/src/libraries/mermaid@12.sha256"], "pull_request"
+            ["crates/tisty-plugin/src/libraries/mermaid@13.sha256"], "pull_request"
         )
         self.assertEqual(unclassified, [])
         for job in ("rust", "rust_os", "window", "engines"):
@@ -393,7 +393,7 @@ class ClassifyTest(unittest.TestCase):
         for path in (
             "scripts/feed-plugin-keys.mjs",
             "crates/tisty-carrier/src/cloud/policy.rs",
-            "create-tisty-plugin/template/manifest.json",
+            "npm/create-plugin/template/manifest.json",
             "scripts/plugin-contract.mjs",
             "scripts/contract-apart.mjs",
             "scripts/fixtures/openrpc/openrpc-1.3.json",
@@ -405,7 +405,7 @@ class ClassifyTest(unittest.TestCase):
             "scripts/plugin-kit.mjs",
             "scripts/plugin-away.mjs",
             "scripts/plugin-create.test.mjs",
-            "create-tisty-plugin/create.mjs",
+            "npm/create-plugin/create.mjs",
             "biome.template.json",
             "scripts/community.mjs",
             "crates/tisty-plugin/src/bridge.rs",
@@ -417,7 +417,7 @@ class ClassifyTest(unittest.TestCase):
             self.assertTrue(scope["template"], path)
 
     def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
-        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/src/index.ts"], "pull_request")
+        scope, unclassified = ci_scope.classify(["npm/create-plugin/template/src/index.ts"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertEqual(
             [flag for flag in ci_scope.FLAGS if scope[flag]],
@@ -425,17 +425,17 @@ class ClassifyTest(unittest.TestCase):
         )
 
     def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
-        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/sdk/deps.mjs"], "pull_request")
+        scope, unclassified = ci_scope.classify(["npm/create-plugin/template/sdk/deps.mjs"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["window"])
 
     def test_the_workflow_the_template_ships_is_checked_as_a_workflow_too(self) -> None:
-        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/.github/workflows/check.yml"], "pull_request")
+        scope, unclassified = ci_scope.classify(["npm/create-plugin/template/.github/workflows/check.yml"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["workflows"])
-        other, _ = ci_scope.classify(["create-tisty-plugin/template/manifest.json"], "pull_request")
+        other, _ = ci_scope.classify(["npm/create-plugin/template/manifest.json"], "pull_request")
         self.assertFalse(other["workflows"])
 
     def test_a_proposed_plugin_is_only_data_and_runs_nothing(self) -> None:

@@ -459,7 +459,7 @@ fn what_goes_away_is_told_apart_calls_from_permissions_with_what_to_use() {
         &[gone("docs.old", "docs.list")],
         &[
             (PERMISSIONS, gone("docs.all", "docs.read")),
-            ("libraries", gone("mermaid@12", "mermaid@13")),
+            ("libraries", gone("mermaid@13", "mermaid@14")),
         ],
     );
 

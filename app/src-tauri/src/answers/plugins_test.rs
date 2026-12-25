@@ -2164,10 +2164,10 @@ fn the_new_refusals_have_their_own_words() {
         ("library", Some("d3@7".to_owned()))
     );
     let lent = Refused::NotLent {
-        library: "mermaid@12",
+        library: "mermaid@13",
         fence: "mermaid",
     };
-    assert_eq!(code(&lent), ("libraryLent", Some("mermaid@12".to_owned())));
+    assert_eq!(code(&lent), ("libraryLent", Some("mermaid@13".to_owned())));
     for refusal in [
         Refused::BadField("tisty"),
         Refused::BundlesShared("mermaid".to_owned()),

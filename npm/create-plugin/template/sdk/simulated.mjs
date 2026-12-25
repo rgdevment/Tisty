@@ -350,7 +350,7 @@ async function launched(args) {
 
 // Enough of a library Tisty lends for a page to open and draw something.
 const LENT = {
-  "mermaid@12": `export default { initialize() {}, render: async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>' }) };`,
+  "mermaid@13": `export default { initialize() {}, render: async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>' }) };`,
 };
 
 function lending(built, uses) {

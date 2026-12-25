@@ -15,7 +15,7 @@
   "devDependencies": {
     "@xyflow/system": "^1.0.2",
     "jsdom": "*",
-    "mermaid": "^12.4.0",
+    "mermaid": "^13.0.0",
     "vitest": "*"
   }
 }

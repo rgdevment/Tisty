@@ -400,7 +400,7 @@ fn diagrams_borrows_mermaid_from_tisty_instead_of_bundling_it() {
         return;
     };
 
-    assert_eq!(manifest.uses, ["mermaid@12"]);
+    assert_eq!(manifest.uses, ["mermaid@13"]);
     assert!(manifest.bundles.iter().all(|one| one.name != "mermaid"));
 }
 

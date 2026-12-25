@@ -1,5 +1,3 @@
-import type { MermaidConfig } from "mermaid";
-
 type Mermaid = typeof import("mermaid")["default"];
 type Studio = typeof import("tisty-diagrams/read");
 
@@ -162,18 +160,61 @@ export const GANTT_WIDE = 784;
 
 const gantt = { useWidth: GANTT_WIDE, fontSize: 13, sectionFontSize: 13, axisFormat: "%m-%d" };
 
-const settings = (dark: boolean): MermaidConfig => ({
+// Mermaid 13 repaints a Gantt in its classic themes; these are the bars each sheet has always had.
+const LIGHT_BARS = {
+  taskBkgColor: "#8a90dd",
+  taskBorderColor: "#534fbc",
+  taskTextColor: "#ffffff",
+  taskTextOutsideColor: "#000000",
+  taskTextDarkColor: "#000000",
+  activeTaskBkgColor: "#bfc7ff",
+  activeTaskBorderColor: "#534fbc",
+  critTextColor: "#ffffff",
+  sectionBkgColor: "#b2b2ff",
+  sectionBkgColor2: "#fff400",
+};
+const DARK_BARS = {
+  taskBkgColor: "#595b5b",
+  taskTextDarkColor: "#1f2020",
+  activeTaskBkgColor: "#81b1db",
+  doneTaskBkgColor: "#d3d3d3",
+  critBkgColor: "#e83737",
+  critTextColor: "#ffffff",
+};
+// Where the author sets a diagram up: its front matter and its directives.
+const SET_UP = /^\s*---\r?\n[\s\S]*?\n---|%%\{[\s\S]*?\}%%/g;
+const NAMED = /(\btheme["']?\s*:\s*["']?)(default|dark)\b/g;
+
+/** Mermaid 13 gave the names `default` and `dark` to new themes: whoever wrote them keeps the look they chose. */
+const themesAsBefore = (source: string): string =>
+  source.replace(SET_UP, (one) =>
+    one.replace(
+      NAMED,
+      (_, before: string, name: string) =>
+        `${before}${name === "dark" ? "classic-dark" : "classic"}`,
+    ),
+  );
+
+const namesTheme = (source: string) =>
+  (source.match(SET_UP) ?? []).some((one) => /\btheme["']?\s*:/.test(one));
+const barsOf = (dark: boolean, source: string) => {
+  if (namesTheme(source)) return {};
+  return dark ? DARK_BARS : LIGHT_BARS;
+};
+
+const settings = (dark: boolean, source: string): Parameters<Mermaid["initialize"]>[0] => ({
   startOnLoad: false,
+  // Colours written as they are: held in variables of the drawing, they would not reach a saved picture.
+  output: { cssVariables: false },
   securityLevel: "strict",
   suppressErrorRendering: true,
   maxTextSize: AT_MOST,
-  theme: dark ? "dark" : "default",
+  theme: dark ? "classic-dark" : "classic",
   darkMode: dark,
-  themeVariables: dark ? darkPie : lightPie,
-  htmlLabels: false,
+  themeVariables: { ...(dark ? darkPie : lightPie), ...barsOf(dark, source) },
   fontFamily: fontNow(),
-  flowchart: { htmlLabels: false },
   gantt,
+  kanban: { sectionWidth: 208 },
 });
 
 const mermaidNow = (): Promise<Mermaid> => {
@@ -218,9 +259,9 @@ export const drawing = (
     }
     const mermaid = await mermaidNow().catch(() => null);
     if (!mermaid) return null;
-    mermaid.initialize(settings(dark));
+    mermaid.initialize(settings(dark, source));
     const drawn = await mermaid
-      .render(named, source)
+      .render(named, themesAsBefore(source))
       .then((one) => readable(one.svg, MERMAID_WORDS))
       .catch(() => null);
     keep(key, drawn);
