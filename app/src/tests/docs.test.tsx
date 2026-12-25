@@ -1787,6 +1787,24 @@ describe("an agent's document", () => {
     expect(document.querySelector("[data-side-turn]")).toBeNull();
   });
 
+  it("says nothing of Ideas over an agent document written as notes, which Ideas never draws", async () => {
+    store.bodies["a3f1-0009"] = RULE.replace("---\n# Reglas", "view: notes\n---\n# Reglas");
+    setOpen([]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Reglas" }, { timeout: 3000 })).toBeTruthy();
+    const away = (id: string) => document.querySelector(`[data-away="${id}"]`);
+    await waitFor(() => expect(away("agents")).toBeTruthy());
+    expect(away("ideas")).toBeNull();
+  });
+
   it("edits an agent document without its Tisty block and writes the block back in front", async () => {
     render(
       <Docs

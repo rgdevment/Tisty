@@ -686,7 +686,7 @@ export default function Docs({
   const next = at < 0 ? undefined : inOrder[at + 1];
 
   const noted = Boolean(open) && notedIn(body);
-  const notesAt = noted && !sheetHere.plain && !shows ? ideasAt : "open";
+  const notesAt = noted && !ofAgent && !sheetHere.plain && !shows ? ideasAt : "open";
   const opensNotes = notesAt === "opening";
   const staged = inDiary || ownSheet || opensNotes;
   const unsure = sheetHere.waiting && !stays && (inDiary || noted);
