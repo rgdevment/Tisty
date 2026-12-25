@@ -206,6 +206,35 @@ describe("the menu of the documents themselves", () => {
     tellWent([]);
   });
 
+  it("makes a new diagram with whichever other plugin draws them", () => {
+    setOpen([
+      {
+        id: "mermaid",
+        name: "Mermaid",
+        granted: ["ui.blocks"],
+        contributes: {
+          commands: [],
+          views: [],
+          bars: [],
+          blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+          create: [{ id: "flow", title: "New flow", language: "mermaid", starts: [] }],
+        },
+      },
+    ]);
+    const h = hands();
+    const choices = hereChoices(h, "f1");
+    setOpen([]);
+
+    expect(choices.some((one) => one.key === "diagramShut")).toBe(false);
+    const made = pick(choices, "create:mermaid/flow");
+    expect(made.mark).toBeUndefined();
+    made.onPick?.();
+    expect(h.newFrom).toHaveBeenCalledWith(
+      expect.objectContaining({ plugin: expect.objectContaining({ id: "mermaid" }) }),
+      "f1",
+    );
+  });
+
   it("offers the trash only when something waits in it", () => {
     const h = hands();
 

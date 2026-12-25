@@ -178,9 +178,9 @@ export const isMermaid = (language: string): boolean => language === MERMAID || 
 // The id of Tisty's own, which no other plugin can carry.
 export const DIAGRAMS_PLUGIN = "diagrams";
 
-/** What stands in for Tisty's own «New diagram»: only its own plugin does, and any other is offered beside it. */
-export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
-  plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
+/** What «New diagram» makes, whoever made its plugin: only the one the person has draw them brings it. */
+export const isDiagram = ({ item }: Shown<{ readonly language: string }>) =>
+  item.language === MERMAID;
 
 export const BRAIN_PLUGIN = "brainsty";
 

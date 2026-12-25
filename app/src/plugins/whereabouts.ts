@@ -4,10 +4,11 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginsRun } from "../api/plugins";
 import { pluginViewKey, useHidden } from "../hiding";
 import { fill, t, type Word } from "../locales";
+import { makesDiagrams } from "./handed";
 import { reopened } from "./health";
-import { BRAIN_PLUGIN, hostedNow, useHosted } from "./host";
+import { BRAIN_PLUGIN, DIAGRAMS_PLUGIN, hostedNow, openPlugins, useHosted } from "./host";
 import { lackedBy, shutFor, stoppedNow, troubleOf, turnedOffNow } from "./keeping";
-import { hasWent, type Official, useWent } from "./went";
+import { hasWent, type Official, useAllWent, useWent, wentNow } from "./went";
 
 // A wait this short is over before it is worth a word.
 export const QUIET_WAIT_MS = 300;
@@ -49,6 +50,14 @@ export const useWhereabouts = (id: Official): Whereabouts => {
 
 export const whereaboutsNow = (id: Official): Whereabouts =>
   whereaboutsOf(id, hostedNow(), hasWent(id));
+
+/** Where whoever makes a diagram stands: any plugin will do, and with none open it is Tisty's own that is missed. */
+export const diagramsAt = (hosted = hostedNow(), went = wentNow()): Whereabouts =>
+  makesDiagrams(hosted.plugins)
+    ? "open"
+    : whereaboutsOf(DIAGRAMS_PLUGIN, hosted, went.includes(DIAGRAMS_PLUGIN));
+
+export const useDiagramsAt = (): Whereabouts => diagramsAt(useHosted(), useAllWent());
 
 /** Whether the sidebar keeps a row for Brainsty of its own: while it opens or is shut, since its plugin brings none then. */
 export const useBrainRow = (): boolean => {
@@ -114,6 +123,12 @@ export const openedOrWhy = async (plugin: Official): Promise<string | null> => {
   if (whereaboutsNow(plugin) === "open") return null;
   const { name = t(CALLED[plugin]), whys } = await shuttingOf(plugin);
   return [`${fill("pluginNotOpen", name)}.`, ...whys].join(" ");
+};
+
+/** The same for a diagram, which any plugin that opened meanwhile may make. */
+export const diagramsOpenedOrWhy = async (): Promise<string | null> => {
+  const why = await openedOrWhy(DIAGRAMS_PLUGIN);
+  return makesDiagrams(openPlugins()) ? null : why;
 };
 
 /** Why it is shut and how to have it back, read anew each time the list of open plugins changes. */

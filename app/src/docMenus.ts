@@ -39,9 +39,9 @@ import { measureChoice, widens } from "./measureMenu";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { agentsWork } from "./plugins/agentsWork";
 import { askedAs, type Creating } from "./plugins/creating";
-import { createsOf, DIAGRAMS_PLUGIN, isTistysDiagram, openPlugins } from "./plugins/host";
+import { createsOf, isDiagram, openPlugins } from "./plugins/host";
 import { hasWent } from "./plugins/went";
-import { openedOrWhy, standsIn, whereaboutsNow } from "./plugins/whereabouts";
+import { diagramsAt, diagramsOpenedOrWhy, standsIn } from "./plugins/whereabouts";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
@@ -98,21 +98,21 @@ const creates = (h: Hands, folder?: string): Choice[] => {
     key: askedAs(one),
     icon: "+",
     label: one.item.title,
-    hint: isTistysDiagram(one) ? undefined : one.plugin.name,
-    mark: isTistysDiagram(one) ? undefined : one.plugin.name,
+    hint: isDiagram(one) ? undefined : one.plugin.name,
+    mark: isDiagram(one) ? undefined : one.plugin.name,
     onPick: () => h.newFrom(one, folder),
   }));
-  if (!standsIn(whereaboutsNow(DIAGRAMS_PLUGIN))) return made;
+  if (!standsIn(diagramsAt())) return made;
   return [
     { key: "diagramShut", icon: "+", label: t("newDiagram"), onPick: () => diagramBack(h, folder) },
     ...made,
   ];
 };
 
-// Its plugin wanted and not open, the choice stays in its place: picked, it opens it, or says why it could not.
+// Wanted and nobody open to make it, the choice stays in its place: picked, it opens who does, or says why it could not.
 const diagramBack = async (h: Hands, folder?: string): Promise<void> => {
-  const why = await openedOrWhy(DIAGRAMS_PLUGIN);
-  const one = why === null ? createsOf(openPlugins()).find(isTistysDiagram) : undefined;
+  const why = await diagramsOpenedOrWhy();
+  const one = why === null ? createsOf(openPlugins()).find(isDiagram) : undefined;
   if (one) return h.newFrom(one, folder);
   if (why) h.failWith(why);
 };

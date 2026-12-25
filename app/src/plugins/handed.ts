@@ -1,5 +1,5 @@
 import type { OpenPlugin } from "../api/pluginOpened";
-import { createsOf, isMermaid, isTistysDiagram } from "./host";
+import { createsOf, isDiagram, isMermaid } from "./host";
 
 let guides: ReadonlySet<string> = new Set();
 
@@ -14,6 +14,6 @@ export const tistyDraws = (file?: string): boolean => file !== undefined && guid
 export const meantDrawn = (language: string, drawers: ReadonlyMap<string, unknown>): boolean =>
   drawers.has(language) || isMermaid(language);
 
-/** Whether a new diagram may be asked for: its plugin brings it, and with it goes. */
+/** Whether a new diagram may be asked for: the plugin that draws them brings it, and with it goes. */
 export const makesDiagrams = (plugins: readonly OpenPlugin[]): boolean =>
-  createsOf(plugins).some(isTistysDiagram);
+  createsOf(plugins).some(isDiagram);

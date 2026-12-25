@@ -5,7 +5,7 @@ import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
 import { makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
-import { tellWent } from "../plugins/went";
+import { type Official, tellWent } from "../plugins/went";
 import { useSlashAsks } from "../ui/slashAsks";
 
 const drawer = {
@@ -70,6 +70,19 @@ describe("who makes a diagram", () => {
     expect(offered()).toEqual([]);
     expect(kinds()).toEqual(["diagram", "diagramFrom"]);
     expect(makesDiagrams([])).toBe(false);
+  });
+
+  it.each<[string, Official[]]>([
+    ["wanted", []],
+    ["turned off", ["diagrams"]],
+  ])("is another plugin that brings one, with Tisty's own %s", (_, went: Official[]) => {
+    const other = { ...drawer, id: "mermaid" };
+    setOpen([other]);
+    tellWent(went);
+
+    expect(makesDiagrams([other])).toBe(true);
+    expect(offered()).toEqual(["create:mermaid/flow"]);
+    expect(kinds()).toEqual(["diagram", "diagramFrom"]);
   });
 
   it("is nobody once the person turned the plugin off", () => {
