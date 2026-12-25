@@ -90,7 +90,7 @@ describe("a diagram among the words of a task", () => {
   it("is the picture its plugin draws, asked for once however often the words are shown", async () => {
     setOpen([diagramsOpen]);
     const { unmount } = render(<Composed className="" html={HTML} />);
-    await waitFor(() => expect(picture()?.getAttribute("alt")).toBe("Diagram"));
+    await waitFor(() => expect(picture()?.getAttribute("alt")).toBe("Diagram, gantt"));
     unmount();
 
     render(<Composed className="" html={HTML} />);
