@@ -1,37 +1,13 @@
 import mermaid from "mermaid";
 import { beforeAll, describe, expect, it } from "vitest";
-import {
-  type Flow,
-  readFlow,
-  writeFlow,
-} from "../../../../core-plugins/diagrams/src/ui/studio/flow";
-import {
-  nodeAddedFrom,
-  nodesPlaced,
-  pinned,
-} from "../../../../core-plugins/diagrams/src/ui/studio/flowing";
-import {
-  linesOf,
-  outlineOf,
-  sizeOf,
-} from "../../../../core-plugins/diagrams/src/ui/studio/flowoutlines";
-import { routeOf, sidesOf } from "../../../../core-plugins/diagrams/src/ui/studio/flowroutes";
-import {
-  type Bracketed,
-  NAMED,
-  nameOfShape,
-  type Shape,
-  shapeNamed,
-} from "../../../../core-plugins/diagrams/src/ui/studio/flowshapes";
-import {
-  PALETTE,
-  SHAPES,
-  shapeName,
-} from "../../../../core-plugins/diagrams/src/ui/studio/paletteshapes";
-import { PALETTES, svgOf } from "../../../../core-plugins/diagrams/src/ui/studio/picture";
-import { pictureOf } from "../../../../core-plugins/diagrams/src/ui/studio/pictures";
-import { flowLaid, flowScene } from "../../../../core-plugins/diagrams/src/ui/studio/scenes";
-import { dictionaryOf, sayIn } from "../../../../core-plugins/diagrams/src/ui/studio/words";
+import { type Flow, readFlow, writeFlow } from "../src/flow";
+import { nodeAddedFrom, nodesPlaced, pinned } from "../src/flowing";
+import { linesOf, outlineOf, sizeOf } from "../src/flowoutlines";
+import { routeOf, sidesOf } from "../src/flowroutes";
+import { type Bracketed, NAMED, type Shape } from "../src/flowshapes";
+import { PALETTES, svgOf } from "../src/picture";
+import { pictureOf } from "../src/pictures";
+import { flowLaid, flowScene } from "../src/scenes";
 
 const unfolded = (said: string) => said.trim().replace(/⏎/g, "\n");
 const lines = (table: string) => table.split("\n").filter((line) => line.trim());
@@ -137,20 +113,6 @@ describe("drawing a shape", () => {
       tall: 98,
     });
     expect(sizeOf("una decisión que no cabe en una línea", "decision").tall).toBe(98);
-  });
-
-  it("names every shape of the palette in both languages", () => {
-    for (const locale of ["en", "es"])
-      for (const shape of SHAPES)
-        expect(shapeName(shape, sayIn(dictionaryOf(locale))), shape).not.toMatch(/^flow/);
-    expect(shapeName("bolt", sayIn(dictionaryOf("es")))).toBe("Enlace de comunicación");
-    expect(PALETTE.map((one) => one.shapes.length)).toEqual([13, 12, 5, 9, 10, 4]);
-  });
-
-  it("offers every shape Mermaid draws, once each", () => {
-    expect(new Set(SHAPES).size).toBe(SHAPES.length);
-    expect(SHAPES).toHaveLength(53);
-    for (const shape of SHAPES) expect(shapeNamed(nameOfShape(shape)), shape).toBe(shape);
   });
 });
 

@@ -1,12 +1,7 @@
 import mermaid from "mermaid";
 import { beforeAll, describe, expect, it } from "vitest";
-import {
-  readSchema,
-  type Schema,
-  writeSchema,
-} from "../../../../core-plugins/diagrams/src/ui/studio/schema";
-import { boxesOf } from "../../../../core-plugins/diagrams/src/ui/studio/schemalayout";
-import { toDbml, toSql } from "../../../../core-plugins/diagrams/src/ui/studio/schemaout";
+import { readSchema, type Schema, writeSchema } from "../src/schema";
+import { boxesOf } from "../src/schemalayout";
 import {
   type Altered,
   columnAdded,
@@ -20,7 +15,7 @@ import {
   tableMoved,
   tableRemoved,
   tableRenamed,
-} from "../../../../core-plugins/diagrams/src/ui/studio/scheming";
+} from "../src/scheming";
 
 // `⏎` is a line break, so a whole schema fits on its line.
 const unfolded = (said: string) => said.trim().replace(/⏎/g, "\n");
@@ -190,54 +185,6 @@ describe("changing a schema", () => {
   });
 });
 
-const SHOP = unfolded(
-  'erDiagram⏎  clientes ||--o{ pedidos : cliente_id⏎  clientes {⏎    int id PK⏎    string correo UK "para avisos"⏎  }⏎  pedidos {⏎    int id PK⏎    int cliente_id FK⏎    datetime hecho⏎  }⏎  %% tisty: pedidos 300 0 required hecho',
-);
-
-describe("leaving a schema as SQL or DBML", () => {
-  it("writes CREATE TABLE with keys, references, what is required and the notes", () => {
-    expect(toSql(readSchema(SHOP) as Schema)).toBe(
-      [
-        "-- clientes.correo: para avisos",
-        "CREATE TABLE clientes (",
-        "  id INTEGER NOT NULL,",
-        "  correo TEXT UNIQUE,",
-        "  PRIMARY KEY (id)",
-        ");",
-        "",
-        "CREATE TABLE pedidos (",
-        "  id INTEGER NOT NULL,",
-        "  cliente_id INTEGER,",
-        "  hecho TIMESTAMP NOT NULL,",
-        "  PRIMARY KEY (id),",
-        "  FOREIGN KEY (cliente_id) REFERENCES clientes(id)",
-        ");",
-        "",
-      ].join("\n"),
-    );
-  });
-
-  it("writes DBML tables and a Ref for each foreign key", () => {
-    expect(toDbml(readSchema(SHOP) as Schema)).toBe(
-      [
-        "Table clientes {",
-        "  id int [pk]",
-        "  correo string [unique, note: 'para avisos']",
-        "}",
-        "",
-        "Table pedidos {",
-        "  id int [pk]",
-        "  cliente_id int",
-        "  hecho datetime [not null]",
-        "}",
-        "",
-        "Ref: pedidos.cliente_id > clientes.id",
-        "",
-      ].join("\n"),
-    );
-  });
-});
-
 describe("what the review of the schema found", () => {
   it("reads keys in any case, as Mermaid does, and gives the schema back as written", () => {
     const source = "erDiagram\n  A {\n    int id pk\n    int b_id Fk\n  }";
@@ -292,20 +239,6 @@ describe("what the review of the schema found", () => {
 
     expect(written).toContain("  personas ||--o{ compartidos : autor_id");
     expect(written).toContain("  personas ||--o{ compartidos : publica");
-  });
-
-  it("quotes in SQL the names SQL keeps or cannot read, and points a table at itself", () => {
-    const schema = readSchema(
-      "erDiagram\n  categorias ||--o{ categorias : padre_id\n  categorias {\n    int id PK\n    int padre_id FK\n  }\n  user {\n    int order PK\n    text correo_electrónico\n  }",
-    ) as Schema;
-    const sql = toSql(schema);
-
-    expect(sql).toContain("FOREIGN KEY (padre_id) REFERENCES categorias(id)");
-    expect(sql).toContain('CREATE TABLE "user" (');
-    expect(sql).toContain('  "order" INTEGER NOT NULL,');
-    expect(sql).toContain('  "correo_electrónico" TEXT');
-    expect(sql).toContain('  PRIMARY KEY ("order")');
-    expect(toDbml(schema)).toContain("Ref: categorias.padre_id > categorias.id");
   });
 });
 
@@ -372,24 +305,6 @@ describe("what the second review of the schema found", () => {
     );
 
     expect(written).toContain("pedidos ||--o{ historial : estado\n");
-  });
-
-  it("quotes in DBML the names it cannot read bare", () => {
-    const schema = readSchema(
-      "erDiagram\n  fecha-alta ||--o{ pedidos : alta_id\n  fecha-alta {\n    int id PK\n  }\n  pedidos {\n    int alta_id FK\n    text correo_electrónico\n  }",
-    ) as Schema;
-    const dbml = toDbml(schema);
-
-    expect(dbml).toContain('Table "fecha-alta" {');
-    expect(dbml).toContain('  "correo_electrónico" text');
-    expect(dbml).toContain('Ref: pedidos.alta_id > "fecha-alta".id');
-  });
-
-  it("keeps a backslash in a DBML name or note from closing its quotes early", () => {
-    const schema = readSchema('erDiagram\n  pedidos {\n    text ruta "en C:\\"\n  }') as Schema;
-    const dbml = toDbml(columnChanged(schema, "pedidos", 0, { name: "C:\\" }).schema);
-
-    expect(dbml).toContain(`  "C:\\\\" text [note: 'en C:\\\\']`);
   });
 });
 

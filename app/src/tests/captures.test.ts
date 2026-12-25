@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import diary from "../../../core-plugins/diary/manifest.json";
-import ideas from "../../../core-plugins/ideas/manifest.json";
+import diary from "../../../fixtures/officials/diary/manifest.json";
+import ideas from "../../../fixtures/officials/ideas/manifest.json";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
   type CaptureModes,

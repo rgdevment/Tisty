@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import diary from "../../../core-plugins/diary/manifest.json";
-import ideas from "../../../core-plugins/ideas/manifest.json";
+import diary from "../../../fixtures/officials/diary/manifest.json";
+import ideas from "../../../fixtures/officials/ideas/manifest.json";
 import { every } from "../examples";
 import { t } from "../locales";
 import Quick from "../Quick";

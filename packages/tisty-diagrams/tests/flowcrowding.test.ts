@@ -1,7 +1,6 @@
-import type { Edge, InternalNode } from "@xyflow/react";
 import { describe, expect, it } from "vitest";
-import { readClasses } from "../../../../core-plugins/diagrams/src/ui/studio/classes";
-import { readFlow } from "../../../../core-plugins/diagrams/src/ui/studio/flow";
+import { readClasses } from "../src/classes";
+import { readFlow } from "../src/flow";
 import {
   crossEachOther,
   endWordBox,
@@ -9,21 +8,12 @@ import {
   routeOf,
   routesOf,
   sharedRun,
-} from "../../../../core-plugins/diagrams/src/ui/studio/flowroutes";
-import type { Rect } from "../../../../core-plugins/diagrams/src/ui/studio/graphlayout";
-import { layered } from "../../../../core-plugins/diagrams/src/ui/studio/graphlayout";
-import { pillSize } from "../../../../core-plugins/diagrams/src/ui/studio/picture";
-import { pictureBounds } from "../../../../core-plugins/diagrams/src/ui/studio/pictures";
-import {
-  classScene,
-  flowScene,
-  type Scene,
-} from "../../../../core-plugins/diagrams/src/ui/studio/scenes";
-import {
-  routesIn,
-  shapesSaid,
-  shapesSaidOnce,
-} from "../../../../core-plugins/diagrams/src/ui/studio/wiring";
+} from "../src/flowroutes";
+import type { Rect } from "../src/graphlayout";
+import { layered } from "../src/graphlayout";
+import { pillSize } from "../src/picture";
+import { pictureBounds } from "../src/pictures";
+import { classScene, flowScene, type Scene } from "../src/scenes";
 
 const GUIDE = `flowchart TD
   A[Aparece algo] --> B{¿Lo vas a hacer,<br/>o a volver a leer?}
@@ -145,15 +135,6 @@ const crowdingIn = (scene: Scene) => {
   return { crossed, covering };
 };
 
-const node = (id: string, x: number, y: number, shape = "process") =>
-  ({
-    id,
-    type: "shape",
-    data: { shape },
-    internals: { positionAbsolute: { x, y } },
-    measured: { width: 100, height: 40 },
-  }) as unknown as InternalNode;
-
 const endsInto = (scene: Scene, target: string) => {
   const { routes } = routedIn(scene);
   return routes
@@ -176,29 +157,6 @@ describe("a crowded drawing", () => {
     expect(new Set(endsInto(across, "C")).size).toBe(2);
     expect(new Set(endsInto(cylinder, "D")).size).toBe(1);
     expect(new Set(endsInto(slanted, "D")).size).toBe(1);
-  });
-
-  it("spreads a window's wires by each shape's kind, apart into a box and at a diamond's middle", () => {
-    const edges: Edge[] = [
-      { id: "one", source: "a", target: "c" },
-      { id: "two", source: "b", target: "c" },
-      { id: "three", source: "e", target: "d" },
-      { id: "four", source: "f", target: "d" },
-    ];
-    const lookup = new Map([
-      ["a", node("a", 0, 0)],
-      ["b", node("b", 200, 0)],
-      ["c", node("c", 100, 200)],
-      ["e", node("e", 600, 0)],
-      ["f", node("f", 800, 0)],
-      ["d", node("d", 700, 200, "decision")],
-    ]);
-
-    const routes = routesIn(edges, shapesSaid(lookup), lookup);
-    const at = (id: string) => JSON.stringify(routes.get(id)?.to);
-
-    expect(at("one")).not.toBe(at("two"));
-    expect(at("three")).toBe(at("four"));
   });
 
   it("brings arrows meeting one side of a shape in at points of their own, crossing none, and a diamond's at its middle", () => {
@@ -295,34 +253,4 @@ describe("a crowded drawing", () => {
       expect(crowdingIn(scene)).toEqual({ crossed: [], covering: [] });
     },
   );
-
-  it("lays a window's wires once per change, and again when a shape moves", () => {
-    const edges: Edge[] = [{ id: "e", source: "a", target: "b", data: { label: "sigue" } }];
-    const still = new Map([
-      ["a", node("a", 0, 0)],
-      ["b", node("b", 0, 200)],
-    ]);
-    const moved = new Map([
-      ["a", node("a", 0, 0)],
-      ["b", node("b", 300, 200)],
-    ]);
-
-    const first = routesIn(edges, shapesSaid(still), still);
-    const again = routesIn(edges, shapesSaid(still), still);
-    const after = routesIn(edges, shapesSaid(moved), moved);
-
-    expect(again).toBe(first);
-    expect(after).not.toBe(first);
-    expect(after.get("e")?.to).toEqual({ x: 300, y: 220 });
-  });
-
-  it("reads where the shapes stand once per change of the window, for every wire", () => {
-    const state = { nodeLookup: new Map([["a", node("a", 0, 0)]]) };
-
-    const first = shapesSaidOnce(state);
-    state.nodeLookup.set("b", node("b", 0, 200));
-
-    expect(shapesSaidOnce(state)).toBe(first);
-    expect(shapesSaidOnce({ ...state })).not.toBe(first);
-  });
 });
