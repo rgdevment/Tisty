@@ -18,6 +18,14 @@ describe("a diagram Mermaid itself draws", () => {
     expect(forest).not.toContain("#8a90dd");
   });
 
+  it("keeps the look of a theme its author named, and takes no task for a theme", async () => {
+    const said = "sequenceDiagram\n  Ana->>Luis: hola";
+    const named = await drawing(`%%{init: {'theme':'default'}}%%\n${said}`, false);
+    expect(named).toContain("#ececff");
+    const plan = "gantt\n  dateFormat YYYY-MM-DD\n  Elegir theme :a, 2026-01-01, 3d";
+    expect(await drawing(plan, false)).toContain("#8a90dd");
+  });
+
   it("still draws, with its words, one that asks to look drawn by hand", async () => {
     const svg = await drawing(
       "---\nconfig:\n  look: handDrawn\n---\nstateDiagram-v2\n  Quieto --> Andando: sale",

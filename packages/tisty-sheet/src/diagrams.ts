@@ -181,9 +181,24 @@ const DARK_BARS = {
   critBkgColor: "#e83737",
   critTextColor: "#ffffff",
 };
-const NAMES_A_THEME = /\btheme["']?\s*:/;
+// Where the author sets a diagram up: its front matter and its directives.
+const SET_UP = /^\s*---\r?\n[\s\S]*?\n---|%%\{[\s\S]*?\}%%/g;
+const NAMED = /(\btheme["']?\s*:\s*["']?)(default|dark)\b/g;
+
+/** Mermaid 13 gave the names `default` and `dark` to new themes: whoever wrote them keeps the look they chose. */
+const themesAsBefore = (source: string): string =>
+  source.replace(SET_UP, (one) =>
+    one.replace(
+      NAMED,
+      (_, before: string, name: string) =>
+        `${before}${name === "dark" ? "classic-dark" : "classic"}`,
+    ),
+  );
+
+const namesTheme = (source: string) =>
+  (source.match(SET_UP) ?? []).some((one) => /\btheme["']?\s*:/.test(one));
 const barsOf = (dark: boolean, source: string) => {
-  if (NAMES_A_THEME.test(source)) return {};
+  if (namesTheme(source)) return {};
   return dark ? DARK_BARS : LIGHT_BARS;
 };
 
@@ -246,7 +261,7 @@ export const drawing = (
     if (!mermaid) return null;
     mermaid.initialize(settings(dark, source));
     const drawn = await mermaid
-      .render(named, source)
+      .render(named, themesAsBefore(source))
       .then((one) => readable(one.svg, MERMAID_WORDS))
       .catch(() => null);
     keep(key, drawn);
