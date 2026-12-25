@@ -24,6 +24,7 @@
   "pluginBy": "De {{name}}",
   "pluginFromHere": "Tu l'as installée depuis cet ordinateur.",
   "pluginFromLoose": "Personne n'a vérifié cette extension.",
+  "pluginInstallUnverified": "Tisty ne l'a pas vérifiée. Installe-la seulement si tu fais confiance à son auteur.",
   "pluginFromListed": "Elle a passé les contrôles automatiques de Tisty ; personne n'a lu son code.",
   "pluginFromReviewed": "Tisty a vérifié cette extension.",
   "pluginFromReviewedToChangeTisty": "Créée par Tisty.",

@@ -275,6 +275,11 @@ export default function PluginInstall({
         {!loose && !card.official && (
           <p className="mt-0.5 text-[11.5px] text-faint">{t(FROM_WORD[card.provenance])}</p>
         )}
+        {!was && loose && (
+          <p data-unreviewed="" className="mt-0.5 text-[11.5px] text-faint">
+            {t("pluginInstallUnverified")}
+          </p>
+        )}
         {was && loose && (
           <p data-unproven="" className="mt-2 text-[13px] leading-relaxed">
             {fill("pluginUpdateUnproven", over ?? name)}

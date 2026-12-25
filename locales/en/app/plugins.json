@@ -24,6 +24,7 @@
   "pluginBy": "By {{name}}",
   "pluginFromHere": "You installed it from this computer.",
   "pluginFromLoose": "Nobody reviewed this plugin.",
+  "pluginInstallUnverified": "Tisty did not review it. Install it only if you trust its author.",
   "pluginFromListed": "It passed Tisty's automatic checks; no person read its code.",
   "pluginFromReviewed": "Tisty reviewed this plugin.",
   "pluginFromReviewedToChangeTisty": "Tisty makes it.",

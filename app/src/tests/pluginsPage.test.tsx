@@ -917,6 +917,7 @@ describe("a newer version of one of the community", () => {
     const named = fill("pluginUpdateNamed", "Weather");
     const dialog = within(await screen.findByRole("dialog", { name: named }));
     expect(dialog.getByText(fill("pluginUpdateUnproven", "Tidy Helper"))).toBeTruthy();
+    expect(dialog.queryByText(t("pluginInstallUnverified"))).toBeNull();
     expect(dialog.getByText(fill("pluginUpdateHas", "1"))).toBeTruthy();
     await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
     expect(called("plugin_update")).toHaveLength(0);

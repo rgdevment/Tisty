@@ -24,6 +24,7 @@
   "pluginBy": "De {{name}}",
   "pluginFromHere": "Lo instalaste desde este equipo.",
   "pluginFromLoose": "Nadie revisó este complemento.",
+  "pluginInstallUnverified": "Tisty no lo revisó. Instálalo solo si confías en su autor.",
   "pluginFromListed": "Pasó los controles automáticos de Tisty; ninguna persona leyó su código.",
   "pluginFromReviewed": "Tisty revisó este complemento.",
   "pluginFromReviewedToChangeTisty": "Lo hace Tisty.",
