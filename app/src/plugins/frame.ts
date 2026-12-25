@@ -136,6 +136,7 @@ export function mountPlugin(
   letGo = held(plugin.id, () => bridge.stop(), {
     address,
     shared: ownPlace(plugin.id) === undefined,
+    nested: into.ownerDocument === document ? undefined : bridge,
   });
   unpinged = watched(plugin.id, bridge);
   unheld = holdsClicks(frame, bridge, platform.abilities);

@@ -35,7 +35,7 @@ pub(crate) enum ToWindow {
     BlockLeaving(u64),
     PluginCapture(crate::plugin_capture::Handed),
     PluginDoc(crate::plugin_docs::Told),
-    /// The addresses of the frames whose process ended.
+    /// The process of a frame ended, with the addresses the engine names.
     PluginFell(Vec<String>),
     PluginItems,
     PluginTask(crate::plugin_tasks::Told),

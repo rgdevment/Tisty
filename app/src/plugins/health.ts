@@ -12,6 +12,8 @@ export const PING_METHOD = "ping";
 export const PING_EVERY_MS = 20_000;
 export const PING_WITHIN_MS = 10_000;
 const SLEPT_PAST = 2;
+// Asked only once a process has ended, so a page that is merely busy has this long to show it is alive.
+export const FELL_WITHIN_MS = 2_000;
 
 // Broken on the bridge, or with the process of its page ended.
 type Fault = Broke | "fallen";
@@ -20,9 +22,18 @@ interface Page {
   readonly address: string;
   /** Whether it runs in the process Tisty's own share. */
   readonly shared: boolean;
+  /** The bridge of a page inside the page of another frame, which the engine may not name when its process ends. */
+  readonly nested?: Bridge | undefined;
+}
+
+interface Held {
+  readonly id: string;
+  readonly page: Page;
 }
 
 const frames = new Map<string, Map<() => void, Page | undefined>>();
+// Told as ended, or being asked: each window hears what every other one is told, and a page ends once.
+const doubted = new WeakSet<Page>();
 
 // Each frame of a plugin, so a stop reaches all of them at once.
 export function held(id: string, stop: () => void, page?: Page): () => void {
@@ -76,15 +87,40 @@ export function failed(id: string, fault: Fault): Promise<void> {
 // With its process ended a page answers nothing more, and the engine paints a dead frame of its own in its place.
 export async function fell(addresses: readonly string[]): Promise<void> {
   // What ends in another window is heard here too, so only the pages of this one count.
-  const ended = [...frames].flatMap(([id, all]) =>
-    [...all.values()]
-      .filter((page) => page && addresses.includes(page.address))
-      .map((page) => ({ id, shared: page?.shared })),
+  const here = [...frames].map(([id, all]) =>
+    [...all.values()].flatMap((page) => (page && !doubted.has(page) ? [{ id, page }] : [])),
   );
+  const named = here.flat().filter(({ page }) => addresses.includes(page.address));
+  for (const { page } of named) doubted.add(page);
+  await Promise.all([
+    ended(named),
+    ...here.map(async (pages) => {
+      const unnamed = pages.filter((one) => !named.includes(one));
+      const quiet = await Promise.all(unnamed.map(({ page }) => silent(page)));
+      await ended(unnamed.filter((_, at) => quiet[at]));
+    }),
+  ]);
+}
+
+async function ended(pages: readonly Held[]): Promise<void> {
   // What fell with the others says nothing of whose fault it was.
-  if (ended.some(({ shared }) => shared)) parts();
-  const alone = new Set(ended.filter(({ shared }) => !shared).map(({ id }) => id));
+  if (pages.some(({ page }) => page.shared)) parts();
+  const alone = new Set(pages.filter(({ page }) => !page.shared).map(({ id }) => id));
   await Promise.all([...alone].map((id) => failed(id, "fallen")));
+}
+
+async function silent(page: Page): Promise<boolean> {
+  const bridge = page.nested;
+  if (!bridge?.heard) return false;
+  doubted.add(page);
+  const asked = Date.now();
+  try {
+    await bridge.call(PING_METHOD, null, FELL_WITHIN_MS);
+  } catch (error) {
+    if (counted(bridge, error, asked, FELL_WITHIN_MS) === "silent") return true;
+  }
+  doubted.delete(page);
+  return false;
 }
 
 export function hearsFalls(): () => void {

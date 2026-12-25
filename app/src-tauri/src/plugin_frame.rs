@@ -320,7 +320,8 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
         if let Err(why) = held {
             log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
         }
-        let fell = Box::new(move |addresses| {
+        let fell = Box::new(move |addresses: Vec<String>| {
+            log::warn!("the process of a page ended in the window {shown}, naming {addresses:?}");
             let _ = ToWindow::PluginFell(addresses).to(&hears, &shown);
         });
         if let Err(why) = Current.frames_fall(&platform, SCHEME, fell) {

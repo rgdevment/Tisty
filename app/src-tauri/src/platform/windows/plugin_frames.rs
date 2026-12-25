@@ -79,9 +79,8 @@ fn hears_falls(
         let Some(args) = args else {
             return Ok(());
         };
-        let mut addresses = fallen(&args)?;
-        addresses.retain(|one| one.starts_with(&served));
-        if !addresses.is_empty() {
+        if let Some(mut addresses) = fallen(&args)? {
+            addresses.retain(|one| one.starts_with(&served));
             fell(addresses);
         }
         Ok(())
@@ -92,11 +91,13 @@ fn hears_falls(
     }
 }
 
-fn fallen(args: &ICoreWebView2ProcessFailedEventArgs) -> windows::core::Result<Vec<String>> {
+fn fallen(
+    args: &ICoreWebView2ProcessFailedEventArgs,
+) -> windows::core::Result<Option<Vec<String>>> {
     let mut kind = Default::default();
     unsafe { args.ProcessFailedKind(&mut kind)? };
     if kind != COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED {
-        return Ok(Vec::new());
+        return Ok(None);
     }
     let mut addresses = Vec::new();
     let mut more = Default::default();
@@ -111,7 +112,7 @@ fn fallen(args: &ICoreWebView2ProcessFailedEventArgs) -> windows::core::Result<V
             frames.MoveNext(&mut more)?;
         }
     }
-    Ok(addresses)
+    Ok(Some(addresses))
 }
 
 fn holds(

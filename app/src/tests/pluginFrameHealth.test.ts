@@ -12,7 +12,14 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginFailed, pluginsHear } from "../api/plugins";
 import type { Fault } from "../plugins/bridge";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
-import { fell, PING_EVERY_MS, PING_METHOD, PING_WITHIN_MS, stopAll } from "../plugins/health";
+import {
+  FELL_WITHIN_MS,
+  fell,
+  PING_EVERY_MS,
+  PING_METHOD,
+  PING_WITHIN_MS,
+  stopAll,
+} from "../plugins/health";
 import { setOpen } from "../plugins/host";
 import { ACTED, KEYS_SAID, PRESSED, STEPPED, TURNED } from "../plugins/keyed";
 
@@ -34,9 +41,10 @@ afterEach(() => {
 function frameOf(
   id: string,
   extra: { hears?: string[]; mostPerSecond?: number; onStopped?: (fault?: Fault) => void } = {},
+  on: Document = document,
 ) {
-  const into = document.createElement("div");
-  document.body.append(into);
+  const into = on.createElement("div");
+  on.body.append(into);
   const { hears, mostPerSecond, onStopped } = extra;
   const one = mountPlugin(
     into,
@@ -150,6 +158,89 @@ describe("a ping still waiting for its answer", () => {
 
     expect(one.bridge.stopped).toBe(true);
     expect(told).not.toHaveBeenCalled();
+  });
+});
+
+describe("a page inside the page of a document, when a process ends and the engine does not name it", () => {
+  type Call = { id: number; method: string };
+
+  const sheet = () => {
+    const page = document.createElement("iframe");
+    document.body.append(page);
+    return page.contentDocument as Document;
+  };
+
+  async function talking(id: string, on: Document) {
+    const { one, port } = frameOf(id, {}, on);
+    const asked: Call[] = [];
+    port.onmessage = (event) => asked.push(JSON.parse(String(event.data)));
+    port.postMessage('{"jsonrpc":"2.0","id":999,"result":null}');
+    await vi.waitFor(() => expect(one.bridge.heard).toBe(true));
+    const pings = () => asked.filter(({ method }) => method === PING_METHOD);
+    const answers = () => {
+      for (const { id: call } of pings())
+        port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: call, result: null }));
+    };
+    return { one, pings, answers };
+  }
+
+  beforeEach(() => void vi.useFakeTimers());
+
+  it("asks it at once, and tells that it ended when it says nothing", async () => {
+    told.mockResolvedValue("stopped");
+    const { one, pings } = await talking("kanban-board", sheet());
+
+    const over = fell([]);
+    await vi.waitFor(() => expect(pings()).toHaveLength(1));
+    expect(told).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await over;
+
+    expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
+    expect(one.bridge.stopped).toBe(true);
+  });
+
+  it("leaves a busy one that answers in time as it is, and asks it again the next time", async () => {
+    const { one, pings, answers } = await talking("kanban-board", sheet());
+
+    const over = fell([]);
+    await vi.waitFor(() => expect(pings()).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS / 2);
+    answers();
+    await over;
+
+    expect(told).not.toHaveBeenCalled();
+    expect(one.bridge.stopped).toBe(false);
+    expect(one.frame.isConnected).toBe(true);
+
+    const next = fell([]);
+    await vi.waitFor(() => expect(pings()).toHaveLength(2));
+    answers();
+    await next;
+    expect(told).not.toHaveBeenCalled();
+  });
+
+  it("counts once for two pages of a plugin and for two notices of the same end", async () => {
+    const on = sheet();
+    await talking("kanban-board", on);
+    await talking("kanban-board", on);
+
+    const over = Promise.all([fell([]), fell([])]);
+    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+    await over;
+
+    expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "fallen");
+  });
+
+  it("asks nothing of a page of the window itself, which the engine names", async () => {
+    const { one, pings } = await talking("kanban-board", document);
+
+    await fell([]);
+    await vi.advanceTimersByTimeAsync(FELL_WITHIN_MS);
+
+    expect(pings()).toEqual([]);
+    expect(told).not.toHaveBeenCalled();
+    expect(one.bridge.stopped).toBe(false);
   });
 });
 
