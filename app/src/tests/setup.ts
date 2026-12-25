@@ -33,6 +33,10 @@ globalThis.ResizeObserver ??= class {
 
 Element.prototype.scrollIntoView ??= () => {};
 
+// jsdom refuses to capture a pointer that no real press made active, and the ones here are made up.
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.releasePointerCapture = () => {};
+
 const flat = () => {
   const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
   return { length: 0, item: () => null, [Symbol.iterator]: function* () {}, ...rect };
