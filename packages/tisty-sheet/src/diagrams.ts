@@ -231,6 +231,14 @@ export const drawing = (
   return turn.catch(() => null);
 };
 
+// The page lets a drawing with a margin of its own reach into the sheet's, and needs its width to know how far.
+const widthSaid = (figure: Element, margined: SVGElement | null) => {
+  const wide = margined?.style.getPropertyValue("--diagram-wide");
+  const { style } = figure as HTMLElement;
+  if (wide) style.setProperty("--drawing-wide", wide);
+  else style.removeProperty("--drawing-wide");
+};
+
 const placed = (figure: Element, svg: string, dark: boolean) => {
   const sheet = figure.ownerDocument.createElement("div");
   sheet.className = "diagram-sheet";
@@ -238,6 +246,7 @@ const placed = (figure: Element, svg: string, dark: boolean) => {
   // One drawing placed twice would share its markers' names, and a line reaches the first in the page, even a hidden one.
   sheet.innerHTML = svg.replace(/tisty-diagram-\d+/g, `$&-${placings}`);
   figure.replaceChildren(sheet, ...figure.querySelectorAll(":scope > .diagram-bar"));
+  widthSaid(figure, sheet.querySelector<SVGElement>(":scope > svg[data-margined]"));
   figure.classList.add("drawn");
   figure.classList.remove("unreadable");
   figure.setAttribute("data-theme", dark ? "dark" : "light");

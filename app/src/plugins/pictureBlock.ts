@@ -283,9 +283,18 @@ export const pictureBlock = ({
     rest();
   };
 
+  // A drawing that reaches into the sheet's margin widens its block, not the room it is drawn for.
+  const room = () => {
+    const own = View?.getComputedStyle(drawn);
+    const reach = [own?.marginLeft, own?.marginRight].map((one) =>
+      Math.min(0, Number.parseFloat(one ?? "") || 0),
+    );
+    return Math.round(boxOf(drawn).width + reach[0] + reach[1]);
+  };
+
   const ask = (writing = false) => {
     unwanted();
-    const across = Math.round(boxOf(drawn).width);
+    const across = room();
     fresh = false;
     if (across <= 0 && View?.ResizeObserver) return;
     width = across || ACROSS;
@@ -311,7 +320,7 @@ export const pictureBlock = ({
   const sizes =
     View?.ResizeObserver &&
     new View.ResizeObserver(() => {
-      const now = Math.round(boxOf(drawn).width);
+      const now = room();
       if (now <= 0 || now === width) return;
       clearTimeout(resizing);
       if (width === 0) ask();

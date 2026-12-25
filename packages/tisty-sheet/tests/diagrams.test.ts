@@ -6,6 +6,7 @@ import {
   diagramShot,
   diagrams,
   drawing,
+  drawnAgain,
   GANTT_WIDE,
   LIGHT_PIE,
   readable,
@@ -223,6 +224,19 @@ describe("a diagram on a page", () => {
     expect(second.markers.map((one) => `url(#${one})`)).toContain(second.line);
   });
 
+  it("tells its figure how wide it is only while its drawing has a margin of its own", async () => {
+    const page = sheet("flowchart TD\n  Margin --> Own\n", 'pie\n  "wide" : 2');
+    await diagrams(page, false, () => true);
+    const [own, other] = [...page.querySelectorAll<HTMLElement>("figure.diagram")];
+    const wide = own.querySelector<SVGElement>("svg")?.style.getPropertyValue("--diagram-wide");
+    expect(wide).toMatch(/^[\d.]+em$/);
+    expect(own.style.getPropertyValue("--drawing-wide")).toBe(wide);
+    expect(other.style.getPropertyValue("--drawing-wide")).toBe("");
+
+    await drawnAgain(own, "journey; No-->Margin", false, () => true);
+    expect(own.style.getPropertyValue("--drawing-wide")).toBe("");
+  });
+
   it("is not drawn when it is empty or too long to lay out", async () => {
     expect(await drawing("   ", false)).toBeNull();
     expect(await drawing(`graph TD\n${"A-->B\n".repeat(8000)}`, false)).toBeNull();
@@ -361,6 +375,12 @@ describe("the sheet's style for a diagram", () => {
     expect(rule("figure.diagram:has(> .diagram-bar)", plain)).toMatch(/padding-top:\s*32px/);
     expect(rule("figure.diagram:has(> .diagram-sheet > svg[data-margined])", plain)).toMatch(
       /padding-top:\s*0/,
+    );
+  });
+
+  it("lets only a drawing that stands on the document's page reach into its margin", () => {
+    expect(source("lively.css")).toMatch(
+      /html\.lively:not\(\.tall\):not\(\.sheeted\):not\(\.agent\)\s+\.page\s+> :is\(figure\.diagram, figure\.plugin-block\)\.drawn\[style\*="--drawing-wide"\] \{\s+margin-inline:/,
     );
   });
 
