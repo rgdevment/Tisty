@@ -496,6 +496,7 @@
   "agentRuleCopied": "That rule already holds the text of {{name}}",
   "agentRuleMoved": "The rule changed after the preview. Look at it again",
   "agentBringFirst": "{{name}} already exists outside Tisty. Bring it in with «Bring another file», then copy the rule again",
+  "agentCopyAgainNote": "It is an edit of yours. If you change the rule later, copying it again adds the new text once more, below.",
   "agentRuleNameUnfit": "A rule for all your agents is written only with a name of lowercase letters, digits and dashes, such as code-style.md: rename it to reach them.",
   "agentTrail": "Folders",
   "agentSharedHide": "Hide",

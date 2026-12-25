@@ -496,6 +496,7 @@
   "agentRuleCopied": "Cette règle contient déjà le texte de {{name}}",
   "agentRuleMoved": "La règle a changé après l'aperçu. Regarde-la de nouveau",
   "agentBringFirst": "{{name}} existe déjà hors de Tisty. Importe-le avec « Importer un autre fichier », puis copie de nouveau la règle",
+  "agentCopyAgainNote": "C'est une modification de ta part. Si tu changes la règle plus tard, la copier de nouveau ajoute encore le nouveau texte, en dessous.",
   "agentRuleNameUnfit": "Une règle pour tous tes agents ne s'écrit qu'avec un nom en lettres minuscules, chiffres et tirets, comme code-style.md : renomme-la pour qu'elle les atteigne.",
   "agentTrail": "Dossiers",
   "agentSharedHide": "Masquer",
