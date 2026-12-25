@@ -741,7 +741,7 @@ describe("Settings > Plugins, in the spoken language", () => {
     expect(plugin("acme.tidy").getByText("Tidy")).toBeTruthy();
   });
 
-  it("keeps the record's name for a plugin that is not open", async () => {
+  it("names one that is not open as the list does, which already says it in the spoken language", async () => {
     adopt("es");
     setOpen([{ ...open, id: "other.one" }]);
     await mount(listing([row()]));
