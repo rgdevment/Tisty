@@ -31,7 +31,7 @@ written once with the crates that carry it.
 | `@codemirror/lint` | 6.9.8 | MIT |
 | `@codemirror/state` | 6.7.6 | MIT |
 | `@codemirror/streamparser` | 6.0.0 | MIT |
-| `@codemirror/view` | 6.44.2 | MIT |
+| `@codemirror/view` | 6.44.3 | MIT |
 | `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/caveat` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/fraunces` | 5.3.0 | OFL-1.1 |
@@ -51,10 +51,10 @@ written once with the crates that carry it.
 | `@lezer/markdown` | 1.8.3 | MIT |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT |
 | `@mermaid-js/parser` | 2.0.1 | MIT |
-| `@solidjs/signals` | 2.0.4 | MIT |
-| `@solidjs/web` | 2.0.4 | MIT |
-| `@tanstack/react-virtual` | 3.15.2 | MIT |
-| `@tanstack/virtual-core` | 3.22.0 | MIT |
+| `@solidjs/signals` | 2.0.5 | MIT |
+| `@solidjs/web` | 2.0.5 | MIT |
+| `@tanstack/react-virtual` | 3.15.3 | MIT |
+| `@tanstack/virtual-core` | 3.22.1 | MIT |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-clipboard-manager` | 2.5.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
@@ -95,8 +95,8 @@ written once with the crates that carry it.
 | `@types/trusted-types` | 2.0.7 | MIT |
 | `@types/unist` | 3.0.3 | MIT |
 | `@upsetjs/venn.js` | 2.0.0 | MIT |
-| `@xyflow/react` | 13.0.3 | MIT |
-| `@xyflow/system` | 1.0.1 | MIT |
+| `@xyflow/react` | 13.1.0 | MIT |
+| `@xyflow/system` | 1.0.2 | MIT |
 | `chevrotain` | 13.2.0 | Apache-2.0 |
 | `classcat` | 5.0.5 | MIT |
 | `commander` | 7.2.0 | MIT |
@@ -158,7 +158,7 @@ written once with the crates that carry it.
 | `graphology-utils` | 2.5.2 | MIT |
 | `hachure-fill` | 0.5.2 | MIT |
 | `highlight.js` | 11.11.2 | BSD-3-Clause |
-| `i18next` | 27.2.11 | MIT |
+| `i18next` | 27.2.13 | MIT |
 | `iconv-lite` | 0.6.3 | MIT |
 | `import-meta-resolve` | 4.2.0 | MIT |
 | `internmap` | 1.0.1 | ISC |
@@ -186,7 +186,7 @@ written once with the crates that carry it.
 | `seroval` | 1.8.5 | MIT |
 | `seroval-plugins` | 1.8.1 | MIT |
 | `sigma` | 4.0.6 | MIT |
-| `solid-js` | 2.0.4 | MIT |
+| `solid-js` | 2.0.5 | MIT |
 | `style-mod` | 4.1.5 | MIT |
 | `stylis` | 4.4.0 | MIT |
 | `tinyexec` | 1.5.0 | MIT |
