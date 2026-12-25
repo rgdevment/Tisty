@@ -184,7 +184,7 @@ pub fn answered(
     if let Some(blank) = blank {
         let ledger = Ledger::open(session.paths.data(), here);
         return match ledger.consented() {
-            true => Ok(super::form::asked(&session, record, blank)?),
+            true => super::form::asked(&session, record, blank),
             false => Err(Refused::AgentsOff.into()),
         };
     }
