@@ -30,7 +30,7 @@ test("a manifest that cannot be read stops the check", () => {
 });
 
 test("the manifests a plugin starts from are left out, as they are for whoever starts from them", () => {
-  const said = { "plugin-template/package.json": '{ "license": "MIT" }', "create-tisty-plugin/package.json": '{ "license": "MIT" }', "other/package.json": '{ "license": "MIT" }' };
+  const said = { "create-tisty-plugin/template/package.json": '{ "license": "MIT" }', "create-tisty-plugin/package.json": '{ "license": "MIT" }', "other/package.json": '{ "license": "MIT" }' };
   assert.deepEqual(undeclared(Object.keys(said), (path) => said[path]), ["other/package.json"]);
 });
 

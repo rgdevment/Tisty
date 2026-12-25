@@ -393,7 +393,7 @@ class ClassifyTest(unittest.TestCase):
         for path in (
             "scripts/feed-plugin-keys.mjs",
             "crates/tisty-carrier/src/cloud/policy.rs",
-            "plugin-template/manifest.json",
+            "create-tisty-plugin/template/manifest.json",
             "scripts/plugin-contract.mjs",
             "scripts/contract-apart.mjs",
             "scripts/fixtures/openrpc/openrpc-1.3.json",
@@ -417,7 +417,7 @@ class ClassifyTest(unittest.TestCase):
             self.assertTrue(scope["template"], path)
 
     def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
-        scope, unclassified = ci_scope.classify(["plugin-template/src/index.ts"], "pull_request")
+        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/src/index.ts"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertEqual(
             [flag for flag in ci_scope.FLAGS if scope[flag]],
@@ -425,17 +425,17 @@ class ClassifyTest(unittest.TestCase):
         )
 
     def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
-        scope, unclassified = ci_scope.classify(["plugin-template/sdk/deps.mjs"], "pull_request")
+        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/sdk/deps.mjs"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["window"])
 
     def test_the_workflow_the_template_ships_is_checked_as_a_workflow_too(self) -> None:
-        scope, unclassified = ci_scope.classify(["plugin-template/.github/workflows/check.yml"], "pull_request")
+        scope, unclassified = ci_scope.classify(["create-tisty-plugin/template/.github/workflows/check.yml"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["workflows"])
-        other, _ = ci_scope.classify(["plugin-template/manifest.json"], "pull_request")
+        other, _ = ci_scope.classify(["create-tisty-plugin/template/manifest.json"], "pull_request")
         self.assertFalse(other["workflows"])
 
     def test_a_proposed_plugin_is_only_data_and_runs_nothing(self) -> None:

@@ -95,7 +95,6 @@ RUST_ISOLATED_CRATES = (
 
 # What the plugin template is made of, and what checks it as an author would.
 TEMPLATE_PREFIXES = (
-    "plugin-template/",
     "create-tisty-plugin/",
     "biome.template.json",
     "scripts/check-plugin",
@@ -191,13 +190,13 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     if path.startswith(TEMPLATE_PREFIXES):
         _mark(scope, "template")
 
-    if path.startswith(("plugin-template/", "create-tisty-plugin/")) or path == "biome.template.json":
+    if path.startswith("create-tisty-plugin/") or path == "biome.template.json":
         if path.endswith(".md"):
             _mark(scope, "markdown")
         # The window's own tests read the bridge every plugin carries.
-        if path.startswith("plugin-template/sdk/"):
+        if path.startswith("create-tisty-plugin/template/sdk/"):
             _mark(scope, "window")
-        if path.startswith("plugin-template/.github/"):
+        if path.startswith("create-tisty-plugin/template/.github/"):
             _mark(scope, "workflows")
         return True
 

@@ -2,12 +2,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT as LIST, printsOf } from "../plugin-template/sdk/kit.mjs";
+import { KIT as LIST, printsOf } from "../create-tisty-plugin/template/sdk/kit.mjs";
 import { indexOf, numbersOf, pageOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
-const KIT = join(ROOT, "plugin-template", "sdk");
+const KIT = join(ROOT, "create-tisty-plugin/template", "sdk");
 const IMPORT = /^import type [^;]*? from "\.\/[A-Za-z]+";\n/gm;
 
 /** The types of the API as one file, so a plugin's author needs no package of Tisty's. */
@@ -40,7 +40,7 @@ another value in a list of words. Read what you know and leave the rest.
 import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
-A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/plugin-template)
+A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/create-tisty-plugin/template)
 already carries these types, and needs no package.
 `;
 
@@ -51,7 +51,7 @@ export function packageOf(types, contract, license) {
     version: JSON.parse(contract).info.version,
     description: "The types of what a Tisty plugin may call, with nothing to run.",
     license,
-    homepage: "https://github.com/rgment-dev/Tisty/tree/main/plugin-template",
+    homepage: "https://github.com/rgment-dev/Tisty/tree/main/create-tisty-plugin/template",
     repository: { type: "git", url: "git+https://github.com/rgment-dev/Tisty.git", directory: "packages/tisty-api" },
     types: "./index.d.ts",
     exports: { ".": { types: "./index.d.ts" }, "./openrpc.json": "./openrpc.json" },
@@ -103,12 +103,13 @@ export function startOf(official, template) {
 const packed = (folder, files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name === ".gitignore" ? "gitignore" : name}`, text]));
 
 const OF_THE_DIARY = /^diary\//;
+const OF_THE_TEMPLATE = /^template\//;
 
 /** The package behind `npm create tisty-plugin`: the command, the template as it is now, and the Diary when it is given. */
 export const creatorOf = (template, diary, create) => ({
-  ...packed("plugin", template),
+  ...packed("template", template),
   ...(diary ? packed("diary", startOf(diary, template)) : {}),
-  ...Object.fromEntries(Object.entries(create).filter(([name]) => diary || !OF_THE_DIARY.test(name))),
+  ...Object.fromEntries(Object.entries(create).filter(([name]) => !OF_THE_TEMPLATE.test(name) && (diary || !OF_THE_DIARY.test(name)))),
   LICENSE: template.LICENSE.replace("Your name", "Mario Hidalgo García (rgdevment)"),
 });
 

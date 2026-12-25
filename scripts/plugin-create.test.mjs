@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { amiss } from "../create-tisty-plugin/create.mjs";
-import { touched } from "../plugin-template/sdk/kit.mjs";
+import { touched } from "../create-tisty-plugin/template/sdk/kit.mjs";
 import { startOf } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -18,7 +18,7 @@ const create = (...args) => spawnSync(process.execPath, [join(creator, "create.m
 const json = (folder, name) => JSON.parse(readFileSync(join(scratch, folder, name), "utf8"));
 const text = (folder, name) => readFileSync(join(scratch, folder, name), "utf8");
 
-const template = (name) => readFileSync(join(ROOT, "plugin-template", name), "utf8").replaceAll("\r\n", "\n");
+const template = (name) => readFileSync(join(ROOT, "create-tisty-plugin/template", name), "utf8").replaceAll("\r\n", "\n");
 const write = (folder, files) => {
   for (const [name, said] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
@@ -95,8 +95,8 @@ test("a folder that is not the Diary's is refused, and nothing is written", () =
 });
 
 test("the package carries the command and the template whole, with nothing installed or built", () => {
-  assert.deepEqual(readdirSync(creator).sort(), ["LICENSE", "README.md", "create.mjs", "diary", "package.json", "plugin", "whole.mjs"]);
-  for (const start of ["plugin", "diary"]) {
+  assert.deepEqual(readdirSync(creator).sort(), ["LICENSE", "README.md", "create.mjs", "diary", "package.json", "template", "whole.mjs"]);
+  for (const start of ["template", "diary"]) {
     assert.deepEqual(touched(join(creator, start, "sdk")), []);
     assert.ok(!existsSync(join(creator, start, "node_modules")));
     assert.ok(!existsSync(join(creator, start, "package")));
@@ -135,7 +135,7 @@ test("a plugin that starts from the Diary is the author's, works on the person's
   assert.deepEqual(manifest.permissions.filter(({ kind }) => kind).map(({ kind }) => kind), ["diary", "diary", "diary"]);
   assert.match(text("my-diary", "src/api/diary.ts"), /kind: "diary"/);
   for (const one of [npm, lock, lock.packages[""]]) assert.deepEqual([one.name, one.version], ["tisty-plugin-my-diary", manifest.version]);
-  assert.deepEqual(npm.scripts, JSON.parse(readFileSync(join(creator, "plugin", "package.json"), "utf8")).scripts);
+  assert.deepEqual(npm.scripts, JSON.parse(readFileSync(join(creator, "template", "package.json"), "utf8")).scripts);
   for (const language of ["en", "es", "fr"]) {
     const { name, captures } = json("my-diary", `locales/${language}.json`);
     assert.deepEqual([name, captures.day.title], ['My "days"', 'My "days"'], language);
@@ -149,7 +149,7 @@ test("a plugin that starts from the Diary is the author's, works on the person's
     if (one.about) assert.doesNotMatch(one.about, /\b(?:Diary|Diario|Journal)\b/);
   assert.match(text("my-diary", "README.md"), /^# My "days"\n/);
   assert.match(text("my-diary", ".gitignore"), /node_modules/);
-  assert.equal(text("my-diary", "CHANGELOG.md"), readFileSync(join(ROOT, "plugin-template/CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n"));
+  assert.equal(text("my-diary", "CHANGELOG.md"), readFileSync(join(ROOT, "create-tisty-plugin/template/CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n"));
   assert.ok(existsSync(join(scratch, "my-diary", ".github", "workflows")));
   assert.equal(text("my-diary", ".github/dependabot.yml"), template(".github/dependabot.yml"));
   for (const one of ["AGENTS.md", ".github/workflows/own.yml"]) assert.ok(!existsSync(join(scratch, "my-diary", one)), one);
@@ -193,7 +193,7 @@ test("a folder with something in it, a bad id and a bad user write nothing", () 
     [["tisty-notes"], /is the id of a plugin of Tisty/],
     [["good-one", "--from", "ideas"], /there is no "ideas" to start from: diary/],
     [["good-one", "--from", "../plugin"], /there is no "\.\.\/plugin" to start from: diary/],
-    [["good-one", "--from", "plugin"], /there is no "plugin" to start from: diary/],
+    [["good-one", "--from", "template"], /there is no "template" to start from: diary/],
     [["diary", "--from", "diary"], /is the id of a plugin of Tisty/],
     [[], /npm create tisty-plugin <folder>/],
     [["one", "two"], /npm create tisty-plugin <folder>/],

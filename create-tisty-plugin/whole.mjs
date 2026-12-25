@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 // Packed without the Diary it works all the same, so npm would publish it with nothing said.
-const lacking = ["plugin", "diary"].filter(
+const lacking = ["template", "diary"].filter(
   (one) => !existsSync(join(import.meta.dirname, one, "manifest.json")),
 );
 for (const one of lacking)

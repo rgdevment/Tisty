@@ -16,10 +16,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const HERE = import.meta.dirname;
-// Published, the template travels in here; in the repository of Tisty it is beside.
-const TEMPLATE = [join(HERE, "plugin"), join(HERE, "..", "plugin")].find((one) =>
-  existsSync(join(one, "manifest.json")),
-);
+const TEMPLATE = join(HERE, "template");
 // Published, npm would leave out a file with its own name.
 const IGNORE = "gitignore";
 const NOT_ITS_OWN = new Set(["node_modules", "package"]);

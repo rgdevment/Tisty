@@ -14,7 +14,7 @@
     "!crates/tisty-core/src/agents/fixtures",
     "!crates/tisty-core/src/agents/skills",
     "!docs/help",
-    "!plugin-template/package",
+    "!create-tisty-plugin/template/package",
     "!create-tisty-plugin/package",
     "!app/src-tauri/officials",
     "!fixtures/ideas/sheet.md"

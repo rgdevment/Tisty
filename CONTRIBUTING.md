@@ -365,7 +365,7 @@ fixes at a published version, with the sha256 of its `.zip`:
 ```
 
 Tisty draws nothing in their place, and says so with a way back while one is
-shut. With none fixed it builds and opens without them. A version that goes out
+shut. With none fixed it builds and opens without them. A stable version
 needs the five: `release.yml` sets `TISTY_ALL_OFFICIALS`, and the build stops if
 one is not fixed.
 
