@@ -7,6 +7,7 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: vi.fn().mockResolvedValue(undefined),
 }));
 
+import { draftLeft, draftOf, letDraftGo } from "../drafts";
 import { asideWords, letAsideGo } from "../keptAside";
 import type { Method } from "../plugins/bridge";
 import { holdOn } from "../plugins/sheetHold";
@@ -56,7 +57,41 @@ beforeEach(() => {
   disk.writes = [];
   disk.refuse = "";
   letAsideGo(FILE);
+  letDraftGo(FILE);
   ipc.call.mockReset().mockImplementation(rust);
+});
+
+describe("a crash before a sheet writes", () => {
+  it("leaves its last key as a draft over what the document said, until the words land", async () => {
+    const page = opened();
+    await page.read();
+    await page.say("one and t");
+    await page.say("one and two");
+    expect(draftOf(FILE)).toMatchObject({ words: "one and two", base: "one" });
+
+    await page.write(disk.print, "one and two");
+    expect(draftOf(FILE)).toBeUndefined();
+
+    await page.say("one, two and three");
+    expect(draftOf(FILE)).toMatchObject({ words: "one, two and three", base: "one and two" });
+    page.pending.close(Promise.resolve());
+    await settled();
+    expect(disk.text).toBe("one, two and three");
+    expect(draftOf(FILE)).toBeUndefined();
+  });
+
+  it("is told apart from a page still writing, whose draft nobody else takes", async () => {
+    const page = opened();
+    await page.read();
+    await page.say("one and two");
+    expect(draftLeft(FILE)).toBeUndefined();
+
+    disk.refuse = "busy";
+    page.pending.close(Promise.resolve());
+    await settled();
+    expect(asideWords(FILE)).toBe("one and two");
+    expect(draftLeft(FILE)).toBeUndefined();
+  });
 });
 
 describe("what a sheet has not written yet", () => {

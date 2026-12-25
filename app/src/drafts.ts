@@ -32,6 +32,20 @@ const newer = (one: Draft | undefined, other: Draft | undefined) =>
 export const draftOf = (id: string): Draft | undefined =>
   newer(drafts.current()[id], typed.get(id));
 
+const underPages = new Set<string>();
+
+/** A plugin's page writes this document and lands its words itself, so nobody else takes its draft for one left behind. */
+export const pageWrites = (id: string): (() => void) => {
+  underPages.add(id);
+  return () => {
+    underPages.delete(id);
+  };
+};
+
+/** A draft nobody is writing any more, as after a crash. */
+export const draftLeft = (id: string): Draft | undefined =>
+  underPages.has(id) ? undefined : draftOf(id);
+
 // The window's storage reaches the disk seconds late, so every draft is also written by the app at once, one write at
 // a time. A draft written whole, or a drop, takes the place of whatever still waits; changes still waiting go together.
 type Wish =

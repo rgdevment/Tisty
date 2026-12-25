@@ -673,12 +673,41 @@ describe("a page by days while the next document is asked about", () => {
   });
 });
 
+describe("a sheet the person only reads", () => {
+  const sheet = (more: { reading?: boolean; saved?: number } = {}) => (
+    <PluginSheet file="ideas.md" mounted={own()} body="x" onFailed={() => {}} {...more} />
+  );
+  const own = () => mounted({ layout: "own", kind: "ideas", entry: "ideas.html" });
+
+  it("is told so, and that it writes again once they go back", async () => {
+    const view = render(sheet({ reading: true }));
+    expect(last().plugin.sheet).toEqual(told({ writable: false }));
+    view.rerender(sheet());
+    await settle();
+    expect(last().call).toHaveBeenCalledWith("sheet.changed", told(), 2000);
+  });
+
+  it("still lands what was typed before they turned to reading", async () => {
+    const view = render(sheet());
+    view.rerender(sheet({ reading: true }));
+    await expect(last().methods["sheet.hold"].run({ text: "typed" })).resolves.toBeNull();
+    await last().methods["sheet.hold"].run({ text: null });
+  });
+
+  it("is told to look again when the window saved what a crash had left", async () => {
+    const view = render(sheet());
+    view.rerender(sheet({ saved: 1 }));
+    await settle();
+    expect(last().call).toHaveBeenCalledWith("sheet.changed", told(), 2000);
+  });
+});
+
 describe("what a sheet leaves unwritten", () => {
   const { pluginCall } = vi.mocked(pluginsApi);
   const own = () => mounted({ layout: "own", kind: "ideas", entry: "ideas.html" });
 
   it("is written as the plugin's docs.update when the sheet goes", async () => {
-    pluginCall.mockResolvedValue({ id: "doc-1", print: "p1" });
+    pluginCall.mockResolvedValue({ id: "doc-1", print: "p1", body: { text: "x", cut: false } });
     const view = render(
       <PluginSheet file="ideas.md" mounted={own()} body="x" onFailed={() => {}} />,
     );

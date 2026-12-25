@@ -1,4 +1,5 @@
 import type { DocRead, DocWritten, TistyMethods } from "tisty-api";
+import { draftLanded, draftSetAside, draftTyped, letDraftGo, pageWrites } from "../drafts";
 import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { holds, PATIENCE, queued, within } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
@@ -36,6 +37,8 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   let print: string | undefined;
   let over: string | undefined;
   let landed: string | undefined;
+  // What the document said when the page last read or wrote it, which its next words are typed over.
+  let there: string | undefined;
   // What the held words were written over, when the page has read newer ones since and not said its own again.
   let basis: { print: string | undefined } | undefined;
   let writing: Promise<unknown> = Promise.resolve();
@@ -54,6 +57,8 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
           if (text !== null) basis ??= { print };
         }
         print = now;
+        // A part of a long one has no print, and the page cannot write over it.
+        there = now === undefined ? undefined : said.body.text;
       }
       return said;
     },
@@ -69,6 +74,8 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
       const made = write.run(behind ? { ...asked, print } : args, ...rest).then((said) => {
         print = (said as DocWritten).print;
         landed = asked.text as string;
+        there = landed;
+        draftLanded(file, landed);
         if (text === landed) text = null;
         return said;
       });
@@ -93,10 +100,13 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
         over = print;
         print = said.print;
         landed = words;
+        there = words;
+        draftLanded(file, words);
         landedIn(plugin, doc);
       } catch {
         if (!closed) return;
         setAside(file, words);
+        draftSetAside(file, words);
       }
     }
     if (text === words) text = null;
@@ -107,8 +117,10 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   const holding = () => text !== null;
   const forgotten = keepsWords(plugin, doc, holding);
   const letGo = holds(flush, { holding });
+  const written = pageWrites(file);
   const gone = () => {
     letGo();
+    written();
     forgotten();
   };
   // A write that never ends holds the line for good: the words are kept aside meanwhile, until they land.
@@ -135,6 +147,9 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
       const said = told(args);
       text = said === landed && sent === 0 ? null : said;
       basis = undefined;
+      // On the disk at every key, so a crash before the page writes them loses none.
+      if (text === null) letDraftGo(file);
+      else if (there !== undefined) draftTyped(file, text, there);
       return null;
     },
     // In line from now, so whoever opens the document next, or closes Tisty, waits for these words too.

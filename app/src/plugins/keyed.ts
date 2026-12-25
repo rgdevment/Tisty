@@ -42,6 +42,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
   letter("seek", "f", { only: "block" }),
+  letter("reader", "r", { shift: true, only: "sheet" }),
 ];
 
 const ctrlCommands = modKey({ ctrlKey: true, metaKey: false });

@@ -50,8 +50,16 @@ export function useReaderMode(doc: string | undefined, able: boolean): boolean {
   return on && able;
 }
 
+interface Props {
+  readonly doc: string;
+  readonly on: boolean;
+  readonly page: Document | null;
+  /** Over the sheet of a plugin, whose page tells nothing of the mouse. */
+  readonly stays?: boolean;
+}
+
 // The way back to writing shows while the mouse moves, over the window or over the page.
-function EditButton({ doc, page }: { readonly doc: string; readonly page: Document | null }) {
+function EditButton({ doc, page, stays }: Omit<Props, "on">) {
   const [awake, setAwake] = useState(false);
   useEffect(() => {
     let rest: ReturnType<typeof setTimeout> | undefined;
@@ -75,7 +83,7 @@ function EditButton({ doc, page }: { readonly doc: string; readonly page: Docume
       title={`${t("readerEdit")} · ${READER_KEY}`}
       aria-keyshortcuts={READER_KEY}
       className={`absolute top-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hair bg-bg px-3 py-0.5 text-[12.5px] text-soft shadow-lift transition-opacity duration-200 hover:text-ink focus-visible:pointer-events-auto focus-visible:opacity-100 motion-reduce:transition-none ${
-        awake ? "opacity-100" : "pointer-events-none opacity-0"
+        awake || stays ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
       {t("readerEdit")}
@@ -83,15 +91,7 @@ function EditButton({ doc, page }: { readonly doc: string; readonly page: Docume
   );
 }
 
-export function Reader({
-  doc,
-  on,
-  page,
-}: {
-  readonly doc: string;
-  readonly on: boolean;
-  readonly page: Document | null;
-}) {
+export function Reader({ doc, on, page, stays }: Props) {
   const say = useDeskActsIfAny()?.say;
   const was = useRef(on);
   useEffect(() => {
@@ -99,5 +99,5 @@ export function Reader({
     was.current = on;
     say?.(on ? fill("readerEntered", READER_KEY) : t("readerLeft"));
   }, [on, say]);
-  return on ? <EditButton doc={doc} page={page} /> : null;
+  return on ? <EditButton doc={doc} page={page} stays={stays} /> : null;
 }

@@ -15,6 +15,7 @@ import {
   told,
 } from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
+import { readerAsked } from "../ui/ReaderMode";
 import { findAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
 
@@ -530,7 +531,7 @@ describe("the keys in a plugin's frame", () => {
 
 describe("the window that hears a plugin's frame", () => {
   beforeEach(() => answersKeys(true));
-  const met = (kind?: "view" | "block") => {
+  const met = (kind?: "view" | "block" | "sheet") => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
     const acted = vi.fn();
@@ -767,6 +768,19 @@ describe("the window that hears a plugin's frame", () => {
     ]);
     expect(findAsked(event)).toBe(true);
     block.drop();
+  });
+
+  it("asks for reading from a sheet's frame, never from a view's", () => {
+    const view = met("view");
+    view.say(KEYS_SAID, [view.port]);
+    expect(names(view.port)).not.toContain("reader");
+    view.drop();
+
+    const sheet = met("sheet");
+    sheet.say(KEYS_SAID, [sheet.port]);
+    sheet.port.onmessage?.({ data: "reader" });
+    expect(readerAsked(sheet.heard.mock.calls[0][0] as KeyboardEvent)).toBe(true);
+    sheet.drop();
   });
 
   it("asks a block's frame for the search alone in a window with no shortcuts of Tisty's", () => {

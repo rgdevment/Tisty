@@ -80,13 +80,28 @@ interface Props {
   readonly file: string;
   readonly mounted: Mounted;
   readonly body: string;
+  /** The person asked to only read it. */
+  readonly reading?: boolean;
+  /** How many times the window saved the document by itself, as it does with what a crash left. */
+  readonly saved?: number;
   readonly onFailed: (name: string) => void;
 }
 
-export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
+export default function PluginSheet({
+  file,
+  mounted,
+  body,
+  reading = false,
+  saved = 0,
+  onFailed,
+}: Props) {
   const into = useRef<HTMLDivElement>(null);
   const owner = useOwner(mounted.plugin);
-  const { kind, entry, layout, sheet } = mounted;
+  const { kind, entry, layout } = mounted;
+  const sheet = { ...mounted.sheet, writable: mounted.sheet.writable && !reading };
+  // What was written before the person turned to reading still lands.
+  const takes = useRef(mounted.sheet.writable);
+  takes.current = mounted.sheet.writable;
   const page = layout === "own" ? sheet.doc : null;
   const told = useRef(sheet);
   told.current = sheet;
@@ -132,10 +147,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     const hold =
       page === null
         ? null
-        : holdOn(
-            { plugin: owner.id, doc: page, file, writable: () => told.current.writable },
-            methods,
-          );
+        : holdOn({ plugin: owner.id, doc: page, file, writable: () => takes.current }, methods);
     if (hold) methods[SHEET_HOLD] = { permission, run: hold.say };
     const going = underWay();
     const tall = `${owner.id}/${entry}`;
@@ -211,7 +223,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     const now = bridge.current;
     if (now && !now.stopped)
       void now.call(SHEET_CHANGED, told.current, SHEET_TIMEOUT_MS).catch(() => undefined);
-  }, [said, body]);
+  }, [said, body, saved]);
 
   if (!owner) return null;
   return <div ref={into} className={layout === "own" ? "min-h-0 flex-1" : "shrink-0"} />;
