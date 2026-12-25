@@ -67,7 +67,7 @@ export function packageOf(types, contract, license) {
 
 const NOBODYS = "2026 Your name";
 const OF_THE_REPOSITORY = /^(?:package\/|sdk\/|\.github\/|README\.md$|AGENTS\.md$|\.gitattributes$)/;
-const OF_EVERY_AUTHOR = /^(?:sdk\/|\.github\/|\.gitignore$|CHANGELOG\.md$)/;
+const OF_EVERY_AUTHOR = /^(?:sdk\/|\.github\/|\.git(?:ignore|attributes)$|CHANGELOG\.md$)/;
 
 function swapped(name, text, pairs) {
   return pairs.reduce((all, [was, now]) => {
