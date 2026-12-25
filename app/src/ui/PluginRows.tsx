@@ -1,16 +1,17 @@
 import { useRef, useState } from "react";
 import type { Ahead, PausedUpdate, Row } from "../api/pluginKeeping";
-import { fill, t, type Word } from "../locales";
+import { fill, t } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
-import { OFFICIAL_WHY } from "../officialWords";
-import { found, isOn, mayTurn, shutFor } from "../plugins/keeping";
+import { isOn, mayTurn, shutFor } from "../plugins/keeping";
+import { filedUnder, installedFor, NOTHING_SOUGHT, whyOf } from "../plugins/sifting";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
 import type { Anchor } from "./menuKeys";
 import PluginElsewhere from "./PluginElsewhere";
 import PluginMark from "./PluginMark";
+import PluginSift from "./PluginSift";
 import { Told } from "./PluginStanding";
-import { Knob, mild } from "./Rows";
+import { Knob, mild, off } from "./Rows";
 import { searchField } from "./searchField";
 
 const iconOf = (row: Row): string =>
@@ -60,12 +61,6 @@ interface RowProps extends Omit<Props, "rows" | "paused" | "children"> {
   readonly row: Row;
   readonly paused: PausedUpdate | null;
 }
-
-// One of Tisty's own is told in the words the welcome told it.
-const whyOf = (row: Row): string | undefined => {
-  const own = (OFFICIAL_WHY as Readonly<Record<string, Word>>)[row.id];
-  return row.official && own ? t(own) : row.says?.description;
-};
 
 const saidBy = (row: Row): string => {
   const from =
@@ -218,22 +213,53 @@ function More({ row, working, onConfigure, onRemove }: MoreProps) {
   );
 }
 
-// Past this many, the ones turned off go under one line, so what is on stays in sight.
+// Past this many they can be searched, and the ones turned off go under one line, so what is on stays in sight.
 const FOLD_PAST = 8;
 
-export function PluginsFolded({ rows, paused, ...rest }: Props) {
+export function PluginsSifted({ rows, ...rest }: Props) {
+  const [sought, setSought] = useState(NOTHING_SOUGHT);
+  if (rows.length <= FOLD_PAST) return <PluginRows rows={rows} {...rest} />;
+  const all = sought.asked.trim() === "" && sought.category === null;
+  const found = installedFor(rows, sought);
+  return (
+    <>
+      <div data-sift="" className="mb-3 flex items-center gap-2">
+        <input
+          {...searchField}
+          type="search"
+          value={sought.asked}
+          onChange={(event) => setSought({ ...sought, asked: event.target.value })}
+          placeholder={t("pluginsFind")}
+          aria-label={t("pluginsFind")}
+          className={`min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px] ${off}`}
+        />
+        <PluginSift
+          sought={sought}
+          onSought={setSought}
+          filed={filedUnder(rows.map((row) => ({ ...row, categories: row.says?.categories })))}
+        />
+      </div>
+      {all ? <PluginsFolded rows={rows} {...rest} /> : <PluginRows rows={found} {...rest} />}
+      {found.length === 0 && (
+        <p role="status" className="ml-1 text-[12.5px] text-faint">
+          {t("explorerNone")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function PluginsFolded({ rows, paused, ...rest }: Props) {
   const [open, setOpen] = useState(false);
-  const [asked, setAsked] = useState("");
   const quiet = (row: Row) =>
     row.turnedOff === true &&
     shutFor(row, paused.find((one) => one.id === row.id) ?? null).every(
       (one) => one.state === "pluginTurnedOff",
     );
-  const off = rows.length > FOLD_PAST ? rows.filter(quiet) : [];
-  if (off.length < 2) return <PluginRows rows={rows} paused={paused} {...rest} />;
-  const shown = open ? found(off, asked) : [];
+  const resting = rows.filter(quiet);
+  if (resting.length < 2) return <PluginRows rows={rows} paused={paused} {...rest} />;
   return (
-    <PluginRows rows={rows.filter((row) => !off.includes(row))} paused={paused} {...rest}>
+    <PluginRows rows={rows.filter((row) => !resting.includes(row))} paused={paused} {...rest}>
       <li>
         <div data-line="" data-item="" data-folded="" className="border-b border-hair py-2.5">
           <div className="flex items-center gap-3">
@@ -247,27 +273,13 @@ export function PluginsFolded({ rows, paused, ...rest }: Props) {
                 name="chevron"
                 className={`size-4 text-faint transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
               />
-              {fill("pluginsOff", String(off.length))}
+              {fill("pluginsOff", String(resting.length))}
             </button>
-            {open ? (
-              <input
-                {...searchField}
-                type="search"
-                value={asked}
-                onChange={(event) => setAsked(event.target.value)}
-                placeholder={t("pluginsOffFind")}
-                aria-label={t("pluginsOffFind")}
-                className="w-[220px] min-w-0 rounded-[10px] border border-line bg-bg px-2.5 py-1 text-[12.5px]"
-              />
-            ) : (
-              <span className="text-[12.5px] text-faint">{t("pluginsOffWhy")}</span>
-            )}
+            {!open && <span className="text-[12.5px] text-faint">{t("pluginsOffWhy")}</span>}
           </div>
         </div>
       </li>
-      {shown.map((row) => (
-        <PluginRow key={row.id} row={row} paused={null} {...rest} />
-      ))}
+      {open && resting.map((row) => <PluginRow key={row.id} row={row} paused={null} {...rest} />)}
     </PluginRows>
   );
 }

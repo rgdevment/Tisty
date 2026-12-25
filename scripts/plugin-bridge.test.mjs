@@ -287,6 +287,46 @@ test("the page wears what Tisty wears, and again when it changes, whoever else h
   close();
 });
 
+test("a look that comes with no size or with an empty colour leaves the ones the page wore", async () => {
+  const { say, next, close } = await talking();
+  say({ id: 1, method: "look.changed", params: { ...HELLO.look, ...COLOURS, urgent: "#444444", size: 18 } });
+  await next(1);
+  say({ id: 2, method: "look.changed", params: { ...HELLO.look, theme: { ink: "#666666" }, urgent: "" } });
+  await next(2);
+  assert.deepEqual(worn, { "--tisty-ink": "#666666", "--tisty-accent-soft": "#222222", "--tisty-hue-teal": "#333333", "--tisty-urgent": "#444444", "--tisty-size": "18px" });
+  close();
+});
+
+test("an answer with neither a result nor a reason is told as failed", async () => {
+  const { bridge, say, next, close } = await talking();
+  const calls = [bridge.call("tasks.list", {}), bridge.call("tasks.list", {})];
+  await next(2);
+  say({ id: 1 });
+  say({ id: 2, error: "no" });
+  for (const one of calls) await assert.rejects(one, (refused) => refused instanceof bridge.Refused && refused.why === "failed");
+  close();
+});
+
+test("an answer that comes after the page gave up changes nothing, and the next call has its own", async () => {
+  const { bridge, say, next, close } = await talking();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const late = assert.rejects(bridge.call("tasks.list", {}), { why: "timeout" });
+    await turn();
+    mock.timers.tick(35_000);
+    await late;
+  } finally {
+    mock.timers.reset();
+  }
+  await next(1);
+  say({ id: 1, result: "late" });
+  const listed = bridge.call("tasks.list", {});
+  await next(2);
+  say({ id: 2, result: { items: [], next: null } });
+  assert.deepEqual(await listed, { items: [], next: null });
+  close();
+});
+
 test("a message that is no JSON, or no message, is left alone", async () => {
   const { bridge, say, raw, next, close } = await talking();
   const listed = bridge.call("tasks.list", {});
@@ -304,6 +344,22 @@ test("what is too long for Tisty is refused here, and never sent", async () => {
   bridge.onAsked("block.draw", () => ({ svg: "a".repeat(1_000_000) }));
   say({ id: 1, method: "block.draw", params: {} });
   assert.equal((await next(1)).error.message, "failed");
+  close();
+});
+
+test("a message as long as Tisty takes goes out, and one letter more does not", async () => {
+  const { bridge, say, next, close } = await talking();
+  const args = (letters) => ({ title: "a".repeat(letters) });
+  const room = 1_000_000 - JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks.create", params: args(0) }).length;
+  const kept = bridge.call("tasks.create", args(room));
+  assert.equal(JSON.stringify(await next(1)).length, 1_000_000);
+  await assert.rejects(bridge.call("tasks.create", args(room + 1)), { why: "too-big" });
+  say({ id: 1, result: null });
+  assert.equal(await kept, null);
+  const listed = bridge.call("tasks.list", {});
+  assert.equal((await next(2)).method, "tasks.list");
+  say({ id: (await next(2)).id, result: [] });
+  await listed;
   close();
 });
 

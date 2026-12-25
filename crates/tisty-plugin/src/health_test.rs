@@ -185,6 +185,7 @@ fn withdrawing(id: &str, reason: Reason, on: &str) -> Directory {
     Directory {
         issued: 5,
         entries: Vec::new(),
+        abouts: None,
         withdrawn: vec![crate::directory::Withdrawn {
             id: id.to_owned(),
             versions: vec!["1.0.0".to_owned()],

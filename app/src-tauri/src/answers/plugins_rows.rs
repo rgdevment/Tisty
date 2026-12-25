@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved::{self, is_turned_off};
-use tisty_plugin::locale::{FALLBACK, Locales, read};
+use tisty_plugin::locale::{FALLBACK, Locales, keywords, read};
 use tisty_plugin::record::{Installed, Standing};
 
 use super::asked::{Asked, granted, offered};
@@ -36,6 +36,8 @@ pub struct Says {
     pub(super) description: String,
     pub(super) author: String,
     pub(super) icon: Option<String>,
+    pub(super) categories: Vec<String>,
+    pub(super) keywords: Vec<String>,
 }
 
 /// What the directory said when it withdrew the version installed.
@@ -127,6 +129,7 @@ pub(super) fn says_of(cache: &Path, record: &Installed, tongue: &str) -> Option<
     let said = [tongue, FALLBACK]
         .into_iter()
         .find_map(|one| locales.get(one)?.description.clone());
+    let keywords = keywords(&locales, &manifest.keywords, tongue).to_vec();
     let contributes = manifest.contributes;
     let icon = match contributes.views.into_iter().next() {
         Some(view) => Some(view.icon),
@@ -136,5 +139,7 @@ pub(super) fn says_of(cache: &Path, record: &Installed, tongue: &str) -> Option<
         description: said.unwrap_or(manifest.description),
         author: manifest.author.name,
         icon,
+        categories: manifest.categories,
+        keywords,
     })
 }

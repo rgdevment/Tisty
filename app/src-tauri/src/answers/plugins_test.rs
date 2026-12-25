@@ -940,6 +940,32 @@ fn a_row_tells_what_its_package_says_and_nothing_once_the_package_is_another() {
 }
 
 #[test]
+fn a_row_tells_what_it_is_filed_under_and_found_by_in_the_language_of_the_person() {
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let package = cache.path().join(PACKAGES).join(ID);
+    let manifest = package.join("manifest.json");
+    let mut said: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    said["categories"] = serde_json::json!(["planning"]);
+    said["keywords"] = serde_json::json!(["board"]);
+    std::fs::write(&manifest, said.to_string()).unwrap();
+    std::fs::create_dir_all(package.join("locales")).unwrap();
+    std::fs::write(
+        package.join("locales/es.json"),
+        r#"{"keywords":["tablero"]}"#,
+    )
+    .unwrap();
+    record.print = tisty_plugin::approved::laid(&package).unwrap().print();
+
+    for (tongue, word) in [("es", "tablero"), ("en", "board")] {
+        let said = says_of(cache.path(), &record, tongue).unwrap();
+        assert_eq!(said.categories, ["planning"]);
+        assert_eq!(said.keywords, [word]);
+    }
+}
+
+#[test]
 fn an_official_nothing_backs_is_not_told_as_tistys_own() {
     let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
     let cache = tempfile::tempdir().unwrap();

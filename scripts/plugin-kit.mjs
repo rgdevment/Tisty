@@ -67,12 +67,49 @@ export function packageOf(types, contract, license) {
   };
 }
 
-/** The package behind `npm create tisty-plugin`: the command, and the template as it is now. */
-export const creatorOf = (template, create) => ({
+const NOBODYS = "2026 Your name";
+const OF_THE_REPOSITORY = /^(?:package\/|sdk\/|README\.md$)/;
+const OF_EVERY_AUTHOR = /^(?:sdk\/|\.github\/|\.gitignore$)/;
+
+function swapped(name, text, pairs) {
+  return pairs.reduce((all, [was, now]) => {
+    if (all.split(was).length !== 2) throw new Error(`${name} has to say ${was} once, for a new plugin to say its own there`);
+    return all.replace(was, () => now);
+  }, text);
+}
+
+/** A plugin of Tisty as one to start from: with no owner, and with what the template gives to every author. */
+export function startOf(official, template) {
+  const [manifest, npm, lock] = ["manifest.json", "package.json", "package-lock.json"].map((name) => JSON.parse(official[name]));
+  const { version, scripts } = JSON.parse(template["package.json"]);
+  const said = (value) => JSON.stringify(value);
+  const its = (files, wanted) => Object.fromEntries(Object.entries(files).filter(([name]) => wanted(name)));
+  Object.assign(lock.packages[""], { version });
+  return {
+    ...its(official, (name) => !OF_THE_REPOSITORY.test(name)),
+    ...its(template, (name) => OF_EVERY_AUTHOR.test(name)),
+    "manifest.json": swapped("manifest.json", official["manifest.json"], [
+      [`"name": ${said(manifest.author.name)}`, '"name": "Your name"'],
+      [`"url": ${said(manifest.author.url)}`, '"url": "https://example.com"'],
+      [`"repository": ${said(manifest.repository)}`, `"repository": "https://example.com/${manifest.id}"`],
+      [`"version": ${said(manifest.version)}`, `"version": ${said(version)}`],
+    ]),
+    "package.json": `${JSON.stringify({ ...npm, version, description: manifest.description, scripts }, null, 2)}\n`,
+    "package-lock.json": `${JSON.stringify({ ...lock, version }, null, 2)}\n`,
+    // MIT asks to keep the notice of whoever wrote what is copied, so the new author goes before it.
+    LICENSE: swapped("LICENSE", official.LICENSE, [["Copyright (c) ", `Copyright (c) ${NOBODYS}\nCopyright (c) `]]),
+  };
+}
+
+// npm leaves out a .gitignore, wherever it is.
+const packed = (folder, files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name === ".gitignore" ? "gitignore" : name}`, text]));
+
+/** The package behind `npm create tisty-plugin`: the command, the template as it is now, and the Diary to start from. */
+export const creatorOf = (template, diary, create) => ({
+  ...packed("plugin", template),
+  ...packed("diary", startOf(diary, template)),
   ...create,
   LICENSE: template.LICENSE.replace("Your name", "Mario Hidalgo García (rgdevment)"),
-  // npm leaves out a .gitignore, wherever it is.
-  ...Object.fromEntries(Object.entries(template).map(([name, text]) => [`plugin/${name === ".gitignore" ? "gitignore" : name}`, text])),
 });
 
 function told(what) {
@@ -152,7 +189,7 @@ const tracked = (folder) => {
 };
 
 function writeCreator(folder) {
-  const files = creatorOf(tracked(dirname(KIT)), tracked(join(ROOT, "templates", "create")));
+  const files = creatorOf(tracked(dirname(KIT)), tracked(join(OFFICIALS, "diary")), tracked(join(ROOT, "templates", "create")));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), text);

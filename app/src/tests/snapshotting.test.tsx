@@ -1,25 +1,34 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { adopt, locale } from "../locales";
 import { useSnapshot } from "../snapshotting";
 
-const core = vi.hoisted(() => ({ title: "write the report" }));
+const core = vi.hoisted(() => ({
+  title: "write the report",
+  locale: "en",
+  held: null as Promise<void> | null,
+}));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     if (cmd === "settle_in") return Promise.resolve({ ran: false, brought: false, agrees: true });
     if (cmd !== "snapshot") return Promise.resolve(null);
-    return Promise.resolve({
+    const said = {
       tasks: [{ id: "01A", title: core.title }],
       total: 1,
       lists: [],
-      locale: "en",
+      locale: core.locale,
       agents: {},
-    });
+    };
+    return (core.held ?? Promise.resolve()).then(() => said);
   },
 }));
 
 beforeEach(() => {
   core.title = "write the report";
+  core.locale = "en";
+  core.held = null;
+  adopt("en");
 });
 
 const opened = async () => {
@@ -53,5 +62,23 @@ describe("the snapshot the window holds", () => {
 
     await waitFor(() => expect(hook.result.current.data).not.toBe(first));
     expect(hook.result.current.data?.tasks[0].title).toBe("write the other report");
+  });
+
+  it("never undoes a language chosen while its answer was on the way, and takes the next one", async () => {
+    const hook = await opened();
+    let arrive = () => {};
+    core.held = new Promise((done) => {
+      arrive = done;
+    });
+    act(() => hook.result.current.load());
+
+    act(() => adopt("es"));
+    await act(async () => arrive());
+    expect(locale()).toBe("es");
+
+    core.held = null;
+    core.locale = "fr";
+    await act(async () => hook.result.current.load());
+    await waitFor(() => expect(locale()).toBe("fr"));
   });
 });

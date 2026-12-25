@@ -77,6 +77,7 @@ fn package(id: &str, version: &str) -> Vec<u8> {
 fn release_for(bytes: &[u8]) -> Release {
     Release {
         version: "1.0.0".to_owned(),
+        on: "2026-12-24".to_owned(),
         api: "1.0.0".to_owned(),
         tisty: ">=1.0.0".to_owned(),
         platforms: ["windows", "macos", "linux"].map(str::to_owned).to_vec(),
@@ -96,7 +97,10 @@ fn entry_of(id: &str, versions: Vec<Release>) -> Entry {
         id: id.to_owned(),
         name: "Kanban".to_owned(),
         description: None,
-        tags: Vec::new(),
+        author: "Ana".to_owned(),
+        categories: Vec::new(),
+        keywords: Vec::new(),
+        locales: std::collections::BTreeMap::new(),
         versions,
     }
 }
@@ -106,6 +110,7 @@ fn directory_of(entries: Vec<Entry>) -> Directory {
         issued: 5,
         entries,
         withdrawn: Vec::new(),
+        abouts: None,
     }
 }
 
@@ -239,7 +244,7 @@ fn recorded_as(provenance: &str) -> Installed {
 fn the_shelf_marks_what_is_installed() {
     let all = directory_of(vec![entry_of("kanban-board", vec![release_for(b"x")])]);
     let shown_with =
-        |held: Vec<Installed>| shelved(&all, &all.entries[0], &held, &mac("1.61.0")).unwrap();
+        |held: Vec<Installed>| shelved(&all, &all.entries[0], &held, &mac("1.61.0"), "en").unwrap();
 
     let here = |provenance| vec![recorded_as(provenance)];
     let shown = shown_with(here("listed"));
@@ -289,7 +294,7 @@ fn two_versions(changed: fn(&mut Release)) -> Directory {
 
 fn shown_and_taken(directory: &Directory) -> (serde_json::Value, serde_json::Value) {
     let here = mac("1.61.0");
-    let shown = shelved(directory, &directory.entries[0], &[], &here);
+    let shown = shelved(directory, &directory.entries[0], &[], &here, "en");
     let taken = match offered(directory, "kanban-board", &here).unwrap() {
         Ok(release) => release.version.into(),
         Err(refused) => said(&refused)["code"].clone(),
@@ -364,7 +369,51 @@ fn what_the_directory_no_longer_names_is_not_installed() {
 fn shelf_of(community: bool) -> serde_json::Value {
     let cache = tempfile::tempdir().unwrap();
     let made = directory_of(vec![entry_named("ana-board"), entry_named("kanban-board")]);
-    serde_json::to_value(shelf("ready", Some(&made), community, cache.path())).unwrap()
+    serde_json::to_value(shelf("ready", Some(&made), community, cache.path(), "en")).unwrap()
+}
+
+#[test]
+fn an_entry_is_told_in_the_persons_language_and_found_by_its_other_words_too() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut one = entry_named("kanban-board");
+    one.categories = vec!["planning".to_owned()];
+    one.keywords = vec!["board".to_owned()];
+    one.locales = serde_json::from_value(serde_json::json!({
+        "es": { "name": "Tablero", "description": "Tus tareas en columnas.", "keywords": ["columnas"] }
+    }))
+    .unwrap();
+    let made = directory_of(vec![one]);
+
+    let said = serde_json::to_value(shelf("ready", Some(&made), true, cache.path(), "es")).unwrap();
+
+    let one = &said["entries"][0];
+    assert_eq!(one["name"], "Tablero");
+    assert_eq!(one["description"], "Tus tareas en columnas.");
+    assert_eq!(one["keywords"], serde_json::json!(["columnas"]));
+    assert_eq!(one["also"], serde_json::json!(["Kanban", "board"]));
+    assert_eq!(one["categories"], serde_json::json!(["planning"]));
+    assert_eq!(one["author"], "Ana");
+    assert_eq!(one["on"], "2026-12-24");
+}
+
+#[test]
+fn the_long_texts_kept_are_read_only_while_they_are_the_ones_the_directory_names() {
+    let cache = tempfile::tempdir().unwrap();
+    let bytes = br#"{"kanban-board":{"about":"Columns."}}"#;
+    let named = abouts::Named {
+        url: "https://example.com/abouts.json".to_owned(),
+        sha256: sha256(bytes),
+        size: bytes.len() as u64,
+    };
+    assert!(abouts_kept(cache.path(), &named).is_none());
+
+    let at = cache.path().join(CACHED_ABOUTS);
+    std::fs::write(&at, bytes).unwrap();
+    let kept = abouts_kept(cache.path(), &named).unwrap();
+    assert_eq!(kept.of("kanban-board", "es"), Some("Columns."));
+
+    std::fs::write(&at, br#"{"kanban-board":{"about":"Changed."}}"#).unwrap();
+    assert!(abouts_kept(cache.path(), &named).is_none());
 }
 
 fn ids(shelf: &serde_json::Value) -> Vec<&str> {
@@ -624,7 +673,7 @@ fn updating_the_directory_pauses_an_installed_one_withdrawn_for_security_once_an
     };
     let installed = || super::super::plugins::installed(cache.path()).remove(0);
 
-    shelf("ready", Some(&directory), true, cache.path());
+    shelf("ready", Some(&directory), true, cache.path(), "en");
     assert!(!crate::plugin_health::marks(cache.path()).keeps_out(&installed()));
 
     assert_eq!(names(), ["Kanban"]);
