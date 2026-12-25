@@ -186,6 +186,22 @@ fn an_idea_moved_to_a_task_leaves_the_sheet_and_answers_with_the_task() {
 }
 
 #[test]
+fn every_task_made_from_a_sheet_says_it_was_born_there() {
+    for who in [shower(), guest()] {
+        let room = seated();
+        let sheet = room.sheet(SHEET);
+        let born = Some(format!("{}#", sheet.file));
+
+        for idea in [SECOND, "2026-01-07 11:00 · blue"] {
+            let said = room.shift(&who, &sheet, idea, "task", None).unwrap().said;
+
+            assert_eq!(room.task(&said).source, born, "{idea}");
+        }
+        assert_eq!(room.tasks(), 2);
+    }
+}
+
+#[test]
 fn an_idea_moved_to_a_task_with_no_list_is_loose() {
     let room = seated();
     let sheet = room.sheet(SHEET);

@@ -140,6 +140,17 @@ describe("pluginBlocks", () => {
     expect(mounts[0].frame.style.height).toBe("40px");
   });
 
+  it("keeps the mark of a comparison on the figure that stands for the block", () => {
+    const marked = (change: string) =>
+      FENCE("chart").replace("<figure", `<figure data-change="${change}"`);
+    const doc = pageDoc(marked("gone") + marked("came") + FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const drawn = Array.from(doc.querySelectorAll("figure.plugin-block"), (one) =>
+      one.getAttribute("data-change"),
+    );
+    expect(drawn).toEqual(["gone", "came", null]);
+  });
+
   it("leaves undeclared fences and plugins without ui.blocks as code", () => {
     const doc = pageDoc(FENCE("rust") + FENCE("chart"));
     expect(pluginBlocks(doc, [plugin("p", [])])).toEqual([]);

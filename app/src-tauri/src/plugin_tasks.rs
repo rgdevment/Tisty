@@ -192,6 +192,7 @@ pub fn from_an_entry(
     now: &mut Session,
     record: &Installed,
     text: &str,
+    file: &str,
     list: Option<&str>,
     persons: bool,
 ) -> Result<Made, Fault> {
@@ -212,12 +213,16 @@ pub fn from_an_entry(
             _ => Refused::Failed.into(),
         }
     };
+    // What the task's page reads to say where it was born, and to open it.
+    let born = crate::answers::born::born_under(file, "");
     if persons {
-        return crate::answers::tasks::from_an_idea(now, text, &spoken, there).map_err(unmade);
+        return crate::answers::tasks::from_an_idea(now, text, &spoken, there, born)
+            .map_err(unmade);
     }
     let agent = now.seated_agent().cloned().ok_or(Refused::AgentsOff)?;
-    let plan = crate::answers::tasks::planned_from_an_idea(&now.state, text, &spoken, there, false)
-        .map_err(unmade)?;
+    let plan =
+        crate::answers::tasks::planned_from_an_idea(&now.state, text, &spoken, there, born, false)
+            .map_err(unmade)?;
     let (planned, title) = signed_by_a_plugin(plan)?;
     let planned = let_in(&now.state, &agent, planned)?;
     let made = Made {
