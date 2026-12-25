@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ACTED,
   answersKeys,
+  escapesIn,
   hearsKeys,
   KEYS_SAID,
   MENU,
@@ -99,6 +100,7 @@ const framed = (origin = "null", protocol = "http:") => {
     HTMLElement: win.HTMLElement,
     Element: win.Element,
     Event: win.Event,
+    EventTarget: win.EventTarget,
     MessagePort: {
       prototype: {
         postMessage(this: Port, one: unknown) {
@@ -414,6 +416,17 @@ describe("the keys in a plugin's frame", () => {
     expect(met).toEqual([false]);
   });
 
+  it("hears an Escape the window hands it as the page hears its own, and tells it as no press", () => {
+    const { win, tell, said } = one;
+    const met: string[] = [];
+    win.addEventListener("keydown", (event) => met.push(event.key));
+
+    tell("escape");
+
+    expect(met).toEqual(["Escape"]);
+    expect(said).toEqual([]);
+  });
+
   it("says the mouse rests on it until the mouse moves there, or leaves", () => {
     const { win, body, tell, said } = one;
     const says = () => win.document.documentElement.hasAttribute("data-pointed");
@@ -589,6 +602,18 @@ describe("the window that hears a plugin's frame", () => {
     expect(keys.slice(-3).map(textSizeAsked)).toEqual([1, -1, 0]);
     expect(keys.every((one) => one.target === document.body)).toBe(true);
     drop();
+  });
+
+  it("hands the frame an Escape once its page is there to take it, and not after", () => {
+    const { port, say, frame, drop } = met();
+    expect(escapesIn(frame)).toBe(false);
+    say(KEYS_SAID, [port]);
+
+    expect(escapesIn(frame)).toBe(true);
+    expect(port.postMessage).toHaveBeenLastCalledWith("escape");
+
+    drop();
+    expect(escapesIn(frame)).toBe(false);
   });
 
   const placed = (frame: HTMLIFrameElement) =>

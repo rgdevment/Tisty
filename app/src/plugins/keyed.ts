@@ -10,7 +10,9 @@ export const PRESSED = "pressed";
 export const TURNED = "turned";
 export const OVER = "over";
 export const AWAY = "away";
+export const ESCAPED = "escape";
 const POINTED = "tisty:frame-pointed";
+const ESCAPES = "tisty:frame-escapes";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
@@ -98,6 +100,10 @@ const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
 export const pointsAt = (frame: HTMLIFrameElement, over: boolean) =>
   frame.dispatchEvent(new CustomEvent(POINTED, { detail: over }));
 
+/** Hands an Escape pressed outside a view to its page, which lets go of what it holds before it is left. False with no page to take it. */
+export const escapesIn = (frame: HTMLIFrameElement): boolean =>
+  !frame.dispatchEvent(new CustomEvent(ESCAPES, { cancelable: true }));
+
 let answering = false;
 
 export const answersKeys = (yes: boolean) => {
@@ -147,10 +153,17 @@ export function hearsKeys(
   };
   const points = (event: Event) =>
     port?.postMessage((event as CustomEvent<boolean>).detail ? OVER : AWAY);
+  const escapes = (event: Event) => {
+    if (!port) return;
+    port.postMessage(ESCAPED);
+    event.preventDefault();
+  };
   window?.addEventListener("message", met);
+  frame.addEventListener(ESCAPES, escapes);
   if (kind === "block") frame.addEventListener(POINTED, points);
   return () => {
     frame.removeEventListener(POINTED, points);
+    frame.removeEventListener(ESCAPES, escapes);
     window?.removeEventListener("message", met);
     port?.close();
   };

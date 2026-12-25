@@ -8,6 +8,7 @@ import { useBeside } from "./besideOf";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, official, useHosted, viewNames, viewOf } from "./host";
+import { escapesIn } from "./keyed";
 import { givesTheKeys } from "./keysKept";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
@@ -77,6 +78,8 @@ export default function PluginStage({
   const [busy, setBusy] = useState(true);
   const [stopped, setStopped] = useState(false);
   const [times, setTimes] = useState(0);
+  const answers = useRef(false);
+  answers.current = !busy && !covered && !stopped;
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
@@ -98,7 +101,8 @@ export default function PluginStage({
     const leave = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || inAField(e.target)) return;
       e.preventDefault();
-      leaving.current?.();
+      const frame = answers.current ? into.current?.querySelector("iframe") : null;
+      if (!frame || !escapesIn(frame)) leaving.current?.();
     };
     window.addEventListener("keydown", leave);
     return () => window.removeEventListener("keydown", leave);
