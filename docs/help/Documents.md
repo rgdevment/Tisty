@@ -101,12 +101,14 @@ The newest comes first.
 - To move one, drag it by its edge onto another note. It goes in that place.
 - You can also press `Alt` (`Ctrl` + `Alt` on a Mac) and an arrow on it.
 - Once moved, it stays as crooked as it was.
+- It is kept by itself. `Ctrl`/`⌘` + `S` keeps it at once, and the sheet says **Saved**.
+- To read it and change nothing, use reading mode: `Ctrl`/`⌘` + `Shift` + `R`.
 
 **Sort them out later**
 
 Each note has two buttons:
 
-- **File in a document** adds it at the end of the document you pick. It stays as the same sticky note, with its date and colour, beside the text.
+- **File in a document** adds it at the end of the document you pick. It stays as the same sticky note, with its date and colour, beside the text. It also takes it to the [Diary](#diary), to today or another day.
 - **Turn into a task** files it as a task. It is read like any quick capture, with its dates, lists and tags.
 
 Either way, the idea leaves the sheet.
@@ -136,9 +138,14 @@ Beside Ideas, the Library shows how many ideas are still waiting.
 - Each idea is written in it as a `[!IDEA]` sticky note, with its date and colour. It is the same note any document can hold.
 - The first line of each `[!IDEA]` says the day and the minute it came, and its colour.
 - The colour is chosen when the note is made and kept wherever you move it.
-- **Show Markdown** shows the text, only to read.
+- **See it as Markdown** shows the text.
 - An idea is plain words. Tables and diagrams belong in a document of their own.
-- Any document with `view: notes` in its [properties](https://markdown.tisty.app/properties) shows the same way.
+- Any document with `view: notes` in its [properties](https://markdown.tisty.app/properties) shows the same way. If it is locked or archived, it shows the same and is only read.
+
+**The Ideas plugin draws it**
+
+- If it stops or is paused, Tisty says so over the document, with a button to open it again. Meanwhile you see the notes as Markdown, and you can write in them.
+- If you turn it off or remove it, your ideas are still there, in the same document.
 
 ## Diary
 
@@ -206,7 +213,7 @@ Use it, for example, for one an agent left on the wrong day.
 **From anywhere**
 
 - In the quick capture, `Tab` goes from **Task** to **Idea** and then to **Diary**. **Diary** writes in today without opening the window.
-- On a note in Ideas, **File in a document** offers **Today's diary** first.
+- On a note in Ideas, **File in a document** offers **Today's diary** first, and **Another day of the diary…** lets you choose an earlier one.
 
 **Tasks you finished that day**
 
@@ -227,6 +234,11 @@ No agent sees your diary until you open it to agents.
 Open, an agent reads it.
 Only when you ask, it adds to the end of today, or of a day gone by you name, under a line with the minute and its name.
 It never changes what you wrote.
+
+**The box on top belongs to the Diary plugin**
+
+- If it stops or is paused, Tisty says so in that place, with a button to open it again. Meanwhile you can read your days and correct one where it stands.
+- If you turn it off or remove it, your years and their months open as documents.
 
 **If you have several computers**
 
