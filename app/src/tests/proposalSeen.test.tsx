@@ -277,18 +277,19 @@ function Asking() {
   );
 }
 
-describe("the buttons of a proposal over a document with no card", () => {
-  it("are the last row of its box, which the style keeps in sight, and the words come before", async () => {
+describe("a proposal over a document with no card", () => {
+  it("keeps its buttons last and the compared lines before them, where the style scrolls only those", async () => {
     tellWent(["agents"]);
     render(docs());
     const box = await seen();
     const row = within(box).getByRole("button", { name: t("agentApproveChange") }).parentElement;
     expect(row).toBe(box.lastElementChild);
     expect(row?.textContent).toContain(t("agentDiscardChange"));
+    expect(row?.previousElementSibling?.querySelector("pre")).not.toBeNull();
     expect(box.parentElement?.className).toBe("proposal-left");
 
     const css = readFileSync("src/index.css", "utf8");
-    expect(css).toMatch(/\.proposal-left > section > :last-child \{\s*position: sticky;/);
+    expect(css).toContain(".proposal-left > section > :nth-last-child(2) {");
   });
 });
 

@@ -630,13 +630,18 @@ label:has(> input.sr-only:focus-visible) {
 .lent-above:empty {
   display: none;
 }
-/* The words of a proposal scroll, and its buttons stay at the foot of what is seen of it. */
-.lent-above > .proposal-left {
+/* Only the compared lines of a proposal scroll; with no room left for them its box does, and its buttons stay at the foot. */
+.lent-above > .proposal-left,
+.proposal-left > section,
+.proposal-left > section > :nth-last-child(2) {
   display: flex;
   flex-direction: column;
+}
+.lent-above > .proposal-left {
   overflow: hidden;
 }
-.proposal-left > * {
+.proposal-left > *,
+.proposal-left > section > * {
   flex: none;
 }
 .proposal-left > :is([role="status"], section) {
@@ -644,12 +649,24 @@ label:has(> input.sr-only:focus-visible) {
   min-height: 0;
   overflow-y: auto;
 }
+.proposal-left > section > :nth-last-child(2) {
+  flex: 0 1 auto;
+  min-height: 84px;
+}
 .proposal-left > section > :last-child {
   position: sticky;
   bottom: -10px;
   margin-bottom: -10px;
   padding-block: 10px;
   background: color-mix(in srgb, var(--tisty-hue-purple) 10%, var(--tisty-bg));
+}
+/* A card under it gives way first, and the lines leave it some room. */
+.proposal-left + * {
+  flex-shrink: 9999;
+  min-height: 48px;
+}
+.proposal-left:not(:last-child) > section > :nth-last-child(2) {
+  max-height: 160px;
 }
 /* An agent's ribbon is the top of its card: as wide, framed the same, and its folders always shown. */
 .ribbon.agent-ribbon {
