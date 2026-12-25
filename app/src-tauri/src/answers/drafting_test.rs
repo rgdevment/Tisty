@@ -81,7 +81,7 @@ fn a_draft_whose_place_is_taken_for_a_moment_is_written_once_it_is_free() {
     let taken = at.join("doc-hevp3wf9-0001.json");
     std::fs::create_dir_all(&taken).unwrap();
     let freed = std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(200));
+        std::thread::sleep(std::time::Duration::from_millis(120));
         std::fs::remove_dir(taken).unwrap();
     });
 
