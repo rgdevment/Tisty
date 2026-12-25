@@ -5,10 +5,9 @@ import { folderShown } from "../agentsSync";
 import type { Folded } from "../api/documents";
 import { asLink } from "../copying";
 import { fill, t } from "../locales";
+import AgentsCardAway from "../plugins/AgentsCardAway";
 import { useCardHere } from "../plugins/cards";
-import PluginAway from "../plugins/PluginAway";
 import PluginCard, { CardBy } from "../plugins/PluginCard";
-import { standsIn, useWhereabouts } from "../plugins/whereabouts";
 import Action from "./Action";
 import { Link, LinkedFact, PauseMenu, Pill, STATE, WhenFact } from "./AgentCardParts";
 import { SharedFact, SharedWindows } from "./AgentShared";
@@ -208,7 +207,6 @@ export default function AgentCard({ card, body, onRewrite }: Props) {
   const { doc } = card;
   const state = worst(doc.places);
   const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
-  const at = useWhereabouts("agents");
   const head = skill && skill.trouble === null && (
     <LinkedFact label={t("skillHead")} value={skill.header.name}>
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
@@ -286,9 +284,9 @@ export default function AgentCard({ card, body, onRewrite }: Props) {
         {lent.mounted && <CardBy mounted={lent.mounted} />}
         {lentCard}
       </div>
-      {!lent.mounted && standsIn(at) && (
-        <div className="mt-3">
-          <PluginAway plugin="agents" at={at} rest={t("agentsStillSynced")} />
+      {!lent.mounted && (
+        <div className="mt-3 empty:hidden">
+          <AgentsCardAway card={lent} />
         </div>
       )}
       <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />

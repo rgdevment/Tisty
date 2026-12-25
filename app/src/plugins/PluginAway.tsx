@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { fill, t, type Word } from "../locales";
-import { troubleOf } from "./keeping";
 import type { Official } from "./went";
-import { useQuiet, useShutting, type Whereabouts } from "./whereabouts";
+import { useGoingBack, useQuiet, useShutting, type Whereabouts } from "./whereabouts";
 
 const CALLED = {
   agents: "welcomePluginAgents",
@@ -12,27 +10,20 @@ const CALLED = {
   ideas: "welcomePluginIdeas",
 } as const satisfies Record<Official, Word>;
 
-interface Props {
+interface Said {
   readonly plugin: Official;
-  /** What of the person's stays as it is while it is shut, in the words of the place that says it. */
-  readonly rest?: string;
+  readonly title: string;
+  readonly why: string;
+  readonly label: string;
+  readonly trouble?: string | null;
+  readonly busy?: boolean;
   /** Alone in the middle of its view, or a line over what it would have drawn. */
   readonly whole?: boolean;
+  readonly onGo: () => void;
 }
 
-function Shut({ plugin, rest, whole = false }: Props) {
-  const shutting = useShutting(plugin);
-  const [trouble, setTrouble] = useState<string | null>(null);
-  const [going, setGoing] = useState(false);
-  if (!shutting) return null;
-  const { name = t(CALLED[plugin]), whys, label, go } = shutting;
-  const goes = () => {
-    setTrouble(null);
-    setGoing(true);
-    go()
-      .catch((why) => setTrouble(troubleOf(why)))
-      .finally(() => setGoing(false));
-  };
+/** Why something of a plugin is not here, and the button that brings it back. */
+export function AwayLine({ plugin, title, why, label, trouble, busy, whole, onGo }: Said) {
   return (
     <div
       role="status"
@@ -44,21 +35,45 @@ function Shut({ plugin, rest, whole = false }: Props) {
       }
     >
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">{fill("pluginNotOpen", name)}</p>
-        <p className="mt-0.5 text-[11.5px] leading-relaxed text-soft">
-          {[...whys, rest].filter(Boolean).join(" ")}
-        </p>
+        <p className="text-[13px] font-semibold text-ink">{title}</p>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-soft">{why}</p>
         {trouble && <p className="mt-0.5 text-[11.5px] text-urgent">{trouble}</p>}
       </div>
       <button
         type="button"
-        disabled={going}
-        onClick={goes}
+        disabled={busy}
+        onClick={onGo}
         className={`shrink-0 rounded-md border border-line px-3 py-1.5 text-[12.5px] text-soft hover:bg-hover hover:text-ink disabled:opacity-50 ${whole ? "mt-4" : ""}`}
       >
         {label}
       </button>
     </div>
+  );
+}
+
+interface Props {
+  readonly plugin: Official;
+  /** What of the person's stays as it is while it is shut, in the words of the place that says it. */
+  readonly rest?: string;
+  readonly whole?: boolean;
+}
+
+function Shut({ plugin, rest, whole }: Props) {
+  const shutting = useShutting(plugin);
+  const { trouble, going, goes } = useGoingBack();
+  if (!shutting) return null;
+  const { name = t(CALLED[plugin]), whys, label, go } = shutting;
+  return (
+    <AwayLine
+      plugin={plugin}
+      title={fill("pluginNotOpen", name)}
+      why={[...whys, rest].filter(Boolean).join(" ")}
+      label={label}
+      trouble={trouble}
+      busy={going}
+      whole={whole}
+      onGo={() => goes(go)}
+    />
   );
 }
 

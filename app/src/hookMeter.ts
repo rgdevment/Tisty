@@ -224,12 +224,7 @@ const familyNamed = (family: string | undefined): string =>
 const currentTimes = (meter: Meter): Times =>
   meter.versions.find((one) => one.name !== null && one.name === meter.version) ?? meter;
 
-const partSaid = (
-  part: ScorePart,
-  meter: Meter,
-  event?: HookEvent,
-  full = false,
-): string | null => {
+const partSaid = (part: ScorePart, meter: Meter, event?: HookEvent): string | null => {
   const count = part.count ?? 0;
   switch (part.why) {
     case "all":
@@ -257,10 +252,7 @@ const partSaid = (
     case "said": {
       const times = currentTimes(meter);
       if (times.typicalMs === null || times.slowMs === null) return null;
-      const said = fill("hookFastSaid", seconds(times.typicalMs), seconds(times.slowMs));
-      return full && times.timeoutS !== null
-        ? `${said} ${fill("hookFastDeadline", String(times.timeoutS))}`
-        : said;
+      return fill("hookFastSaid", seconds(times.typicalMs), seconds(times.slowMs));
     }
     case "narrow":
       return fill("hookFitsNarrow", familyNamed(part.name));

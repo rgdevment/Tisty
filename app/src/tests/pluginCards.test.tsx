@@ -76,7 +76,6 @@ vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
-  PLUGINS: true,
 }));
 const desk = vi.hoisted(() => ({ papersChanged: vi.fn() }));
 vi.mock("../desk", () => ({ useDesk: () => desk, useDeskActs: () => desk }));
@@ -146,12 +145,12 @@ import { AGENTS_CHANGED } from "../agentsSync";
 import { adopt, fill, t } from "../locales";
 import { heightOf, keepHeight } from "../plugins/cards";
 import { setOpen } from "../plugins/host";
-import { FOLDER, seeWays } from "../plugins/sheets";
+import { seeWays } from "../plugins/sheets";
+import { tellWent } from "../plugins/went";
 import AgentCard, { AgentButtons } from "../ui/AgentCard";
 import { whenRow } from "../ui/agentFile";
-import { askHookRegister } from "../ui/HookSeats";
+import { askHookRegister } from "../ui/HookRegister";
 import * as keys from "../ui/menuKeys";
-import { useAgentShelf } from "../ui/useAgentCard";
 import type { HookLook } from "../userHooks";
 
 const FILE = "claude-rule.md";
@@ -231,17 +230,15 @@ const hands = {
 };
 
 function Shown({ file = FILE, one = doc(), locked = false, editing = false }) {
-  const shelf = useAgentShelf(file);
   const card = { doc: one, file, id: "01R", editing, locked, ...hands };
   return (
     <>
       <AgentCard
         card={card}
-        shelf={shelf}
         body={"---\nagent: claude/rule/CLAUDE.md\n---\n"}
         onRewrite={vi.fn()}
       />
-      <AgentButtons card={card} shelf={shelf} />
+      <AgentButtons card={card} />
     </>
   );
 }
@@ -249,7 +246,6 @@ function Shown({ file = FILE, one = doc(), locked = false, editing = false }) {
 const last = () => made[made.length - 1];
 const resize = (height: unknown) =>
   act(async () => void (await last().methods["card.resize"].run({ height })));
-const facts = () => screen.queryByLabelText(t("agentFileTitle"));
 const told = (more = {}) => ({
   doc: FILE,
   locked: false,
@@ -290,22 +286,19 @@ const opened = async (more: Parameters<typeof Shown>[0] = {}) => {
 };
 
 describe("the card of a plugin over an agents document", () => {
-  it("asks nothing and draws the whole native card while no open plugin brings one", async () => {
+  it("asks nothing and draws none of its own while no open plugin brings one", async () => {
     setOpen([plugin({ granted: ["docs.read"] })]);
     render(<Shown />);
     await act(async () => undefined);
 
     expect(ipc.calls).not.toContain("plugin_card");
-    expect(facts()).not.toBeNull();
-    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+    expect(document.querySelector("[data-card]")).toBeNull();
   });
 
   it("gives an official the rest of the card, and keeps what the document is and how it stands", async () => {
     await opened();
 
     expect(last().plugin).toMatchObject({ page: "card", entry: "card.html", card: told() });
-    expect(facts()).toBeNull();
-    expect(screen.queryByText(t("agentOutsideSaid"))).toBeNull();
     expect(screen.getByText(t("agentRule"))).toBeTruthy();
     expect(screen.getByText("Claude")).toBeTruthy();
     expect(screen.getByText(t("agentOutside"))).toBeTruthy();
@@ -334,7 +327,6 @@ describe("the card of a plugin over an agents document", () => {
   it("still says when a hook runs, and changes it, since no call of a plugin does", async () => {
     await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
     const said = whenRow("");
-    expect(facts()).toBeNull();
     expect(screen.getByText(said.label).nextSibling?.textContent).toContain(said.value);
 
     act(() => screen.getByRole("button", { name: t("agentHookRunsChange") }).click());
@@ -371,8 +363,6 @@ describe("the card of a plugin over an agents document", () => {
     const signed = screen.getByText(fill("pluginSheetBy", "Board"));
     const room = document.querySelector("[data-card]") as HTMLElement;
 
-    expect(facts()).toBeNull();
-    expect(screen.queryByText(t("agentOutsideSaid"))).toBeNull();
     expect(room.hasAttribute("data-empty")).toBe(true);
     expect(signed.className).not.toContain("hidden");
     expect(signed.compareDocumentPosition(room)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -403,63 +393,24 @@ describe("the card of a plugin over an agents document", () => {
     }
   });
 
-  it("puts the native facts back in their place, unsigned, when the card of any other plugin fails", async () => {
+  it("leaves neither card nor signature when the card of any other plugin fails", async () => {
     ipc.card = mounted();
     setOpen([plugin()]);
     await opened();
 
     act(() => last().stopped(true));
 
-    expect(facts()).not.toBeNull();
-    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
     expect(document.querySelector("[data-card]")).toBeNull();
     expect(document.querySelector("[data-card-by]")).toBeNull();
-  });
-
-  const folderWay = async (plugin: string | undefined) => {
-    const way = { kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] };
-    ipc.replies = { plugin_sheet_ways: async () => [way] };
-    await act(() => seeWays([official()]));
-  };
-
-  it("draws the native facts without waiting when the person chose Tisty, an official open", async () => {
-    await folderWay(undefined);
-    ipc.hold = new Promise(() => {});
-    render(<Shown />);
-
-    expect(facts()).not.toBeNull();
-  });
-
-  it("holds the native facts back while the card of a chosen plugin of another is asked for", async () => {
-    setOpen([plugin()]);
-    await folderWay("board");
-    ipc.hold = new Promise(() => {});
-    render(<Shown />);
-
-    expect(facts()).toBeNull();
-  });
-
-  it("never flashes the native facts while it is not known whether a plugin draws them", async () => {
-    let known = () => {};
-    ipc.hold = new Promise((done) => {
-      known = done;
-    });
-    ipc.card = null;
-    render(<Shown />);
-    expect(facts()).toBeNull();
-
-    await act(async () => known());
-    expect(facts()).not.toBeNull();
   });
 
   it.each([
     ["fails", true],
     ["is stopped with no fault told", false],
-  ])("puts the whole native card back when the page of the plugin %s", async (_, fault) => {
+  ])("leaves no room for the card when the page of the plugin %s", async (_, fault) => {
     await opened();
     act(() => last().stopped(fault));
 
-    expect(facts()).not.toBeNull();
     expect(document.querySelector("[data-card]")).toBeNull();
   });
 
@@ -469,7 +420,6 @@ describe("the card of a plugin over an agents document", () => {
     act(() => setOpen([official()]));
 
     await waitFor(() => expect(made).toHaveLength(2));
-    expect(facts()).toBeNull();
   });
 
   it("takes no room and no focus until it says how tall it is, and again with nothing to say", async () => {
@@ -549,6 +499,110 @@ describe("the card of a plugin over an agents document", () => {
     expect(last().frame.title).toBe("Files");
     act(() => adopt("es"));
     expect(last().frame.title).toBe("Archivos");
+  });
+});
+
+describe("the card while the Agents plugin does not draw", () => {
+  const away = () => screen.queryByText(fill("pluginNotOpen", t("welcomePluginAgents")));
+  afterEach(() => tellWent([]));
+
+  it("says the plugin is shut, with a way to try again, and that Tisty still syncs", async () => {
+    setOpen([]);
+    render(<Shown />);
+
+    expect(await screen.findByText(fill("pluginNotOpen", t("welcomePluginAgents")))).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("tryAgain") })).toBeTruthy();
+    expect(document.body.textContent).toContain(t("agentsStillSynced"));
+  });
+
+  it("says nothing once the person turned it off", async () => {
+    setOpen([]);
+    render(<Shown />);
+    await screen.findByRole("button", { name: t("tryAgain") });
+
+    act(() => tellWent(["agents"]));
+
+    expect(away()).toBeNull();
+    expect(screen.queryByRole("button", { name: t("tryAgain") })).toBeNull();
+    expect(document.body.textContent).not.toContain(t("agentsStillSynced"));
+  });
+
+  it("says nothing while a card is mounted, though the plugin of Agents is not open", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    await opened();
+    await act(async () => undefined);
+
+    expect(away()).toBeNull();
+    act(() => last().stopped(true));
+    expect(await screen.findByText(fill("pluginNotOpen", t("welcomePluginAgents")))).toBeTruthy();
+  });
+});
+
+describe("the card while the open plugin of Agents draws nothing on it", () => {
+  const said = (word: "pluginCardStopped" | "pluginCardUnread") =>
+    screen.queryByText(fill(word, t("welcomePluginAgents")));
+  const silent = () => {
+    expect(said("pluginCardStopped")).toBeNull();
+    expect(said("pluginCardUnread")).toBeNull();
+    expect(document.querySelector('[data-away="agents"]')).toBeNull();
+  };
+  afterEach(() => tellWent([]));
+
+  it("says its page stopped, and draws the card again on the press", async () => {
+    await opened();
+    act(() => last().stopped(true));
+
+    expect(said("pluginCardStopped")).toBeTruthy();
+    expect(document.body.textContent).toContain(t("agentsStillSynced"));
+    await act(async () => screen.getByRole("button", { name: t("tryAgain") }).click());
+
+    await waitFor(() => expect(made).toHaveLength(2));
+    silent();
+  });
+
+  it("says it cannot read the document, and opens its settings on the press", async () => {
+    ipc.card = null;
+    render(<Shown />);
+
+    await waitFor(() => expect(said("pluginCardUnread")).toBeTruthy());
+    expect(document.body.textContent).toContain(t("pluginCardUnreadWhy"));
+    expect(document.body.textContent).toContain(t("agentsStillSynced"));
+    await act(async () => screen.getByRole("button", { name: t("pluginConfigure") }).click());
+
+    expect(ipc.sent.filter((one) => one.cmd === "plugin_configure").map((one) => one.args)).toEqual(
+      [{ id: "agents", permission: undefined }],
+    );
+  });
+
+  it("says nothing while its card is mounted", async () => {
+    await opened();
+    await act(async () => undefined);
+
+    silent();
+  });
+
+  it("says nothing while the card is still awaited", async () => {
+    ipc.hold = new Promise(() => {});
+    render(<Shown />);
+    await act(async () => undefined);
+
+    expect(ipc.calls).toContain("plugin_card");
+    silent();
+  });
+
+  it("says nothing once the person turned it off", async () => {
+    ipc.card = null;
+    render(<Shown />);
+    await waitFor(() => expect(said("pluginCardUnread")).toBeTruthy());
+
+    act(() => {
+      tellWent(["agents"]);
+      setOpen([]);
+    });
+    await act(async () => undefined);
+
+    silent();
   });
 });
 
