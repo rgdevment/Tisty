@@ -39,6 +39,8 @@ export const es: Words = {
   agentSkillApplied: "Aplicada",
   agentSkillLeave: "Quitar de este equipo",
   agentHookRegistered: "Registrado",
+  agentHookDistroRegistered: "Registrado, sin comprobar",
+  agentHookRegisteredBut: "Registrado, menos en {{name}}",
   agentHookWaiting: "Sin registrar aquí",
   agentHookChanged:
     "Cambió desde que lo registraste: este equipo corre la versión que registraste hasta que registres esta",
@@ -51,7 +53,8 @@ export const es: Words = {
   agentHookAgentOk: "Registrado, corre este Tisty",
   agentHookAgentMissing: "No está en su archivo",
   agentHookAgentAstray: "Corre otro Tisty",
-  agentHookAgentApart: "Escrito a tu manera: queda como está",
+  agentHookAgentApart:
+    "Alguien cambió su entrada a mano. Para volver a la de Tisty, bórrala de ese archivo y presiona Registrar",
   hooksShadowSettings:
     "Tu ~/.factory/settings.json tiene hooks tuyos en {{name}}, que los de Tisty dejarían sin efecto: muévelos a ~/.factory/hooks.json o vuelve a crearlos con /hooks en Droid, y vuelve a intentarlo.",
   hooksShadowLegacy:
@@ -359,8 +362,9 @@ export const es: Words = {
   agentOriginalScript:
     "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   agentCopyFirst: "el original, antes de Tisty",
-  whySecret:
-    "Puede tener un secreto, así que no se muestra aquí. Tisty te lo enseña entero cuando eliges qué hacer con él.",
+  whySecret: "Puede tener un secreto, así que no se muestra aquí.",
+  whySecretOutside:
+    "Puede tener un secreto, así que no se muestra aquí ni Tisty lo trae. Quita el secreto de ese archivo y vuelve a intentarlo.",
   agentDiffCut: "Solo se comparan las primeras 2.000 líneas.",
   retry: "Reintentar",
   agentHookUnread: "No se pudo leer cómo está este hook.",

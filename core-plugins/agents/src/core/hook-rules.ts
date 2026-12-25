@@ -11,11 +11,29 @@ export const runs = (state: HookState): boolean => state === "registered" || sta
 
 const strayed = (one: HookPlace): boolean => one.state === "missing" || one.state === "astray";
 
+const isAbsent = (one: HookPlace): boolean =>
+  one.state === "not-installed" || one.state === "no-moment";
+
+/** Whether no assistant of a hook is on this computer to run it; one Tisty no longer finds is not even listed. */
+export const runsNowhere = ({ places }: HookLook): boolean => places.every(isAbsent);
+
+/** Where a registered hook does not run as registered: the assistants that are here, or all of them if none is. */
+export const missedBy = (look: HookLook): readonly HookPlace[] => {
+  if (!runs(look.state)) return [];
+  if (runsNowhere(look)) return look.places;
+  return look.places.filter((one) => one.state !== "there" && !isAbsent(one));
+};
+
 export const mends = (look: HookLook): boolean =>
   look.state === "registered" && (!look.kept || look.places.some(strayed));
 
+/** Whether registering it may still mend something: always while some assistant does not run it. */
 export const asks = (look: HookLook): boolean =>
-  look.state === "waiting" || look.state === "changed" || mends(look);
+  look.state === "waiting" ||
+  look.state === "changed" ||
+  mends(look) ||
+  (runs(look.state) && runsNowhere(look)) ||
+  missedBy(look).length > 0;
 
 export const SHORT_ON_EVERY_TOOL = 5;
 

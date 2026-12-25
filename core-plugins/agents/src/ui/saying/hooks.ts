@@ -24,7 +24,7 @@ const TOOLS_WORD: Record<HookTools, Word> = {
 export const toolsNamed = (family: string | undefined, { t }: Speech): string =>
   family && family in TOOLS_WORD ? t(TOOLS_WORD[family as HookTools]) : (family ?? "");
 
-export const STATE_WORD: Record<HookState, Word> = {
+const STATE_WORD: Record<HookState, Word> = {
   registered: "agentHookRegistered",
   waiting: "agentHookWaiting",
   changed: "agentHookChanged",
@@ -34,8 +34,21 @@ export const STATE_WORD: Record<HookState, Word> = {
   away: "agentHookAway",
 };
 
+/** How it stands on this computer, never as registered where no assistant runs it. */
+export function seatSaid(
+  { state, places }: HookLook,
+  missed: readonly HookPlace[],
+  { t, fill }: Speech,
+): string {
+  if (state !== "registered") return t(STATE_WORD[state]);
+  if (!places.some((one) => one.state === "there")) return t("agentHookWaiting");
+  return missed.length > 0
+    ? fill("agentHookRegisteredBut", missed.map((one) => one.name).join(", "))
+    : t("agentHookRegistered");
+}
+
 export const DISTRO_WORD: Record<HookLook["distros"][number]["state"], Word> = {
-  registered: "agentHookRegistered",
+  registered: "agentHookDistroRegistered",
   waiting: "agentHookDistroWaiting",
   changed: "agentHookChanged",
 };

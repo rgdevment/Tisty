@@ -1042,6 +1042,24 @@ fn every_way_a_hook_stands_with_an_agent_is_declared() {
         with_row(|one| (one.present, one.here) = (true, true)),
         Ok(HookPlaceState::There)
     );
+    assert_eq!(
+        with_row(|one| {
+            (one.present, one.here) = (true, true);
+            one.stuck = Some("linked".to_owned());
+        }),
+        Ok(HookPlaceState::There),
+        "it runs, though its file lies behind a link"
+    );
+    for (stuck, why) in [
+        ("linked", "linked"),
+        ("puzzling", "puzzling"),
+        ("notInstalled", "not-installed"),
+    ] {
+        let mut one = row.clone();
+        (one.present, one.here) = (true, true);
+        one.stuck = Some(stuck.to_owned());
+        assert_eq!(idles(&one), why, "the question to register says why");
+    }
     assert_eq!(with_row(|_| {}), Ok(HookPlaceState::Missing));
     assert_eq!(
         with_row(|one| one.installed = false),
@@ -1119,4 +1137,47 @@ fn a_windows_script_with_no_last_line_end_registers_again_once_its_document_is_s
     assert_eq!(lab.look()["script"], script);
     lab.registered();
     assert_eq!(lab.look()["state"], "registered");
+}
+
+fn only_in_droid(id: &str) -> (Lab, PathBuf) {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[DROID], SCRIPT));
+    let lab = lab_of(id, set);
+    put(&lab.place.home.join("bin").join("droid"), "");
+    let factory = lab.place.home.join(".factory");
+    (lab, factory)
+}
+
+#[test]
+fn a_hook_droid_would_not_run_registers_once_the_person_moves_their_own() {
+    let (lab, factory) = only_in_droid("hooks-droid-freed");
+    let mine = r#"{ "hooks": { "PreToolUse": [{ "matcher": "Execute", "hooks": [{ "type": "command", "command": "mine" }] }] } }"#;
+    put(&factory.join("settings.json"), mine);
+    lab.registered();
+    assert_eq!(in_droid(&lab)["state"], "would-override");
+    assert_eq!(lab.turns(true).unwrap()["kind"], "settled");
+
+    put(&factory.join("settings.json"), "{}");
+    assert_eq!(in_droid(&lab)["state"], "missing");
+    let asked = lab.turns(true).unwrap();
+    assert_eq!(asked["files"][0]["does"], "writes");
+    lab.yes(&asked).unwrap();
+    assert_eq!(in_droid(&lab)["state"], "there");
+}
+
+#[test]
+fn an_entry_changed_by_hand_gives_way_to_tistys_once_the_person_deletes_it() {
+    let (lab, factory) = only_in_droid("hooks-by-hand");
+    lab.registered();
+    let at = factory.join("hooks.json");
+    let by_hand = r#"{ "PreToolUse": [ { "hooks": [ { "type": "command", "command": "echo mine && /x/tisty run-hook --name guard.sh --agent factory" } ] } ] }"#;
+    put(&at, by_hand);
+    assert_eq!(in_droid(&lab)["state"], "apart");
+    assert_eq!(lab.turns(true).unwrap()["kind"], "settled");
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), by_hand);
+
+    put(&at, "{}");
+    let asked = lab.turns(true).unwrap();
+    lab.yes(&asked).unwrap();
+    assert_eq!(in_droid(&lab)["state"], "there");
 }

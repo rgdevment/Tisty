@@ -229,8 +229,16 @@ fn a_file_taken_away_has_nothing_to_tell_and_nothing_to_copy() {
 fn a_file_holding_a_secret_is_told_to_nobody() {
     let desk = outside("diff-secret");
     put(&desk.on_disk, &format!("# Claude\n{}", fake_key()));
-    assert_eq!(desk.diff(), Err(Refused::Unfit));
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Unfit));
+    let place = json!({ "id": desk.file, "path": desk.at });
+    for (method, args) in [
+        (Method::AgentsGetDiff, place.clone()),
+        (Method::AgentsGetCopy, place),
+        (Method::AgentsKeep, desk.args("file")),
+    ] {
+        let fault = desk.lent.fault(&desk.record, method, args);
+        assert_eq!(fault.why, Refused::Unfit, "{method:?}");
+        assert_eq!(fault.data, Some(json!({ "cause": "secret" })), "{method:?}");
+    }
 }
 
 #[test]

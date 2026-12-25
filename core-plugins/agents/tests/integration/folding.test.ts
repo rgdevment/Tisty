@@ -142,6 +142,24 @@ describe("Escape and closing", () => {
     assert.equal(await has(frame, "permission"), false);
   });
 
+  for (const [language, brings, why] of [
+    ["en", "Bring the change in", "Tisty does not bring it in. Take the secret out of that file"],
+    ["es", "Traer el cambio", "ni Tisty lo trae. Quita el secreto de ese archivo"],
+    ["fr", "Importer le changement", "Tisty ne l'importe pas. Retire le secret de ce fichier"],
+  ] as const)
+    it(`says why a file with a secret does not come in, in ${language}`, async (t) => {
+      const secret = refuses("unfit", { cause: "secret" });
+      const { frame, press } = await card(
+        t,
+        { shown: doc({ places: [outside()] }) },
+        { language, answers: { "agents.getDiff": secret, "agents.keep": secret } },
+      );
+      const times = async () => (await text(frame)).split(why).length - 1;
+      assert.equal(await times(), 0);
+      await press(brings);
+      await becomes(times, 1);
+    });
+
   for (const cause of ["change", "link", null])
     it(`speaks of no secret when the cause is ${cause}`, async (t) => {
       const { frame, press, tell } = await card(

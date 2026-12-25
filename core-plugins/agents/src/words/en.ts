@@ -37,6 +37,8 @@ export const en = {
   agentSkillApplied: "Applied",
   agentSkillLeave: "Take it out of this computer",
   agentHookRegistered: "Registered",
+  agentHookDistroRegistered: "Registered, not checked",
+  agentHookRegisteredBut: "Registered, except in {{name}}",
   agentHookWaiting: "Not registered here",
   agentHookChanged:
     "Changed since you registered it: this computer runs the version you registered until you register this one",
@@ -49,7 +51,8 @@ export const en = {
   agentHookAgentOk: "Registered, runs this Tisty",
   agentHookAgentMissing: "Not in its file",
   agentHookAgentAstray: "Runs another Tisty",
-  agentHookAgentApart: "Written your own way: left as it is",
+  agentHookAgentApart:
+    "Someone changed its entry by hand. To have Tisty's back, delete it from that file and press Register",
   hooksShadowSettings:
     "Your ~/.factory/settings.json has hooks of your own at {{name}}, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
   hooksShadowLegacy:
@@ -357,8 +360,9 @@ export const en = {
   agentOriginalScript:
     "The script of {{name}} changed since you brought it, so Tisty does not take out its entry in {{other}}.",
   agentCopyFirst: "the original, before Tisty",
-  whySecret:
-    "It may hold a secret, so it is not shown here. Tisty shows it to you whole when you choose what to do with it.",
+  whySecret: "It may hold a secret, so it is not shown here.",
+  whySecretOutside:
+    "It may hold a secret, so it is not shown here and Tisty does not bring it in. Take the secret out of that file and try again.",
   agentDiffCut: "Only the first 2,000 lines are compared.",
   retry: "Try again",
   agentHookUnread: "How this hook stands could not be read.",
