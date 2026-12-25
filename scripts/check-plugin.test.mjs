@@ -1435,6 +1435,24 @@ test("hung", (t) => {
   assert.deepEqual(tested(folder, 3000).failed, ["tests/integration/ failed"]);
 });
 
+test("files of tests whose processes took the same number keep each what it saw", () => {
+  const built = packageOf("numbered/package", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, files: { "sheet.html": page(), "view.js": ANSWERS } });
+  const kit = JSON.stringify(new URL("../templates/plugin/sdk/simulated.mjs", import.meta.url).href);
+  const opens = `import { test } from "node:test";\nimport { tisty } from ${kit};\ntest("it opens", async (t) => { await (await tisty(t)).open("sheet.html"); });`;
+  const names = ["tests/e2e/four.test.mjs", "tests/integration/one.test.mjs", "tests/integration/two.test.mjs", "tests/unit/three.test.mjs"];
+  const folder = write(dirname(built), { "same.mjs": 'Object.defineProperty(process, "pid", { value: 4242 });', ...Object.fromEntries(names.map((name) => [name, opens])) });
+  const before = process.env.NODE_OPTIONS;
+  process.env.NODE_OPTIONS = `--import=${pathToFileURL(join(folder, "same.mjs")).href}`;
+  try {
+    const { failed, seen } = tested(folder);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(seen.map((one) => one.test).sort(), names);
+  } finally {
+    if (before === undefined) delete process.env.NODE_OPTIONS;
+    else process.env.NODE_OPTIONS = before;
+  }
+});
+
 test("the notices carry every text a library's licence comes in, and nothing that is code or a folder", () => {
   const lock = JSON.stringify({ packages: { "": {}, "node_modules/two": { version: "1.0.0" } } });
   const its = (files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`node_modules/two/${name}`, text]));
