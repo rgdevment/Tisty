@@ -362,11 +362,11 @@ export interface TistyMethods {
   "agents.setHere": { args: AgentsSetHereArgs; value: Answered };
   /**
    * Asks the person to register a hook in the assistants it names, or to take it out of them. It
-   * registers what its document says now. Taken out, the entries it was brought from go back. In a
-   * distribution, which starts if it was stopped, it does so there. Once for a click or a key in
-   * the view that asks, within a second, or while one of its commands runs; a yes makes room for
-   * one more. Permission `agents.hooks` (critical) and `docs.read` (minimal). Part of it needs
-   * `platform.wsl` (critical) too. Since 1.0.
+   * registers what its document says now. Taken out, the person says whether the entries it was
+   * brought from go back. In a distribution, which starts if it was stopped, it does so there. Once
+   * for a click or a key in the view that asks, within a second, or while one of its commands runs;
+   * a yes makes room for one more. Permission `agents.hooks` (critical) and `docs.read` (minimal).
+   * Part of it needs `platform.wsl` (critical) too. Since 1.0.
    */
   "agents.setHook": { args: AgentsSetHookArgs; value: Answered };
   /**

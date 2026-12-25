@@ -156,6 +156,19 @@ test("docs.moveEntry denied: the idea stays, and the page says why", async (t) =
   assert.equal(await boxes.count(), 2);
 });
 
+test("docs.moveEntry unfit: the page says why in Tisty's words", async (t) => {
+  const { boxes, tool, trouble } = await opened(t, kept(TWO), {
+    answers: { "docs.moveEntry": refuses("unfit") },
+  });
+  await tool(0, words.task).click({ force: true });
+  await trouble.waitFor();
+  assert.equal(
+    await trouble.textContent(),
+    "What Tisty says of unfit, in the language of the person.",
+  );
+  assert.equal(await boxes.count(), 2);
+});
+
 test("ui.open denied: nothing breaks", async (t) => {
   const { mine, frame, boxes, tool } = await opened(t, kept(TWO), { without: ["ui.open"] });
   await tool(0, words.task).click({ force: true });

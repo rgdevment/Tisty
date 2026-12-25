@@ -64,7 +64,6 @@ export const en = {
     changed: "The sheet changed meanwhile. Look at it and try again",
     invalid: "An idea holds up to 140 characters, and not none",
     "too-big": "This document is too long to hold more. Take something out",
-    unfit: "It cannot be written there from here",
     full: "Too many things at once. Try again in a moment",
     timeout: "Tisty took too long to answer. Look before you do it again",
   } satisfies Partial<Record<Refusal, string>>,

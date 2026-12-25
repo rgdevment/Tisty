@@ -172,6 +172,7 @@ describe("thumbnails and overlays", () => {
         { node: 2, id: "bad" },
       ],
       urlOf,
+      () => true,
     );
     const places: Record<number, [number, number] | undefined> = {
       0: [50, 50],
@@ -184,6 +185,8 @@ describe("thumbnails and overlays", () => {
 
     const shown = [...layer.querySelectorAll("img")].filter((img) => !img.hidden);
     expect(shown.map((img) => img.getAttribute("src"))).toEqual(["asset://a.png"]);
+    thumbs.place((node) => places[node], true);
+    expect(urlOf.mock.calls.filter(([id]) => id === "bad")).toHaveLength(2);
     thumbs.place((node) => places[node], false);
     expect([...layer.querySelectorAll("img")].every((img) => img.hidden)).toBe(true);
     thumbs.clear();

@@ -304,6 +304,7 @@
   "agentNoConsent": "This computer has not allowed Tisty to read or write agent files",
   "agentOff": "Sync is paused for this agent",
   "agentDocChanged": "This document changed since its card was drawn. Read it again and try once more.",
+  "agentDocNotForPlugins": "That document belongs to an agent: plugins cannot write in it.",
   "agentFileChangedSince": "The file changed again after it was shown. Look at it once more and choose.",
   "agentProposalChanged": "The proposal changed since the card showed it. Look at it again before choosing.",
   "agentProposalOverUnagreed": "This document's text does not have your approval yet. Approve it first, then the proposal.",

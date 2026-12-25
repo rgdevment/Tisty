@@ -1,4 +1,5 @@
 import { isDrawable } from "../core/drawable.ts";
+import { stepsBroken } from "../core/journey.ts";
 import { mermaidSettings } from "../core/mermaid-settings.ts";
 import { readable } from "../core/readable.ts";
 import { PALETTES, pictureOf, svgOf } from "./studio/read";
@@ -65,7 +66,7 @@ export function drawer(drawWithMermaid: DrawWithMermaid): Draw {
     const own = drawnByHand(source, dark, named);
     if (own) return own;
     const settings = mermaidSettings(dark, fontNow());
-    return readable(await drawWithMermaid(source, named, settings), MERMAID_WORDS);
+    return readable(await drawWithMermaid(stepsBroken(source), named, settings), MERMAID_WORDS);
   };
 
   return (source, dark, still = () => true) => {

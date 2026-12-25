@@ -454,6 +454,19 @@ fn an_assistants_document_in_agents_is_unfit_for_every_write() {
 }
 
 #[test]
+fn an_assistants_document_says_why_no_plugin_writes_in_it() {
+    let room = room();
+    let agents = room.folder("AGENTS", Some("robot"));
+    let doc = room.doc_in(agents_card(), Some(agents));
+    let args = json!({"id": doc.file, "text": "more"});
+
+    assert_eq!(
+        room.fault(&scribe(), Method::DocsAppend, args),
+        because(Refused::Unfit, Refusal::of("agentDocNotForPlugins"))
+    );
+}
+
+#[test]
 fn a_common_document_in_agents_is_written_like_any_other() {
     let room = room();
     let agents = room.folder("AGENTS", Some("robot"));

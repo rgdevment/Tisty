@@ -12,6 +12,7 @@ export function thumbsIn(
   layer: HTMLElement,
   files: readonly { node: number; id: string }[],
   urlOf: (id: string) => Promise<string>,
+  shows: (id: string) => boolean,
 ): Thumbs {
   const pictures = new Map<string, HTMLImageElement>();
   const picture = (id: string): HTMLImageElement => {
@@ -37,7 +38,11 @@ export function thumbsIn(
       (url) => {
         img.src = url;
       },
-      () => img.remove(),
+      () => {
+        img.remove();
+        // Asked anew once something else got it, as when Tisty was only busy.
+        pictures.delete(id);
+      },
     );
     return img;
   };
@@ -50,6 +55,7 @@ export function thumbsIn(
       if (!shown) return;
       const { clientWidth: width, clientHeight: height } = layer;
       const seen = files
+        .filter((one) => shows(one.id))
         .map((one) => ({ id: one.id, at: toScreen(one.node) }))
         .filter((one): one is { id: string; at: Point } => {
           const at = one.at;

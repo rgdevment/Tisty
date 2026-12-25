@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDrawable, LONGEST_SOURCE } from "../../src/core/drawable.ts";
+import { stepsBroken } from "../../src/core/journey.ts";
 import { mermaidSettings } from "../../src/core/mermaid-settings.ts";
 import { readable } from "../../src/core/readable.ts";
 import { WAYS } from "../../src/core/ways.ts";
@@ -45,6 +46,10 @@ test("Mermaid draws strictly, with no HTML, in the theme and font asked", () => 
   assert.deepEqual([dark.theme, dark.darkMode], ["dark", true]);
 });
 
+test("a journey writes its words as text, with no HTML that would have the picture turned away", () => {
+  assert.equal(mermaidSettings(false, "x").journey.textPlacement, "tspan");
+});
+
 test("a pie and its bars are painted to be told apart on light and on dark", () => {
   const light = mermaidSettings(false, "x").themeVariables as Record<string, unknown>;
   const dark = mermaidSettings(true, "x").themeVariables as Record<string, unknown>;
@@ -86,4 +91,16 @@ test("a diagram leaves as six images, on a ground except the clear one and the S
       ["svg", "svg", false, false],
     ],
   );
+});
+
+test("a journey's long step names are broken, its titles and other diagrams left as written", () => {
+  const source =
+    "journey\n  title Un dia muy largo de verdad\n  section La salida de la casa\n    Comprar el pasaje de vuelta: 3: Ana\n    Comer: 5: Ana";
+
+  assert.equal(
+    stepsBroken(source),
+    "journey\n  title Un dia muy largo de verdad\n  section La salida de la casa\n    Comprar el pasaje<br>de vuelta: 3: Ana\n    Comer: 5: Ana",
+  );
+  const other = "gantt\n    Comprar el pasaje de vuelta :a1, 3d";
+  assert.equal(stepsBroken(other), other);
 });

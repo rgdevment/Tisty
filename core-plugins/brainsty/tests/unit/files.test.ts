@@ -14,5 +14,5 @@ test("the files that show a picture are the ones the page draws and the HEIC tha
     "a.mp4",
     "a",
   ].filter((one) => pictured(`attachments/${one}`));
-  assert.deepEqual(shown, ["a.png", "a.JPG", "a.heic", "a.HEIC"]);
+  assert.deepEqual(shown, ["a.png", "a.JPG", "a.heic", "a.HEIC", "a.svg", "a.avif"]);
 });

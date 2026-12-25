@@ -3,6 +3,7 @@ import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
+import { drawnHere } from "./pictured";
 import type { Reason } from "./saying";
 
 export const READS = {
@@ -132,7 +133,10 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
   };
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => seen(name, value), refused)
+    .then(
+      async (value) => seen(name, name === "links.getPreview" ? await drawnHere(value) : value),
+      refused,
+    )
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 

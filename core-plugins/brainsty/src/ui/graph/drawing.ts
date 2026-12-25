@@ -45,6 +45,7 @@ export interface Drawing {
   toGraph: (point: Point) => Point;
   nodeOnScreen: (node: number) => Point | undefined;
   onFrame: (listener: () => void) => () => void;
+  redraw: () => void;
   beforeFrame: (listener: () => void) => () => void;
   light: (nodes: ReadonlySet<number> | null, picked?: number | null) => void;
   hide: (hidden: readonly boolean[]) => void;
@@ -299,6 +300,7 @@ export function drawNetwork(
       });
       return [at.x, at.y];
     },
+    redraw: () => sigma.scheduleRender(),
     onFrame: (listener) => {
       sigma.on("afterRender", listener);
       return () => sigma.off("afterRender", listener);

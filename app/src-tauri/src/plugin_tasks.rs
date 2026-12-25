@@ -207,7 +207,7 @@ pub fn from_an_entry(
     let spoken = tisty_core::model::spoken(now.locale.as_deref());
     let unmade = |why: Refusal| -> Fault {
         match why.code {
-            "untitled" | "pastDeadline" | "pastEnd" => Refused::Unfit.into(),
+            "untitled" | "pastDeadline" | "pastEnd" => because(Refused::Unfit, why),
             "storeBusy" => Refused::Busy.into(),
             _ => Refused::Failed.into(),
         }

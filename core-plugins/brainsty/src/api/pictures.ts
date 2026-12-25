@@ -5,6 +5,9 @@ const PICTURES_AT_ONCE = 1;
 
 const made = new Map<string, Promise<string>>();
 const waiting: (() => void)[] = [];
+const lacking = new Set<string>();
+
+export const lacksPicture = (reference: string): boolean => lacking.has(reference);
 let asking = 0;
 
 function askLatest() {
@@ -36,7 +39,13 @@ export function pictureOf(reference: string): Promise<string> {
     if (!said) throw new Error("no picture");
     return said.image;
   });
-  asked.catch(() => made.delete(reference));
+  asked.then(
+    () => lacking.delete(reference),
+    () => {
+      made.delete(reference);
+      lacking.add(reference);
+    },
+  );
   made.set(reference, asked);
   return asked;
 }
