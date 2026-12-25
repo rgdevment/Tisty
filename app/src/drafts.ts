@@ -81,7 +81,8 @@ const sent = (id: string, wish: Wish): Promise<void> => {
 };
 
 // A write that failed leaves the disk unknown, and the changes still waiting were counted from it: they go, up to the
-// next draft written whole or drop. A change that failed brings the draft whole again; a whole one would only fail again.
+// next draft written whole or drop. What is typed by then goes whole at once, or it would wait for a key that may never
+// come; the very words that failed whole would only fail again.
 const unsure = (id: string, failed: Wish): void => {
   kept.delete(id);
   marks.delete(id);
@@ -89,7 +90,11 @@ const unsure = (id: string, failed: Wish): void => {
   const next = waiting.findIndex((one) => one.kind === "whole" || one.kind === "drop");
   letGo(next >= 0 ? waiting.slice(0, next) : waiting);
   if (next >= 0) return void line.set(id, waiting.slice(next));
-  const now = failed.kind === "edits" ? typed.get(id) : undefined;
+  const held = failed.kind === "drop" ? undefined : typed.get(id);
+  // All of it was saved meanwhile, so whatever older draft the disk still holds has nothing to bring back.
+  if (!held && [failed, ...waiting].some((one) => one.kind === "landed"))
+    return void line.set(id, [{ kind: "drop" }]);
+  const now = failed.kind === "whole" && held?.words === failed.words ? undefined : held;
   line.set(
     id,
     now ? [{ kind: "whole", words: now.words, base: now.base, at: now.at ?? Date.now() }] : [],

@@ -107,13 +107,16 @@ pub const IN_LINE: &[&str] = &[
     "wsl_distros",
 ];
 
+// Never behind a write that waits, nor on the shared threads, which may all be waiting for the session.
+pub const DRAFTS: &[&str] = &["draft_drop", "draft_edits", "draft_keep", "drafts_kept"];
+
 pub struct Line<T: Send + 'static>(Sender<T>);
 
 impl<T: Send + 'static> Line<T> {
-    pub fn new(work: impl Fn(T) + Send + 'static) -> Self {
+    pub fn new(name: &str, work: impl Fn(T) + Send + 'static) -> Self {
         let (hand, taken) = channel::<T>();
         let started = std::thread::Builder::new()
-            .name("tisty-in-line".into())
+            .name(name.into())
             .spawn(move || {
                 for one in taken {
                     work(one);
@@ -139,20 +142,17 @@ where
     H: Fn(Invoke<Wry>) -> bool + Send + Sync + 'static,
 {
     let handler = Arc::new(handler);
-    let worker = Arc::clone(&handler);
-    let line = Line::new(move |invoke: Invoke<Wry>| {
-        let resolver = invoke.resolver.clone();
-        let command = invoke.message.command().to_string();
-        match caught("in_line", || worker(invoke)) {
-            Ok(true) => {}
-            Ok(false) => resolver.reject(format!("command {command} not found")),
-            Err(refused) => resolver.reject(refused),
-        }
-    });
+    let writes = line_of("tisty-in-line", &handler);
+    let drafts = line_of("tisty-drafts", &handler);
     move |invoke: Invoke<Wry>| {
-        if !in_line_named(invoke.message.command()) {
+        let command = invoke.message.command();
+        let line = if drafts_named(command) {
+            &drafts
+        } else if in_line_named(command) {
+            &writes
+        } else {
             return handler(invoke);
-        }
+        };
         match line.hand(invoke) {
             Ok(()) => true,
             Err(back) => handler(back),
@@ -160,8 +160,28 @@ where
     }
 }
 
+fn line_of<H>(name: &str, handler: &Arc<H>) -> Line<Invoke<Wry>>
+where
+    H: Fn(Invoke<Wry>) -> bool + Send + Sync + 'static,
+{
+    let worker = Arc::clone(handler);
+    Line::new(name, move |invoke: Invoke<Wry>| {
+        let resolver = invoke.resolver.clone();
+        let command = invoke.message.command().to_string();
+        match caught("in_line", || worker(invoke)) {
+            Ok(true) => {}
+            Ok(false) => resolver.reject(format!("command {command} not found")),
+            Err(refused) => resolver.reject(refused),
+        }
+    })
+}
+
 pub fn in_line_named(command: &str) -> bool {
     IN_LINE.contains(&command)
+}
+
+pub fn drafts_named(command: &str) -> bool {
+    DRAFTS.contains(&command)
 }
 
 #[cfg(test)]

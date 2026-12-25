@@ -67,7 +67,7 @@ pub(crate) fn kept_in(at: &Path, draft: &KeptDraft) -> Answer<()> {
     Ok(swapped(&file, &bytes, flushed).map_err(tisty_core::Error::from)?)
 }
 
-const RENAME_TRIES: u32 = 5;
+const RENAME_TRIES: u32 = 15;
 const RENAME_PAUSE: std::time::Duration = std::time::Duration::from_millis(20);
 
 // A whole new file takes the old one's place, so a crash leaves one or the other. A process that dies leaves its
@@ -215,7 +215,7 @@ pub(crate) fn all_in(at: &Path) -> Vec<KeptDraft> {
         .collect()
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn draft_keep(
     drafts: tauri::State<'_, Drafts>,
     key: String,
@@ -237,7 +237,7 @@ pub fn draft_keep(
     })?
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn draft_edits(
     drafts: tauri::State<'_, Drafts>,
     key: String,
@@ -246,12 +246,12 @@ pub fn draft_edits(
     caught("draft_edits", || edited_in(&drafts.0, &key, &edits))?
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn draft_drop(drafts: tauri::State<'_, Drafts>, key: String) -> Answer<()> {
     caught("draft_drop", || dropped_in(&drafts.0, &key))?
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn drafts_kept(drafts: tauri::State<'_, Drafts>) -> Answer<Vec<KeptDraft>> {
     caught("drafts_kept", || all_in(&drafts.0))
 }

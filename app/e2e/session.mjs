@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { remote } from "webdriverio";
 
@@ -85,6 +85,7 @@ const evidence = (home, name) => {
   for (const file of markdownIn(store)) {
     copyFileSync(file, join(into, `store-${relative(store, file).replaceAll(/[\\/]+/g, "_")}`));
   }
+  for (const file of draftFiles(home)) copyFileSync(file, join(into, `draft-${basename(file)}`));
 };
 
 const tail = (file, only = /./) =>
@@ -301,7 +302,46 @@ export const welcomed = async (browser) => {
 export const kept = (home) => join(home, "data", "sandboxes", "e2e");
 
 // The app writes its log under the profile's own config, as it does the store under the profile's data.
-const appLog = (home) => join(home, "config", "sandboxes", "e2e", "private", "tisty.log");
+const ownFiles = (home) => join(home, "config", "sandboxes", "e2e", "private");
+const appLog = (home) => join(ownFiles(home), "tisty.log");
+
+const draftFiles = (home) => {
+  const dir = join(ownFiles(home), "drafts");
+  return existsSync(dir) ? readdirSync(dir).map((one) => join(dir, one)) : [];
+};
+
+// The words a draft holds: written whole in its first line, then one change a line, as the app reads it back.
+const draftWords = (text) => {
+  const [whole, ...changes] = text.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  return changes.reduce((words, one) => words.slice(0, one.from) + one.insert + words.slice(one.to), whole.words);
+};
+
+const heldDraft = (home, text) =>
+  draftFiles(home).some((file) => {
+    try {
+      return draftWords(readFileSync(file, "utf8")).includes(text);
+    } catch {
+      return false;
+    }
+  });
+
+/** Every draft on the disk as it stands, for a case that fails to tell. */
+export const draftsSaid = (home) =>
+  draftFiles(home)
+    .map((file) => `${basename(file)}:\n${readable(file) ?? "(unreadable)"}`)
+    .join("\n") || "no draft";
+
+// What the app promises: a key is on the disk as soon as the write before it ends, never at the save.
+const DRAFTED_WITHIN = 1000;
+
+export const drafted = async (home, text) => {
+  const until = Date.now() + DRAFTED_WITHIN;
+  while (Date.now() < until) {
+    if (heldDraft(home, text)) return;
+    await new Promise((wait) => setTimeout(wait, 10));
+  }
+  throw new Error(`no draft on the disk held "${text}" within ${DRAFTED_WITHIN} ms; the disk had ${draftsSaid(home)}`);
+};
 
 const markdownIn = (dir) =>
   existsSync(dir)
