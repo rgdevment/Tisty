@@ -14,8 +14,6 @@ commit of its author's repository to build.
 works, to copy and make yours. Its
 [guide](../create-tisty-plugin/template/sdk/README.md) says what a plugin can
 add, how it talks to Tisty and how to test it. You do not need Tisty's code.
-[create-tisty-plugin](../create-tisty-plugin/) is the command that copies it for
-you, with your name in it.
 
 ## Propose yours, or a new version
 
