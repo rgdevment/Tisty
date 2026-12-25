@@ -28,7 +28,7 @@
   "devDependencies": {
     "@testing-library/react": "*",
     "jsdom": "*",
-    "mermaid": "^12.4.0",
+    "mermaid": "^13.0.0",
     "vitest": "*"
   }
 }
