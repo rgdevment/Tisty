@@ -126,7 +126,9 @@ const split = (words: string): SkillSplit | null => {
 };
 
 export const skillOf = (doc: AgentDoc, body: string | null): SkillSplit | null =>
-  body !== null && doc.kind === "skill" && SKILL_FILE.test(doc.name) ? split(unfronted(body)) : null;
+  body !== null && doc.kind === "skill" && SKILL_FILE.test(doc.name)
+    ? split(unfronted(body))
+    : null;
 
 const ABOUT_MOST = 1024;
 const BODY_MOST = 500;

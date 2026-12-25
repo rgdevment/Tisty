@@ -48,7 +48,9 @@ export function copying({ act, redraw }: With) {
       rights.copy && doc.clipboard && read.body !== null
         ? forCursor.draw({ label: words.t("agentCopyForCursor") })
         : null,
-      rights.copy && isFronted && read.body !== null ? itsText.draw({ label: words.t("agentCopyText") }) : null,
+      rights.copy && isFronted && read.body !== null
+        ? itsText.draw({ label: words.t("agentCopyText") })
+        : null,
     ];
     if (all.every((shows) => shows === null)) return null;
     place(buttons, all);

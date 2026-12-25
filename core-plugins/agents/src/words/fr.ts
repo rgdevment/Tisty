@@ -266,7 +266,8 @@ export const fr: Words = {
   agentBring: "Importer le changement",
   agentBringAlso:
     "Ensuite, Tisty l'écrit aussi dans les autres copies : {{name}}. Ce qu'elles contiennent maintenant est gardé en copie.",
-  agentBringWaits: "{{name}} a aussi changé à l'extérieur : il reste tel quel jusqu'à ce que tu choisisses.",
+  agentBringWaits:
+    "{{name}} a aussi changé à l'extérieur : il reste tel quel jusqu'à ce que tu choisisses.",
   agentBringCut:
     "Ce fichier est trop long pour montrer chaque ligne, il ne peut donc pas être importé d'ici. Regarde-le avec Voir le fichier.",
   agentOutsideLines: "Lignes différentes : {{name}}",
