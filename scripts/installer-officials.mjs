@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
 // Tisty keeps an id for each official it carries, and one for itself.
-const RULES = JSON.parse(readFileSync(new URL("../create-tisty-plugin/template/sdk/rules.json", import.meta.url), "utf8"));
+const RULES = JSON.parse(readFileSync(new URL("../npm/create-plugin/template/sdk/rules.json", import.meta.url), "utf8"));
 export const OFFICIALS = RULES.reserved.filter((id) => id !== "tisty").sort();
 export const fixed = () => Object.keys(JSON.parse(readFileSync(new URL("../app/src-tauri/officials.json", import.meta.url), "utf8"))).sort();
 

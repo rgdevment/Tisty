@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import rules from "../../../create-tisty-plugin/template/sdk/rules.json";
-import * as template from "../../../create-tisty-plugin/template/sdk/simulated.mjs";
+import rules from "../../../npm/create-plugin/template/sdk/rules.json";
+import * as template from "../../../npm/create-plugin/template/sdk/simulated.mjs";
 import { BridgeRefusal, type Methods, openBridge } from "../plugins/bridge";
 import { mountPlugin, pluginAddress } from "../plugins/frame";
 

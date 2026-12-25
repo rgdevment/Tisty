@@ -7,8 +7,8 @@ import {
   name,
   place,
   say,
-} from "../../../create-tisty-plugin/template/sdk/draw";
-import { modKey, onMac } from "../../../create-tisty-plugin/template/sdk/keys";
+} from "../../../npm/create-plugin/template/sdk/draw";
+import { modKey, onMac } from "../../../npm/create-plugin/template/sdk/keys";
 
 const into = () => document.body;
 const parts = (names: string) =>
