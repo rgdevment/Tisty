@@ -11,6 +11,12 @@ pub fn plugins_run_here() -> bool {
     Current.frames_held_apart()
 }
 
+/// Asked by the window where one is shut, so it never offers to try again what cannot run on this computer.
+#[tauri::command]
+pub fn plugins_run() -> bool {
+    plugins_run_here()
+}
+
 /// The person turned this official off or removed it, so what is its own goes with it. One that Tisty stopped,
 /// paused or cannot run did not go: the window says so in its place, with a way back.
 pub fn went(plugins: &Path, id: &str) -> bool {

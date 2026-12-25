@@ -135,6 +135,7 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_launch::plugins_opened,
         plugin_launch::plugins_resume,
         plugin_went::officials_went,
+        plugin_went::plugins_run,
         plugin_open::plugins_open,
         plugin_open::plugins_in_force,
         plugin_save::plugin_save,

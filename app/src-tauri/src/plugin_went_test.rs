@@ -33,6 +33,11 @@ fn where_no_plugin_can_run_none_went_whatever_the_person_did_before() {
 }
 
 #[test]
+fn the_window_is_told_whether_plugins_run_here() {
+    assert_eq!(plugins_run(), plugins_run_here());
+}
+
+#[test]
 fn an_official_goes_only_where_plugins_run() {
     let plugins = tempfile::tempdir().unwrap();
     marked(plugins.path(), REMOVED, AGENTS);

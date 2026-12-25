@@ -199,6 +199,9 @@ export const pluginsOpen = (): Promise<OpenPlugin[]> => invoke("plugins_open");
 // The officials the person turned off or removed, where plugins can run.
 export const officialsWent = (): Promise<readonly Official[]> => invoke("officials_went");
 
+// Whether this computer can run any plugin at all.
+export const pluginsRun = (): Promise<boolean> => invoke("plugins_run");
+
 // What the open plugins add to the quick capture.
 export const pluginCaptures = (): Promise<readonly CaptureModes[]> => invoke("plugin_captures");
 

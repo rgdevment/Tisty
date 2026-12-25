@@ -11,7 +11,7 @@ function Shut({ indent }: Pick<Props, "indent">) {
   const shutting = useShutting("agents");
   const { trouble, going, goes } = useGoingBack();
   if (!shutting) return null;
-  const { name = t("welcomePluginAgents"), whys, label, go } = shutting;
+  const { name = t("welcomePluginAgents"), whys, back } = shutting;
   return (
     <li
       data-away="agents"
@@ -23,14 +23,16 @@ function Shut({ indent }: Pick<Props, "indent">) {
         <p>{[...whys, t("agentsInFolders")].join(" ")}</p>
         {trouble && <p className="text-urgent">{trouble}</p>}
       </div>
-      <button
-        type="button"
-        disabled={going}
-        onClick={() => goes(go)}
-        className="mt-0.5 text-accent hover:underline disabled:opacity-50"
-      >
-        {label}
-      </button>
+      {back && (
+        <button
+          type="button"
+          disabled={going}
+          onClick={() => goes(back.go)}
+          className="mt-0.5 text-accent hover:underline disabled:opacity-50"
+        >
+          {back.label}
+        </button>
+      )}
     </li>
   );
 }

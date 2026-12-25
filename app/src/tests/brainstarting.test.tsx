@@ -18,6 +18,7 @@ const ipc = vi.hoisted(() => ({
   listing: [] as unknown[],
   went: [] as string[],
   kept: null as unknown,
+  run: true,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -102,6 +103,8 @@ function answer(cmd: string): Promise<unknown> {
       );
     case "officials_went":
       return Promise.resolve(ipc.went);
+    case "plugins_run":
+      return Promise.resolve(ipc.run);
     case "settle_in":
       return Promise.resolve({ ran: false, brought: false, agrees: true });
     case "docs":
@@ -150,6 +153,7 @@ beforeEach(() => {
   ipc.listing = [];
   ipc.went = [];
   ipc.kept = null;
+  ipc.run = true;
   setOpen(null);
 });
 afterEach(() => {
@@ -244,6 +248,17 @@ describe("Brainsty opened before the plugins are known", () => {
     await user.click(screen.getByRole("button", { name: t("tryAgain") }));
     await loads([brain]);
     expect(frames()).toBe(1);
+  });
+
+  it("offers nothing to press where no plugin runs on this computer", async () => {
+    ipc.run = false;
+    await openedBefore();
+    await loads([]);
+
+    expect(await screen.findByText(fill("pluginNotOpen", "Brainsty"))).toBeTruthy();
+    expect(screen.getByText(t("pluginNoUnsupported"))).toBeTruthy();
+    expect(screen.queryByText(t("pluginNotRead"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("tryAgain") })).toBeNull();
   });
 
   it("keeps waiting for plugins that are late, and opens the view when they come", async () => {

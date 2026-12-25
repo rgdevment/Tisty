@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Kept, pluginConfigure, pluginKept, pluginTurnOn } from "../api/pluginKeeping";
 import type { OpenPlugin } from "../api/pluginOpened";
+import { pluginsRun } from "../api/plugins";
 import { pluginViewKey, useHidden } from "../hiding";
 import { t } from "../locales";
 import { reopened } from "./health";
@@ -67,10 +68,12 @@ export const wayBack = (plugin: string, { row, paused }: Kept): WayBack => {
     : { label: t("pluginConfigure"), go: () => pluginConfigure(plugin) };
 };
 
-export interface Shutting extends WayBack {
+export interface Shutting {
   /** What its settings call it, once they are read. */
   readonly name?: string;
   readonly whys: readonly string[];
+  /** None where no plugin runs on this computer. */
+  readonly back: WayBack | null;
 }
 
 /** Opens it once more for whoever waits for it, but never one the person turned off. */
@@ -82,24 +85,27 @@ export const backAgain = async (plugin: string): Promise<void> => {
 
 const again = (): WayBack => ({ label: t("tryAgain"), go: reopened });
 
+const shuttingOf = async (plugin: Official): Promise<Shutting> => {
+  if ((await pluginsRun().catch(() => true)) === false)
+    return { whys: [t("pluginNoUnsupported")], back: null };
+  const kept = await pluginKept(plugin).catch(() => null);
+  const whys = kept ? shutFor(kept.row, kept.paused).map(({ why }) => why) : [];
+  return {
+    name: kept?.row.name,
+    whys: whys.length > 0 ? whys : [t("pluginNotRead")],
+    back: kept && whys.length > 0 ? wayBack(plugin, kept) : again(),
+  };
+};
+
 /** Why it is shut and how to have it back, read anew each time the list of open plugins changes. */
 export function useShutting(plugin: Official): Shutting | null {
   const { plugins } = useHosted();
   const [found, setFound] = useState<Shutting | null>(null);
   useEffect(() => {
     let here = true;
-    void pluginKept(plugin)
-      .catch(() => null)
-      .then((kept) => {
-        if (!here) return;
-        const whys = kept ? shutFor(kept.row, kept.paused).map(({ why }) => why) : [];
-        const back = kept && whys.length > 0 ? wayBack(plugin, kept) : again();
-        setFound({
-          ...back,
-          name: kept?.row.name,
-          whys: whys.length ? whys : [t("pluginNotRead")],
-        });
-      });
+    void shuttingOf(plugin).then((shutting) => {
+      if (here) setFound(shutting);
+    });
     return () => {
       here = false;
     };
