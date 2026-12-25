@@ -49,6 +49,7 @@ test("a new plugin has its names, its author and its page wherever they are said
   assert.match(text("my-plugin", "LICENSE"), /Copyright \(c\) \d{4} Ana\n/);
   assert.match(text("my-plugin", "README.md"), /^# My "plug"in\n/);
   assert.match(text("my-plugin", ".gitignore"), /node_modules/);
+  assert.equal(text("my-plugin", ".gitattributes"), "* text=auto eol=lf\n");
   assert.ok(text("my-plugin", "CHANGELOG.md").includes(`\n## ${manifest.version}\n`));
   assert.deepEqual(touched(join(scratch, "my-plugin", "sdk")), []);
   assert.doesNotMatch(said.stdout, /Left for you/);
@@ -79,6 +80,7 @@ test("a plugin that starts from the Diary is the author's, works on the person's
     if (one.about) assert.doesNotMatch(one.about, /\b(?:Diary|Diario|Journal)\b/);
   assert.match(text("my-diary", "README.md"), /^# My "days"\n/);
   assert.match(text("my-diary", ".gitignore"), /node_modules/);
+  assert.equal(text("my-diary", ".gitattributes"), "* text=auto eol=lf\n");
   assert.equal(text("my-diary", "CHANGELOG.md"), readFileSync(join(ROOT, "templates/plugin/CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n"));
   assert.ok(existsSync(join(scratch, "my-diary", ".github", "workflows")));
   const own = readdirSync(join(scratch, "my-diary"), { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && !/[\\/]sdk$/.test(one.parentPath) && one.name !== "LICENSE");

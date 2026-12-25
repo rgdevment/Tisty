@@ -8,7 +8,7 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { atOdds, endedApart, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { changesIn, untold } from "../templates/plugin/sdk/changes.mjs";
@@ -1494,6 +1494,32 @@ test("with no changelog, the tags of its own repository tell a second version", 
   assert.equal(untold(folder, "1.1.0").length, 1);
   const inside = write(join(folder, "inside"), { "manifest.json": "{}" });
   assert.deepEqual(untold(inside, "1.1.0"), []);
+});
+
+test("a manifest git keeps with the line endings of Windows is warned, and what it says to do mends it", () => {
+  const folder = write(join(scratch, "endings"), { "manifest.json": '{\r\n  "id": "one"\r\n}\r\n' });
+  const git = (...args) => {
+    const said = spawnSync("git", ["-c", "core.autocrlf=false", "-c", "user.name=a", "-c", "user.email=a@a", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: folder, encoding: "utf8" });
+    assert.equal(said.status, 0, said.stderr);
+    return said.stdout;
+  };
+  assert.deepEqual(endedApart(folder), []);
+  git("init", "-q");
+  assert.deepEqual(endedApart(folder), []);
+  git("add", ".");
+  git("commit", "-q", "-m", "one");
+  const [said, ...more] = endedApart(folder);
+  assert.match(said, /line endings of Windows.*"\* text=auto eol=lf" in \.gitattributes, run git add --renormalize \./);
+  assert.deepEqual(more, []);
+  write(folder, { ".gitattributes": readFileSync(join(ROOT, "templates/plugin/.gitattributes"), "utf8") });
+  git("add", "--renormalize", ".");
+  assert.deepEqual(endedApart(folder), []);
+  assert.equal(git("show", ":manifest.json"), '{\n  "id": "one"\n}\n');
+
+  write(folder, { "manifest.json": '{\n  "id": "two"\r\n}\n' });
+  rmSync(join(folder, ".gitattributes"));
+  git("add", "manifest.json");
+  assert.equal(endedApart(folder).length, 1);
 });
 
 const kitIn = (name, files) => {
