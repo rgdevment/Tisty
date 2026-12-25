@@ -188,10 +188,17 @@ describe("Settings > Plugins", () => {
       expect(one.getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
       expect(one.getByRole("button", { name: fill("pluginMore", name) })).toBeTruthy();
     }
-    expect(plugin("acme.tidy").getByText(t("pluginUnverified"))).toBeTruthy();
-    expect(document.querySelector('[data-plugin="acme.signed"] [data-mark]')).toBeNull();
+    const marks = [
+      ["acme.tidy", "pluginUnverified", "pluginUnverifiedWhy"],
+      ["acme.signed", "pluginVerified", "pluginVerifiedWhy"],
+      ["ideas", "pluginOfficial", "pluginFromReviewedToChangeTisty"],
+    ] as const;
+    for (const [id, word, why] of marks) {
+      const mark = plugin(id).getByText(t(word));
+      expect(mark.title).toBe(t(why));
+      expect(mark.querySelector("svg")).toBeTruthy();
+    }
     expect(plugin("acme.signed").getByText("Keeps the board tidy. By Ana Rojas.")).toBeTruthy();
-    expect(plugin("ideas").getByText(t("pluginOfficial"))).toBeTruthy();
     expect(plugin("ideas").getByText(t("welcomePluginIdeasWhy"))).toBeTruthy();
     expect(screen.getByText(fill("pluginsCount", "3", "3"))).toBeTruthy();
   });
@@ -743,7 +750,7 @@ describe("Settings > Plugins, in the spoken language", () => {
     expect(plugin("acme.tidy").getByText("Tidy")).toBeTruthy();
   });
 
-  it("keeps the record's name for a plugin that is not open", async () => {
+  it("names one that is not open as the list does, which already says it in the spoken language", async () => {
     adopt("es");
     setOpen([{ ...open, id: "other.one" }]);
     await mount(listing([row()]));
@@ -1042,6 +1049,7 @@ describe("a newer version of one of the community", () => {
     const named = fill("pluginUpdateNamed", "Weather");
     const dialog = within(await screen.findByRole("dialog", { name: named }));
     expect(dialog.getByText(fill("pluginUpdateUnproven", "Tidy Helper"))).toBeTruthy();
+    expect(dialog.queryByText(t("pluginInstallUnverified"))).toBeNull();
     expect(dialog.getByText(fill("pluginUpdateHas", "1"))).toBeTruthy();
     await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
     expect(called("plugin_update")).toHaveLength(0);

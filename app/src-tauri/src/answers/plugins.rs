@@ -1026,11 +1026,15 @@ pub(crate) fn name_of(
     record: &Installed,
 ) -> String {
     use tauri::Manager;
-    let tongue = crate::native::lang(held(session).locale.as_deref());
-    app.path().resource_dir().map_or_else(
-        |_| record.name.clone(),
-        |resources| crate::plugin_bundled::named(&resources, record, tongue),
-    )
+    let (cache, tongue) = {
+        let now = held(session);
+        (
+            now.paths.plugins(),
+            crate::native::lang(now.locale.as_deref()),
+        )
+    };
+    let resources = app.path().resource_dir().ok();
+    crate::plugin_bundled::named(resources.as_deref(), &cache, record, tongue)
 }
 
 fn waits_for_an_answer(app: &tauri::AppHandle, cache: &Path, id: &str) -> bool {

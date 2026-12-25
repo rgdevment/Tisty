@@ -590,12 +590,37 @@ fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
     let mut record = record_in(cache.path(), "diary").unwrap();
     record.name = "Another".to_owned();
 
-    assert_eq!(named(&resources, &record, "es"), "Diario");
-    assert_ne!(named(&resources, &record, "en"), "Another");
-    assert_eq!(named(cache.path(), &record, "es"), "Another");
+    let named = |record: &Installed, tongue| named(Some(&resources), cache.path(), record, tongue);
+    assert_eq!(named(&record, "es"), "Diario");
+    assert_ne!(named(&record, "en"), "Another");
 
     record.id = "kanban-board".to_owned();
-    assert_eq!(named(&resources, &record, "es"), "Another");
+    assert_eq!(named(&record, "es"), "Another");
+}
+
+#[test]
+fn any_other_goes_by_its_name_in_the_persons_language_while_its_files_are_the_ones_approved() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut record = from_the_index(cache.path(), |_| ());
+    let at = cache.path().join(PACKAGES).join("open-tasks");
+    std::fs::rename(cache.path().join(PACKAGES).join("brainsty"), &at).unwrap();
+    let manifest = std::fs::read_to_string(at.join("manifest.json")).unwrap();
+    let manifest = manifest.replace(r#""id":"brainsty""#, r#""id":"open-tasks""#);
+    std::fs::write(at.join("manifest.json"), manifest).unwrap();
+    std::fs::create_dir(at.join("locales")).unwrap();
+    for (tongue, name) in [("en", "Open tasks"), ("es", "Tareas abiertas")] {
+        let said = format!(r#"{{"name":"{name}","description":"A board."}}"#);
+        std::fs::write(at.join("locales").join(format!("{tongue}.json")), said).unwrap();
+    }
+    record.id = "open-tasks".to_owned();
+    record.print = approved::laid(&at).unwrap().print();
+    let named = |tongue| named(None, cache.path(), &record, tongue);
+
+    assert_eq!(named("es"), "Tareas abiertas");
+    assert_eq!(named("en"), "Open tasks");
+    assert_eq!(named("fr"), "Open tasks");
+    std::fs::write(at.join("app.js"), b"changed").unwrap();
+    assert_eq!(named("es"), record.name);
 }
 
 #[test]

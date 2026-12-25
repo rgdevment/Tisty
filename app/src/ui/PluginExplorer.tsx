@@ -259,9 +259,9 @@ function Chosen({ entry, busy, onBack, onInstall, onKeyword, trouble }: ChosenPr
       >
         ← {t("explorerBack")}
       </button>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-baseline gap-2">
         <h3 className="text-[13px] font-semibold">{entry.name}</h3>
-        {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
+        <PluginMark official={entry.official} from="listed" />
       </div>
       <p className="text-[12.5px] text-faint">
         {[
@@ -340,7 +340,7 @@ function Entries({ entries, onChoose }: EntriesProps) {
           >
             <span className="flex items-baseline gap-2">
               <span className="min-w-0 truncate text-[13px] font-semibold">{entry.name}</span>
-              {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
+              <PluginMark official={entry.official} from="listed" />
               {entry.installed !== null ? (
                 <span className="ml-auto shrink-0 text-[11.5px] text-faint">
                   {fill("explorerInstalledAt", entry.installed)}

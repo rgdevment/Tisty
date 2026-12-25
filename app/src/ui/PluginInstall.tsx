@@ -262,7 +262,7 @@ export default function PluginInstall({
         onClose={onClose}
         foot={foot}
       >
-        <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-faint">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-faint">
           <span className="[overflow-wrap:anywhere]">
             {[
               fill("pluginVersion", card.version),
@@ -274,6 +274,11 @@ export default function PluginInstall({
         </p>
         {!loose && !card.official && (
           <p className="mt-0.5 text-[11.5px] text-faint">{t(FROM_WORD[card.provenance])}</p>
+        )}
+        {!was && loose && (
+          <p data-unreviewed="" className="mt-0.5 text-[11.5px] text-faint">
+            {t("pluginInstallUnverified")}
+          </p>
         )}
         {was && loose && (
           <p data-unproven="" className="mt-2 text-[13px] leading-relaxed">

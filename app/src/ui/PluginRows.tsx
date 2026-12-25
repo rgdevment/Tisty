@@ -84,7 +84,7 @@ function PluginRow(props: RowProps) {
         <div className="flex items-center gap-3">
           <Glyph name={iconOf(row)} className={`size-4 ${on ? "text-soft" : "text-faint"}`} />
           <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">
+            <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-medium">
               <span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
               {row.why !== "unbacked" && (
                 <PluginMark official={row.official} from={row.provenance} />

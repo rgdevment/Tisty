@@ -357,13 +357,15 @@ fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
     Some(locale::named(&locales, &manifest.name, tongue).to_owned())
 }
 
-/// What a plugin is called while its package is closed: one of Tisty's own goes by what the installer's copy says.
-pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
-    OFFICIALS
-        .contains(&record.id.as_str())
-        .then(|| carried_name(resources, &record.id, tongue))
-        .flatten()
-        .unwrap_or_else(|| record.name.clone())
+/// What a plugin is called in the person's language, open or not: one of Tisty's own goes by what the installer's copy says.
+pub fn named(resources: Option<&Path>, cache: &Path, record: &Installed, tongue: &str) -> String {
+    resources
+        .filter(|_| record.came_with_tisty())
+        .and_then(|resources| carried_name(resources, &record.id, tongue))
+        .unwrap_or_else(|| {
+            let locales = crate::plugin_open::locales_of(cache, record);
+            locale::named(&locales, &record.name, tongue).to_owned()
+        })
 }
 
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.

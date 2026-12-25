@@ -99,6 +99,7 @@ describe("the install dialog", () => {
     expect(screen.getByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
     expect(screen.getByText("Version 1.2.0 · acme.tidy")).toBeTruthy();
     expect(screen.getByText(t("pluginUnverified"))).toBeTruthy();
+    expect(screen.getByText(t("pluginInstallUnverified"))).toBeTruthy();
     expect(screen.queryByText(/Ana Rojas/)).toBeNull();
     expect(screen.getByText("Read your tasks")).toBeTruthy();
     expect(screen.getByText("Run programs on this computer")).toBeTruthy();
@@ -522,7 +523,9 @@ describe("the install dialog", () => {
       }),
     );
 
-    expect(document.querySelector("[data-mark]")).toBeNull();
+    expect(screen.getByText(t("pluginVerified")).title).toBe(t("pluginVerifiedWhy"));
+    expect(screen.queryByText(t("pluginUnverified"))).toBeNull();
+    expect(screen.queryByText(t("pluginInstallUnverified"))).toBeNull();
     expect(screen.getByText(t("pluginFromListed"))).toBeTruthy();
     expect(screen.getByText("Version 1.2.0 · By Ana Rojas · acme.tidy")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
