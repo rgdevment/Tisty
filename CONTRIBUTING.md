@@ -12,7 +12,7 @@ one or your hundredth, you are welcome here, in English or in Spanish.
 5. **Open the pull request**, fill in the template and write `Refs #123` in the
    description.
 6. **Sign the [CLA](#license-and-cla)** the first time, with the comment the bot
-   asks for.
+   asks for. A plugin has terms of its own instead.
 
 ### Issue first
 
@@ -121,7 +121,8 @@ those files and label it `ci: read`, again after every push. One that changes
 
 CI runs only what your change reaches. These block the merge:
 
-- **An open issue** linked in the description, and the **CLA** signed.
+- **An open issue** linked in the description, and the **CLA** signed. A plugin
+  needs neither, but the acceptance of its own terms.
 - **The title and the commits**, as
   [Commits, branches and titles](#commits-branches-and-titles) says.
 - **The house rules** and **the third-party notices**.
@@ -249,6 +250,11 @@ I have read the CLA Document and I hereby sign the CLA
 
 Every later pull request from the same account is covered, unless a later version
 of the CLA needs a new signature; the bot asks for it then.
+
+**A plugin is not covered by the CLA.** A pull request that only adds or updates
+one in [community-plugins](community-plugins/README.md) accepts the
+[Plugin Creator Terms](PLUGIN_TERMS.md) in its place, with the sentence the bot
+gives there.
 
 **Code in an issue or in a review suggestion counts too.** The bot only watches
 pull requests, so those routes reach the codebase without passing it. If you

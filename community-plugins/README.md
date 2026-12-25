@@ -40,6 +40,11 @@ First, see `npm run check` pass.
    fill in what it asks. Under **Evidence** go images, or a video: of the plugin
    working in its first version, and of what changed in the next ones.
 
+6. The first time, a bot asks you to accept the
+   [Plugin Creator Terms](../PLUGIN_TERMS.md). Read them, and reply yourself with
+   the sentence it gives you. They are not the CLA: your code stays yours. Once
+   is enough for all your plugins.
+
 From the second version on, `CHANGELOG.md` needs a section with its number, as
 `## 1.1.0`, and a line for each new permission, each new site it talks to and
 each thing it does in another way. It is read from the commit you propose and not
@@ -119,10 +124,17 @@ the value `on`.
   put on.
 - `round`, every fifteen minutes, leaves the state on each one and merges what
   passed, held to the commit it read. It also waits for `main` to have
-  `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
-  those terms on these pull requests before this is turned on. Today it asks for
-  the CLA. And `tisty-plugins` has to take Tisty's own approval of its plugins
-  when it signs them: until it does, it refuses them all.
+  `PLUGIN_TERMS.md`. That file proves no acceptance: the check that `main`
+  requires, *Check CLA signature*, does. And `tisty-plugins` has to take Tisty's
+  own approval of its plugins when it signs them: until it does, it refuses them
+  all.
+
+`cla.yml` asks for `PLUGIN_TERMS.md` when all a pull request does is add or change
+the two files of one plugin, and for the CLA in any other case, this page
+included. What was accepted is in `signatures/tisty-plugins/v1/cla.json` of
+[cla-signatures](https://github.com/rgment-dev/cla-signatures). That file has to
+be there, with an empty list, before the first one: without it the check ends in
+error and asks for nothing.
 
 What it holds to:
 

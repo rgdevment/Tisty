@@ -47,7 +47,8 @@ jobs:
             Meanwhile, please leave **Allow edits by maintainers** ticked in the sidebar so a
             maintainer can add a test or minor fix on top without rewriting your history.
             [CONTRIBUTING](https://github.com/rgment-dev/Tisty/blob/main/CONTRIBUTING.md) lists what
-            CI runs and how to run it on your machine, and the CLA check asks you to sign once.
+            CI runs and how to run it on your machine. A bot asks you to sign once: the CLA, or the
+            Plugin Creator Terms if all you propose is a plugin.
         run: |
           set -euo pipefail
           opened=$(gh api --paginate "repos/$GH_REPO/pulls?state=all&per_page=100" \

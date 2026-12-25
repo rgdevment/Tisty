@@ -68,18 +68,18 @@ export const stateOf = (status, answer) => {
   return answer.pull_request ? "missing" : answer.state;
 };
 
-const api = (path) =>
+export const api = (path) =>
   fetch(`https://api.github.com/${path}`, {
     headers: { accept: "application/vnd.github+json", authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
   });
 
-const answered = async (get, path) => {
+export const answered = async (get, path) => {
   const answer = await get(path);
   if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
   return answer.json();
 };
 
-const filesOf = async (get, path, count) => {
+export const filesOf = async (get, path, count) => {
   const files = [];
   for (let page = 1; files.length < count; page += 1) {
     const found = await answered(get, `${path}/files?per_page=100&page=${page}`);
