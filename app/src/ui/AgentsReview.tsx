@@ -5,7 +5,8 @@ import { fill, perCount, t } from "../locales";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 
-export const button = "rounded-[10px] px-3 py-1.5 text-faint hover:text-ink";
+export const button =
+  "rounded-[10px] px-3 py-1.5 text-faint enabled:hover:text-ink disabled:opacity-60";
 export const primary =
   "rounded-[10px] bg-accent px-3.5 py-1.5 font-semibold text-bg disabled:opacity-60";
 
