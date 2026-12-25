@@ -297,6 +297,7 @@
   "agentHookUntied": "Tisty no pudo controlar lo que iniciaba este script, así que lo cerró al empezar. Inténtalo de nuevo en un momento.",
   "agentsKindHook": "Hooks",
   "agentHookUnseen": "No se registró: este script tiene saltos de línea que no se ven, o está en otra codificación. Edítalo para dejar saltos normales y UTF-8, y regístralo de nuevo.",
+  "agentHookUnseenTry": "No se probó: este script tiene saltos de línea que no se ven, o está en otra codificación. Edítalo para dejar saltos normales y UTF-8.",
   "agentHookNoAgent": "No se registró: los agentes de este hook no tienen ese momento. Cambia para qué agentes es o cuándo corre.",
   "agentHookNotFound": "No se registró: Tisty no encuentra en este equipo ningún agente de este hook. Busca en el PATH: {{name}}. Instala uno, reinicia Tisty y regístralo de nuevo.",
   "agentHookNoMachine": "Este equipo no puede nombrarse, así que no puede guardar un sí propio",

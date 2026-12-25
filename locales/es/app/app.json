@@ -376,6 +376,7 @@
   "letItGo": "Soltarla",
   "letGoOf": "Soltar de «{{name}}»",
   "pastDeadline": "Un límite en el pasado no se puede cumplir",
+  "svgLosesWords": "En SVG, este dibujo perdería palabras. Expórtalo como PNG.",
   "pastReminder": "Un recordatorio en el pasado no puede avisar",
   "pastEnd": "Una serie no puede terminar antes de hoy",
   "allDay": "Todo el día",

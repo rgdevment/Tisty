@@ -29,11 +29,26 @@ const askedOf = (args: unknown): UiSaveArgs => {
   return { kind: known as SaveKind, text, ...(nameless ? {} : { name }) };
 };
 
+// Words beside it in a `switch` are what a drawing keeps for who cannot show its HTML.
+const spelledBeside = (held: Element): boolean =>
+  held.parentElement?.localName === "switch" &&
+  Array.from(held.parentElement.children).some(
+    (one) => one.localName === "text" && one.textContent?.trim(),
+  );
+
+const losesWords = (svg: string): boolean =>
+  Array.from(
+    new DOMParser().parseFromString(svg, "image/svg+xml").getElementsByTagName("foreignObject"),
+  ).some((one) => one.textContent?.trim() && !spelledBeside(one));
+
 const made = async ({ kind, text }: UiSaveArgs): Promise<Uint8Array> => {
   if (!isPicture(kind)) return new TextEncoder().encode(text);
   const svg = pictured({ svg: text }, Number.POSITIVE_INFINITY);
   if (!svg) throw new BridgeRefusal("invalid");
   const type = PICTURES[kind];
+  // An SVG leaves Tisty without any HTML it holds, and the words written in it would go unsaid.
+  if (!type && losesWords(svg))
+    throw new BridgeRefusal("unfit", { reason: { code: "svgLosesWords" } });
   return type ? painted(svg, type) : new TextEncoder().encode(inert(svg));
 };
 

@@ -323,6 +323,12 @@ describe("SidePluginViews", () => {
     expect(onChoose).toHaveBeenCalledWith({ named: "plugin", plugin: "views-only", view: "main" });
   });
 
+  it.each([false, true])("says what the plugin is on hover (rail %s)", (rail) => {
+    setOpen([{ ...viewsOnly, locales: { en: { description: "Draws boards" } } }]);
+    render(<SidePluginViews chosen={{ named: "tasks" }} onChoose={() => {}} rail={rail} />);
+    expect(screen.getByRole("button").title).toBe("Draws boards");
+  });
+
   it("appears when the store loads", () => {
     render(<SidePluginViews chosen={{ named: "tasks" }} onChoose={() => {}} />);
     expect(screen.queryAllByRole("button")).toHaveLength(0);

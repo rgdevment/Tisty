@@ -376,6 +376,7 @@
   "letItGo": "Let it go",
   "letGoOf": "Let go of «{{name}}»",
   "pastDeadline": "A deadline in the past can never be met",
+  "svgLosesWords": "As SVG, this drawing would lose words. Export it as PNG.",
   "pastReminder": "A reminder in the past can never fire",
   "pastEnd": "A series cannot end before today",
   "allDay": "All day",

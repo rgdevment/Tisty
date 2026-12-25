@@ -17,8 +17,9 @@ use crate::answers::user_hooks::{self, Trial, Tried};
 use crate::platform::{Current, Tether};
 use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::process::Shown as Running;
+use crate::plugin_bridge::why::because;
 use crate::plugin_bridge::{Refused, admitted, json as said};
-use crate::{Session, held};
+use crate::{Refusal, Session, held};
 
 /// The run the person is asked about: a yes is for this script, in this place, once.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,17 +85,21 @@ fn worked_out(
     record: &Installed,
     file: &str,
     distro: Option<String>,
-) -> Result<Asked, Refused> {
+) -> Result<Asked, Fault> {
     if !enters(record, distro.as_deref()) {
-        return Err(lacks::of(record, WSL));
+        return Err(lacks::of(record, WSL).into());
     }
     if !reached(session, record, file) {
-        return Err(Refused::Missing);
+        return Err(Refused::Missing.into());
     }
     let look = user_hooks::looked_at(session, file, None).map_err(refused)?;
     let runs = matches!(look.state, "waiting" | "changed" | "registered");
-    if !runs || misread(&look.name, &look.script) {
-        return Err(Refused::Unfit);
+    if !runs {
+        return Err(Refused::Unfit.into());
+    }
+    if misread(&look.name, &look.script) {
+        let why = Refusal::of("agentHookUnseenTry");
+        return Err(because(Refused::Unfit, why));
     }
     let with = program(&look.name, distro.as_deref()).ok_or(Refused::Missing)?;
     Ok(Asked {
@@ -160,7 +165,11 @@ pub fn run(
 fn allowed(session: &Mutex<Session>, record: &Installed, asked: &Asked) -> Result<Trial, Refused> {
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
-    let now = worked_out(&session, record, &asked.file, asked.distro.clone())?;
+    if !enters(record, asked.distro.as_deref()) {
+        return Err(lacks::of(record, WSL));
+    }
+    let now = worked_out(&session, record, &asked.file, asked.distro.clone())
+        .map_err(|fault| fault.why)?;
     if now != *asked {
         return Err(Refused::Changed);
     }

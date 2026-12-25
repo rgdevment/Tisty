@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::Fault;
 use tisty_plugin::record::Installed;
 
 use super::tickets::Tickets;
@@ -64,9 +65,9 @@ struct Form<'a> {
 
 static WAITING: Tickets<Method> = Tickets::new();
 
-pub fn asked(session: &Session, record: &Installed, blank: Blank) -> Result<Value, Refused> {
+pub fn asked(session: &Session, record: &Installed, blank: Blank) -> Result<Value, Fault> {
     if crate::answers::agents_sync::root_of(&session.state).is_none() {
-        return Err(Refused::Missing);
+        return Err(Refused::Missing.into());
     }
     let (makes, method, told) = match &blank {
         Blank::Skill {
@@ -78,7 +79,7 @@ pub fn asked(session: &Session, record: &Installed, blank: Blank) -> Result<Valu
         } => {
             // The field shows nothing of what hides or reorders itself, so no plugin fills it in with that.
             if plain_to_see(about.as_bytes()) != about.as_bytes() {
-                return Err(Refused::Unfit);
+                return Err(Refused::Unfit.into());
             }
             write::seeded(session, name, about, to, *everyone)?;
             ("skill", Method::AgentsCreateSkill, told)
@@ -88,11 +89,11 @@ pub fn asked(session: &Session, record: &Installed, blank: Blank) -> Result<Valu
             ("hook", Method::AgentsCreateHook, told)
         }
     };
-    said(&Form {
+    Ok(said(&Form {
         ticket: WAITING.put(&record.id, method),
         makes,
         told,
-    })
+    })?)
 }
 
 /// Saving the form is the yes. A form that could not be saved stays open, with its ticket.

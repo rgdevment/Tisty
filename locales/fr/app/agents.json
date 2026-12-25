@@ -297,6 +297,7 @@
   "agentHookUntied": "Tisty n'a pas pu garder le contrôle de ce que ce script lance, il l'a donc arrêté dès le départ. Réessaie dans un instant.",
   "agentsKindHook": "Hooks",
   "agentHookUnseen": "Non enregistré : ce script a des sauts de ligne invisibles, ou il est dans un autre encodage. Modifie-le pour utiliser des sauts normaux et UTF-8, puis enregistre-le à nouveau.",
+  "agentHookUnseenTry": "Pas essayé : ce script a des sauts de ligne invisibles, ou un autre encodage. Enregistre-le avec des sauts normaux et en UTF-8.",
   "agentHookNoAgent": "Non enregistré : les agents de ce hook n'ont pas ce moment. Change les agents auxquels il est destiné ou le moment où il s'exécute.",
   "agentHookNotFound": "Non enregistré : Tisty ne trouve sur cet ordinateur aucun agent de ce hook. Il cherche dans le PATH : {{name}}. Installes-en un, redémarre Tisty, puis enregistre-le à nouveau.",
   "agentHookNoMachine": "Cet ordinateur ne sait pas se nommer, il ne peut donc pas garder un oui à lui",

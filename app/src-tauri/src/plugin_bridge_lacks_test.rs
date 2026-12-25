@@ -576,6 +576,7 @@ fn a_name_that_tells_nothing_new_is_kept_with_its_reason() {
         ("documentTooLong", "50.0 MB"),
         ("ideaTooLong", "140"),
         ("agentHookNotFound", "claude"),
+        ("agentSkillTaken", "pdf"),
         ("wslUnread", "Ubuntu"),
         ("wslHome", "Ubuntu"),
     ] {

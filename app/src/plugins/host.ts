@@ -205,6 +205,10 @@ export const drawsTheBrain = (
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
 
+/** What a plugin says it is, in the spoken language or in English; nothing when it wrote none. */
+export const aboutOf = ({ locales }: OpenPlugin, chain: readonly string[] = chainOf()) =>
+  chain.map((tag) => locales?.[tag]?.description).find((one) => one !== undefined);
+
 /** What a view is called and whose it is, said once when both have the same name. */
 export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>
   item.title === plugin.name ? [item.title] : [item.title, plugin.name];

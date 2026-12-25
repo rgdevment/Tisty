@@ -37,6 +37,14 @@ const ipc = vi.hoisted(() => ({
   cancelled: [] as string[],
 }));
 
+const focused = vi.hoisted(() => new Set<() => void>());
+vi.mock("../api/events", async (real) => ({
+  ...(await real<typeof import("../api/events")>()),
+  onFocused: async (then: () => void) => {
+    focused.add(then);
+    return () => void focused.delete(then);
+  },
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (
     cmd: string,
@@ -523,6 +531,17 @@ describe("the card of a plugin over an agents document", () => {
     act(() => void window.dispatchEvent(new Event(AGENTS_CHANGED)));
     expect(last().call).toHaveBeenCalledWith("card.changed", told({ locked: true }), 2000);
     expect(made).toHaveLength(1);
+  });
+
+  it("tells the same page again when the window gets the focus back, not when the page does", async () => {
+    await opened();
+    last().call.mockClear();
+    act(() => void window.dispatchEvent(new Event("focus")));
+    expect(last().call).not.toHaveBeenCalled();
+    act(() => {
+      for (const back of focused) back();
+    });
+    expect(last().call).toHaveBeenCalledWith("card.changed", told(), 2000);
   });
 
   it("is named by its title in the language Tisty speaks", async () => {

@@ -376,6 +376,7 @@
   "letItGo": "Abandonner",
   "letGoOf": "Abandonner « {{name}} »",
   "pastDeadline": "Une échéance passée ne peut jamais être tenue",
+  "svgLosesWords": "En SVG, ce dessin perdrait des mots. Exporte-le en PNG.",
   "pastReminder": "Un rappel dans le passé ne peut jamais sonner",
   "pastEnd": "Une série ne peut pas se terminer avant aujourd'hui",
   "allDay": "Toute la journée",

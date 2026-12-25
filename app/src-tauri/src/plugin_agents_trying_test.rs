@@ -171,6 +171,8 @@ fn what_may_not_run_is_never_asked_about() {
     assert_eq!(asks(&lab), Err(Refused::Unfit));
 
     let args = json!({ "id": lab.file });
+    let fault = answered(&lab.lent.session, &lab.record, &args).unwrap_err();
+    assert_eq!(fault.reason.unwrap().code, "agentHookUnseenTry");
     let mut blind = plugin("try-unseen");
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
