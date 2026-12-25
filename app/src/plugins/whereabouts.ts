@@ -70,6 +70,13 @@ export interface Shutting extends WayBack {
   readonly whys: readonly string[];
 }
 
+/** Opens it once more for whoever waits for it, but never one the person turned off. */
+export const backAgain = async (plugin: string): Promise<void> => {
+  const kept = await pluginKept(plugin).catch(() => null);
+  if (kept && stoppedNow(kept.row, kept.paused)) await pluginTurnOn(plugin);
+  await reopened();
+};
+
 const again = (): WayBack => ({ label: t("tryAgain"), go: reopened });
 
 /** Why it is shut and how to have it back, read anew each time the list of open plugins changes. */

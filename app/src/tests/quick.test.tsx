@@ -1,10 +1,20 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import diary from "../../../core-plugins/diary/manifest.json";
+import ideas from "../../../core-plugins/ideas/manifest.json";
 import { every } from "../examples";
 import { t } from "../locales";
 import Quick from "../Quick";
 import { WINKS_ONCE_IN } from "../wink";
+
+const opens = ({ id, name, contributes }: typeof ideas | typeof diary) => ({
+  plugin: id,
+  name,
+  official: true,
+  captures: contributes.captures,
+  locales: {},
+});
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -36,10 +46,8 @@ vi.mock("@tauri-apps/api/core", () => ({
           spans: [],
           offers: [],
         });
-      case "jot":
-        return Promise.resolve({ file: "mac0-0001", made: true });
-      case "diary_write":
-        return Promise.resolve({ book: "mac0-0002", page: "mac0-0003" });
+      case "plugin_captures":
+        return Promise.resolve([opens(ideas), opens(diary)]);
       case "shortcut":
         return Promise.resolve("Ctrl+Shift+Space");
       case "capture":
@@ -187,21 +195,24 @@ describe("capturing without the window", () => {
     expect(screen.getByRole("textbox").getAttribute("maxlength")).toBe("140");
   });
 
-  it("drops a loose idea in the brainstorm instead of filing a task, after Tab", async () => {
+  it("hands a loose idea to Ideas instead of filing a task, after Tab", async () => {
     render(<Quick />);
     await screen.findByRole("textbox");
 
     await userEvent.keyboard("{Tab}");
     await userEvent.type(screen.getByRole("textbox"), "call the vet{Enter}");
 
-    await waitFor(() => expect(sent("jot").length).toBe(1));
-    expect(sent("jot")[0].args).toEqual({ idea: "call the vet", title: "Ideas" });
+    await waitFor(() => expect(sent("plugin_capture").length).toBe(1));
+    expect(sent("plugin_capture")[0].args).toEqual({
+      plugin: "ideas",
+      mode: "idea",
+      text: "call the vet",
+    });
     expect(sent("capture")).toEqual([]);
-    expect(win.emitted).toContain("jotted");
     expect(await screen.findByText(/call the vet/)).toBeTruthy();
   });
 
-  it("writes in today's diary after a second Tab, without holding it to an idea's length", async () => {
+  it("hands the day to the Diary after a second Tab, without holding it to an idea's length", async () => {
     render(<Quick />);
     await screen.findByRole("textbox");
 
@@ -211,11 +222,12 @@ describe("capturing without the window", () => {
     expect(field.getAttribute("maxlength")).toBeNull();
     await userEvent.type(field, "walked Rina by the hill{Enter}");
 
-    await waitFor(() => expect(sent("diary_write").length).toBe(1));
-    expect(sent("diary_write")[0].args).toEqual({ text: "walked Rina by the hill" });
+    await waitFor(() => expect(sent("plugin_capture").length).toBe(1));
+    expect(sent("plugin_capture")[0].args).toMatchObject({
+      plugin: "diary",
+      text: "walked Rina by the hill",
+    });
     expect(sent("capture")).toEqual([]);
-    expect(sent("jot")).toEqual([]);
-    expect(win.emitted).toContain("jotted");
     expect(await screen.findByText(/walked Rina by the hill/)).toBeTruthy();
   });
 

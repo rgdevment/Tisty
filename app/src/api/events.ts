@@ -110,6 +110,8 @@ export interface FromWindow {
   captured: null;
   capturing: string;
   jotted: null;
+  pluginTried: string;
+  pluginWanted: string;
   stirred: null;
 }
 

@@ -45,7 +45,7 @@
   "captureHeld": "Esto no llegó a guardarse. Intro lo envía otra vez.",
   "captureUnsaved": "{{name}} · sin guardar",
   "captureWasHeld": "Esto quedó sin guardar.",
-  "captureToOwn": "Guardarlo en {{name}}",
+  "captureShut": "No se pudo abrir el complemento {{name}}. Lo que escribiste sigue aquí.",
   "modeNext": "Tab pasa al siguiente modo",
   "captureNew": "Capturar una tarea o una idea",
   "notesAdd": "Nueva idea",

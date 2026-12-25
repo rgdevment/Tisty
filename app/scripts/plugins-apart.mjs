@@ -28,7 +28,6 @@ const PAST_API = {
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
-  "Quick.tsx": 3,
   "agentsMending.ts": 1,
   "attention.ts": 1,
   "desk.tsx": 2,

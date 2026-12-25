@@ -45,7 +45,7 @@
   "captureHeld": "Ceci n'a pas été enregistré. Entrée le renvoie.",
   "captureUnsaved": "{{name}} · non enregistré",
   "captureWasHeld": "Ceci est resté non enregistré.",
-  "captureToOwn": "L'enregistrer dans {{name}}",
+  "captureShut": "L'extension {{name}} n'a pas pu s'ouvrir. Ce que tu as écrit est toujours ici.",
   "modeNext": "Tab passe au mode suivant",
   "captureNew": "Saisir une tâche ou une idée",
   "notesAdd": "Nouvelle idée",

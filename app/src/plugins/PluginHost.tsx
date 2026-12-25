@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LinkGroup } from "tisty-api";
-import { onFocused, onTold } from "../api/events";
+import { onFocused, onTold, tellWindows } from "../api/events";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
@@ -54,6 +54,7 @@ import { useThemeChosen, wearTheme } from "./theming";
 import { readTrees } from "./trees";
 import { useSleepers } from "./useSleepers";
 import { wentSeen } from "./went";
+import { backAgain } from "./whereabouts";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -212,6 +213,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       for (const one of [heard, coming]) void one.then((off) => off()).catch(() => undefined);
     };
   }, [hold, placed]);
+
+  useEffect(() => {
+    const heard = onTold("pluginWanted", ({ payload }) => {
+      void backAgain(payload)
+        .catch(() => undefined)
+        .then(() => tellWindows("pluginTried", payload))
+        .catch(() => undefined);
+    });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
