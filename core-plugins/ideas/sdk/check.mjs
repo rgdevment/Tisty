@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { disordered } from "./base.mjs";
+import { untold } from "./changes.mjs";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
@@ -198,6 +199,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const id = String(manifest.id);
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
   step("its licence is whole", lacking(folder, manifest));
+  warned.push(...untold(folder, String(manifest.version)));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
   step("sdk/ is as Tisty left it", rewritten(folder));
   step("it takes only what package.json names, under licences that fit, and declares what it bundles", [

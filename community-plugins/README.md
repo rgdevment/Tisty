@@ -18,9 +18,10 @@ add, how it talks to Tisty and how to test it. You do not need Tisty's code.
 First, see `npm run check` pass.
 
 1. Publish the plugin in a public repository of yours on GitHub.
-2. Set its `version`, commit it to `main`, and wait for the *Check* of the
-   template to end well there. Nobody runs your tests again: what counts is that
-   every check of that commit is green in your repository.
+2. Set its `version`, say in its `CHANGELOG.md` what changes, commit both to
+   `main`, and wait for the *Check* of the template to end well there. Nobody runs
+   your tests again: what counts is that every check of that commit is green in
+   your repository.
 3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`.
 4. Open a pull request here that adds or changes two files in
    `community-plugins/<account>/<your-id>/`, and touches nothing else. The account
@@ -37,6 +38,12 @@ First, see `npm run check` pass.
 5. Add `?template=plugin.md` to the address of the page where you open it, and
    fill in what it asks. Under **Evidence** go images, or a video: of the plugin
    working in its first version, and of what changed in the next ones.
+
+From the second version on, `CHANGELOG.md` needs a section with its number, as
+`## 1.1.0`, and a line for each new permission, each new site it talks to and
+each thing it does in another way. It is read from the commit you propose and not
+from the pull request, and
+[the guide](../templates/plugin/sdk/README.md#say-what-changes) has an example.
 
 Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
 way, in one line. One pull request is for one plugin.

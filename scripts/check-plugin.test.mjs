@@ -11,6 +11,7 @@ import { disordered } from "../templates/plugin/sdk/base.mjs";
 import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
+import { changesIn, untold } from "../templates/plugin/sdk/changes.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
@@ -1447,6 +1448,37 @@ test("a folder of another name, code that is no page and a page nobody opens are
   assert.match(wrong[0], /^src\/utils\/ is not one of the folders/);
   assert.match(wrong[1], /^src\/helper\.ts is no page/);
   assert.match(wrong[2], /^src\/old\.html is a page that manifest\.json never opens/);
+});
+
+test("the changelog is read by version, with a date after it or not, and with what is commented left out", () => {
+  const said = changesIn("# Changelog\r\n\r\nWords.\r\n- No version's.\r\n\r\n## 1.1.0 - 2026-12-24\r\n\r\n- One.\r\n  * Two.\r\n### More\r\n+ Three.\r\n\r\n<!--\r\n## 1.0.5\r\n- Hidden.\r\n-->\r\n## 1.0.0\r\nNo line.\r\n# Another\r\n- Out.\r\n");
+  assert.deepEqual([...said], [["1.1.0", ["One.", "Two.", "Three."]], ["1.0.0", []]]);
+  assert.deepEqual([...changesIn("##1.0.0\n- One.\n<!-- ## 1.0.0\n- Two.")], []);
+});
+
+test("from the second version on, what the changelog does not say of it is warned, and nothing is asked of the first", () => {
+  const folder = (name, changelog) => write(join(scratch, `changes ${name}`), { "manifest.json": "{}", ...(changelog !== undefined && { "CHANGELOG.md": changelog }) });
+  assert.deepEqual(untold(folder("none"), "1.0.0"), []);
+  assert.deepEqual(untold(folder("first", "# Changelog\n\n## Unreleased\n- One.\n"), "1.0.0"), []);
+  assert.deepEqual(untold(folder("told", "## 1.1.0\n- One.\n## 1.0.0\n- First.\n"), "1.1.0"), []);
+  for (const [name, text] of [["older", "## 1.0.0\n- First.\n"], ["empty", "## 1.1.0\n## 1.0.0\n- First.\n"], ["longer", "## 1.1.0-beta\n- One.\n"]]) {
+    const [said, ...more] = untold(folder(name, text), "1.1.0");
+    assert.match(said, /does not say what changes in 1\.1\.0: add "## 1\.1\.0"/, name);
+    assert.deepEqual(more, []);
+  }
+});
+
+test("with no changelog, the tags of its own repository tell a second version", () => {
+  const folder = write(join(scratch, "changes tagged"), { "manifest.json": "{}" });
+  const git = (...args) => assert.equal(spawnSync("git", ["-c", "user.name=a", "-c", "user.email=a@a", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: folder }).status, 0, args[0]);
+  git("init", "-q");
+  git("commit", "-q", "--allow-empty", "-m", "one");
+  git("tag", "v1.1.0");
+  assert.deepEqual(untold(folder, "1.1.0"), []);
+  git("tag", "v1.0.0");
+  assert.equal(untold(folder, "1.1.0").length, 1);
+  const inside = write(join(folder, "inside"), { "manifest.json": "{}" });
+  assert.deepEqual(untold(inside, "1.1.0"), []);
 });
 
 const kitIn = (name, files) => {

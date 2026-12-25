@@ -467,17 +467,41 @@ every Tisty 1 from then on: nothing is taken out or made narrower before Tisty
 ## Offer it to others
 
 1. Publish your repository on GitHub, with its license and this check in green.
-2. Set `version` in `manifest.json` and `package.json`, commit it to `main`, and
-   wait for *Check* to end well there. Your tests run only in your repository, and
-   Tisty takes no commit with a check that is not green.
-3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`. Tisty
-   builds the plugin from the code of that commit, not from what you upload.
-4. Open a pull request in [Tisty's repository](https://github.com/rgment-dev/Tisty).
-   It needs no issue, and asks for images or a video of the plugin. What goes in
-   it, and what happens then, is in
+2. Set `version` in `manifest.json` and `package.json`, say
+   [what changes](#say-what-changes), commit it to `main`, and wait for *Check*
+   to end well there. Your tests run only in your repository, and Tisty takes no
+   commit with a check that is not green.
+3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`.
+   Tisty builds the plugin from the code of that commit, not from what you upload.
+4. Open a pull request in
+   [Tisty's repository](https://github.com/rgment-dev/Tisty). It needs no issue,
+   and asks for images or a video of the plugin. What goes in it, and what happens
+   then, is in
    [community-plugins](https://github.com/rgment-dev/Tisty/blob/main/community-plugins/README.md).
    It does not take plugins yet: until it does, yours installs from its folder
    or its `.zip`.
+
+### Say what changes
+
+From the second version on, `CHANGELOG.md` needs a section for the one you
+publish, with a line for each change:
+
+```md
+## 1.1.0
+
+- Shows the tasks of the week, and no longer only those of today.
+- Asks for `network.fetch`, to read the weather from api.example.com.
+```
+
+Write there all that a person would want to know before they update:
+
+- Each permission that is new, or that reaches further, and what for.
+- Each site it talks to that it did not before.
+- What it does in another way, or no longer does.
+
+Tisty reads it from the commit of the tag, and all that the code does in another
+way has to be told there. Nothing is asked of the first version. `npm run check`
+warns when the section is missing.
 
 If you are not sure that your plugin fits, ask first with a
 [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.yml).
@@ -498,6 +522,7 @@ These only help you write it:
   licenses and the limits.
 - `simulated.mjs` and `seal.js`: the Tisty your tests open the plugin in.
 - `notices.mjs`: the licenses of what your package carries, for `build.mjs`.
+- `changes.mjs`: how `CHANGELOG.md` is read.
 - `check.mjs` and the files beside it: what `npm run check` runs.
 - `kit.json`: the print of each file, to tell one that was changed.
 
