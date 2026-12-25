@@ -54,13 +54,20 @@ const inAnother = (was: string, now: string, block: Span, at: Span) => {
   return says.split("\n").some((line) => rest.has(line) && !own.has(line));
 };
 
+// The same letters within a longer block are not the block.
+const wholeAt = (text: string, piece: string, at: number) => {
+  const there = blockAround(text, { from: at, to: at });
+  const rest = text.slice(at + piece.length, there.to);
+  return text.startsWith(piece, at) && there.from === at && !rest.trim();
+};
+
 export const laidOver = (was: string, next: string, now: string): string | null => {
   if (now === was || now === next) return next;
   const ours = changeOf(was, next);
   const block = blockAround(was, ours);
   const stands = spanAfter(was, now, [bytesAt(was, block.from), bytesAt(was, block.to)]);
   const start = stands && charsAt(now, stands[0]);
-  if (start !== null && now.startsWith(was.slice(block.from, block.to), start)) {
+  if (start !== null && wholeAt(now, was.slice(block.from, block.to), start)) {
     const by = start - block.from;
     return applied(now, { from: ours.from + by, to: ours.to + by, insert: ours.insert });
   }
@@ -69,12 +76,15 @@ export const laidOver = (was: string, next: string, now: string): string | null 
   return applied(now, { ...span, insert: ours.insert });
 };
 
-/** Whether the table was moved as it was, so its turn on the page is not known. */
+const tablesIn = (text: string) => text.match(/^[ \t>]*\|(?: *:?-+:? *\|)+ *$/gm)?.length ?? 0;
+
+/** Whether the table was moved as it was, past another, so its turn on the page is no longer the same. */
 export const movedMeanwhile = (was: string, now: string, at: readonly [number, number]) => {
   const theirs = changeOf(was, now);
   const [from, end] = [charsAt(was, at[0]), charsAt(was, at[1])];
   const across = theirs.from < end && theirs.to > from && (theirs.from < from || theirs.to > end);
-  return across && now.includes(was.slice(from, end));
+  const start = now.indexOf(was.slice(from, end));
+  return across && start >= 0 && tablesIn(now.slice(0, start)) !== tablesIn(was.slice(0, from));
 };
 
 export const rowAskedAgain = (

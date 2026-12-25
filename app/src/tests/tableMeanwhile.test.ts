@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { laidOver } from "../ui/tableMeanwhile";
+import { laidOver, movedMeanwhile } from "../ui/tableMeanwhile";
 
 const fence = (body: string) => `\`\`\`chart\n${body}\n\`\`\`\n`;
 const table = (name: string, more = "") => `| ${name} | n |\n| --- | --- |\n| uno | 1 |\n${more}`;
@@ -79,5 +79,47 @@ describe("words that come late to a block that was not moved", () => {
     expect(laidOver(was, next, now.replace("uno", "una"))).toBe(
       `Hola a todos\n\n${table("A", ROW.replace("2", "3")).replace("uno", "una")}`,
     );
+  });
+});
+
+describe("words that come late beside a line that only holds the same letters", () => {
+  it.each([
+    ["Compras", "## Compras"],
+    ["pan", "- [ ] pan"],
+    ["Fin", "Por Fin"],
+  ])("never cut %s, which now says %s", (said, now) => {
+    const laid = laidOver(`Hola\n\n${said}\n`, `Hola\n\nmio\n\n${said}\n`, `Hola\n\n${now}\n`);
+    expect(laid).toBe(`Hola\n\nmio\n\n${now}\n`);
+  });
+
+  it.each([
+    ["pan\n\nLista\n", "pan y uvas\n\nLista\n", "Lista\n\n## Tostadas con pan\n"],
+    ["pan\n\nFin\n", "el pan\n\nFin\n", "Fin\n\nmazapan\n"],
+    ["Fin\n\npan", "Fin\n\nel pan", "pan rallado\n\nFin"],
+  ])("find no place once their own block is gone: %j", (was, next, now) => {
+    expect(laidOver(was, next, now)).toBeNull();
+  });
+
+  it("stay in their own when a new block holds the same lines among others", () => {
+    const now = "pan\nuvas y té\n\n```\npan\nuvas\nté\n```\n";
+    expect(laidOver("pan\nuvas\n", "mi pan\nuvas\n", now)).toBe(`mi ${now}`);
+  });
+
+  it("find no place in the block it changed places with", () => {
+    const was = "Comprar pan\n\npan\n";
+    expect(laidOver(was, "Comprar pan\n\nmi pan\n", "pan\n\nComprar pan\n")).toBeNull();
+  });
+});
+
+describe("a table whose document changed meanwhile", () => {
+  const was = page("Hola", table("A"), table("B"));
+  const at = [was.indexOf("| B"), was.indexOf("\nFin")] as const;
+
+  it("keeps its turn when words above and below it changed", () => {
+    expect(movedMeanwhile(was, `Hey${was.slice(0, -4)}Al fin\n`, at)).toBe(false);
+  });
+
+  it("loses it when it was moved past another", () => {
+    expect(movedMeanwhile(was, page("Hola", table("B"), table("A")), at)).toBe(true);
   });
 });
