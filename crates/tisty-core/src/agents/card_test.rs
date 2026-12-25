@@ -437,3 +437,33 @@ fn the_agent_key_only_nested_or_in_the_text_claims_nothing() {
         assert!(!claimed(body), "{body:?}");
     }
 }
+
+fn saved_with_crlf(body: &str) -> String {
+    body.replace("\r\n", "\n").replace('\n', "\r\n")
+}
+
+#[test]
+fn a_file_with_no_last_line_end_gets_none_back_once_its_document_is_saved_with_crlf() {
+    let script = "one\r\nexit 0";
+    let hook = hook_doc("done.ps1", None, &stop_trigger(), script).unwrap();
+    let rule = doc_of("codex", Kind::Rule, "AGENTS.md", script.as_bytes()).unwrap();
+    for body in [hook, rule] {
+        assert_eq!(rendered(&body).unwrap(), script.as_bytes());
+        assert_eq!(
+            rendered(&saved_with_crlf(&body)).unwrap(),
+            script.as_bytes()
+        );
+    }
+    let plain = hook_doc("done.sh", None, &stop_trigger(), "one\nexit 0").unwrap();
+    assert_eq!(rendered(&saved_with_crlf(&plain)).unwrap(), b"one\nexit 0");
+}
+
+#[test]
+fn a_last_carriage_return_of_the_file_itself_stays_until_its_document_is_saved_with_crlf() {
+    let file = b"one\r\ntwo\r";
+    let body = doc_of("codex", Kind::Rule, "AGENTS.md", file).unwrap();
+    assert_eq!(rendered(&body).unwrap(), file);
+    let mixed = doc_of("codex", Kind::Rule, "AGENTS.md", b"one\r\ntwo\nend").unwrap();
+    let saved = rendered(&saved_with_crlf(&mixed)).unwrap();
+    assert!(saved.ends_with(b"end"));
+}

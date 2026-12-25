@@ -296,6 +296,7 @@
   "agentHookChangedSince": "This hook changed since it was shown. Look at it again.",
   "agentHookUntied": "Tisty could not keep hold of what this script starts, so it ended it right away. Try again in a moment.",
   "agentsKindHook": "Hooks",
+  "agentHookUnseen": "Not registered: this script has line breaks that cannot be seen, or is in another encoding. Edit it to use normal line breaks and UTF-8, then register it again.",
   "agentHookNoAgent": "Not registered: the agents of this hook do not have that moment. Change which agents it is for, or when it runs.",
   "agentHookNotFound": "Not registered: Tisty finds no agent of this hook on this computer. It looks on the PATH for: {{name}}. Install one, restart Tisty and register it again.",
   "agentHookNoMachine": "This computer cannot name itself, so it cannot keep a yes of its own",
