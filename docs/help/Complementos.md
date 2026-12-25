@@ -4,8 +4,6 @@ Un complemento agrega una función a Tisty, como el diario o el mapa de Brainsty
 Tisty trae cinco, ya encendidos. No tienes que hacer nada para usarlos.
 Si uno no te sirve, lo apagas o lo eliminas. Tus tareas y documentos quedan como están.
 
-![Configuración, en la página Complementos: el título, la línea que dice qué pasa con lo tuyo al apagar uno y, en Instalados, los cinco complementos de Tisty, uno por fila, cada uno con la marca azul Oficial, lo que hace, su menú «…» y su interruptor encendido](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/plugins/es-01-complementos.png)
-
 ## Los cinco que trae Tisty
 
 | Complemento | Para qué sirve | Más |
@@ -57,8 +55,6 @@ Ninguno de los cinco pide conectarse a internet.
 1. En **Configuración › Complementos**, abre el menú **«…»** de su fila y elige **Configurar**.
 2. En **Permisos dados** está cada uno, con su motivo y un interruptor.
 3. Apaga el que quieras retirar. Vale desde ese momento.
-
-![La ventana de configuración del complemento Ideas: arriba su versión; debajo, Permisos dados, con cada permiso, su motivo y su interruptor encendido, y la palabra Necesario junto a los que le hacen falta](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/plugins/es-02-permisos.png)
 
 - Los que dicen **Necesario** le hacen falta para funcionar. Si retiras uno, el complemento queda **En pausa** hasta que se lo devuelves en esa misma ventana, en **Necesita**.
 - Los demás son opcionales: sin ellos funciona igual, con algo menos. Los que no le diste están en **También puedes darle**.

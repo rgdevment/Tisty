@@ -4,8 +4,6 @@ A plugin adds a feature to Tisty, such as the diary or the Brainsty map.
 Tisty comes with five, already on. You don't have to do anything to use them.
 If one is no use to you, turn it off or remove it. Your tasks and documents stay as they are.
 
-![Settings, on the Plugins page: the title, the line that says what happens to your things when you turn one off and, under Installed, Tisty's five plugins, one per row, each with the blue Official mark, what it does, its «…» menu and its switch turned on](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/plugins/en-01-plugins.png)
-
 ## The five Tisty comes with
 
 | Plugin | What it is for | More |
@@ -57,8 +55,6 @@ None of the five asks to connect to the internet.
 1. In **Settings › Plugins**, open the **«…»** menu of its row and choose **Configure**.
 2. Under **Permissions given** is each one, with its reason and a switch.
 3. Turn off the one you want to take back. It counts from that moment.
-
-![The settings window of the Ideas plugin: at the top its version; below, Permissions given, with each permission, its reason and its switch turned on, and the word Needed beside the ones it cannot do without](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/plugins/en-02-permissions.png)
 
 - The ones marked **Needed** it cannot work without. If you take one back, the plugin is **Paused** until you give it back in that same window, under **It needs**.
 - The others are optional: without them it works all the same, with a little less. The ones you have not given are under **You can also give it**.
