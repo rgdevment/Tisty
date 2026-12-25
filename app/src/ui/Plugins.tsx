@@ -5,6 +5,7 @@ import {
   type Ahead,
   type Away,
   directoryInstall,
+  directoryRefresh,
   type Looked as Judged,
   type Listed,
   type Card as Looked,
@@ -83,10 +84,9 @@ export default function Plugins({ tell, fail }: Props) {
     pluginsPaused()
       .then((all) => setPaused(all ?? []))
       .catch(() => setPaused([]));
-    if (COMMUNITY_PLUGINS)
-      pluginsAhead()
-        .then((all) => setAhead(all ?? []))
-        .catch(() => setAhead([]));
+    pluginsAhead()
+      .then((all) => setAhead(all ?? []))
+      .catch(() => setAhead([]));
   }, [fail]);
   useEffect(look, [look]);
   useEffect(() => {
@@ -148,6 +148,27 @@ export default function Plugins({ tell, fail }: Props) {
       directoryInstall(row.id).finally(() => setBringing(null)),
       row.version,
     );
+  };
+
+  // The only time this page asks the network without a plugin named: when the person presses it.
+  const renew = () => {
+    setWorking(true);
+    directoryRefresh()
+      .then(async (shelf) => {
+        if (shelf.paused?.length) await reopened();
+        const newer = (await pluginsAhead()) ?? [];
+        const names = rows.filter((row) => newer.some((one) => one.id === row.id));
+        const said = names.length
+          ? fill("pluginsNewer", names.map((row) => row.name).join(" · "))
+          : t(shelf.standing === "ready" ? "pluginsUpToDate" : "pluginsUnpublished");
+        const stopped = shelf.paused?.length && fill("explorerPaused", shelf.paused.join(" · "));
+        tell({ card: "pluginsAdd", text: stopped ? `${said} ${stopped}` : said });
+      })
+      .catch((problem) => fail({ card: "pluginsAdd", text: troubleOf(problem) }))
+      .finally(() => {
+        setWorking(false);
+        look();
+      });
   };
 
   const resume = (said: string) => doing("pluginsAdd", pluginsResume().then(reopened), said);
@@ -300,6 +321,7 @@ export default function Plugins({ tell, fail }: Props) {
           onInstall={(from) => void install(from)}
         />
       )}
+      {!COMMUNITY_PLUGINS && listed && <Renewing disabled={working} onRenew={renew} />}
       <SettingsBand
         row="pluginsInstalled"
         which="plugins"
@@ -350,6 +372,26 @@ function Missing({ all, working, onInstall }: MissingProps) {
         </span>
       ))}
     </p>
+  );
+}
+
+interface RenewingProps {
+  readonly disabled: boolean;
+  readonly onRenew: () => void;
+}
+
+// Where the community is closed there is nothing to explore: only newer versions of Tisty's own to look for.
+function Renewing({ disabled, onRenew }: RenewingProps) {
+  return (
+    <div data-renewing="" className="mt-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <button type="button" onClick={onRenew} disabled={disabled} className={mild}>
+          {t("pluginsRenew")}
+        </button>
+        <span className="text-[12.5px] text-faint">{t("pluginsRenewWhy")}</span>
+      </div>
+      <Feedback which="pluginsAdd" />
+    </div>
   );
 }
 

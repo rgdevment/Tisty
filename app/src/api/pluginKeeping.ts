@@ -227,7 +227,8 @@ export interface Shelved {
   newest: { version: string; code: string; about: string | null } | null;
 }
 
-export type ShelfStanding = "ready" | "empty" | "noDirectory";
+/** `unpublished`: its address answered that there is no list there yet. */
+export type ShelfStanding = "ready" | "empty" | "noDirectory" | "unpublished";
 
 export interface Shelf {
   standing: ShelfStanding;

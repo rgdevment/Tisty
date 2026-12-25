@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
-use tisty_core::config::COMMUNITY_PLUGINS;
 use tisty_plugin::abouts::{self, Abouts};
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
@@ -35,6 +34,11 @@ const CACHED_ABOUTS: &str = "addon-abouts.json";
 const PATIENCE: Duration = Duration::from_secs(30);
 // On a slow line a package at its limit takes minutes: the whole download, body included, gets this long.
 const PATIENCE_FOR_A_PACKAGE: Duration = Duration::from_secs(600);
+
+// Whether this Tisty shows, tells of or brings that one: with the community off, or closed in this build, only its own.
+fn may_bring(id: &str, community: bool) -> bool {
+    community || OFFICIALS.contains(&id)
+}
 
 /// The directory last verified, so installing takes an entry the person saw.
 #[derive(Default)]
@@ -317,7 +321,7 @@ pub fn shelf(
             .map(|one| {
                 one.entries
                     .iter()
-                    .filter(|entry| community || OFFICIALS.contains(&entry.id.as_str()))
+                    .filter(|entry| may_bring(&entry.id, community))
                     .filter_map(|entry| shelved(one, entry, &installed, &here, tongue))
                     .collect()
             })
@@ -368,7 +372,7 @@ pub async fn directory_open(
             crate::native::lang(now.locale.as_deref()),
         )
     };
-    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
+    if !Keyring::at(&cache).has_roots() {
         let bare = shelf("noDirectory", None, community, &cache, tongue);
         return with_own(bare, &app, &session).await;
     }
@@ -383,16 +387,26 @@ pub async fn directory_open(
     with_own(shown, &app, &session).await
 }
 
+// The address answered that there is nothing there, which is not to be offline.
+const ABSENT: &str = "directoryAbsent";
+
+fn absent(status: reqwest::StatusCode) -> bool {
+    matches!(
+        status,
+        reqwest::StatusCode::NOT_FOUND | reqwest::StatusCode::GONE
+    )
+}
+
 fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static str> {
     if !served_from(url) {
         return Err("directoryUrl");
     }
     let client = afar::client_over_https(patience).map_err(|_| "offline")?;
-    let answer = client
-        .get(url)
-        .send()
-        .and_then(reqwest::blocking::Response::error_for_status)
-        .map_err(|_| "offline")?;
+    let answer = client.get(url).send().map_err(|_| "offline")?;
+    if absent(answer.status()) {
+        return Err(ABSENT);
+    }
+    let answer = answer.error_for_status().map_err(|_| "offline")?;
     let mut bytes = Vec::new();
     answer
         .take(most + 1)
@@ -421,6 +435,12 @@ fn refreshed(url: &str, cache: &Path) -> Result<Directory, &'static str> {
 // Held to the print the directory names on every read: a file anyone on this computer can change.
 fn abouts_kept(cache: &Path, named: &abouts::Named) -> Option<Abouts> {
     Abouts::read(&std::fs::read(cache.join(CACHED_ABOUTS)).ok()?, named)
+}
+
+fn abouts_for(id: &str, community: bool, cache: &Path, named: &abouts::Named) -> Option<Abouts> {
+    may_bring(id, community)
+        .then(|| abouts_kept(cache, named))
+        .flatten()
 }
 
 fn taken(bytes: &[u8], cache: &Path, keyring: &mut Keyring) -> Result<Directory, &'static str> {
@@ -457,7 +477,7 @@ pub async fn directory_refresh(
             crate::native::lang(now.locale.as_deref()),
         )
     };
-    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
+    if !Keyring::at(&cache).has_roots() {
         let bare = shelf("noDirectory", None, community, &cache, tongue);
         return with_own(bare, &app, &session).await;
     }
@@ -468,7 +488,15 @@ pub async fn directory_refresh(
         (taken, cache)
     })
     .await?;
-    let (directory, paused) = taken.map_err(Refusal::of)?;
+    let (directory, paused) = match taken {
+        Ok(both) => both,
+        Err(ABSENT) => {
+            let (kept, cache) = elsewhere(move || (cached(&cache), cache)).await?;
+            let bare = shelf("unpublished", kept.as_ref(), community, &cache, tongue);
+            return with_own(bare, &app, &session).await;
+        }
+        Err(code) => return Err(Refusal::of(code)),
+    };
     for record in &paused {
         approved.close(&record.id);
         if let Some(live) = app.try_state::<Live>() {
@@ -479,6 +507,7 @@ pub async fn directory_refresh(
     let shown = Shelf {
         paused: paused
             .iter()
+            .filter(|record| may_bring(&record.id, community))
             .map(|record| super::plugins::name_of(&app, &session, record))
             .collect(),
         ..shelf("ready", Some(&directory), community, &cache, tongue)
@@ -521,9 +550,6 @@ pub async fn plugins_ahead(
         let now = held(&session);
         (super::plugins::community_on(&now), now.paths.plugins())
     };
-    if !COMMUNITY_PLUGINS {
-        return Ok(Vec::new());
-    }
     let (found, directory) = elsewhere(move || {
         // Its signature is checked on every read, so it is read only when something installed came from it.
         let all = super::plugins::installed(&cache);
@@ -553,9 +579,10 @@ pub async fn directory_about(
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Option<String>> {
     use tauri::Manager;
-    let (cache, tongue) = {
+    let (community, cache, tongue) = {
         let now = held(&session);
         (
+            now.config.community_plugins(),
             now.paths.plugins(),
             crate::native::lang(now.locale.as_deref()),
         )
@@ -573,7 +600,7 @@ pub async fn directory_about(
         )
     };
     elsewhere(move || {
-        let long = || abouts_kept(&cache, named.as_ref()?);
+        let long = || abouts_for(&id, community, &cache, named.as_ref()?);
         about_of(&id, tongue, resources.as_deref(), offered.as_ref(), long)
     })
     .await
@@ -636,6 +663,20 @@ fn offered(directory: &Directory, id: &str, here: &Here) -> Option<Result<Releas
     })
 }
 
+// Refused here whatever the window asks for, so no other plugin's bytes are ever fetched with the community off.
+fn picked(browsing: &Browsing, id: &str, community: bool) -> Answer<Result<Release, Looked>> {
+    if !may_bring(id, community) {
+        return Ok(Err(spoken("communityOff")));
+    }
+    browsing
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_ref()
+        .and_then(|directory| offered(directory, id, &Here::now()))
+        .ok_or_else(|| Refusal::of("lookAgain"))
+}
+
 #[tauri::command]
 pub async fn directory_install(
     id: String,
@@ -647,17 +688,7 @@ pub async fn directory_install(
         let now = held(&session);
         (now.config.community_plugins(), now.paths.plugins())
     };
-    if !community && !OFFICIALS.contains(&id.as_str()) {
-        return Ok(spoken("communityOff"));
-    }
-    let release = browsing
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .and_then(|directory| offered(directory, &id, &Here::now()))
-        .ok_or_else(|| Refusal::of("lookAgain"))?;
-    let release = match release {
+    let release = match picked(&browsing, &id, community)? {
         Ok(release) => release,
         Err(refused) => return Ok(refused),
     };
@@ -670,7 +701,7 @@ pub async fn directory_install(
                 let keyring = Keyring::at(&cache);
                 installing(&id, &release, &bytes, &seal, &keyring, community, &cache)
             }
-            Err("offline") => (spoken("notDownloaded"), None),
+            Err("offline" | ABSENT) => (spoken("notDownloaded"), None),
             Err(code) => (spoken(code), None),
         }
     })
