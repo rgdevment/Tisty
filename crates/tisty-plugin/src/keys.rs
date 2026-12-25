@@ -4,6 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::package::is_sha256;
+use crate::reserved;
 use crate::sealed::{Broken, Key, Sealed, worded};
 
 const KEYS: &str = "tisty.plugin.keys.v1";
@@ -23,7 +24,7 @@ pub struct Keys {
     pub until: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub community: Option<Key>,
-    /// Signs what Tisty publishes of its own; until one is named, the community's does.
+    /// Signs what Tisty publishes of its own, and nothing else; with none named, nobody's seal makes one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub officials: Option<Key>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -112,9 +113,16 @@ impl Keys {
         self.standing(self.community.as_ref(), now)
     }
 
-    #[cfg(feature = "officials")]
-    pub fn for_officials(&self, now: u64) -> Result<&Key, NoKey> {
-        self.standing(self.officials.as_ref().or(self.community.as_ref()), now)
+    /// The only key whose seal counts for that id: neither of the two ever answers for the other.
+    pub fn key_of(&self, id: &str) -> Option<&Key> {
+        match reserved(id) {
+            true => self.officials.as_ref(),
+            false => self.community.as_ref(),
+        }
+    }
+
+    pub fn for_id(&self, id: &str, now: u64) -> Result<&Key, NoKey> {
+        self.standing(self.key_of(id), now)
     }
 
     fn standing<'a>(&self, key: Option<&'a Key>, now: u64) -> Result<&'a Key, NoKey> {

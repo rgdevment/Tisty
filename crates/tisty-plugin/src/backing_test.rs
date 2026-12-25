@@ -316,3 +316,112 @@ fn a_package_taken_back_is_backed_no_more_and_another_of_the_same_key_goes_on() 
         assert!(holds(provenance, kept, &taking(another.clone())));
     }
 }
+
+// Every kept seal over every list in force: one of Tisty's own opens with no print only by the key that answers for it.
+#[test]
+fn a_kept_seal_of_tistys_own_key_backs_it_until_the_key_or_the_package_is_taken_back() {
+    let brain = package("brainsty", "1.0.0", b"x");
+    let own = |provenance, kept: &Backing, now: &Keys| {
+        let against = Against {
+            roots: Some(&SAMPLES.roots),
+            keys: Some(now),
+            prints: &[],
+        };
+        backs(
+            &record("brainsty", &brain, provenance),
+            &brain,
+            Some(kept),
+            &against,
+        )
+    };
+    let (official, now) = (Provenance::ReviewedToChangeTisty, list("naming-officials"));
+    let kept = backing("naming-officials", "own");
+
+    assert!(own(official, &kept, &now));
+    let run_out = Keys {
+        until: 1,
+        ..now.clone()
+    };
+    assert!(own(official, &kept, &run_out), "it does not run out");
+    assert!(own(
+        official,
+        &backing("officials-rotated", "own-sealed-again"),
+        &list("officials-rotated")
+    ));
+
+    assert!(!own(official, &kept, &list("officials-rotated")), "revoked");
+    let taken_back = Keys {
+        packages: vec![brain.print()],
+        ..now.clone()
+    };
+    assert!(!own(official, &kept, &taken_back), "taken back");
+    for (keys, seal) in [
+        ("list", "own"),
+        ("list", "posing"),
+        ("naming-officials", "posing"),
+        ("naming-officials", "own-listed"),
+        ("naming-officials", "own-far-ahead"),
+        ("naming-officials", "own-later"),
+        ("naming-officials", "own-over-another"),
+        ("naming-officials", "own-sealed-again"),
+        ("not-a-root", "own"),
+    ] {
+        assert!(
+            !own(official, &backing(keys, seal), &now),
+            "{seal} of {keys}"
+        );
+    }
+    for less in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        assert!(!own(less, &kept, &now), "{less:?}");
+    }
+}
+
+#[test]
+fn tistys_own_key_backs_no_plugin_of_the_community() {
+    let kept = backing("naming-officials", "own-over-another");
+    for provenance in [
+        Provenance::Listed,
+        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
+    ] {
+        assert!(!holds(provenance, Some(&kept), &list("naming-officials")));
+    }
+}
+
+#[test]
+fn a_judge_asks_the_kept_seal_only_of_an_official_this_tisty_was_not_built_with() {
+    let home = tempfile::tempdir().unwrap();
+    let brain = package("brainsty", "1.0.0", b"x");
+    let own = record("brainsty", &brain, Provenance::ReviewedToChangeTisty);
+    let judge = || {
+        Judge::with(
+            home.path(),
+            &[("brainsty", "another")],
+            Some(&SAMPLES.roots),
+            Some(sample("naming-officials")),
+        )
+    };
+
+    assert!(!judge().backs(&own, &brain));
+    keep(
+        home.path(),
+        "brainsty",
+        Some(&backing("naming-officials", "own")),
+    )
+    .unwrap();
+    assert!(judge().backs(&own, &brain));
+    let list = home.path().join(keys::KEPT_LIST);
+    std::fs::create_dir(&list).unwrap();
+    assert!(judge().backs(&own, &brain), "a list that does not open");
+    std::fs::remove_dir(&list).unwrap();
+    for damaged in ["", "{", "{}"] {
+        std::fs::write(&list, damaged).unwrap();
+        assert!(judge().backs(&own, &brain), "a damaged list: {damaged}");
+    }
+    std::fs::write(
+        &list,
+        serde_json::to_vec(sample("officials-rotated")).unwrap(),
+    )
+    .unwrap();
+    assert!(!judge().backs(&own, &brain));
+}

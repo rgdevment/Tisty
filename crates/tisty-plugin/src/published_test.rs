@@ -165,7 +165,7 @@ mod bringing {
         fn of(zip: Vec<u8>) -> Self {
             Self {
                 zip: Ok(zip),
-                seal: Ok(seal("posing")),
+                seal: Ok(seal("own")),
                 asked: RefCell::default(),
             }
         }
@@ -207,7 +207,7 @@ mod bringing {
         let (home, release) = (fixed(&zip()), Release::of(zip()));
 
         let pins = release
-            .bring(home.path(), Some(&list("list")), NOW)
+            .bring(home.path(), Some(&list("naming-officials")), NOW)
             .unwrap();
 
         assert_eq!(pins.keys().collect::<Vec<_>>(), ["brainsty"]);
@@ -227,7 +227,7 @@ mod bringing {
         let (home, release) = (fixed(&zip()), Release::of(zip()));
 
         release
-            .bring(home.path(), Some(&list("list")), NOW)
+            .bring(home.path(), Some(&list("naming-officials")), NOW)
             .unwrap();
 
         assert_eq!(
@@ -244,73 +244,65 @@ mod bringing {
         let home = fixed(&zip());
         let other = Release::of(zipped(&files(), CompressionMethod::Deflated));
 
-        let fault = refused(home.path(), &other, &list("list"), NOW);
+        let fault = refused(home.path(), &other, &list("naming-officials"), NOW);
 
         assert!(matches!(fault, Fault::OtherBytes { .. }), "{fault:?}");
     }
 
     #[test]
-    fn a_seal_the_community_key_of_this_tisty_did_not_sign_is_refused() {
-        let mut keys = list("list");
-        keys.community = list("rotated").community;
-        assert_eq!(
-            seal_fault(&Release::of(zip()), &keys, NOW),
-            SealFault::Broken
-        );
-
-        let mut swapped = sample("posing").clone();
+    fn a_seal_no_key_of_the_officials_of_this_tisty_signed_is_refused() {
+        let own = Release::of(zip());
+        let by_the_community = Release {
+            seal: Ok(seal("posing")),
+            ..Release::of(zip())
+        };
+        let mut swapped = sample("own").clone();
         swapped.signature = sample("not-its-own").signature.clone();
-        let release = Release {
+        let swapped = Release {
             seal: Ok(serde_json::to_vec(&swapped).unwrap()),
             ..Release::of(zip())
         };
-        assert_eq!(seal_fault(&release, &list("list"), NOW), SealFault::Broken);
+
+        let naming = list("naming-officials");
+        assert_eq!(
+            seal_fault(&by_the_community, &naming, NOW),
+            SealFault::Broken
+        );
+        assert_eq!(seal_fault(&swapped, &naming, NOW), SealFault::Broken);
+        for release in [&own, &by_the_community] {
+            assert_eq!(
+                seal_fault(release, &list("list"), NOW),
+                SealFault::NoKey,
+                "with none named, the community's key does not stand in for it"
+            );
+        }
     }
 
     #[test]
     fn a_seal_given_with_no_review_is_not_enough_for_an_official() {
-        let home = fixed(&zip());
         let release = Release {
             seal: Ok(seal("own-listed")),
             ..Release::of(zip())
         };
 
-        let fault = refused(home.path(), &release, &list("list"), NOW);
-
-        assert!(
-            matches!(&fault, Fault::NotReviewed(id) if id == "brainsty"),
-            "{fault:?}"
+        assert_eq!(
+            seal_fault(&release, &list("naming-officials"), NOW),
+            SealFault::Reserved
         );
-    }
-
-    #[test]
-    fn once_a_key_of_the_officials_is_named_only_what_it_signs_is_kept() {
-        let keys = list("naming-officials");
-        let by_the_community = Release::of(zip());
-        assert_eq!(seal_fault(&by_the_community, &keys, NOW), SealFault::Broken);
-
-        let own = Release {
-            seal: Ok(seal("own")),
-            ..Release::of(zip())
-        };
-        let home = fixed(&zip());
-        own.bring(home.path(), Some(&keys), NOW).unwrap();
-        assert_eq!(brought(home.path()).unwrap()["brainsty"], files());
-        assert_eq!(seal_fault(&own, &list("list"), NOW), SealFault::Broken);
     }
 
     #[test]
     fn a_revoked_key_an_expired_key_or_a_print_taken_back_vouches_for_no_official() {
         let release = Release::of(zip());
         assert_eq!(
-            seal_fault(&release, &list("rotated"), NOW),
+            seal_fault(&release, &list("officials-rotated"), NOW),
             SealFault::Revoked
         );
         assert_eq!(
-            seal_fault(&release, &list("list"), UNTIL + 1),
+            seal_fault(&release, &list("naming-officials"), UNTIL + 1),
             SealFault::Expired
         );
-        let mut keys = list("list");
+        let mut keys = list("naming-officials");
         keys.packages
             .push(package("brainsty", "1.0.0", b"x").print());
         assert_eq!(seal_fault(&release, &keys, NOW), SealFault::TakenBack);
@@ -324,7 +316,7 @@ mod bringing {
                 ..Release::of(zip())
             };
             assert_eq!(
-                seal_fault(&release, &list("list"), NOW),
+                seal_fault(&release, &list("naming-officials"), NOW),
                 SealFault::Unreadable
             );
         }
@@ -333,7 +325,7 @@ mod bringing {
             seal: Err("it answered 404".to_owned()),
             ..Release::of(zip())
         };
-        let fault = refused(home.path(), &release, &list("list"), NOW);
+        let fault = refused(home.path(), &release, &list("naming-officials"), NOW);
         assert!(
             matches!(&fault, Fault::NotDownloaded { url, .. } if url.ends_with(".seal.json")),
             "{fault:?}"
@@ -345,7 +337,12 @@ mod bringing {
         for (id, version) in [("agents", "1.0.0"), ("brainsty", "1.1.0")] {
             let home = home_of(&pinned(id, version, &sha256(&zip())));
 
-            let fault = refused(home.path(), &Release::of(zip()), &list("list"), NOW);
+            let fault = refused(
+                home.path(),
+                &Release::of(zip()),
+                &list("naming-officials"),
+                NOW,
+            );
 
             assert!(
                 matches!(&fault, Fault::Another { found, .. } if found == "brainsty 1.0.0"),
@@ -362,7 +359,7 @@ mod bringing {
             ..Release::of(zip())
         };
 
-        let fault = refused(home.path(), &release, &list("list"), NOW);
+        let fault = refused(home.path(), &release, &list("naming-officials"), NOW);
 
         assert!(
             matches!(&fault, Fault::NotDownloaded { url, why } if url == ZIP_URL && why == "no route"),
@@ -394,7 +391,7 @@ mod bringing {
     #[test]
     fn what_is_already_brought_and_holds_is_not_downloaded_again() {
         let (home, release) = (fixed(&zip()), Release::of(zip()));
-        let keys = list("list");
+        let keys = list("naming-officials");
         release.bring(home.path(), Some(&keys), NOW).unwrap();
         release.asked.borrow_mut().clear();
 
@@ -406,7 +403,7 @@ mod bringing {
     #[test]
     fn a_kept_zip_altered_on_disk_is_refused_and_brought_again() {
         let (home, release) = (fixed(&zip()), Release::of(zip()));
-        let keys = list("list");
+        let keys = list("naming-officials");
         release.bring(home.path(), Some(&keys), NOW).unwrap();
         put_brought(home.path(), "brainsty-1.0.0.zip", b"altered");
         release.asked.borrow_mut().clear();
@@ -423,11 +420,11 @@ mod bringing {
     fn a_kept_zip_whose_key_was_revoked_since_is_no_longer_there_for_a_build() {
         let (home, release) = (fixed(&zip()), Release::of(zip()));
         release
-            .bring(home.path(), Some(&list("list")), NOW)
+            .bring(home.path(), Some(&list("naming-officials")), NOW)
             .unwrap();
         assert!(brought(home.path()).is_ok());
 
-        refused(home.path(), &release, &list("rotated"), NOW);
+        refused(home.path(), &release, &list("officials-rotated"), NOW);
     }
 
     #[test]
@@ -436,7 +433,7 @@ mod bringing {
         put_brought(home.path(), "brainsty-1.0.0.zip", &zip());
 
         release
-            .bring(home.path(), Some(&list("list")), NOW)
+            .bring(home.path(), Some(&list("naming-officials")), NOW)
             .unwrap();
 
         assert_eq!(release.asked.borrow().len(), 2);
@@ -444,6 +441,6 @@ mod bringing {
             .path()
             .join(BROUGHT)
             .join("brainsty-1.0.0.zip.seal.json");
-        assert_eq!(std::fs::read(kept).unwrap(), seal("posing"));
+        assert_eq!(std::fs::read(kept).unwrap(), seal("own"));
     }
 }

@@ -23,7 +23,7 @@ function treeOf(name) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const found = SHIPPED.flatMap((name) => [...new Set(carried(treeOf(name)))].map((line) => `${name} carries ${line}`));
-  for (const line of found) console.error(`x  ${line}: only tisty-check-plugin writes the contract, and only tisty-officials takes a seal over an official`);
+  for (const line of found) console.error(`x  ${line}: only tisty-check-plugin writes the contract, and only tisty-officials brings the officials a build carries`);
   if (found.length > 0) process.exitCode = 1;
-  else console.log(`ok nothing that writes the contract or takes a seal over an official is in ${SHIPPED.join(" nor ")}`);
+  else console.log(`ok nothing that writes the contract or brings the officials a build carries is in ${SHIPPED.join(" nor ")}`);
 }

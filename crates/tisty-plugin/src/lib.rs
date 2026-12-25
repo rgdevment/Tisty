@@ -293,12 +293,12 @@ impl Admission {
 
 /// Made by Tisty: it wears the mark and needs no switch for the community's, and nothing else follows from it.
 pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
-    came_with_tisty(id, provenance)
+    reserved(id) && provenance == Provenance::ReviewedToChangeTisty
 }
 
-/// One of those the installer carries, which alone share Tisty's process and are told apart when something fails.
+/// One of those the installer carries, whichever version of it is here, which alone share Tisty's process and are told apart when something fails.
 pub(crate) fn came_with_tisty(id: &str, provenance: Provenance) -> bool {
-    reserved(id) && provenance == Provenance::ReviewedToChangeTisty
+    bundled::OFFICIALS.contains(&id) && is_official(id, provenance)
 }
 
 fn names_of<'a>(

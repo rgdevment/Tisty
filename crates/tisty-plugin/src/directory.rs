@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::abouts;
 use crate::archive::LIMITS;
+use crate::bundled::OFFICIALS;
 use crate::classified::{CATEGORIES, MOST_CATEGORIES, keywords_well_formed};
 use crate::guide::TONGUES;
 use crate::keys::{self, Keys, NoKey, Roots};
@@ -447,7 +448,10 @@ fn offered(mut directory: Directory) -> Result<Directory, Fault> {
                 .any(|one| one.id == entry.id && one.reaches(version))
         };
         entry.versions.retain(|one| !gone(&one.version));
-        !entry.versions.is_empty() && !reserved(&entry.id) && !entry.names().any(passes_for_tistys)
+        // The index is signed by the community's key, so it may say where one of Tisty's own is and never what makes it so: that is its seal's.
+        let ours = OFFICIALS.contains(&entry.id.as_str());
+        !entry.versions.is_empty()
+            && (ours || !(reserved(&entry.id) || entry.names().any(passes_for_tistys)))
     });
     directory.withdrawn = withdrawn;
     Ok(directory)

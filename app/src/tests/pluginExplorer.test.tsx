@@ -40,6 +40,7 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
   keywords: ["boards", "Productividad"],
   also: [],
   official: false,
+  carried: false,
   permissions: [
     { id: "store.own", required: true, class: "minimal" },
     { id: "docs.read", required: false, class: "medium" },
@@ -167,7 +168,14 @@ describe("The plugin explorer", () => {
 
   it("offers Tisty's own before there is any directory, installed from the copy that came with it", async () => {
     ipc.install = card;
-    const own = entry({ id: "ideas", name: "Ideas", keywords: [], on: null, official: true });
+    const own = entry({
+      id: "ideas",
+      name: "Ideas",
+      keywords: [],
+      on: null,
+      official: true,
+      carried: true,
+    });
     const { onCard } = await mount(shelf([own], "noDirectory"));
 
     expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
@@ -178,6 +186,20 @@ describe("The plugin explorer", () => {
     await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
     expect(called("plugin_look_own")[0].args).toEqual({ id: "ideas" });
     expect(called("directory_install")).toEqual([]);
+  });
+
+  it("brings one of Tisty's own from the directory when the newer one is there, with the community off", async () => {
+    ipc.install = card;
+    const own = entry({ id: "ideas", name: "Ideas", keywords: [], official: true });
+    const { onCard } = await mount(shelf([own], "ready", false));
+
+    expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
+    await choose("Ideas");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+
+    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    expect(called("directory_install")[0].args).toEqual({ id: "ideas" });
+    expect(called("plugin_look_own")).toEqual([]);
   });
 
   it("says on each card whether it is there or can be installed, and nothing on one that cannot", async () => {

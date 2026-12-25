@@ -1,6 +1,7 @@
 //! An installed plugin as it sits in the cache, read by the window and by the assistant's door alike.
 
 use std::collections::BTreeMap;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::Refusal;
@@ -18,40 +19,47 @@ struct Gathered {
     bytes: u64,
 }
 
-fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
+fn not_a_package() -> io::Error {
+    io::ErrorKind::InvalidData.into()
+}
+
+fn gather(folder: &Path, under: &str, into: &mut Gathered) -> io::Result<()> {
     if under.matches('/').count() >= DEEPEST {
-        return None;
+        return Err(not_a_package());
     }
-    for entry in std::fs::read_dir(folder).ok()? {
-        let entry = entry.ok()?;
-        let name = entry.file_name().into_string().ok()?;
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|_| not_a_package())?;
         let path = if under.is_empty() {
             name
         } else {
             format!("{under}/{name}")
         };
-        let kind = entry.file_type().ok()?;
+        let kind = entry.file_type()?;
         if kind.is_dir() {
             gather(&entry.path(), &path, into)?;
         } else if kind.is_file() {
-            let size = entry.metadata().ok()?.len();
+            let size = entry.metadata()?.len();
             into.bytes += size;
             let over = into.contents.len() >= LIMITS.files
                 || size > LIMITS.file_bytes
                 || into.bytes > LIMITS.total_bytes;
             if over {
-                return None;
+                return Err(not_a_package());
             }
-            let bytes = std::fs::read(entry.path()).ok()?;
+            let bytes = std::fs::read(entry.path())?;
             if bytes.len() as u64 != size {
-                return None;
+                return Err(not_a_package());
             }
             into.contents.insert(path, bytes);
         } else {
-            return None;
+            return Err(not_a_package());
         }
     }
-    Some(())
+    Ok(())
 }
 
 // The id may come from a document or a page, and `con.json` is a device on Windows whatever its folder.
@@ -96,9 +104,13 @@ pub fn keeps_shut(cache: &Path, marks: &Marks, record: &Installed) -> bool {
 
 /// The package a folder holds, read within the limits of an archive.
 pub fn laid(folder: &Path) -> Option<Package> {
+    read(folder).ok()
+}
+
+fn read(folder: &Path) -> io::Result<Package> {
     let mut gathered = Gathered::default();
     gather(folder, "", &mut gathered)?;
-    Package::from_contents(gathered.contents).ok()
+    Package::from_contents(gathered.contents).map_err(|_| not_a_package())
 }
 
 // Its print is taken again from every file.
@@ -123,7 +135,25 @@ pub fn refused(cache: &Path, record: &Installed) -> Option<Refusal> {
 
 /// The package on disk must still be the one approved.
 pub fn package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> {
-    let package = untouched(cache, record)?;
+    as_approved(record, untouched(cache, record)?)
+}
+
+/// As `package`, with an error where the disk did not let it be read now, which says nothing of what it holds.
+pub fn package_now(cache: &Path, record: &Installed) -> io::Result<Option<(Manifest, Package)>> {
+    match read(&cache.join(PACKAGES).join(&record.id)) {
+        Ok(package) => Ok(Some(package)
+            .filter(|one| one.print() == record.print)
+            .and_then(|one| as_approved(record, one))),
+        Err(why) => match why.kind() {
+            io::ErrorKind::InvalidData | io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => {
+                Ok(None)
+            }
+            _ => Err(why),
+        },
+    }
+}
+
+fn as_approved(record: &Installed, package: Package) -> Option<(Manifest, Package)> {
     let manifest = manifest::read_again(package.manifest()).ok()?;
     (manifest.id == record.id).then_some((manifest, package))
 }

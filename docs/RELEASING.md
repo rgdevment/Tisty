@@ -103,6 +103,22 @@ the list the main one signed, which names the community's key and the one of the
 officials. A test holds the list to that root and to the 12 KB it may weigh, so
 one nobody signed or too long never reaches `main`.
 
+Each key answers for its own ids and never stands in for the other:
+
+| | The officials' key | The community's key |
+| :-- | :-- | :-- |
+| The ids kept for Tisty | Only with a seal that says «reviewed» | Never |
+| Any other id | Never | «Listed» or «reviewed» |
+| The index | Never | Signs it: it says where an official is and may pause one, and never makes a package official |
+
+An installed official opens when its sha256 is one this Tisty was built with, or
+when the seal kept beside it holds. A key the list revokes, or a package it takes
+back, closes one that only had its seal, and the next start puts the installer's
+copy in its place. While it opens, no start goes back to an older one. A version
+of one of the five that came by the index is treated as the one in the installer:
+it runs in Tisty's own process and gives no warning of its permissions, so
+whoever holds that key can put code there.
+
 Each version is built with the list and puts it in `release-manifest.json`,
 unless the one there is newer. That file keeps every copy up to date, so the
 list never gets in its way: a release checks that it fits before anything is

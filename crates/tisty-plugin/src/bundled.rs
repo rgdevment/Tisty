@@ -101,8 +101,9 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
             // Other bytes under the same version is a bundle that forgot its bump: said, not kept quiet.
             Err(Refusal::NotNewer(version))
-                if Version::parse(&was.version)
-                    .is_ok_and(|one| one == admission.manifest().version) =>
+                if was.sealed_by.is_none()
+                    && Version::parse(&was.version)
+                        .is_ok_and(|one| one == admission.manifest().version) =>
             {
                 Settled::Refused(Refusal::NotNewer(version))
             }
@@ -116,6 +117,30 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
         // What the person had turned off is not known, so nothing they could have turned off comes back on.
         Before::Lost => laid_down(&admission, &[]),
         Before::Removed => Settled::Declined,
+    }
+}
+
+/// As `settle` over one already here. A copy no newer takes its place only when this Tisty can no longer open it, and then
+/// its version counts for nothing: any copy that opens is better, and what the person allowed it goes on.
+pub fn settle_over(
+    package: &Package,
+    prints: Prints<'_>,
+    was: &Installed,
+    opens: impl FnOnce() -> bool,
+) -> Settled {
+    let settled = settle(package, prints, Before::Installed(was));
+    let kept = settled == Settled::Current && was.sealed_by.is_some();
+    if !kept || was.print == package.print() || opens() {
+        return settled;
+    }
+    settle(package, prints, Before::Installed(&giving_way(was)))
+}
+
+/// One this Tisty can no longer open, as weighed against the installer's copy: older than any, with all the person allowed it.
+pub fn giving_way(was: &Installed) -> Installed {
+    Installed {
+        version: "0.0.0".to_owned(),
+        ..was.clone()
     }
 }
 
