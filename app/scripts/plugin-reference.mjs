@@ -347,9 +347,10 @@ export const referenceOf = ({ api, rules, contract, handlers, words, code }) => 
 
 const referred = ({ types }, name) => [...types.values()].some(({ fields = [] }) => fields.some((field) => field.types.some((type) => type.split(/\W+/).includes(name))));
 
-const MARK = /<!--\s*reference:([\w-]+)\s*-->/g;
+// The paragraph after a mark sends whoever reads the file to the data in the repository, and the site shows the data itself.
+const MARK = /<!--\s*reference:([\w-]+)\s*-->(?:\n\n[^\n#|<][^\n]*\]\(https:\/\/github\.com\/rgment-dev\/Tisty\/[^\n]*(?=\n|$))?/g;
 
-/** A written page with its marks filled. */
+/** A written page with each mark, and the paragraph that stands in for it, replaced by its data. */
 export const markedWith = (text, marks) =>
   text.replace(MARK, (whole, name) => {
     if (!(name in marks)) throw new Error(`the reference has nothing to put in ${whole}`);

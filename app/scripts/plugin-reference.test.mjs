@@ -170,6 +170,9 @@ test("a value is written as TypeScript writes it", () => {
 
 test("a mark of a page is filled, and one of nothing stops the guide", () => {
   assert.equal(markedWith("a\n<!-- reference:errors -->\nb", { errors: "| x |" }), "a\n| x |\nb");
+  const stand = "See [`rules.json`](https://github.com/rgment-dev/Tisty/blob/main/rules.json).";
+  assert.equal(markedWith(`<!-- reference:errors -->\n\n${stand}\n\n## Next`, { errors: "| x |" }), "| x |\n\n## Next");
+  assert.equal(markedWith("<!-- reference:errors -->\n\nAnother paragraph.\n", { errors: "| x |" }), "| x |\n\nAnother paragraph.\n");
   assert.throws(() => markedWith("<!-- reference:other -->", {}), /nothing to put/);
   assert.deepEqual([...handlersIn("// ping\nonAsked();\n\n// share.check\nrun();\n")], [["ping", "onAsked();"], ["share.check", "run();"]]);
 });
