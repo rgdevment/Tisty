@@ -18,6 +18,16 @@ To start, you need Node.js 22.18, Git, Tisty 1.61, Edge or Chrome and basic know
 | Publish it in the directory | [Prepare your plugin](prepare.md) |
 | Look up a call, a permission or an error | [API reference](api.md) |
 
+## Contents
+
+| Part | Pages |
+| :-- | :-- |
+| Start | [Create your first plugin](first-plugin.md) · [How a plugin works](how-it-works.md) · [Rules for plugins](rules.md) |
+| Create | [What a plugin can add](what-it-can-add.md) · [Permissions](permissions.md) · [Communication with Tisty](communication.md) · [Appearance](appearance.md) · [Languages](languages.md) · [Libraries](libraries.md) · [Tests](tests.md) · [Keep the plugin up to date](updates.md) |
+| Publish | [Prepare your plugin](prepare.md) · [Propose your plugin](propose.md) · [Review](review.md) · [New versions and withdrawal](versions.md) |
+| Reference | [API reference](api.md) · [List of permissions](permissions-list.md) · [Errors and limits](errors.md) · [Manifest](manifest.md) · [SDK](sdk.md) · [API changes](changes.md) |
+| For agents | [Create a plugin with an AI agent](with-an-agent.md) |
+
 ## Official plugins
 
 Tisty maintains five plugins with the same API. Their code is public and serves as an example: [Agents](https://github.com/rgment-dev/tisty-plugin-agents), [Brainsty](https://github.com/rgment-dev/tisty-plugin-brainsty), [Diagrams](https://github.com/rgment-dev/tisty-plugin-diagrams), [Diary](https://github.com/rgment-dev/tisty-plugin-diary) and [Ideas](https://github.com/rgment-dev/tisty-plugin-ideas).
