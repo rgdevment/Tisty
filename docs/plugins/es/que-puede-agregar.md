@@ -1,6 +1,6 @@
 # Qué puede agregar un plugin
 
-Un plugin puede agregar una o varias funciones a Tisty. Cada una se declara en `contributes`, dentro de `manifest.json`, y casi todas requieren un permiso.
+Un plugin puede agregar una o varias funciones a Tisty. Cada una se declara en `contributes`, dentro de `manifest.json`, y requiere un permiso. La excepción es el tema, que se declara en `theme` y no requiere ninguno.
 
 ## Elige la función que necesitas
 

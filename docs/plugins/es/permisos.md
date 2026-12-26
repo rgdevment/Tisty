@@ -52,17 +52,19 @@ Los permisos riesgosos y críticos requieren la aprobación de un moderador para
 
 ## Limitar el alcance
 
-Algunos permisos se pueden limitar. Un alcance menor da más confianza a quien instala el plugin.
+Algunos permisos llevan un campo que define su alcance. En unos es opcional y en otros es obligatorio.
 
-| Campo | Limita el permiso a… |
-| :-- | :-- |
-| `list` | Una lista de tareas |
-| `folder` | Una carpeta de documentos |
-| `hosts` | Los sitios indicados. Es obligatorio en `network.fetch`. |
-| `event` | Un tipo de cambio: tareas, documentos, enlaces o sincronización |
-| `kind` | Un tipo de documento |
+| Campo | Limita el permiso a… | Permisos | Obligatorio |
+| :-- | :-- | :-- | :-- |
+| `list` | Una lista de tareas | `tasks.read`, `tasks.write`, `tasks.journal` | No |
+| `folder` | Una carpeta de documentos | `docs.read`, `docs.write` | No |
+| `hosts` | Los sitios indicados | `network.fetch` | Sí |
+| `event` | Un tipo de cambio: `tasks`, `docs`, `links` o `sync` | `events.hear` | Sí |
+| `kind` | Un tipo de documento | `docs.private`, `ui.sheets`, `ui.sheets-others` | Sí |
 
-En `list` y `folder` propones un nombre, y la persona elige la lista o la carpeta real.
+En `list` y `folder` propones un nombre, y la persona elige la lista o la carpeta real. Un alcance menor da más confianza a quien instala el plugin.
+
+Para usar dos alcances del mismo permiso, declara el permiso dos veces. Por ejemplo, `events.hear` con `"event": "tasks"` y otra vez con `"event": "docs"`.
 
 ## Recomendaciones
 

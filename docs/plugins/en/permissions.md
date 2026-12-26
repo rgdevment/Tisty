@@ -52,17 +52,19 @@ Risky and critical permissions require a moderator's approval to publish the plu
 
 ## Limiting the scope
 
-Some permissions can be limited. A smaller scope gives more confidence to whoever installs the plugin.
+Some permissions carry a field that sets their scope. In some it is optional and in others it is mandatory.
 
-| Field | Limits the permission to… |
-| :-- | :-- |
-| `list` | One task list |
-| `folder` | One folder of documents |
-| `hosts` | The sites listed. It is mandatory in `network.fetch`. |
-| `event` | One kind of change: tasks, documents, links or sync |
-| `kind` | One type of document |
+| Field | Limits the permission to… | Permissions | Mandatory |
+| :-- | :-- | :-- | :-- |
+| `list` | One task list | `tasks.read`, `tasks.write`, `tasks.journal` | No |
+| `folder` | One folder of documents | `docs.read`, `docs.write` | No |
+| `hosts` | The sites listed | `network.fetch` | Yes |
+| `event` | One kind of change: `tasks`, `docs`, `links` or `sync` | `events.hear` | Yes |
+| `kind` | One type of document | `docs.private`, `ui.sheets`, `ui.sheets-others` | Yes |
 
-In `list` and `folder` you suggest a name, and the person chooses the real list or folder.
+In `list` and `folder` you suggest a name, and the person chooses the real list or folder. A smaller scope gives more confidence to whoever installs the plugin.
+
+To use two scopes of the same permission, declare the permission twice. For example, `events.hear` with `"event": "tasks"` and again with `"event": "docs"`.
 
 ## Recommendations
 

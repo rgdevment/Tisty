@@ -1,6 +1,6 @@
 # What a plugin can add
 
-A plugin can add one or more features to Tisty. Each one is declared in `contributes`, inside `manifest.json`, and almost all of them require a permission.
+A plugin can add one or more features to Tisty. Each one is declared in `contributes`, inside `manifest.json`, and requires a permission. The exception is the theme, which is declared in `theme` and requires none.
 
 ## Choose the feature you need
 
