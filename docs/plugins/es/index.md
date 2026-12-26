@@ -23,9 +23,10 @@ Para empezar necesitas Node.js 22.18, Git, Tisty 1.61, Edge o Chrome y conocimie
 | Parte | Páginas |
 | :-- | :-- |
 | Empezar | [Crea tu primer plugin](primer-plugin.md) · [Cómo funciona un plugin](como-funciona.md) · [Reglas para los plugins](reglas.md) |
-| Crear | [Qué puede agregar un plugin](que-puede-agregar.md) · [Comunicación con Tisty](comunicacion.md) · [Permisos](permisos.md) · [Apariencia](apariencia.md) · [Idiomas](idiomas.md) · [Pruebas](pruebas.md) · [Librerías](librerias.md) · [Mantener el plugin al día](actualizar.md) · [Crear un plugin con un agente de IA](con-un-agente.md) |
+| Crear | [Qué puede agregar un plugin](que-puede-agregar.md) · [Permisos](permisos.md) · [Comunicación con Tisty](comunicacion.md) · [Apariencia](apariencia.md) · [Idiomas](idiomas.md) · [Librerías](librerias.md) · [Pruebas](pruebas.md) · [Mantener el plugin al día](actualizar.md) |
 | Publicar | [Prepara tu plugin](preparar.md) · [Propón tu plugin](proponer.md) · [Revisión](revision.md) · [Versiones nuevas y retiro](versiones.md) |
-| Referencia | [Referencia de la API](api.md) · [Manifiesto](manifiesto.md) · [Lista de permisos](lista-de-permisos.md) · [Errores y límites](errores.md) · [SDK](sdk.md) · [Cambios de la API](cambios.md) |
+| Referencia | [Referencia de la API](api.md) · [Lista de permisos](lista-de-permisos.md) · [Errores y límites](errores.md) · [Manifiesto](manifiesto.md) · [SDK](sdk.md) · [Cambios de la API](cambios.md) |
+| Para agentes | [Crear un plugin con un agente de IA](con-un-agente.md) |
 
 ## Plugins oficiales
 
