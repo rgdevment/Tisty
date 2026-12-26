@@ -1,0 +1,23 @@
+{
+  "denied": { "is": "A permission or an action of the person is missing. `data.lacks` says which.", "do": "Show which feature is not available. Do not repeat the call automatically." },
+  "missing": { "is": "The item does not exist or the plugin has no access to it. Tisty does not say which of the two it is.", "do": "Refresh the list and discard the id." },
+  "invalid": { "is": "A parameter is missing, unknown or not in the right format. `data.field` says which.", "do": "Correct the plugin's code." },
+  "busy": { "is": "The plugin has too many calls under way or repeated one too soon.", "do": "Wait and try again." },
+  "full": { "is": "A storage limit or a daily limit was reached.", "do": "Tell the person or delete stored data." },
+  "too-big": { "is": "The content or the message exceeds the maximum size.", "do": "Split or reduce the content." },
+  "changed": { "is": "The content changed since it was last read. Nothing was saved.", "do": "Read the content again before saving." },
+  "locked": { "is": "The item is locked, archived or closed.", "do": "Show the person the reason." },
+  "unfit": { "is": "The item exists but does not admit the operation. `data.cause` gives the reason.", "do": "Decide based on `data.cause`." },
+  "behind": { "is": "Another computer may have a newer version, or the content has not been downloaded yet.", "do": "Try again after the sync." },
+  "agents-off": { "is": "The person turned agents off in Settings › Agents. Plugins cannot write tasks either.", "do": "Show the person the reason." },
+  "unapproved": { "is": "The person has not authorized that external file.", "do": "Ask for the authorization with `linked.ask`." },
+  "barred": { "is": "The operating system does not give Tisty access.", "do": "Show the person the reason." },
+  "absent": { "is": "The feature does not exist on this system.", "do": "Hide or disable that feature." },
+  "not-running": { "is": "The item is not running, and Tisty does not start it only to read it.", "do": "Try again when it is running." },
+  "stopped": { "is": "The call was cancelled before it answered, because the interface was closed, the plugin was turned off or a permission was taken back.", "do": "No action is needed." },
+  "timeout": { "is": "The call exceeded its maximum time.", "do": "Before repeating a call that writes, check whether it was saved." },
+  "failed": { "is": "Tisty could not complete the operation.", "do": "Let the person try again." },
+  "unknown": { "is": "The call does not exist in this version of Tisty or is not available in this part of the plugin.", "do": "Check the name and the `tisty` field of the manifest." },
+  "malformed": { "is": "The message is not in the format of a call. It does not happen if you use the SDK.", "do": "Use `call` to make the calls." },
+  "unreadable": { "is": "The message is not valid JSON, and Tisty closes the interface. It does not happen if you use the SDK.", "do": "Use `call` to make the calls." }
+}

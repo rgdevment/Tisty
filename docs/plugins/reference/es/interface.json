@@ -1,0 +1,760 @@
+{
+  "calls": {
+    "block.changed": {
+      "does": "Avisa a la página del bloque de que la persona está modificando su texto, para que actualice el dibujo.",
+      "notes": [
+        "Llega mientras la persona edita el texto del bloque dentro del documento.",
+        "Si la persona termina sin cambiar nada, llega una vez más con el texto guardado."
+      ],
+      "params": {
+        "source": "Texto actual del bloque, todavía sin guardar."
+      }
+    },
+    "block.decided": {
+      "does": "Avisa a la ventana del bloque de lo que decidió la persona sobre un cambio propuesto con `block.propose`.",
+      "notes": [],
+      "params": {
+        "answer": "Resultado de la propuesta.",
+        "source": "Texto del bloque después de la decisión."
+      }
+    },
+    "block.draw": {
+      "does": "Pide a la página de imagen del bloque (`picture` en el manifiesto) que lo dibuje como SVG.",
+      "notes": [
+        "La imagen se usa al imprimir, al exportar a Word o a la web, al compartir con Folio y en el propio documento.",
+        "Si la respuesta no llega a tiempo o no es válida, el bloque se exporta como código.",
+        "Si la página responde con un error, ese bloque queda como código y Tisty le pide el siguiente.",
+        "En el documento, la imagen ocupa el lugar del bloque. La página del bloque se abre cuando la persona llega a él y puede cerrarse cuando deja de usarlo."
+      ],
+      "params": {
+        "dark": "Indica si el dibujo es para una página con fondo oscuro.",
+        "language": "Lenguaje del bloque de código, por ejemplo `mi-plugin:steps`.",
+        "source": "Texto del bloque.",
+        "width": "Ancho disponible, en píxeles."
+      }
+    },
+    "block.get": {
+      "does": "Devuelve el bloque que muestra esta página o que se edita en esta ventana.",
+      "notes": [
+        "En la ventana del bloque, devuelve el último texto que la ventana conoce: el que tenía al abrirse, el último que guardó o el que Tisty encontró al rechazar `block.update` con `changed`.",
+        "Si el documento cambia mientras la ventana está abierta, `block.get` no lo refleja hasta que `block.update` se rechaza con `changed`.",
+        "El siguiente `block.update` reemplaza el texto que devuelve esta llamada."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.blocks`."
+      }
+    },
+    "block.hold": {
+      "does": "Indica a Tisty que la ventana del bloque tiene cambios sin guardar.",
+      "notes": [
+        "Mientras haya cambios sin guardar, Tisty pregunta a la persona antes de cerrar la ventana y antes de salir de la aplicación.",
+        "Si la página se detiene, Tisty avisa a la persona y le permite copiar el último texto pendiente que recibió."
+      ],
+      "params": {
+        "source": "Texto pendiente de guardar, o `null` cuando ya no queda nada pendiente."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.blocks`.",
+        "invalid": "`source` no es un texto ni `null`, o supera el máximo de caracteres."
+      }
+    },
+    "block.open": {
+      "does": "Abre la ventana del bloque, o hace lo mismo que Tisty al pulsar uno de sus propios dibujos.",
+      "notes": [
+        "Requiere un clic o una tecla de la persona dentro del bloque, como máximo un segundo antes. Cada acción permite una sola llamada.",
+        "No la uses cuando la persona pulsa un control propio del bloque, como una casilla.",
+        "Para abrir la ventana desde un botón, omite `clicks`."
+      ],
+      "params": {
+        "clicks": "Número de clics de la persona. Con `1`, el bloque se amplía o, si el documento se está editando, se abre su texto en el mismo lugar. Con `2`, se abre su ventana. Si se omite, se abre la ventana."
+      },
+      "errors": {
+        "denied": "Falta el permiso, o no hubo un clic o una tecla reciente en el bloque que permita la llamada.",
+        "invalid": "`clicks` no es `1` ni `2`.",
+        "stopped": "El bloque ya no está en la página.",
+        "missing": "Se omitió `clicks` y el bloque no tiene una ventana que se pueda abrir desde aquí."
+      }
+    },
+    "block.propose": {
+      "does": "Muestra a la persona un cambio en el bloque. Tisty lo guarda si la persona lo acepta.",
+      "notes": [
+        "La respuesta solo confirma que Tisty recibió la propuesta. La decisión llega después, en `block.decided`.",
+        "Es la forma de cambiar un bloque cuando `block.get` devuelve `asks` como `true`."
+      ],
+      "params": {
+        "source": "Texto que tendría el bloque si la persona acepta."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.blocks`.",
+        "busy": "Otro cambio espera la decisión de la persona o se está guardando.",
+        "invalid": "`source` no es un texto o supera el máximo de caracteres."
+      }
+    },
+    "block.resize": {
+      "does": "Ajusta la altura del bloque a su contenido.",
+      "notes": [
+        "Si la altura está fuera de los límites, se aplica el límite más cercano.",
+        "Si el bloque crece solo una y otra vez, Tisty detiene el crecimiento en la altura alcanzada."
+      ],
+      "params": {
+        "height": "Altura del bloque, en píxeles."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.blocks`.",
+        "invalid": "`height` no es un número."
+      }
+    },
+    "block.setDrawing": {
+      "does": "Entrega a Tisty una imagen del bloque, para que la persona pueda verla ampliada junto con las demás imágenes del documento.",
+      "notes": [
+        "Tisty conserva solo la última imagen y la trata únicamente como imagen.",
+        "A partir de ese momento, si el documento se está editando, un clic en el bloque abre su texto en el mismo lugar."
+      ],
+      "params": {
+        "svg": "Aspecto actual del bloque, como un SVG que indica su tamaño. Con `null`, no hay imagen que ampliar."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.blocks`.",
+        "invalid": "No es un único SVG que indique su tamaño, o es demasiado complejo para dibujarlo. Tisty también descarta la imagen anterior."
+      }
+    },
+    "block.update": {
+      "does": "Guarda el texto del bloque en su documento.",
+      "notes": [
+        "Reemplaza el último texto que el plugin conocía: el que devolvió `block.get` o el último que guardó esta ventana.",
+        "Si el bloque cambió mientras tanto, la llamada se rechaza con `changed` y no se guarda nada. Para reemplazar el texto nuevo, llama antes a `block.get`."
+      ],
+      "params": {
+        "source": "Texto nuevo del bloque."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `blocks.write`.",
+        "unfit": "Este bloque solo admite propuestas. Usa `block.propose`.",
+        "invalid": "`source` no es un texto o supera el máximo de caracteres.",
+        "busy": "Otro cambio espera la decisión de la persona o se está guardando.",
+        "changed": "El bloque tiene ahora otro texto y no se guardó nada.",
+        "failed": "Tisty no pudo guardarlo, por ejemplo, porque el documento está bloqueado o ya no existe. La persona ve el motivo en la ventana."
+      }
+    },
+    "events.changed": {
+      "does": "Avisa al plugin de que algo cambió, en este equipo o en otro.",
+      "notes": [
+        "Indica el resultado final, no cada paso intermedio. Si el plugin aún no responde a un aviso, los siguientes del mismo tipo se reúnen en uno solo.",
+        "Tisty abre la página `index` en segundo plano para dar el aviso. No lo hace si el plugin tiene vistas pero no tiene comandos, `trees`, `awake` ni ofrece compartir: en ese caso, solo se avisa a las vistas abiertas.",
+        "Al abrirse, cada página debe leer sus datos una vez. Después basta con atender los avisos.",
+        "El plugin no recibe avisos de lo que no puede leer. Los de documentos y carpetas llegan solo si cambió alguno que puede leer."
+      ],
+      "params": {
+        "items": "Tareas que cambiaron, entre las que el plugin puede leer. Si `kind` no es `tasks`, llega vacío; una versión posterior puede incluir ahí los cambios de otros tipos.",
+        "kind": "Tipo de elemento que cambió.",
+        "more": "Indica si hubo más cambios de los que se nombran. Si es `true`, vuelve a leer todo lo que muestra el plugin."
+      }
+    },
+    "capture.keep": {
+      "does": "Entrega al plugin el texto que la persona escribió en uno de sus modos de la captura rápida.",
+      "notes": [
+        "Responde `null` solo cuando el texto ya esté guardado: la respuesta confirma a Tisty que no se perderá.",
+        "Con un error o sin respuesta, el texto sigue en la captura y la persona puede enviarlo de nuevo. El mismo texto puede llegar dos veces.",
+        "Si el plugin no tiene comandos, su página se abre cuando la persona elige el modo y se cierra un minuto después de su última respuesta. Lo que no se haya guardado para entonces se pierde."
+      ],
+      "params": {
+        "capture": "Identificador del modo, tal como aparece en `captures` del manifiesto.",
+        "text": "Texto que escribió la persona."
+      },
+      "errors": {
+        "unfit": "El plugin no guardó el texto. Explica el motivo en `data.reason`, en una línea de hasta 200 caracteres: la persona lo lee bajo el nombre del plugin."
+      }
+    },
+    "card.changed": {
+      "does": "Avisa a la tarjeta de un documento de la carpeta de agentes de que debe actualizarse.",
+      "notes": [
+        "Llega cuando cambia alguno de estos valores. También llega, con los mismos valores, cuando cambia el texto del documento o el estado de sus archivos.",
+        "Los valores iniciales llegan en el campo `card` de `hello`, el mensaje con el que empieza la página.",
+        "Cada documento se abre en una página nueva: una tarjeta nunca pasa de un documento a otro."
+      ],
+      "params": {
+        "doc": "Identificador del documento sobre el que está la tarjeta.",
+        "editing": "Indica si la persona está escribiendo en el documento.",
+        "locked": "Indica si el documento está bloqueado o archivado. En ese caso, no se guarda nada de lo que pida la tarjeta.",
+        "rowsAbove": "Indica si Tisty muestra filas propias encima, en un recuadro abierto por abajo que la tarjeta debe continuar: su primer recuadro va sin margen superior ni esquinas superiores redondeadas. Si se omite, no hay filas."
+      }
+    },
+    "card.copyPath": {
+      "does": "Copia al portapapeles la ruta completa de un archivo del documento, para que la persona pueda abrirlo.",
+      "notes": [
+        "Requiere un clic o una tecla de la persona dentro de la tarjeta, como máximo un segundo antes. Cada acción permite una sola llamada.",
+        "El plugin nunca recibe la ruta completa. Donde el plugin ve `{home}`, Tisty copia la carpeta personal real."
+      ],
+      "params": {
+        "kind": "Tipo de elemento al que pertenece la ruta.",
+        "path": "Archivo cuya ruta se copia, tal como lo devuelve `agents.get` en `path`."
+      },
+      "errors": {
+        "denied": "Falta uno de los dos permisos, la página no es una tarjeta, o no hubo un clic o una tecla reciente de la persona.",
+        "missing": "El documento no tiene ese archivo.",
+        "invalid": "`kind` no es uno de los valores admitidos, o `path` no es un texto.",
+        "failed": "No se pudo copiar al portapapeles."
+      }
+    },
+    "card.openMenu": {
+      "does": "Abre el menú de Tisty para un archivo del documento, desde el que la persona puede pausarlo o reanudarlo.",
+      "notes": [
+        "Requiere un clic o una tecla de la persona dentro de la tarjeta, como máximo un segundo antes. Cada acción permite una sola llamada.",
+        "Tisty dibuja el menú, muestra el nombre del archivo y ejecuta lo que la persona elija. El menú nunca se abre fuera de la tarjeta.",
+        "La respuesta es siempre la misma: no indica qué eligió la persona ni si había opciones disponibles."
+      ],
+      "params": {
+        "kind": "Tipo de elemento al que corresponde el menú.",
+        "path": "Archivo al que corresponde el menú, tal como lo devuelve `agents.get` en `path`.",
+        "x": "Distancia desde el borde izquierdo de la página hasta el menú, en píxeles. Por ejemplo, la posición del botón pulsado.",
+        "y": "Distancia desde el borde superior de la página hasta el menú, en píxeles."
+      },
+      "errors": {
+        "denied": "El plugin no puede mostrar una tarjeta, o no hubo un clic o una tecla reciente de la persona.",
+        "missing": "El documento no tiene ese archivo.",
+        "invalid": "`kind` no es uno de los valores admitidos, `path` no es un texto, o `x` o `y` no son números."
+      }
+    },
+    "card.resize": {
+      "does": "Indica la altura de la tarjeta del plugin sobre un documento.",
+      "notes": [
+        "Llámala después de dibujar la tarjeta y después de cada `card.changed`.",
+        "Mide la altura en cuanto termines de dibujar. No esperes un aviso de cambio de tamaño: el navegador ralentiza las páginas sin altura.",
+        "Tisty recuerda la altura de cada documento y la usa al volver a abrirlo."
+      ],
+      "params": {
+        "height": "Altura del contenido de la tarjeta, en píxeles. Con `0`, la tarjeta no ocupa espacio; úsalo cuando no haya nada que mostrar."
+      },
+      "errors": {
+        "denied": "El plugin no puede mostrar una tarjeta, o la página no es una tarjeta.",
+        "invalid": "`height` no es un número."
+      }
+    },
+    "command.run": {
+      "does": "Pide al plugin que ejecute uno de sus comandos, elegido por la persona.",
+      "notes": [
+        "Responde cuando el comando haya terminado: con `null`, o con `CommandDone` si abrió un menú.",
+        "Si el comando falla, Tisty avisa a la persona de que el plugin no lo completó. No muestra ningún texto del plugin.",
+        "Si falló porque Tisty rechazó una llamada, responde con el código y el mensaje de ese rechazo. Tisty le explica el motivo a la persona con sus propias palabras.",
+        "Mientras el comando se ejecuta, el plugin puede hacer las llamadas que requieren un clic de la persona para abrir o pedir algo."
+      ],
+      "params": {
+        "command": "Identificador del comando, tal como aparece en el manifiesto.",
+        "choice": "Valor de la opción que la persona eligió en el botón + de una sección de `tree.show`.",
+        "doc": "Identificador del documento sobre el que se ejecuta o, si se eligió en la paleta, del que la persona estaba leyendo. Llega solo si el plugin puede leerlo.",
+        "folder": "Identificador de la carpeta sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "left": "Distancia en píxeles desde el borde izquierdo de la página hasta el botón del comando. Llega solo a la ventana de un bloque, con los botones que abren un menú.",
+        "list": "Identificador de la lista sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "task": "Identificador de la tarea sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "view": "Identificador de la vista del plugin, si el comando se eligió en el menú de su entrada en la barra lateral."
+      },
+      "errors": {
+        "failed": "El plugin no pudo completar el comando."
+      }
+    },
+    "look.changed": {
+      "does": "Avisa al plugin de que cambiaron los colores o el idioma de Tisty.",
+      "notes": [
+        "Los valores iniciales llegan en el campo `look` de `hello`, el mensaje con el que empieza cada página, con la misma estructura."
+      ],
+      "params": {
+        "block": "Color de fondo de un bloque lateral. Puede ser translúcido. Ningún tema lo modifica.",
+        "dark": "Indica si Tisty usa colores oscuros. Declara `color-scheme` en la página para que se vea el fondo de Tisty: sin esa declaración, la página aparece con fondo blanco en el modo oscuro.",
+        "hues": "Colores que puede tener una carpeta o una lista.",
+        "language": "Idioma de Tisty: `en`, `es` o `fr`.",
+        "lift": "Sombra de los elementos flotantes, en formato CSS.",
+        "onAccent": "Color del texto sobre el color de acento. Ningún tema lo modifica.",
+        "shade": "Sombra de los elementos apoyados en la página, en formato CSS.",
+        "theme": "Colores actuales de Tisty.",
+        "urgent": "Color de lo que está atrasado.",
+        "size": "Tamaño del texto que rodea la página, en píxeles. Para un bloque, es el del documento; para las demás páginas, el de la ventana."
+      }
+    },
+    "share.check": {
+      "does": "Pregunta al plugin si un documento compartido sigue disponible.",
+      "notes": [
+        "Es solo una consulta: el plugin no debe modificar nada."
+      ],
+      "params": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      },
+      "errors": {
+        "busy": "El servicio pide esperar. `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "absent": "El servicio no está disponible. `data.untilAt` puede indicar cuándo intentarlo de nuevo."
+      }
+    },
+    "share.create": {
+      "does": "Pide al plugin que comparta un documento y devuelva su enlace.",
+      "notes": [
+        "Llega después de que la persona elige el plugin en el diálogo Compartir y lee qué información se envía.",
+        "El texto llega sin cifrar por Tisty.",
+        "Si la persona vuelve a enviar un documento ya compartido, `share` indica cuál se reemplaza."
+      ],
+      "params": {
+        "doc": "Identificador del documento, tal como lo devuelve `docs.list`.",
+        "text": "Contenido del documento en Markdown, sin cifrar por Tisty.",
+        "title": "Título del documento.",
+        "share": "Identificador del documento compartido que se reemplaza. Llega solo si el plugin ya había compartido este documento.",
+        "ttlDays": "Número de días que la persona quiere mantenerlo compartido. Si se omite, lo decide el plugin."
+      },
+      "errors": {
+        "too-big": "El documento supera el tamaño que admite el servicio.",
+        "full": "Se alcanzó un límite del servicio. `data.kind` indica cuál, y `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "busy": "El servicio pide esperar. `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "absent": "El servicio no está disponible. `data.untilAt` puede indicar cuándo intentarlo de nuevo."
+      }
+    },
+    "share.delete": {
+      "does": "Pide al plugin que deje de compartir un documento, para que su enlace no abra nada.",
+      "notes": [
+        "Responde solo cuando el servicio haya dejado de compartirlo, porque Tisty olvida entonces el documento compartido. Si no fue posible, rechaza la llamada con `busy`.",
+        "Si el servicio ya no tiene el documento, responde como si se hubiera completado.",
+        "La llamada llega aunque el plugin haya perdido el acceso a sus sitios. En ese caso, `network.fetch` se rechaza con `denied`."
+      ],
+      "params": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      },
+      "errors": {
+        "busy": "No se pudo dejar de compartir, o el servicio pide esperar. `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "absent": "El servicio no está disponible. `data.untilAt` puede indicar cuándo intentarlo de nuevo."
+      }
+    },
+    "share.renew": {
+      "does": "Pide al plugin que prolongue el tiempo durante el que un documento está compartido.",
+      "notes": [
+        "Tisty no vuelve a enviar el contenido del documento."
+      ],
+      "params": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      },
+      "errors": {
+        "full": "Se alcanzó un límite del servicio. `data.kind` indica cuál, y `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "busy": "El servicio pide esperar. `data.untilAt` puede indicar cuándo intentarlo de nuevo.",
+        "absent": "El servicio no está disponible. `data.untilAt` puede indicar cuándo intentarlo de nuevo."
+      }
+    },
+    "sheet.changed": {
+      "does": "Avisa a la hoja de que debe actualizar lo que muestra de su documento.",
+      "notes": [
+        "Llega cuando cambia alguno de estos valores. También llega, con los mismos valores, cuando cambia el contenido del documento: vuelve a leerlo con `docs.get`.",
+        "Los valores iniciales llegan en el campo `sheet` de `hello`, el mensaje con el que empieza la página."
+      ],
+      "params": {
+        "doc": "Identificador del documento, o `null` si es un día bloqueado o archivado. En ese caso, Tisty muestra ese día debajo de la hoja, que solo sirve para escribir en el día de hoy.",
+        "pageOfTitle": "Título del documento al que pertenece esta página. Es `null` si no pertenece a ninguno o si el plugin no puede leerlo.",
+        "title": "Título del documento, o `null` si no tiene título o si `doc` es `null`.",
+        "today": "Fecha de hoy en el equipo de la persona, por ejemplo `2026-10-04`.",
+        "writable": "Indica si el plugin puede escribir ahora en el documento. En una hoja organizada por días, indica si se puede escribir en el día de hoy, sea cual sea el día que se muestra."
+      }
+    },
+    "sheet.hold": {
+      "does": "Entrega a Tisty el texto que la hoja aún no ha guardado, para que lo guarde si la página se cierra.",
+      "notes": [
+        "Está disponible solo en las hojas que dibujan el documento completo, con `layout` igual a `own`.",
+        "Llámala en cada cambio, antes de `docs.update`, y con `null` cuando no quede nada pendiente.",
+        "Si la página se cierra antes de que termine `docs.update`, Tisty guarda el texto con las mismas reglas. Si no puede guardarlo, lo conserva para la persona."
+      ],
+      "params": {
+        "text": "Texto completo del documento, tal como lo guardaría el plugin, o `null` cuando no quede nada pendiente."
+      },
+      "errors": {
+        "denied": "El plugin no puede mostrar esta hoja.",
+        "locked": "No se puede escribir en el documento en este momento.",
+        "invalid": "Falta `text`, o no es un texto ni `null`.",
+        "too-big": "El texto supera el máximo de caracteres."
+      }
+    },
+    "sheet.resize": {
+      "does": "Ajusta la altura de la hoja a su contenido.",
+      "notes": [
+        "Está disponible solo en las hojas organizadas por días, con `layout` igual a `days`.",
+        "Si la altura está fuera de los límites, se aplica el límite más cercano. Si la hoja crece sola una y otra vez, Tisty detiene el crecimiento en la altura alcanzada.",
+        "Tisty usa la última altura la próxima vez que abre la hoja."
+      ],
+      "params": {
+        "height": "Altura de la hoja, en píxeles."
+      },
+      "errors": {
+        "denied": "El plugin no puede mostrar esta hoja.",
+        "invalid": "`height` no es un número."
+      }
+    },
+    "tree.show": {
+      "does": "Define las filas que muestra la carpeta de agentes en la barra lateral.",
+      "notes": [
+        "Tisty dibuja las filas con los textos del manifiesto. El plugin solo envía los nombres de agentes y de skills, y los de las opciones del botón +.",
+        "Una fila que nombra algo que el plugin no puede leer, o que está fuera de la carpeta, se omite sin dar error. Los documentos que ninguna fila nombra aparecen al final, para que no quede ninguno oculto.",
+        "Tisty guarda las últimas filas en este equipo y las muestra al abrirse, hasta que el plugin se desactiva, se elimina o se actualiza.",
+        "Solo un plugin muestra la carpeta a la vez: el oficial de Tisty, u otro si la persona lo eligió."
+      ],
+      "params": {
+        "rows": "Todas las filas. Cada llamada reemplaza por completo las de la anterior.",
+        "tree": "Identificador que tienen estas filas en `trees` del manifiesto."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.trees`.",
+        "missing": "El manifiesto no declara ese identificador en `trees`.",
+        "invalid": "Una fila usa algo que el manifiesto no declara, un documento o una carpeta aparece dos veces, o un nombre no cabe en una línea.",
+        "too-big": "Hay demasiadas filas o niveles, o los datos ocupan demasiado.",
+        "busy": "Se hicieron demasiadas llamadas en un segundo."
+      }
+    }
+  },
+  "types": {
+    "BlockChangedArgs": {
+      "is": "Parámetros de `block.changed`.",
+      "fields": {
+        "source": "Texto actual del bloque, todavía sin guardar."
+      }
+    },
+    "BlockAnswer": {
+      "is": "Resultado de un cambio propuesto en un bloque.",
+      "values": {
+        "done": "La persona aceptó el cambio y se guardó.",
+        "declined": "La persona rechazó el cambio.",
+        "failed": "La persona aceptó el cambio, pero no se pudo guardar. Tisty le mostró el motivo."
+      }
+    },
+    "BlockDecidedArgs": {
+      "is": "Parámetros de `block.decided`.",
+      "fields": {
+        "answer": "Resultado de la propuesta.",
+        "source": "Texto del bloque después de la decisión."
+      }
+    },
+    "Drawing": {
+      "is": "Imagen de un bloque, para los lugares donde no se ejecuta su página.",
+      "fields": {
+        "above": "Espacio que el bloque deja sobre el dibujo en el documento, en píxeles, para que la imagen quede en la misma posición. No se aplica en papel ni en la web.",
+        "letters": "Ancho del dibujo en `em`, para que su texto tenga el mismo tamaño que el de la página en papel y en la web. Un dibujo que lo indica puede ocupar varias hojas al imprimir.",
+        "svg": "Un único SVG que indica su tamaño en `viewBox` o en píxeles y no depende de recursos externos. Tisty elimina el atributo `style` del elemento raíz.",
+        "whole": "Indica si el dibujo debe verse completo, como un gráfico. Si es `true`, la web lo reduce cuando no cabe a lo ancho; si no, permite desplazarlo. Requiere `letters`."
+      }
+    },
+    "BlockDrawArgs": {
+      "is": "Parámetros de `block.draw`.",
+      "fields": {
+        "dark": "Indica si el dibujo es para una página con fondo oscuro.",
+        "language": "Lenguaje del bloque de código, por ejemplo `mi-plugin:steps`.",
+        "source": "Texto del bloque.",
+        "width": "Ancho disponible, en píxeles."
+      }
+    },
+    "BlockSaid": {
+      "is": "Un bloque y su texto.",
+      "fields": {
+        "asks": "Indica si el plugin no puede guardar cambios por sí mismo, como en un documento de un agente. Si es `true`, `block.update` se rechaza y hay que usar `block.propose`. Llega solo en la ventana del bloque.",
+        "language": "Lenguaje del bloque de código, por ejemplo `mi-plugin:steps`.",
+        "opens": "Indica si el bloque tiene una ventana que se puede abrir desde aquí. Llega solo en la página del bloque dentro de un documento.",
+        "source": "Texto del bloque."
+      }
+    },
+    "BlockGetArgs": {
+      "is": "`block.get` no recibe parámetros."
+    },
+    "BlockHoldArgs": {
+      "is": "Parámetros de `block.hold`.",
+      "fields": {
+        "source": "Texto pendiente de guardar, o `null` cuando ya no queda nada pendiente."
+      }
+    },
+    "BlockOpenArgs": {
+      "is": "Parámetros de `block.open`.",
+      "fields": {
+        "clicks": "Número de clics de la persona. Con `1`, el bloque se amplía o, si el documento se está editando, se abre su texto en el mismo lugar. Con `2`, se abre su ventana. Si se omite, se abre la ventana."
+      }
+    },
+    "BlockProposeArgs": {
+      "is": "Parámetros de `block.propose`.",
+      "fields": {
+        "source": "Texto que tendría el bloque si la persona acepta."
+      }
+    },
+    "BlockResizeArgs": {
+      "is": "Parámetros de `block.resize`.",
+      "fields": {
+        "height": "Altura del bloque, en píxeles."
+      }
+    },
+    "BlockSetDrawingArgs": {
+      "is": "Parámetros de `block.setDrawing`.",
+      "fields": {
+        "svg": "Aspecto actual del bloque, como un SVG que indica su tamaño. Con `null`, no hay imagen que ampliar."
+      }
+    },
+    "BlockUpdateArgs": {
+      "is": "Parámetros de `block.update`.",
+      "fields": {
+        "source": "Texto nuevo del bloque."
+      }
+    },
+    "TaskChange": {
+      "is": "Una tarea que cambió.",
+      "fields": {
+        "change": "Cambio que tuvo la tarea.",
+        "id": "Identificador de la tarea."
+      }
+    },
+    "Became": {
+      "is": "Cambio que tuvo una tarea, al comparar su estado anterior con el actual.",
+      "values": {
+        "created": "Hay una tarea nueva que el plugin puede leer.",
+        "changed": "Cambió algún dato de la tarea. Hay que volver a leerla.",
+        "closed": "La tarea se completó.",
+        "reopened": "La tarea volvió a abrirse.",
+        "removed": "La tarea se eliminó, se ocultó, se descartó o quedó fuera de lo que el plugin puede leer. Tisty no indica cuál de estos casos ocurrió."
+      }
+    },
+    "EventKind": {
+      "is": "Tipos de cambios sobre los que un plugin puede recibir avisos.",
+      "values": {
+        "tasks": "Las tareas, con sus pasos, notas y registros, y las listas.",
+        "docs": "Los documentos y las carpetas.",
+        "links": "Los enlaces entre elementos.",
+        "sync": "Una sincronización trajo cambios, o la persona permitió o impidió el acceso de los agentes de IA a Tisty. `agents.check` indica ese acceso en `doorOpen`."
+      }
+    },
+    "EventsChangedArgs": {
+      "is": "Parámetros de `events.changed`.",
+      "fields": {
+        "items": "Tareas que cambiaron, entre las que el plugin puede leer. Si `kind` no es `tasks`, llega vacío; una versión posterior puede incluir ahí los cambios de otros tipos.",
+        "kind": "Tipo de elemento que cambió.",
+        "more": "Indica si hubo más cambios de los que se nombran. Si es `true`, vuelve a leer todo lo que muestra el plugin."
+      }
+    },
+    "CaptureKeepArgs": {
+      "is": "Parámetros de `capture.keep`.",
+      "fields": {
+        "capture": "Identificador del modo, tal como aparece en `captures` del manifiesto.",
+        "text": "Texto que escribió la persona."
+      }
+    },
+    "CardChangedArgs": {
+      "is": "Parámetros de `card.changed`. También llegan en el campo `card` de `hello`.",
+      "fields": {
+        "doc": "Identificador del documento sobre el que está la tarjeta.",
+        "editing": "Indica si la persona está escribiendo en el documento.",
+        "locked": "Indica si el documento está bloqueado o archivado. En ese caso, no se guarda nada de lo que pida la tarjeta.",
+        "rowsAbove": "Indica si Tisty muestra filas propias encima, en un recuadro abierto por abajo que la tarjeta debe continuar: su primer recuadro va sin margen superior ni esquinas superiores redondeadas. Si se omite, no hay filas."
+      }
+    },
+    "CardThing": {
+      "is": "Tipo de elemento al que se refiere una tarjeta.",
+      "values": {
+        "agent-place": "Un archivo de un documento de la carpeta de agentes, identificado por el `path` que devuelve `agents.get`."
+      }
+    },
+    "CardCopyPathArgs": {
+      "is": "Parámetros de `card.copyPath`.",
+      "fields": {
+        "kind": "Tipo de elemento al que pertenece la ruta.",
+        "path": "Archivo cuya ruta se copia, tal como lo devuelve `agents.get` en `path`."
+      }
+    },
+    "CardOpenMenuArgs": {
+      "is": "Parámetros de `card.openMenu`.",
+      "fields": {
+        "kind": "Tipo de elemento al que corresponde el menú.",
+        "path": "Archivo al que corresponde el menú, tal como lo devuelve `agents.get` en `path`.",
+        "x": "Distancia desde el borde izquierdo de la página hasta el menú, en píxeles. Por ejemplo, la posición del botón pulsado.",
+        "y": "Distancia desde el borde superior de la página hasta el menú, en píxeles."
+      }
+    },
+    "CardResizeArgs": {
+      "is": "Parámetros de `card.resize`.",
+      "fields": {
+        "height": "Altura del contenido de la tarjeta, en píxeles. Con `0`, la tarjeta no ocupa espacio; úsalo cuando no haya nada que mostrar."
+      }
+    },
+    "CommandDone": {
+      "is": "Respuesta de un comando que abrió un menú.",
+      "fields": {
+        "back": "Indica si el foco del teclado vuelve al botón que abrió el menú. Tisty lo tiene en cuenta solo en la ventana de un bloque, con los botones de su barra que abren un menú."
+      }
+    },
+    "CommandRunArgs": {
+      "is": "Parámetros de `command.run`.",
+      "fields": {
+        "choice": "Valor de la opción que la persona eligió en el botón + de una sección de `tree.show`.",
+        "command": "Identificador del comando, tal como aparece en el manifiesto.",
+        "doc": "Identificador del documento sobre el que se ejecuta o, si se eligió en la paleta, del que la persona estaba leyendo. Llega solo si el plugin puede leerlo.",
+        "folder": "Identificador de la carpeta sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "left": "Distancia en píxeles desde el borde izquierdo de la página hasta el botón del comando. Llega solo a la ventana de un bloque, con los botones que abren un menú.",
+        "list": "Identificador de la lista sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "task": "Identificador de la tarea sobre la que se ejecuta. Llega solo si el plugin puede leerla.",
+        "view": "Identificador de la vista del plugin, si el comando se eligió en el menú de su entrada en la barra lateral."
+      }
+    },
+    "Hues": {
+      "is": "Colores que puede tener una carpeta o una lista, en formato CSS.",
+      "fields": {
+        "amber": "Ámbar.",
+        "blue": "Azul.",
+        "brown": "Marrón.",
+        "coral": "Coral. Está reservado para la carpeta de agentes.",
+        "gray": "Gris.",
+        "green": "Verde.",
+        "indigo": "Índigo.",
+        "orange": "Naranja.",
+        "pink": "Rosa.",
+        "purple": "Morado.",
+        "red": "Rojo.",
+        "teal": "Verde azulado."
+      }
+    },
+    "Theme": {
+      "is": "Colores actuales de Tisty, en formato CSS.",
+      "fields": {
+        "accent": "Color de los elementos que se pueden pulsar y de los seleccionados.",
+        "accent-soft": "Fondo de los elementos seleccionados.",
+        "active": "Fondo de un elemento mientras se pulsa.",
+        "bg": "Fondo general de la ventana.",
+        "desk": "Fondo que rodea la hoja de un documento.",
+        "faint": "Texto muy tenue.",
+        "hair": "Línea más fina.",
+        "hover": "Fondo del elemento que está bajo el puntero.",
+        "ink": "Texto principal.",
+        "line": "Línea que separa dos elementos.",
+        "panel": "Fondo de los paneles que flotan sobre la página.",
+        "rail": "Fondo de la barra lateral.",
+        "sheet": "Fondo de la hoja de un documento.",
+        "soft": "Texto secundario."
+      }
+    },
+    "LookChangedArgs": {
+      "is": "Parámetros de `look.changed`. También llegan en el campo `look` de `hello`.",
+      "fields": {
+        "block": "Color de fondo de un bloque lateral. Puede ser translúcido. Ningún tema lo modifica.",
+        "dark": "Indica si Tisty usa colores oscuros. Declara `color-scheme` en la página para que se vea el fondo de Tisty: sin esa declaración, la página aparece con fondo blanco en el modo oscuro.",
+        "hues": "Colores que puede tener una carpeta o una lista.",
+        "language": "Idioma de Tisty: `en`, `es` o `fr`.",
+        "lift": "Sombra de los elementos flotantes, en formato CSS.",
+        "onAccent": "Color del texto sobre el color de acento. Ningún tema lo modifica.",
+        "shade": "Sombra de los elementos apoyados en la página, en formato CSS.",
+        "size": "Tamaño del texto que rodea la página, en píxeles. Para un bloque, es el del documento; para las demás páginas, el de la ventana.",
+        "theme": "Colores actuales de Tisty.",
+        "urgent": "Color de lo que está atrasado."
+      }
+    },
+    "ShareStanding": {
+      "is": "Estado de un documento compartido.",
+      "fields": {
+        "live": "Indica si el enlace todavía abre el documento."
+      }
+    },
+    "ShareCheckArgs": {
+      "is": "Parámetros de `share.check`.",
+      "fields": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      }
+    },
+    "ShareMade": {
+      "is": "Documento que el plugin acaba de compartir.",
+      "fields": {
+        "link": "Dirección `https`, sin puerto ni usuario, en un sitio aprobado para `network.fetch`. Tisty rechaza cualquier otra.",
+        "share": "Identificador que el plugin asigna al documento compartido. Tisty lo envía en las demás llamadas de `share`."
+      }
+    },
+    "ShareCreateArgs": {
+      "is": "Parámetros de `share.create`.",
+      "fields": {
+        "doc": "Identificador del documento, tal como lo devuelve `docs.list`.",
+        "share": "Identificador del documento compartido que se reemplaza. Llega solo si el plugin ya había compartido este documento.",
+        "text": "Contenido del documento en Markdown, sin cifrar por Tisty.",
+        "title": "Título del documento.",
+        "ttlDays": "Número de días que la persona quiere mantenerlo compartido. Si se omite, lo decide el plugin."
+      }
+    },
+    "ShareDeleteArgs": {
+      "is": "Parámetros de `share.delete`.",
+      "fields": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      }
+    },
+    "ShareRenewed": {
+      "is": "Enlace de un documento compartido después de renovarlo.",
+      "fields": {
+        "link": "Dirección actual del documento. Debe cumplir las mismas condiciones que el `link` de `share.create`."
+      }
+    },
+    "ShareRenewArgs": {
+      "is": "Parámetros de `share.renew`.",
+      "fields": {
+        "share": "Identificador que el plugin asignó al documento compartido."
+      }
+    },
+    "SheetChangedArgs": {
+      "is": "Parámetros de `sheet.changed`. También llegan en el campo `sheet` de `hello`.",
+      "fields": {
+        "doc": "Identificador del documento, o `null` si es un día bloqueado o archivado. En ese caso, Tisty muestra ese día debajo de la hoja, que solo sirve para escribir en el día de hoy.",
+        "pageOfTitle": "Título del documento al que pertenece esta página. Es `null` si no pertenece a ninguno o si el plugin no puede leerlo.",
+        "title": "Título del documento, o `null` si no tiene título o si `doc` es `null`.",
+        "today": "Fecha de hoy en el equipo de la persona, por ejemplo `2026-10-04`.",
+        "writable": "Indica si el plugin puede escribir ahora en el documento. En una hoja organizada por días, indica si se puede escribir en el día de hoy, sea cual sea el día que se muestra."
+      }
+    },
+    "SheetHoldArgs": {
+      "is": "Parámetros de `sheet.hold`.",
+      "fields": {
+        "text": "Texto completo del documento, tal como lo guardaría el plugin, o `null` cuando no quede nada pendiente."
+      }
+    },
+    "SheetResizeArgs": {
+      "is": "Parámetros de `sheet.resize`.",
+      "fields": {
+        "height": "Altura de la hoja, en píxeles."
+      }
+    },
+    "TreeRow": {
+      "is": "Una fila de la barra lateral, dibujada por Tisty. `kind` indica de qué tipo es y qué campos admite.",
+      "fields": {
+        "add": "Botón + de la sección. Solo en filas `section`.",
+        "id": "En `section`, identificador de una sección declarada en el manifiesto, sin repetirla en el mismo nivel. En `folder` y `doc`, identificador de una carpeta o un documento de la carpeta de agentes, una sola vez en todas las filas.",
+        "kind": "Tipo de fila: `section`, una sección del manifiesto; `folder`, una subcarpeta; `group`, varios documentos bajo el nombre de un agente o de una skill; `doc`, un documento; `tisty`, una fila que Tisty gestiona por su cuenta.",
+        "rows": "Filas que contiene. En `folder`, lo que la carpeta contiene y no se nombra aparece después, dibujado por Tisty.",
+        "name": "Nombre de un agente o de una skill, en una línea. Si el grupo reúne los archivos de una sola skill, se puede plegar. Solo en filas `group`.",
+        "note": "Texto breve a la derecha del documento. Solo en filas `doc`.",
+        "state": "Identificador de un estado declarado en el manifiesto. Si el documento cambia, Tisty lo muestra como no confirmado hasta la siguiente llamada a `tree.show`. Solo en filas `doc`.",
+        "row": "Fila propia de Tisty que se muestra, sin repetirla en el mismo nivel. Solo en filas `tisty`."
+      }
+    },
+    "TreeAdd": {
+      "is": "Botón + de una sección, que ejecuta un comando del plugin.",
+      "fields": {
+        "action": "Identificador de una acción declarada en `trees`, en el manifiesto.",
+        "choices": "Opciones del menú del botón +, sin valores repetidos. Si hay una sola, se usa directamente, sin mostrar el menú."
+      }
+    },
+    "TreeChoice": {
+      "is": "Una opción del botón + de una sección.",
+      "fields": {
+        "name": "Texto que lee la persona.",
+        "value": "Valor que recibe el comando en `choice`."
+      }
+    },
+    "TreeNote": {
+      "is": "Texto breve a la derecha de un documento.",
+      "fields": {
+        "id": "Identificador de una nota declarada en `trees`, en el manifiesto.",
+        "name": "Texto que reemplaza a `{name}` en la nota. Es obligatorio si la nota contiene `{name}`, y no se admite si no lo contiene."
+      }
+    },
+    "TistyRow": {
+      "is": "Filas de la carpeta de agentes que Tisty dibuja por su cuenta.",
+      "values": {
+        "skill-readers": "Pregunta a la persona si Tisty debe escribir sus skills también en la carpeta de otro agente que las lee.",
+        "skills-short": "Skills que no llegan a algunos agentes.",
+        "skills-unused": "Línea que filtra la sección para mostrar solo las skills sin uso reciente.",
+        "tisty-own": "Sección con las skills y los hooks propios de Tisty."
+      }
+    },
+    "TreeShowArgs": {
+      "is": "Parámetros de `tree.show`.",
+      "fields": {
+        "rows": "Todas las filas. Cada llamada reemplaza por completo las de la anterior.",
+        "tree": "Identificador que tienen estas filas en `trees` del manifiesto."
+      }
+    }
+  }
+}
