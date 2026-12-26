@@ -27,6 +27,22 @@ En **Configuración › Complementos**, la lista **Instalados** tiene una fila p
 
 La marca azul **Oficial** junto a un nombre dice que lo hizo Tisty.
 
+## Instalar otros complementos
+
+**Explorar complementos**, en **Configuración › Complementos**, abre el directorio de Tisty.
+
+1. Presiona **Actualizar el directorio** para traer la lista. Tisty se conecta a internet solo cuando lo presionas.
+2. Busca por nombre, palabra clave o autor, y abre uno para ver qué hace y qué pide.
+3. Presiona **Instalar**, revisa sus permisos y confirma.
+
+El directorio muestra solo los de Tisty hasta que enciendas **Permitir complementos de la comunidad**, que viene apagado.
+
+Los complementos de la comunidad los hacen otras personas. Los del directorio pasaron una revisión automática y van firmados, para que nadie los cambie en el camino. Aun así pueden tener fallos: instala uno solo si confías en su autor. Si apagas ese interruptor, los que instalaste se detienen y no se abren hasta que lo enciendas.
+
+Con el interruptor encendido también puedes instalar uno que no está en el directorio, con **Instalar desde un archivo…**. Tisty no lo revisó.
+
+¿Quieres crear uno? Empieza por la [guía para desarrolladores](https://github.com/rgment-dev/Tisty/blob/main/docs/plugins/es/index.md).
+
 ## Qué pasa con lo tuyo al apagar o eliminar uno
 
 Tus tareas y documentos quedan como están. Esto es lo que cambia:
