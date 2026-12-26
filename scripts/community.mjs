@@ -159,13 +159,16 @@ export function compared(one, other) {
   return order(a.pre.length, b.pre.length);
 }
 
-export function reviewed(reviews, moderators, { author, head }) {
+const isAfter = (when, at) => Date.parse(when) > Date.parse(at);
+
+/// An approval counts for its commit, and only if it is later than `stoppedAt` in a version that was stopped.
+export function reviewed(reviews, moderators, { author, head, stoppedAt = null }) {
   const latest = new Map();
-  for (const { user, state, commit_id: commit } of reviews) if (user && VERDICTS.has(state)) latest.set(user.id, { state, commit });
+  for (const { user, state, commit_id: commit, submitted_at: when } of reviews) if (user && VERDICTS.has(state)) latest.set(user.id, { state, commit, when });
   const said = [...latest].filter(([who]) => moderators.includes(who) && who !== author).map(([, one]) => one);
   return {
     refused: said.some((one) => one.state === "CHANGES_REQUESTED"),
-    approved: said.some((one) => one.state === "APPROVED" && one.commit === head),
+    approved: said.some((one) => one.state === "APPROVED" && one.commit === head && (stoppedAt === null || isAfter(one.when, stoppedAt))),
   };
 }
 
@@ -195,26 +198,21 @@ export function mayRun(events, moderators) {
 const letting = ({ manifest: { id }, source: { repositoryId, accountId } }) => `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}, at `;
 const isFromTisty = (one) => one.user?.id === ACTIONS && typeof one.body === "string";
 const fromTisty = (comments) => comments.filter(isFromTisty).map((one) => one.body);
+const lastLet = (comments) => comments.filter((one) => isFromTisty(one) && LET.test(one.body)).at(-1);
 
 /// Whether what it proposes now is what a moderator let run: the label alone would hold for whatever is pushed after it.
-export const isTheOneLet = (comments, now) => fromTisty(comments).filter((one) => LET.test(one)).at(-1)?.startsWith(letting(now)) ?? false;
+export const isTheOneLet = (comments, now) => lastLet(comments)?.body.startsWith(letting(now)) ?? false;
 
-const stoppedAt = (head) => `${STOPPED}\n\n<!-- ${head} `;
-const stopOf = (head, { at }) => `${stoppedAt(head)}${WHEN.test(at) ? `${at} ` : ""}-->`;
-const wasStopped = (comments) => fromTisty(comments).some((one) => one.startsWith(STOPPED));
+/// Whether a moderator let this very commit run since the stop: neither a label nor its comment from before says anything of it.
+const isLetSince = ({ at }, { events, comments, moderators, now, head }) =>
+  mayRun(events, moderators) && [lastOfLabel(events), lastLet(comments)].every((one) => isAfter(one?.created_at, at)) && lastLet(comments).body === `${letting(now)}${head}.`;
+
+const stopOf = (head, { at }) => `${STOPPED}\n\n<!-- ${head} ${WHEN.test(at) ? `${at} ` : ""}-->`;
 
 /// Whether this very stop was told, on this commit or on one before with the same two files. A later stop of the same commit is another.
 const isStopTold = (comments, result, head) => fromTisty(comments).some((one) => one === stopOf(head, result) || (WHEN.test(result.at) && one.startsWith(STOPPED) && one.endsWith(` ${result.at} -->`)));
 
-/// Whether a version of it was stopped, and no moderator has let this commit run since. A late stop of another commit takes nothing from this one.
-export function mustBeLetAgain(comments, head) {
-  if (!wasStopped(comments)) return false;
-  const said = fromTisty(comments);
-  const last = said.findLastIndex((one) => LET.test(one));
-  return !said[last]?.endsWith(` at ${head}.`) || said.slice(last + 1).some((one) => one.startsWith(stoppedAt(head)));
-}
-
-/// Whether nobody has let anything of this repository run yet: anyone can propose an update that names their own.
+/// Whether nobody has let anything of this repository run yet: anyone can propose an update, of their own repository or of another's.
 const isFromElsewhere = ({ now, before }) => ["repositoryId", "accountId"].some((one) => before.source[one] !== now.source[one]);
 
 const isStopped = ({ moderator }) => Array.isArray(moderator) && moderator.includes("risk");
@@ -239,13 +237,15 @@ function whyItsResult({ moderator }, isTistys) {
   return first === undefined ? null : (ASKED.get(first) ?? "its result asks for one");
 }
 
+/// Whether who proposes it is the owner of its repository, or who proposed the version `main` has.
+const answersForIt = ({ now, before, author, lastBy }) => now.source.accountId === author || Boolean(before && isNumber(author) && lastBy() === author);
+
 function whyItsOrigin({ now, before, result, author, lastBy }) {
   const moved = before && (before.source.repositoryId !== now.source.repositoryId || before.manifest.repository !== now.manifest.repository);
   if (moved || result.owner === "changed") return "it comes from another repository than before";
   if (before && before.source.accountId !== now.source.accountId) return "its repository is of another account than before";
-  if (now.source.accountId === author) return null;
-  if (!before) return "who proposes it is not the owner of its repository";
-  return isNumber(author) && lastBy() === author ? null : ASKED.get("proposer");
+  if (answersForIt({ now, before, author, lastBy })) return null;
+  return before ? ASKED.get("proposer") : "who proposes it is not the owner of its repository";
 }
 
 export function whyAPerson({ isTistys, ...one }) {
@@ -255,47 +255,59 @@ export function whyAPerson({ isTistys, ...one }) {
 
 const isWithdrawn = ({ id, version }, withdrawn) => withdrawn.some((one) => one.id === id && ["*", version].some((it) => one.versions.includes(it)));
 
-const isAbout = (result, { print, now: { manifest, source } }) =>
+const isAbout = (result, { number, print, now: { manifest, source } }) =>
   result.v === 1 &&
+  result.proposal === number &&
   result.id === manifest.id &&
   result.version === manifest.version &&
   result.manifest === print &&
   ["commit", "repositoryId", "accountId"].every((one) => result[one] === source[one]);
 
+const FAILED = stop("it did not pass: the details say why");
+const LET_AGAIN = waitForModerator("a moderator has to let it run again");
 const STOPS_IT = { ...stop("An automatic check stopped this version: a comment here says what to do"), isStopped: true };
 
-export function decided({ now, before, ours, print, result, today, withdrawn, moderators, body, events, comments, lastBy, reviews, author, head, checks, official }) {
+export function decided({ number, now, before, ours, print, result, stopped, today, withdrawn, moderators, body, events, comments, lastBy, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
-  const needsLabel = !before || isFromElsewhere({ now, before });
+  const whyLabel = () => {
+    if (!before) return "a moderator has to let its first version run";
+    if (isFromElsewhere({ now, before })) return "it comes from another repository or account than before: a moderator has to let it run";
+    return answersForIt({ now, before, author, lastBy }) ? null : `${ASKED.get("proposer")}: a moderator has to let it run`;
+  };
+  const needed = whyLabel();
+  const needsLabel = needed !== null;
   const wasLet = () => mayRun(events(), moderators) && isTheOneLet(comments(), now);
   // It ran already, so what holds it is its stop, even once the round took its label off.
-  const isStoppedHere = Boolean(result && moderators) && isStopped(result) && isAbout(result, { print, now }) && (!needsLabel || isByStop(events(), moderators) || wasLet());
+  const isStoppedHere = Boolean(result && moderators) && isStopped(result) && isAbout(result, { number, print, now }) && (!needsLabel || isByStop(events(), moderators) || wasLet());
   if (!isShown(body)) return { ...stop("its description has to show it: add images or a video under Evidence"), isStopped: isStoppedHere };
   if (!moderators) return wait("the list of moderators could not be read");
-  const isLetAgain = () => mayRun(events(), moderators) && !mustBeLetAgain(comments(), head);
-  const waitsAgain = () => wasStopped(comments()) && !isLetAgain();
+  const isLetAgain = () => [stopped, isStoppedHere && result].filter(Boolean).every((one) => isLetSince(one, { events: events(), comments: comments(), moderators, now, head }));
+  if (stopped && !isStoppedHere && !isLetAgain()) {
+    const isFailed = result?.verdict === "failed" && result.tisty === today && !isStopped(result) && isAbout(result, { number, print, now });
+    return isFailed ? FAILED : { ...LET_AGAIN, stoppedAt: stopped.at };
+  }
   if (needsLabel && !isStoppedHere) {
-    if (!mayRun(events(), moderators)) {
-      if (waitsAgain()) return waitForModerator("a moderator has to let it run again");
-      return waitForModerator(before ? "it comes from another repository or account than before: a moderator has to let it run" : "a moderator has to let its first version run");
-    }
+    if (!mayRun(events(), moderators)) return waitForModerator(needed);
     if (!isTheOneLet(comments(), now)) return waitForModerator("it is not what a moderator let run: the label has to be put on it again");
   }
-  if (!result) return waitsAgain() ? waitForModerator("a moderator has to let it run again") : wait("it is being built and checked");
-  if (!isAbout(result, { print, now })) return wait("its result is not about this version");
+  if (!result) return wait("it is being built and checked");
+  if (!isAbout(result, { number, print, now })) return wait("its result is not about this version");
+  const approval = () => reviewed(reviews(), moderators, { author, head, stoppedAt: isStopped(result) ? String(result.at) : null });
   if (today && result.tisty !== today && isStoppedHere && !(isStopTold(comments(), result, head) && isLetAgain())) {
-    return reviewed(reviews(), moderators, { author, head }).approved ? { ...waitForModerator("a moderator has to let it run again"), isStopped: true } : STOPS_IT;
+    return approval().approved ? { ...LET_AGAIN, isStopped: true } : STOPS_IT;
   }
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
-  if (result.verdict === "failed") return { ...stop("it did not pass: the details say why"), isStopped: isStoppedHere };
+  if (result.verdict === "failed") return { ...FAILED, isStopped: isStoppedHere };
   if (result.verdict !== "passed" || !RISKS.includes(result.class) || !KNOWN_OWNERS.includes(result.owner)) return { ...wait("a check did not answer, and it is tried again"), isStopped: isStoppedHere };
   if (!withdrawn) return wait("the list of what was withdrawn could not be read");
   if (isWithdrawn(now.manifest, withdrawn)) return { ...stop("that version was withdrawn: a change needs a new one"), isStopped: isStoppedHere };
-  const { refused, approved } = reviewed(reviews(), moderators, { author, head });
+  const { refused, approved } = approval();
   if (refused) return { ...stop("a moderator asked for changes"), isStopped: isStoppedHere };
   if (isStopped(result) && !approved) return STOPS_IT;
   const isTistys = official && author === TISTY_ACCOUNT;
-  const why = whyAPerson({ now, before, ours, result, author, isTistys, lastBy });
+  // `tisty-plugins` asks for an approval of these to sign them, even of who proposed the last one.
+  const isForTisty = official && !isTistys;
+  const why = whyAPerson({ now, before, ours, result, author, isTistys, lastBy }) ?? (isForTisty ? "it is a plugin of Tisty's own that somebody else proposes" : null);
   if (why && !approved) return waitForModerator(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
   if (going === "elsewhere") return stop("it has to go into main");
@@ -421,9 +433,19 @@ function proposedBy(hub, sha, { account, id }) {
   return pulls.find((one) => one.merged_at && one.base.ref === "main" && one.merge_commit_sha === last)?.user?.id;
 }
 
-function theirs(hub, { id, print, now: { source: { commit, repositoryId, accountId } } }) {
-  const said = hub.get(`repos/${TECHNICAL}/contents/${id}/${print}-${commit}-${repositoryId}-${accountId}.json?ref=results`, { raw: true, missing: null });
+const kept = (hub, path) => hub.get(`repos/${TECHNICAL}/contents/${path}?ref=results`, { raw: true, missing: null });
+
+function theirs(hub, number, { id, print, now: { source: { commit, repositoryId, accountId } } }) {
+  const said = kept(hub, `${id}/${print}-${commit}-${repositoryId}-${accountId}-${number}.json`);
   return said === null ? null : parsed(said);
+}
+
+/// The last stop that holds what this account proposes, in any pull request, until a version of that plugin goes in. As `stopOf` in `tisty-plugins`.
+function stopOver(hub, { id, now, before }, author) {
+  const whose = [...new Set([now.source.accountId, author])].filter(isNumber);
+  const stops = whose.map((one) => kept(hub, `_stopped/${id}/${one}.json`)).filter((one) => one !== null).map((one) => JSON.parse(one));
+  const standing = stops.filter((one) => !before || one.main === before.manifest.version);
+  return standing.sort((one, other) => Date.parse(other.at) - Date.parse(one.at))[0] ?? null;
 }
 
 function rulesOfToday(hub) {
@@ -535,8 +557,9 @@ function markNeed(hub, number, put, isNeeded) {
   sorting(number, () => (isNeeded ? putLabel : takeLabel)(hub, number, NEEDS_MODERATOR));
 }
 
-function letNoMore(hub, { number, head }) {
-  if (lastOfLabel(hub.every(tisty(`issues/${number}/events?per_page=100`)))?.event !== "labeled") return;
+function letNoMore(hub, { number, head, stoppedAt = null }) {
+  const last = lastOfLabel(hub.every(tisty(`issues/${number}/events?per_page=100`)));
+  if (last?.event !== "labeled" || (stoppedAt !== null && isAfter(last.created_at, stoppedAt))) return;
   // Read last: a label for a newer commit is put once that commit is there.
   if (hub.get(tisty(`pulls/${number}`)).head.sha === head) takeLabel(hub, number, MAY_RUN);
 }
@@ -613,16 +636,18 @@ const listsOf = (hub) => ({ today: rulesOfToday(hub), moderators: whoModerates(h
 
 function weighed(hub, one, { number, user, body, head: { sha: head } }, { main, rules, lists, checks }) {
   const comments = once(() => hub.every(tisty(`issues/${number}/comments?per_page=100`)));
-  const result = one.answer ? null : theirs(hub, one);
+  const result = one.answer ? null : theirs(hub, number, one);
   const answer =
     one.answer ??
     decided({
       ...one,
       ...lists,
+      number,
+      stopped: stopOver(hub, one, user?.id),
       ours: risk(one.now.manifest, rules),
       result,
       body,
-      lastBy: () => proposedBy(hub, main.sha, one),
+      lastBy: once(() => proposedBy(hub, main.sha, one)),
       events: once(() => hub.every(tisty(`issues/${number}/events?per_page=100`))),
       comments,
       reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
@@ -648,7 +673,7 @@ export function round(hub, rules) {
   const lacking = Object.entries({ "tisty.commit": today, "moderators.json": moderators, "withdrawn.json": withdrawn }).filter(([, one]) => !one);
   for (const [name] of lacking) console.log(`::error::nothing goes in, since ${name} of ${TECHNICAL} could not be read`);
   let main = null;
-  const [taken, turns] = [new Set(), new Map()];
+  const [taken, turns, spoken] = [new Set(), new Map(), new Set()];
   const pulls = hub.every(tisty("pulls?state=open&base=main&sort=created&direction=asc&per_page=100")).filter((one) => !one.draft);
   for (const pull of pulls) {
     const { number, user, labels, head: { sha: head } } = pull;
@@ -678,8 +703,11 @@ export function round(hub, rules) {
       console.log(`${number}: ${answer.state}, ${answer.said}`);
       if (answer.isStopped) tellStopped(hub, { number, head, result }, comments());
       const link = answer.isStopped && result.verdict !== "failed" ? null : result?.run;
+      if (answer.stoppedAt && put.includes(MAY_RUN)) sorting(number, () => letNoMore(hub, { number, head, stoppedAt: answer.stoppedAt }));
       if (answer.state !== "merge") {
-        told(hub, head, answer, link);
+        // A commit has one state in all its pull requests: the oldest one says it, or they would take turns for ever.
+        if (!spoken.has(head)) told(hub, head, answer, link);
+        spoken.add(head);
         markNeed(hub, number, put, answer.needsModerator === true);
         continue;
       }

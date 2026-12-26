@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { load } from "js-yaml";
 import "./terms-asked.test.mjs";
 import { read as linked } from "./issue-first.mjs";
-import { amiss, announce, asksMore, compared, IS_NEW, IS_UPDATE, isShown, isTheOneLet, kindOf, label, letRun, look, MAY_RUN, mayRun, misplaced, mustBeLetAgain, NEEDS_MODERATOR, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
+import { amiss, announce, asksMore, compared, IS_NEW, IS_UPDATE, isShown, isTheOneLet, kindOf, label, letRun, look, MAY_RUN, mayRun, misplaced, NEEDS_MODERATOR, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -29,7 +29,9 @@ const [AUTHOR, MODERATOR, SOMEONE] = [1, 2, 3];
 const RUN = "https://github.com/rgment-dev/tisty-plugins/actions/runs/1";
 const PICTURE = "![the board](https://example.com/board.png)";
 const SHOWN = `## Evidence\n\n${PICTURE}\n`;
-const labeled = (id = MODERATOR, event = "labeled", name = MAY_RUN) => ({ event, label: { name }, actor: id === null ? null : { id }, created_at: "2026-12-25T01:00:00Z" });
+const [PUT_AT, STOPPED_AT, SEEN_AT] = ["2026-12-25T01:00:00Z", "2026-12-25T01:30:00.500Z", "2026-12-26T02:00:00Z"];
+const labeled = (id = MODERATOR, event = "labeled", name = MAY_RUN, at = PUT_AT) => ({ event, label: { name }, actor: id === null ? null : { id }, created_at: at });
+const putAgain = (id = MODERATOR, at = SEEN_AT) => labeled(id, "labeled", MAY_RUN, at);
 
 const manifestOf = (more = {}) => ({
   id: "chess-board",
@@ -48,9 +50,11 @@ const plain = (text, more = {}) => ({ mode: "100644", size: text.length, sha: sh
 const folder = (manifest, source) => ({ "manifest.json": plain(JSON.stringify(manifest)), "source.json": plain(JSON.stringify(source)) });
 
 const BOT = 41898282;
-const allowed = ({ id = "chess-board", repositoryId = 7, accountId = AUTHOR, by = BOT, at = HEAD } = {}) => ({ user: { id: by }, created_at: "2026-12-25T01:01:00Z", body: `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}, at ${at}.` });
+const allowed = ({ id = "chess-board", repositoryId = 7, accountId = AUTHOR, by = BOT, at = HEAD, when = "2026-12-26T02:01:00Z" } = {}) => ({ user: { id: by }, created_at: when, body: `A moderator let \`${id}\` run, from the repository ${repositoryId} of the account ${accountId}, at ${at}.` });
 const STOPPED = "An automatic check stopped this version. It may be for security, coherence or development reasons. Please check it and send it for review again.";
-const stoppedAt = (at, when = "") => ({ user: { id: BOT }, body: `${STOPPED}\n\n<!-- ${at} ${when && `${when} `}-->`, created_at: "2026-12-25T01:02:00Z" });
+const stoppedAt = (at, when = STOPPED_AT) => ({ user: { id: BOT }, body: `${STOPPED}\n\n<!-- ${at} ${when && `${when} `}-->`, created_at: "2026-12-25T01:35:00Z" });
+const minute = (at) => `2026-12-26T01:${at}:00Z`;
+const stopBy = (whose = AUTHOR, more = {}) => ({ [whose]: { id: "chess-board", version: "1.0.5", whose, proposal: 9, head: COMMIT, told: COMMIT, main: null, at: STOPPED_AT, ...more } });
 
 function github({
   head = folder(manifestOf(), sourceOf()),
@@ -69,6 +73,7 @@ function github({
   into = "main",
   withdrawn = [],
   keptAs,
+  stops,
   author = AUTHOR,
   body = SHOWN,
   events = [labeled()],
@@ -88,8 +93,11 @@ function github({
   const trees = { [HEAD]: head, [MAIN]: main, [BASE]: base };
   const print = sha256(head["manifest.json"]?.text ?? "");
   const { repositoryId, accountId } = JSON.parse(head["source.json"]?.text ?? "{}") ?? {};
-  const kept = keptAs ?? `${print}-${COMMIT}-${repositoryId}-${accountId}`;
-  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, repositoryId, accountId, tisty: TODAY, verdict: "passed", owner: "new", class: "minimal", moderator: [], run: RUN, ...result };
+  const kept = keptAs ?? `${print}-${COMMIT}-${repositoryId}-${accountId}-9`;
+  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, repositoryId, accountId, proposal: 9, tisty: TODAY, verdict: "passed", owner: "new", class: "minimal", moderator: [], run: RUN, at: STOPPED_AT, ...result };
+  const version = main["manifest.json"] ? JSON.parse(main["manifest.json"].text).version : null;
+  const isStopped = Array.isArray(result?.moderator) && result.moderator.includes("risk");
+  const stopped = stops ?? (isStopped ? stopBy(accountId, { head: HEAD, main: version, at: passed.at }) : {});
   const blobs = [...Object.values(trees), ...Object.values(others)].flatMap((one) => Object.values(one));
   const listed = (at, held) => Object.entries(held).map(([path, { mode, size, sha }]) => ({ path: `${at}${path}`, mode, size, sha, type: "blob" }));
   const inMain = Object.entries({ ...others, ...(Object.keys(main).length > 0 && { "ana/chess-board": main }) });
@@ -114,6 +122,7 @@ function github({
     [/git\/blobs\/(\w+)$/, ([, sha]) => ({ content: Buffer.from(blobs.find((one) => one.sha === sha).text).toString("base64") })],
     [new RegExp(`tisty-plugins/contents/chess-board/${kept}\\.json\\?ref=results$`), () => (result === null ? null : JSON.stringify(passed))],
     [/tisty-plugins\/contents\/chess-board\/[\w-]+\.json\?ref=results$/, () => null],
+    [/tisty-plugins\/contents\/_stopped\/chess-board\/(\d+)\.json\?ref=results$/, ([, whose]) => (stopped[whose] ? JSON.stringify(stopped[whose]) : null)],
     [/tisty-plugins\/contents\/moderators\.json\?ref=main$/, () => JSON.stringify(moderators)],
     [/tisty-plugins\/contents\/withdrawn\.json\?ref=main$/, () => {
       if (withdrawn === null) throw new Error("GitHub did not answer");
@@ -170,7 +179,7 @@ const rounded = (world, rules = RULES) => {
   assert.deepEqual(warned(lines), []);
   return { ...hub.did, ok, asked: hub.asked, state: hub.did.posted[0]?.state, said: hub.did.posted[0]?.description };
 };
-const review = (id, state, commit = HEAD) => ({ user: { id }, state, commit_id: commit });
+const review = (id, state, commit = HEAD, at = SEEN_AT) => ({ user: { id }, state, commit_id: commit, submitted_at: at });
 const asking = (...ids) => folder(manifestOf({ permissions: ids.map((id) => ({ id })) }), sourceOf());
 
 test("a proposal is the two files of one plugin, added or changed, and nothing else", () => {
@@ -359,13 +368,22 @@ test("the address may differ from GitHub's in case, a final slash and .git", () 
   }
 });
 
-test("the result is asked for by its repository and account, and one kept without them is not read", () => {
+test("the result is asked for by its repository, its account and its pull request, and one kept without them is not read", () => {
   const print = sha256(folder(manifestOf(), sourceOf())["manifest.json"].text);
-  const named = (name) => `repos/rgment-dev/tisty-plugins/contents/chess-board/${name}.json?ref=results`;
-  const did = rounded({ keptAs: `${print}-${COMMIT}` });
-  assert.deepEqual([did.merged, did.state], [[], "pending"]);
-  assert.match(did.said, /being built/);
-  assert.deepEqual(did.asked.filter((path) => path.endsWith("?ref=results")), [named(`${print}-${COMMIT}-7-${AUTHOR}`)]);
+  const named = (name) => `repos/rgment-dev/tisty-plugins/contents/${name}.json?ref=results`;
+  for (const keptAs of [`${print}-${COMMIT}`, `${print}-${COMMIT}-7-${AUTHOR}`, `${print}-${COMMIT}-7-${AUTHOR}-8`]) {
+    const did = rounded({ keptAs });
+    assert.deepEqual([did.merged, did.state], [[], "pending"]);
+    assert.match(did.said, /being built/);
+    assert.deepEqual(did.asked.filter((path) => path.endsWith("?ref=results")), [named(`chess-board/${print}-${COMMIT}-7-${AUTHOR}-9`), named(`_stopped/chess-board/${AUTHOR}`)]);
+  }
+});
+
+test("what the same two files came to in another pull request neither stops this one nor lets it in", () => {
+  for (const result of [{ proposal: 8 }, { proposal: undefined }, { proposal: 8, moderator: ["risk"] }]) {
+    const did = rounded({ result, stops: {}, labels: [MAY_RUN] });
+    assert.deepEqual([did.merged, did.removed, did.said], [[], [], "its result is not about this version"]);
+  }
 });
 
 test("a risky plugin goes in once a moderator approves its last commit", () => {
@@ -403,6 +421,13 @@ const approval = [review(MODERATOR, "APPROVED")];
 test("a kept id goes in from a repository of Tisty's account once a moderator approves it", () => {
   const did = rounded({ ...ofTisty, reviews: approval }, KEPT);
   assert.deepEqual([did.merged.length, did.ok, did.state], [1, true, "success"]);
+});
+
+test("a kept id somebody else proposes waits for a moderator though they proposed the last version too", () => {
+  const world = { ...ofTisty, main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, accountId: TISTY_ACCOUNT })), author: SOMEONE, lastBy: SOMEONE, result: { owner: "same" } };
+  const did = rounded(world, KEPT);
+  assert.deepEqual([did.merged, did.said], [[], "a moderator has to approve its last commit: it is a plugin of Tisty's own that somebody else proposes"]);
+  assert.equal(rounded({ ...world, reviews: approval }, KEPT).merged.length, 1);
 });
 
 test("a kept id of Tisty's account that somebody else proposes waits for a moderator", () => {
@@ -742,7 +767,8 @@ test("the pull requests are asked for oldest first", () => {
 
 test("five plugins of one author are looked at in a round, and those of another after them still are", () => {
   const hub = crowded([...opened(7, AUTHOR), ...opened(2, SOMEONE, HEAD, 200)]);
-  assert.deepEqual([comparisons(hub), hub.did.posted.length], [7, 7]);
+  const results = hub.asked.filter((path) => path.includes("/contents/chess-board/")).length;
+  assert.deepEqual([comparisons(hub), results, hub.did.posted.length], [7, 7, 1]);
 });
 
 test("thirty pull requests of one author are read in a round, and those of another after them still are", () => {
@@ -772,7 +798,7 @@ test("one that waits for a moderator asks GitHub for little, as it is asked agai
   round(hub, RULES);
   const shared = hub.asked.filter((path) => /commits\/main$|recursive=1$|moderators|withdrawn|tisty\.commit|pulls\?/.test(path)).length;
   assert.equal(shared, 6);
-  assert.ok(hub.asked.length - shared <= 10, hub.asked.join("\n"));
+  assert.ok(hub.asked.length - shared <= 11, hub.asked.join("\n"));
 });
 
 const TEMPLATE = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
@@ -939,6 +965,21 @@ test("an update whoever proposed the last one proposes goes in alone", () => {
   assert.deepEqual(asksWho(did), WHO);
 });
 
+test("an update somebody else proposes waits for the label before anything of it runs, and for an approval once it passed", () => {
+  const world = update(["tasks.read"], ["tasks.read"], { author: SOMEONE });
+  const HOW = "who proposes it is neither the owner of its repository nor who proposed the last one";
+  const bare = rounded({ ...world, result: null });
+  assert.deepEqual([bare.said, bare.posted.at(-1).labels], [`${HOW}: a moderator has to let it run`, [NEEDS_MODERATOR]]);
+  assert.ok(bare.said.length <= 140);
+  assert.equal(rounded({ ...world, result: null, events: [labeled(SOMEONE)] }).said, bare.said);
+  assert.match(rounded({ ...world, result: null, events: [labeled()], comments: [] }).said, /not what a moderator let run/);
+  const run = { ...world, events: [labeled()], comments: [allowed({ at: LAST })] };
+  assert.equal(rounded({ ...run, result: null }).said, BUILDING);
+  assert.equal(rounded(run).said, `a moderator has to approve its last commit: ${HOW}`);
+  assert.equal(rounded({ ...run, reviews: approval }).merged.length, 1);
+  assert.equal(rounded({ ...world, reviews: approval }).merged.length, 0);
+});
+
 const WENT_IN = { user: { id: SOMEONE }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } };
 
 for (const [name, lastPulls] of [
@@ -1048,7 +1089,7 @@ test("a version an automatic check stopped says what to do in a comment, once, a
   ]);
   const comments = (at) => ({ comments: [allowed(), stoppedAt(at)] }).comments;
   assert.equal(stopped({ comments: comments(HEAD) }).posted.length, 1);
-  assert.equal(stopped({ comments: comments(COMMIT) }).posted.length, 2);
+  assert.equal(stopped({ comments: [allowed(), stoppedAt(COMMIT, PUT_AT)] }).posted.length, 2);
   assert.equal(stopped({ comments: [allowed(), { ...stoppedAt(HEAD), user: { id: AUTHOR } }] }).posted.length, 2);
   const update = stopped({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), comments: [] });
   assert.equal(update.posted[0].body, stoppedAt(HEAD).body);
@@ -1072,20 +1113,20 @@ test("a version of Tisty's own an automatic check stopped stays out as any other
 
 test("a higher version of Tisty's own goes in after a stop once the label is put on it again and nothing stops it", () => {
   const moderators = [{ id: TISTY_ACCOUNT }];
-  const events = [labeled(TISTY_ACCOUNT)];
   const permissions = [{ id: "processes.run" }];
   const head = folder(manifestOf({ version: "1.2.0", permissions }), sourceOf({ accountId: TISTY_ACCOUNT }));
   const before = [allowed({ accountId: TISTY_ACCOUNT, at: COMMIT }), stoppedAt(COMMIT)];
   for (const main of [{}, had()]) {
-    const world = critical({ head, main, moderators, events });
+    const stops = stopBy(TISTY_ACCOUNT, { main: main["manifest.json"] ? "1.0.0" : null });
+    const world = critical({ head, main, moderators, stops, events: [labeled(TISTY_ACCOUNT), labeled(BOT, "unlabeled")] });
     const pushed = rounded({ ...world, comments: before, result: null }, KEPT);
     assert.deepEqual([pushed.merged, pushed.state, pushed.said], [[], "pending", "a moderator has to let it run again"]);
     const hub = github(world);
     assert.equal(letRun(hub, { number: 9, head: HEAD, who: TISTY_ACCOUNT }, KEPT).ok, true);
-    const comments = [...before, { user: { id: BOT }, body: hub.did.posted[0].body }];
-    assert.equal(rounded({ ...world, comments, result: null }, KEPT).said, "it is being built and checked");
+    const again = { ...world, comments: [...before, { user: { id: BOT }, body: hub.did.posted[0].body, created_at: SEEN_AT }], events: [...world.events, putAgain(TISTY_ACCOUNT)] };
+    assert.equal(rounded({ ...again, result: null }, KEPT).said, "it is being built and checked");
     const passed = { version: "1.2.0", class: "critical", owner: main["manifest.json"] ? "same" : "new", moderator: ["permission"] };
-    const did = rounded({ ...world, comments, result: passed }, KEPT);
+    const did = rounded({ ...again, result: passed }, KEPT);
     assert.deepEqual([did.merged.length, did.state], [1, "success"]);
   }
 });
@@ -1101,22 +1142,102 @@ test("an update from another repository or account waits for the label before an
   assert.equal(same.merged.length, 1);
 });
 
-test("after one is stopped, a new commit waits for the label again, in any version", () => {
-  const main = folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE }));
-  for (const [said, comments] of [
-    [/^a moderator has to let it run again$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT)]],
-    [/^a moderator has to let it run again$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT), allowed({ at: LAST })]],
-    [/^a moderator has to let it run again$/, [stoppedAt(COMMIT), allowed(), stoppedAt(HEAD)]],
-    [/^a moderator has to let it run again$/, [stoppedAt(COMMIT), allowed(), allowed({ at: LAST }), stoppedAt(LAST)]],
-    [/^it is being built and checked$/, [stoppedAt(COMMIT), allowed(), stoppedAt(LAST)]],
-    [/^it is being built and checked$/, [allowed({ at: COMMIT }), stoppedAt(COMMIT), allowed()]],
-    [/^it is being built and checked$/, [allowed({ at: COMMIT })]],
-    [/^it is being built and checked$/, [allowed({ at: COMMIT }), { ...stoppedAt(COMMIT), user: { id: AUTHOR } }]],
-  ]) {
-    assert.match(rounded({ result: null, comments }).said, said);
-    assert.match(rounded({ result: null, main, comments }).said, said);
+const LET_AGAIN = "a moderator has to let it run again";
+const BUILDING = "it is being built and checked";
+
+test("after one is stopped, each commit waits for a label put since on that very commit, in any version", () => {
+  for (const main of [{}, known]) {
+    const stops = stopBy(AUTHOR, { main: main === known ? "1.0.0" : null });
+    for (const [said, comments, events] of [
+      [LET_AGAIN, [allowed({ at: COMMIT })], [labeled()]],
+      [LET_AGAIN, [allowed()], [labeled()]],
+      [LET_AGAIN, [allowed()], [labeled(), labeled(BOT, "unlabeled")]],
+      [LET_AGAIN, [allowed({ at: COMMIT })], [putAgain()]],
+      [LET_AGAIN, [allowed(), allowed({ at: LAST })], [putAgain()]],
+      [LET_AGAIN, [allowed({ repositoryId: 8 })], [putAgain()]],
+      [LET_AGAIN, [allowed({ by: AUTHOR })], [putAgain()]],
+      [LET_AGAIN, [allowed()], [putAgain(SOMEONE)]],
+      [LET_AGAIN, [allowed()], [putAgain(), labeled(MODERATOR, "unlabeled")]],
+      [LET_AGAIN, [], []],
+      [LET_AGAIN, [allowed({ when: PUT_AT })], [labeled(), putAgain()]],
+      [BUILDING, [allowed({ at: COMMIT }), allowed()], [labeled(), labeled(BOT, "unlabeled"), putAgain()]],
+    ]) {
+      const world = { main, stops, comments, events };
+      assert.equal(rounded({ ...world, result: null }).said, said);
+      const passed = rounded({ ...world, result: { owner: "same", at: SEEN_AT } });
+      assert.deepEqual([passed.merged.length, passed.said], said === BUILDING ? [1, "it passed"] : [0, LET_AGAIN]);
+    }
+    assert.equal(rounded({ main, stops: {}, result: null, comments: [allowed({ at: COMMIT })] }).said, BUILDING);
   }
-  assert.equal(mustBeLetAgain([{ user: null, body: null }, { user: { id: BOT }, body: null }], HEAD), false);
+});
+
+test("a commit after one that passed waits too, as long as nothing of that plugin went in since the stop", () => {
+  for (const main of [{}, known]) {
+    const version = main === known ? "1.0.0" : null;
+    const world = { main, result: { owner: "same", at: SEEN_AT }, comments: [allowed({ at: LAST })], events: [putAgain()] };
+    assert.deepEqual([rounded({ ...world, stops: stopBy(AUTHOR, { main: version }) }).merged, rounded({ ...world, stops: {} }).merged.length], [[], 1]);
+  }
+  const since = stopBy(AUTHOR, { main: "0.9.0" });
+  assert.equal(rounded({ main: known, stops: since, events: [], comments: [], result: { owner: "same" } }).merged.length, 1);
+  assert.equal(rounded({ main: known, stops: stopBy(AUTHOR, { main: null }), events: [], comments: [], result: { owner: "same" } }).merged.length, 1);
+});
+
+test("a stop holds what its account proposes in any other pull request, and calls a moderator", () => {
+  for (const main of [{}, known]) {
+    const stops = stopBy(AUTHOR, { proposal: 5, main: main === known ? "1.0.0" : null });
+    const fresh = { main, stops, comments: [], events: [], result: null };
+    const did = rounded(fresh);
+    assert.deepEqual([did.said, did.posted.at(-1).labels], [LET_AGAIN, [NEEDS_MODERATOR]]);
+    assert.equal(rounded({ ...fresh, comments: [allowed()], events: [putAgain()] }).said, BUILDING);
+    assert.deepEqual(rounded({ ...fresh, comments: [allowed()], events: [labeled()], result: { owner: "same" } }).merged, []);
+  }
+});
+
+test("a stop of another pull request leaves what failed as it was, and takes off the label put before it", () => {
+  for (const main of [{}, known]) {
+    const world = { main, stops: stopBy(AUTHOR, { proposal: 5, main: main === known ? "1.0.0" : null }), labels: [MAY_RUN] };
+    const failed = rounded({ ...world, result: { verdict: "failed" } });
+    assert.deepEqual([failed.said, failed.posted.length, failed.removed], ["it did not pass: the details say why", 1, []]);
+    for (const result of [{ verdict: "failed", tisty: BASE }, { verdict: "unfinished" }, {}, null]) {
+      const did = rounded({ ...world, result });
+      assert.deepEqual([did.merged, did.said, did.removed], [[], LET_AGAIN, [RUN_LABEL]]);
+    }
+    const since = rounded({ ...world, comments: [allowed({ at: LAST })], events: [putAgain()] });
+    assert.deepEqual([since.said, since.removed], [LET_AGAIN, []]);
+  }
+});
+
+test("of two pull requests at the same commit the oldest says its state, and any of them goes in", () => {
+  const hub = github();
+  listing(hub, [{ ...pull(8, SOMEONE), body: null }, pull(9), { ...pull(10, SOMEONE), body: null }]);
+  logged(() => round(hub, RULES));
+  const states = hub.did.posted.filter((one) => one.state).map((one) => one.state);
+  assert.deepEqual([states, hub.did.merged.map((one) => one.number)], [["failure", "success"], [9]]);
+});
+
+test("a stop of what somebody else proposed holds nothing of the owner's, and one of the owner's holds everybody", () => {
+  const passed = { owner: "same" };
+  const theirs = rounded({ main: known, stops: stopBy(SOMEONE, { main: "1.0.0" }), events: [], comments: [], result: passed });
+  assert.deepEqual([theirs.merged.length, theirs.asked.some((path) => path.endsWith(`_stopped/chess-board/${SOMEONE}.json?ref=results`))], [1, false]);
+  const other = { main: known, author: SOMEONE, lastBy: SOMEONE, events: [], comments: [], result: passed };
+  assert.equal(rounded({ ...other, stops: {} }).merged.length, 1);
+  for (const whose of [AUTHOR, SOMEONE]) assert.equal(rounded({ ...other, stops: stopBy(whose, { main: "1.0.0" }) }).said, LET_AGAIN);
+});
+
+test("of two stops the last one counts, and one that cannot be read lets nothing in", () => {
+  const world = { main: known, author: SOMEONE, lastBy: SOMEONE, comments: [allowed()], result: { owner: "same" } };
+  const two = (own, owners) => ({ ...stopBy(SOMEONE, { main: "1.0.0", at: own }), ...stopBy(AUTHOR, { main: "1.0.0", at: owners }) });
+  const [early, late] = [minute("10"), minute("50")];
+  for (const stops of [two(early, late), two(late, early)]) {
+    assert.equal(rounded({ ...world, stops, events: [putAgain(MODERATOR, minute("30"))] }).said, LET_AGAIN);
+    assert.equal(rounded({ ...world, stops, events: [putAgain()] }).merged.length, 1);
+  }
+  for (const at of [undefined, "soon"]) assert.equal(rounded({ ...world, stops: stopBy(AUTHOR, { main: "1.0.0", at }), events: [putAgain()] }).said, LET_AGAIN);
+  const hub = github(world);
+  const { get } = hub;
+  hub.get = (path) => (path.includes("/_stopped/") ? "{" : get(path));
+  const { lines } = logged(() => round(hub, RULES));
+  assert.deepEqual([hub.did.merged, warned(lines).length], [[], 1]);
 });
 
 const LABELS = "repos/rgment-dev/Tisty/issues/9/labels";
@@ -1125,7 +1246,6 @@ const NEED_LABEL = `${LABELS}/${encodeURIComponent(NEEDS_MODERATOR)}`;
 const RISK = { moderator: ["risk"] };
 const takenOff = [labeled(), labeled(BOT, "unlabeled")];
 const TOLD_OF = "An automatic check stopped this version: a comment here says what to do";
-const LET_AGAIN = "a moderator has to let it run again";
 const ANOTHER = { main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, repositoryId: 8 })) };
 const KINDS = [
   ["a first version", {}, RULES],
@@ -1146,10 +1266,11 @@ for (const [name, world, rules] of KINDS) {
     assert.deepEqual([later.removed, later.posted.map((one) => one.description), later.merged], [[], [TOLD_OF], []]);
 
     const before = [letAt(world, COMMIT), stoppedAt(COMMIT)];
-    const pushed = rounded({ ...world, result: null, comments: before, events: takenOff }, rules);
+    const stops = stopBy(world.author ?? AUTHOR, { main: world.main?.["manifest.json"] ? "1.0.0" : null });
+    const pushed = rounded({ ...world, stops, result: null, comments: before, events: takenOff }, rules);
     assert.equal(pushed.said, LET_AGAIN);
     assert.deepEqual(pushed.posted.at(-1), { path: LABELS, labels: [NEEDS_MODERATOR] });
-    const again = { ...world, comments: [...before, letAt(world)], events: [...takenOff, labeled()], labels: [MAY_RUN, NEEDS_MODERATOR] };
+    const again = { ...world, stops, comments: [...before, letAt(world)], events: [...takenOff, putAgain()], labels: [MAY_RUN, NEEDS_MODERATOR] };
     const running = rounded({ ...again, result: null }, rules);
     assert.deepEqual([running.said, running.removed], ["it is being built and checked", [NEED_LABEL]]);
     const clean = rounded(again, rules);
@@ -1164,14 +1285,29 @@ test("a version whose label was taken off as it was stopped still goes in once a
     const old = { ...stopped, result: { ...stopped.result, tisty: BASE } };
     assert.equal(rounded(old).said, TOLD_OF);
     assert.equal(rounded({ ...old, reviews: approval }).said, LET_AGAIN);
-    assert.match(rounded({ ...old, comments: [...old.comments, allowed()], events: [labeled()] }).said, /rules of today/);
+    assert.match(rounded({ ...old, comments: [...old.comments, allowed()], events: [putAgain()] }).said, /rules of today/);
   }
 });
 
 test("a label taken off by hand lets no first version in, whatever its result says", () => {
-  const byHand = { result: RISK, comments: [allowed(), stoppedAt(HEAD)], events: [...takenOff, labeled(), labeled(MODERATOR, "unlabeled")], reviews: approval };
+  const byHand = { result: RISK, comments: [allowed(), stoppedAt(HEAD)], events: [...takenOff, putAgain(), labeled(MODERATOR, "unlabeled")], reviews: approval };
   assert.deepEqual([rounded(byHand).merged, rounded(byHand).said], [[], LET_AGAIN]);
-  for (const result of [{}, RISK]) assert.match(rounded({ result, events: [labeled(), labeled(MODERATOR, "unlabeled")] }).said, /first version run/);
+  for (const [result, said] of [[{}, "a moderator has to let its first version run"], [RISK, LET_AGAIN]]) assert.equal(rounded({ result, events: [labeled(), labeled(MODERATOR, "unlabeled")] }).said, said);
+});
+
+test("an approval of a stopped version counts only when it is later than its stop", () => {
+  for (const main of [{}, known]) {
+    const world = { main, result: { ...RISK, owner: "same" }, comments: [allowed(), stoppedAt(HEAD)], events: takenOff };
+    const approvedAt = (...times) => rounded({ ...world, reviews: times.map((at) => review(MODERATOR, "APPROVED", HEAD, at)) });
+    for (const times of [[PUT_AT], [""], [STOPPED_AT], [SEEN_AT, PUT_AT]]) assert.deepEqual([approvedAt(...times).merged, approvedAt(...times).said], [[], TOLD_OF]);
+    for (const times of [[SEEN_AT], [PUT_AT, SEEN_AT]]) assert.equal(approvedAt(...times).merged.length, 1);
+    const undated = rounded({ ...world, result: { ...world.result, at: undefined }, reviews: approval });
+    assert.deepEqual(undated.merged, []);
+    const stale = { ...world, result: { ...world.result, tisty: BASE } };
+    assert.equal(rounded({ ...stale, reviews: [review(MODERATOR, "APPROVED", HEAD, PUT_AT)] }).said, TOLD_OF);
+  }
+  const risky = { head: asking("ui.capture"), result: { class: "risky" }, reviews: [review(MODERATOR, "APPROVED", HEAD, PUT_AT)] };
+  assert.equal(rounded(risky).merged.length, 1);
 });
 
 test("the label stays when what failed is not that check, and goes when a moderator asked for changes too", () => {
@@ -1180,11 +1316,9 @@ test("the label stays when what failed is not that check, and goes when a modera
   assert.deepEqual([did.removed, did.posted.map((one) => one.body ?? one.description)], [[RUN_LABEL], [stoppedAt(HEAD).body, "a moderator asked for changes"]]);
 });
 
-const minute = (at) => `2026-12-26T01:${at}:00Z`;
-
 for (const [name, world, removed] of [
   ["put before a stop nobody was told of yet", {}, [RUN_LABEL]],
-  ["put again on the same commit, which was stopped again", { comments: [stoppedAt(HEAD, minute("03")), allowed()], at: minute("09") }, [RUN_LABEL]],
+  ["put again on the same commit, which was stopped again", { comments: [stoppedAt(HEAD, minute("03")), allowed()], events: [putAgain(MODERATOR, minute("05"))], at: minute("09") }, [RUN_LABEL]],
   ["put on a commit whose stop came after another's, and was not told", { comments: [stoppedAt(COMMIT, minute("09")), allowed()], at: minute("03") }, [RUN_LABEL]],
   ["put again on the same commit since the stop", { comments: [stoppedAt(HEAD, minute("03")), allowed()], at: minute("03") }, []],
   ["put for a newer commit with the same two files", { comments: [stoppedAt(COMMIT, minute("03")), allowed()], at: minute("03") }, []],
@@ -1249,7 +1383,7 @@ test("a commit with the same two files is not told of that same stop again", () 
   const told = (at) => rounded({ main: known, result: { ...RISK, owner: "same", at }, comments: [stoppedAt(COMMIT, minute("03")), allowed()] }).posted.map((one) => one.body ?? one.description);
   assert.deepEqual(told(minute("03")), [TOLD_OF]);
   assert.deepEqual(told(minute("09")), [stoppedAt(HEAD, minute("09")).body, TOLD_OF]);
-  assert.deepEqual(told("<!-- anything -->"), [stoppedAt(HEAD).body, TOLD_OF]);
+  assert.deepEqual(told("<!-- anything -->"), [stoppedAt(HEAD, "").body, TOLD_OF]);
 });
 
 test("a stop is told, and its label goes, whatever else holds that version", () => {
@@ -1267,7 +1401,7 @@ test("an approved stop the rules left behind is told once, and the label put aga
   const world = { result: { ...RISK, tisty: BASE, at: minute("03") }, reviews: approval };
   const did = rounded(world);
   assert.deepEqual([did.removed, did.posted.map((one) => one.body ?? one.description ?? one.labels)], [[RUN_LABEL], [stoppedAt(HEAD, minute("03")).body, LET_AGAIN, [NEEDS_MODERATOR]]]);
-  assert.match(rounded({ ...world, comments: [allowed(), stoppedAt(HEAD, minute("03")), allowed()] }).said, /rules of today/);
+  assert.match(rounded({ ...world, comments: [allowed(), stoppedAt(HEAD, minute("03")), allowed()], events: [putAgain()] }).said, /rules of today/);
 });
 
 test("whoever is no moderator changes nothing of an approved stop by touching the label", () => {
@@ -1275,10 +1409,10 @@ test("whoever is no moderator changes nothing of an approved stop by touching th
   for (const touched of [[labeled(SOMEONE)], [labeled(SOMEONE), labeled(SOMEONE, "unlabeled")]]) assert.equal(rounded({ ...world, events: [...takenOff, ...touched] }).merged.length, 1);
 });
 
-test("a late stop of an old commit does not undo that a moderator let the newer one run", () => {
-  const world = { main: known, result: null, comments: [allowed({ at: HEAD }), stoppedAt(COMMIT)] };
-  assert.equal(rounded(world).said, "it is being built and checked");
-  assert.equal(rounded({ ...world, events: takenOff }).said, LET_AGAIN);
+test("a label put on a newer commit before the stop of an older one was there is put again", () => {
+  const world = { main: known, result: null, comments: [allowed()], stops: stopBy(AUTHOR, { main: "1.0.0" }) };
+  assert.equal(rounded(world).said, LET_AGAIN);
+  assert.equal(rounded({ ...world, events: [putAgain()] }).said, BUILDING);
 });
 
 const needed = (world, rules = RULES) => rounded(world, rules).posted.some((one) => one.labels?.includes(NEEDS_MODERATOR));
@@ -1287,7 +1421,7 @@ for (const [name, world, isNeeded] of [
   ["a first version nobody let run", { events: [] }, true],
   ["one that is not what was let run", { comments: [] }, true],
   ["one from another repository nobody let run", { ...ANOTHER, events: [] }, true],
-  ["a new commit after a stop", { result: null, comments: [stoppedAt(COMMIT)], events: takenOff }, true],
+  ["a new commit after a stop", { result: null, stops: stopBy(), comments: [stoppedAt(COMMIT)], events: takenOff }, true],
   ["a permission to approve", { head: asking("ui.capture"), result: { class: "risky" } }, true],
   ["one from another repository to approve", ANOTHER, true],
   ["a stop with no newer commit", { result: RISK }, false],
@@ -1325,7 +1459,7 @@ test("a first version calls a moderator as it is opened, and a draft or what Git
   const first = { events: [], result: null, comments: [] };
   assert.deepEqual(opening(first), { names: [NEEDS_MODERATOR, IS_NEW], removed: [], warned: 0, ok: true });
   assert.deepEqual(opening({ ...first, main: known }).names, [IS_UPDATE]);
-  assert.deepEqual(opening({ ...first, main: known, comments: [stoppedAt(COMMIT)] }).names, [NEEDS_MODERATOR, IS_UPDATE]);
+  assert.deepEqual(opening({ ...first, main: known, stops: stopBy(AUTHOR, { main: "1.0.0" }) }).names, [NEEDS_MODERATOR, IS_UPDATE]);
   assert.deepEqual(opening({ ...first, draft: true }).names, [IS_NEW]);
   assert.deepEqual(opening({ files: others, labels: [NEEDS_MODERATOR] }).removed, [NEED_LABEL]);
   assert.deepEqual(opening({ checks: "blocked" }, (hub) => (hub.hasOpenThreads = () => assert.fail("it asks for what the job may not read"))).warned, 0);
