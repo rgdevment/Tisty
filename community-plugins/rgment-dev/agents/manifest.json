@@ -1,0 +1,214 @@
+{
+  "id": "agents",
+  "name": "Agents",
+  "version": "0.5.11",
+  "api": "1.0.0",
+  "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
+  "categories": ["agents", "developers"],
+  "keywords": ["rules", "skills", "hooks", "memory", "assistants", "AGENTS.md"],
+  "about": "The rules, skills, hooks and memory of your assistants, in one place.\n\nOver each file you see whom it reaches, where it is written and whether it is up to date, and how much your skills and hooks are used. When one changed outside Tisty, you compare both sides and choose which stays.\n\nTisty asks before it writes to an assistant's files. If you choose to keep them in sync, what you change in a rule or a skill is written without asking again. If you turn the plugin off, what was already written stays as it is. It never connects to the internet.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgment-dev"
+  },
+  "repository": "https://github.com/rgment-dev/tisty-plugin-agents",
+  "license": "MIT AND LicenseRef-ART-1.0",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "docs.read",
+      "required": true,
+      "root": "agents",
+      "why": "Read the rules, skills, hooks and memory kept in the AGENTS folder."
+    },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show your locked rules, skills, hooks and memory too, without changing them."
+    },
+    {
+      "id": "agents.read",
+      "required": true,
+      "why": "Show how your rules, skills, hooks and memory stand on this computer, and how much your skills and hooks are used."
+    },
+    {
+      "id": "agents.resolve",
+      "required": true,
+      "why": "Compare your documents with your assistants' files, show you the copies kept of them, and let you choose which side stays or put a copy back."
+    },
+    {
+      "id": "agents.write",
+      "required": true,
+      "why": "Make, copy and move rules and skills, and write them to your assistants' files. It also takes a skill out of this computer: it deletes its unchanged copies, with a backup."
+    },
+    {
+      "id": "agents.hooks",
+      "required": true,
+      "why": "Make hooks, register them in your assistants' files and take them out. It also runs one on this computer when you try it, and deletes or puts back the entry you had written yourself."
+    },
+    {
+      "id": "platform.wsl",
+      "required": false,
+      "why": "Show your hooks in the assistants you use inside WSL, and register, take out or run them there when you ask. For that it starts a distribution that was stopped."
+    },
+    {
+      "id": "ui.trees",
+      "required": true,
+      "why": "Draw the AGENTS folder of the sidebar by rules, skills, hooks and memory."
+    },
+    {
+      "id": "ui.cards",
+      "required": true,
+      "why": "Show over each file whom it reaches and what you can do with it."
+    },
+    {
+      "id": "ui.commands",
+      "required": true,
+      "why": "Make a new rule, skill or hook from the sidebar."
+    },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "Open what you just made, or the rule that was already there."
+    },
+    {
+      "id": "ui.copy",
+      "required": true,
+      "why": "Copy the path of a file, or a rule's words to paste them in Cursor."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "event": "docs",
+      "why": "Keep the sidebar up to date when a document changes."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "event": "sync",
+      "why": "Keep the sidebar up to date when something comes from another computer."
+    },
+    {
+      "id": "mcp.guide",
+      "required": true,
+      "why": "Explain to assistants how the AGENTS folder works."
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "rule-new",
+        "title": "New rule, for all your computers"
+      },
+      {
+        "id": "skill-new",
+        "title": "New skill"
+      },
+      {
+        "id": "skill-new-here",
+        "title": "New skill for this computer"
+      },
+      {
+        "id": "hook-new",
+        "title": "New hook"
+      }
+    ],
+    "trees": [
+      {
+        "id": "agents",
+        "root": "agents",
+        "sections": [
+          {
+            "id": "skills",
+            "title": "Skills"
+          },
+          {
+            "id": "rules",
+            "title": "Rules"
+          },
+          {
+            "id": "hooks",
+            "title": "Hooks"
+          },
+          {
+            "id": "rules-memory",
+            "title": "Rules and memory"
+          }
+        ],
+        "states": [
+          {
+            "id": "hook-on",
+            "title": "Registered wherever it runs",
+            "tone": "ok"
+          },
+          {
+            "id": "hook-warns",
+            "title": "Slow or with unchecked calls: open it to see",
+            "tone": "warns"
+          },
+          {
+            "id": "hook-waits",
+            "title": "Waits to be registered",
+            "tone": "waits"
+          },
+          {
+            "id": "hook-failed",
+            "title": "Something failed: open it to see",
+            "tone": "failed"
+          },
+          {
+            "id": "hook-off",
+            "title": "Does not run here",
+            "tone": "off"
+          }
+        ],
+        "notes": [
+          {
+            "id": "all",
+            "title": "all"
+          },
+          {
+            "id": "shared",
+            "title": "shared"
+          },
+          {
+            "id": "only",
+            "title": "only {name}"
+          }
+        ],
+        "actions": [
+          {
+            "id": "rule-new",
+            "title": "New rule, for all your computers",
+            "command": "rule-new"
+          },
+          {
+            "id": "skill-new",
+            "title": "New skill",
+            "command": "skill-new"
+          },
+          {
+            "id": "skill-new-here",
+            "title": "New skill",
+            "command": "skill-new-here"
+          },
+          {
+            "id": "hook-new",
+            "title": "New hook",
+            "command": "hook-new"
+          }
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "id": "agent",
+        "title": "Agents",
+        "root": "agents",
+        "entry": "card.html",
+        "ahead": [{ "method": "agents.get" }, { "method": "docs.get" }]
+      }
+    ]
+  }
+}
