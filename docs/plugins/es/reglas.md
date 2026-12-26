@@ -1,52 +1,63 @@
-# Las reglas
+# Reglas para los plugins
 
-Un plugin entra en el directorio de Tisty si cumple todo esto.
+Estas reglas se aplican a los plugins que se publican en el directorio de Tisty. Un plugin que no las cumple no se publica. Si ya está publicado, se retira.
 
-## Siempre
+## Requisitos
 
-1. **Di la verdad.** La descripción cuenta qué hace, qué envía, a quién y por qué.
-2. **Pide solo lo que usas.** Cada permiso lleva su motivo, y es el real.
-3. **Deja el código a la vista.** Vive en un repositorio público de GitHub, y Tisty construye el plugin desde ahí.
-4. **Publica solo lo que puedes publicar.** Es tuyo o tienes permiso, con una de las licencias admitidas.
-5. **Pruébalo.** Tus pruebas ejecutan al menos el 80 % del código y pasan en Windows y macOS.
-6. **Cuenta lo que cambia** en cada versión nueva.
+| Requisito | Qué se pide |
+| :-- | :-- |
+| **Código público** | El código está en un repositorio público de GitHub. Tisty compila el plugin a partir de ese código. |
+| **Licencia** | El plugin usa una de las licencias admitidas. Si incluye código o recursos de otras personas, sus licencias lo permiten. |
+| **Descripción completa** | Explica qué hace el plugin. Si envía datos, indica cuáles, a qué sitio y para qué. |
+| **Permisos justificados** | El plugin pide solo los permisos que usa e indica el motivo de cada uno. |
+| **Pruebas** | Cubren al menos el 80 % del código y pasan en Windows y macOS. |
+| **Registro de cambios** | Cada versión nueva describe sus cambios en `CHANGELOG.md`. |
+| **Tamaño** | El paquete comprimido pesa 2 MB como máximo. |
 
-## Nunca
+## Qué no se permite
 
-- Ocultar u ofuscar código, o descargarlo mientras corre.
-- Saltarse los permisos, el aislamiento o la revisión.
-- Enviar algo a un sitio que tu manifiesto no nombra.
-- Usar lo que lees de una persona para algo que no dijiste.
-- Presentarte como oficial o respaldado por Tisty.
+- Ocultar u ofuscar código, o descargarlo durante la ejecución.
+- Evadir los permisos, el aislamiento o la revisión.
+- Enviar datos a sitios que no están en el manifiesto.
+- Usar los datos de una persona para un fin distinto del declarado.
+- Presentar el plugin como oficial o respaldado por Tisty.
+- Copiar el nombre, el icono o la descripción de otro plugin.
 - Mostrar publicidad.
-- Copiar el nombre, el icono o la descripción de otro plugin. Partir de su código sí se puede, si su licencia lo permite y dices de cuál viene.
 
-## Se puede, si lo dices
+## Qué se permite con condiciones
 
-- **Conectarse a internet:** nombras cada sitio y la persona lo acepta.
-- **Traer librerías:** con su versión y su licencia. El paquete pesa 2 MB como máximo.
-- **Escribirlo con IA:** respondes por él igual.
-- **Usar un servicio de pago:** la descripción lo dice antes de instalar.
-- **Medir el uso:** solo si viene apagado y la persona lo enciende.
+| Caso | Condición |
+| :-- | :-- |
+| **Conexión a internet** | El manifiesto nombra cada sitio, y la persona decide si lo autoriza. |
+| **Librerías de terceros** | El manifiesto indica su versión exacta y su licencia. |
+| **Código de otro plugin** | Su licencia lo permite, y el README indica de cuál proviene. |
+| **Servicios de pago** | La descripción lo informa. |
+| **Medición de uso** | Viene desactivada, y solo la persona puede activarla. |
+| **Código escrito con IA** | Cumple las mismas reglas, y el autor responde por él. |
 
-## Quién lo aprueba
+## Revisión
 
-| Lo más delicado que pide | Primera versión | Las siguientes |
-| :-- | :-- | :-- |
-| Permisos mínimos o medios | Un moderador deja que se revise; si pasa, entra sola | Entran solas si pasan |
-| Uno riesgoso | La aprueba un moderador | Entran solas si pasan |
-| Uno crítico | La aprueba un moderador | Un moderador aprueba cada una |
+Todas las versiones pasan por una revisión automática. En estos casos también interviene un moderador:
 
-Una versión que pide un permiso nuevo, o más alcance, siempre espera a un moderador.
+| Versión | Qué hace el moderador |
+| :-- | :-- |
+| La primera de cada plugin | Autoriza el inicio de la revisión |
+| La primera, si pide un permiso riesgoso o crítico | La aprueba antes de publicarla |
+| Una nueva que pide un permiso crítico | La aprueba antes de publicarla |
+| Una nueva que pide más permisos o más alcance | La aprueba antes de publicarla |
 
-## Quién responde
+Las demás se publican automáticamente al pasar la revisión.
 
-Tú. Pasar la revisión no significa que Tisty avale tu plugin.
+## Responsabilidad
 
-## Si no se cumplen
+El autor responde por el plugin y por los datos que maneja. Pasar la revisión no significa que Tisty respalde o garantice el plugin.
 
-- Tisty retira el plugin. Si alguien lo reporta, te avisa antes y tienes 7 días para responder, salvo que haya riesgo para alguien.
-- Si fue por seguridad o por romper las reglas, se pausa en los equipos que lo tienen cuando buscan versiones nuevas. Cada persona decide si lo enciende.
-- Tú también puedes pedir que se retire cuando quieras: sale en 7 días como máximo.
+## Retiro de un plugin
 
-¿No quieres pasar por el directorio? Compártelo tú, como carpeta o `.zip`. Tisty avisará que está sin verificar.
+- **Por solicitud del autor:** se retira en un máximo de 7 días.
+- **Por un reporte:** Tisty avisa al autor, que tiene 7 días para responder. Si hay riesgo para alguien, se retira de inmediato.
+- **Por seguridad o por no cumplir las reglas:** además, el plugin queda en pausa en los equipos que lo tienen cuando actualizan el directorio. Cada persona decide si lo vuelve a activar.
+
+## Compartir un plugin fuera del directorio
+
+También puedes compartir tu plugin como carpeta o como archivo `.zip`. Estas reglas no se aplican en ese caso, y Tisty advierte a quien lo instala que el plugin no está verificado.

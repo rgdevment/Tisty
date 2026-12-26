@@ -1,52 +1,63 @@
-# The rules
+# Rules for plugins
 
-A plugin goes into Tisty's directory if it holds to all of this.
+These rules apply to the plugins published in Tisty's directory. A plugin that does not meet them is not published. If it is already published, it is withdrawn.
 
-## Always
+## Requirements
 
-1. **Tell the truth.** The description says what it does, what it sends, to whom and why.
-2. **Ask only for what you use.** Each permission carries its reason, and it is the real one.
-3. **Keep the code in the open.** It lives in a public repository on GitHub, and Tisty builds the plugin from there.
-4. **Publish only what you may publish.** It is yours or you have permission, under one of the accepted licences.
-5. **Test it.** Your tests run at least 80 % of the code and pass on Windows and macOS.
-6. **Say what changes** in each new version.
+| Requirement | What is asked |
+| :-- | :-- |
+| **Public code** | The code is in a public repository on GitHub. Tisty builds the plugin from that code. |
+| **Licence** | The plugin uses one of the accepted licences. If it includes code or assets made by others, their licences allow it. |
+| **Complete description** | It explains what the plugin does. If it sends data, it says which data, to which site and what for. |
+| **Justified permissions** | The plugin asks only for the permissions it uses and gives the reason for each one. |
+| **Tests** | They cover at least 80 % of the code and pass on Windows and macOS. |
+| **Changelog** | Each new version describes its changes in `CHANGELOG.md`. |
+| **Size** | The compressed package weighs 2 MB at most. |
 
-## Never
+## What is not allowed
 
-- Hide or obfuscate code, or download it while it runs.
-- Get around the permissions, the isolation or the review.
-- Send anything to a site your manifest does not name.
-- Use what you read of a person for something you did not say.
-- Present yourself as official or backed by Tisty.
-- Show advertising.
-- Copy the name, the icon or the description of another plugin. Starting from its code is fine, if its licence allows it and you say which one it comes from.
+- Hiding or obfuscating code, or downloading it at run time.
+- Evading the permissions, the isolation or the review.
+- Sending data to sites that are not in the manifest.
+- Using a person's data for a purpose other than the declared one.
+- Presenting the plugin as official or endorsed by Tisty.
+- Copying the name, the icon or the description of another plugin.
+- Showing advertising.
 
-## Allowed, if you say so
+## What is allowed with conditions
 
-- **Connecting to the internet:** you name each site and the person accepts it.
-- **Bringing libraries:** with their version and their licence. The package weighs 2 MB at most.
-- **Writing it with AI:** you answer for it just the same.
-- **Using a paid service:** the description says so before anyone installs it.
-- **Measuring its use:** only if it comes turned off and the person turns it on.
+| Case | Condition |
+| :-- | :-- |
+| **Internet connection** | The manifest names each site, and the person decides whether to authorize it. |
+| **Third-party libraries** | The manifest states their exact version and their licence. |
+| **Code from another plugin** | Its licence allows it, and the README says which plugin it comes from. |
+| **Paid services** | The description says so. |
+| **Usage measurement** | It comes turned off, and only the person can turn it on. |
+| **Code written with AI** | It meets the same rules, and the author answers for it. |
 
-## Who approves it
+## Review
 
-| The most delicate thing it asks for | First version | The next ones |
-| :-- | :-- | :-- |
-| Minimal or medium permissions | A moderator lets it be reviewed; if it passes, it goes in by itself | Go in by themselves if they pass |
-| A risky one | A moderator approves it | Go in by themselves if they pass |
-| A critical one | A moderator approves it | A moderator approves each one |
+Every version goes through an automatic review. In these cases a moderator also takes part:
 
-A version that asks for a new permission, or for more reach, always waits for a moderator.
+| Version | What the moderator does |
+| :-- | :-- |
+| The first of each plugin | Authorizes the start of the review |
+| The first, if it asks for a risky or critical permission | Approves it before it is published |
+| A new one that asks for a critical permission | Approves it before it is published |
+| A new one that asks for more permissions or more reach | Approves it before it is published |
 
-## Who answers for it
+The rest are published automatically once they pass the review.
 
-You do. Passing the review does not mean that Tisty endorses your plugin.
+## Responsibility
 
-## If they are broken
+The author answers for the plugin and for the data it handles. Passing the review does not mean that Tisty endorses or guarantees the plugin.
 
-- Tisty takes the plugin out. If someone reports it, you are told first and have 7 days to answer, unless someone is at risk.
-- If it was for security or for breaking the rules, it is paused on the computers that have it when they look for new versions. Each person decides whether to turn it on.
-- You can also ask for it to be taken out whenever you like: it is out within 7 days.
+## Withdrawing a plugin
 
-Would you rather not go through the directory? Share it yourself, as a folder or a `.zip`. Tisty will warn that it is unverified.
+- **At the author's request:** it is withdrawn within 7 days.
+- **After a report:** Tisty tells the author, who has 7 days to answer. If someone is at risk, it is withdrawn at once.
+- **For security or for not meeting the rules:** the plugin is also paused on the computers that have it when they update the directory. Each person decides whether to turn it on again.
+
+## Sharing a plugin outside the directory
+
+You can also share your plugin as a folder or as a `.zip` file. These rules do not apply in that case, and Tisty warns whoever installs it that the plugin is not verified.
