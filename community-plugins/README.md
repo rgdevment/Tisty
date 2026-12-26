@@ -180,7 +180,7 @@ the value `on`, except `announce` and `label`, which run on every pull request.
 - `look <number>` says whether it is written as it has to be, as it is opened.
 - `let <number> <commit> <account>` says which plugin the label `plugin: run` was
   put on.
-- `round`, every fifteen minutes, leaves the state on each one and merges what
+- `round`, every half hour, leaves the state on each one and merges what
   passed, held to the commit it read. It also waits for `main` to have
   `PLUGIN_TERMS.md`. That file proves no acceptance: the check that `main`
   requires, *Check CLA signature*, does. And `tisty-plugins` has to take Tisty's
