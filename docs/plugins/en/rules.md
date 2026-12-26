@@ -59,7 +59,7 @@ The author answers for the plugin and for the data it handles. Passing the revie
 
 - **At the author's request:** it is withdrawn within 7 days.
 - **After a report:** Tisty tells the author, who has 7 days to answer. If someone is at risk, it is withdrawn at once.
-- **For security or for not meeting the rules:** each computer that has the plugin also pauses it the next time it updates the directory. Each person decides whether to turn it on again.
+- **For security or for not meeting the rules:** it is withdrawn from the directory, and each computer that has the plugin pauses it the next time it updates the directory. Each person decides whether to turn it on again.
 
 ## Sharing a plugin outside the directory
 

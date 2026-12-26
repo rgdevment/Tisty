@@ -15,7 +15,7 @@ La revisión comienza cuando abres el pull request. El estado **Community plugin
 Cada autorización o aprobación tiene su alcance:
 
 - **Autorización:** permite agregar más commits, mientras sean del mismo plugin y del mismo repositorio.
-- **Aprobación:** vale para un solo commit. Si subes otro, hace falta una nueva.
+- **Aprobación:** vale para un solo commit. Si subes otro, o si la revisión automática detiene la versión después, hace falta una nueva.
 
 El plugin aparece en Tisty cuando la persona actualiza el directorio.
 
@@ -68,7 +68,7 @@ El mensaje es igual para todos y no indica el motivo, porque explicarlo ayudarí
 
 1. Revisa el plugin, `manifest.json`, `CHANGELOG.md` y el texto del pull request.
 2. Corrige lo necesario y propón una versión nueva en el mismo pull request.
-3. Espera a que un moderador autorice otra vez la revisión.
+3. Espera a que un moderador autorice otra vez la revisión. También hace falta si propones el plugin en otro pull request.
 
 Si no encuentras nada que corregir, dilo en un comentario. Un moderador puede aprobar la versión como está.
 

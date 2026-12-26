@@ -15,7 +15,7 @@ The review begins when you open the pull request. The state **Community plugin**
 Each authorization or approval has its scope:
 
 - **Authorization:** it lets you add more commits, as long as they are of the same plugin and from the same repository.
-- **Approval:** it is valid for a single commit. If you push another one, it needs a new approval.
+- **Approval:** it is valid for a single commit. If you push another one, or if the automatic review stops the version afterwards, it needs a new approval.
 
 The plugin appears in Tisty when the person updates the directory.
 
@@ -68,7 +68,7 @@ The message is the same for everyone and does not give the reason, because expla
 
 1. Review the plugin, `manifest.json`, `CHANGELOG.md` and the text of the pull request.
 2. Correct what is needed and propose a new version in the same pull request.
-3. Wait for a moderator to authorize the review again.
+3. Wait for a moderator to authorize the review again. It is also needed if you propose the plugin in another pull request.
 
 If you find nothing to correct, say so in a comment. A moderator can approve the version as it is.
 
