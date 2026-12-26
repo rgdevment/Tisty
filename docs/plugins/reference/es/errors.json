@@ -1,0 +1,23 @@
+{
+  "denied": { "is": "Falta un permiso o una acción de la persona. `data.lacks` indica cuál.", "do": "Muestra qué función no está disponible. No repitas la llamada automáticamente." },
+  "missing": { "is": "El elemento no existe o el plugin no tiene acceso a él. Tisty no indica cuál de los dos casos es.", "do": "Actualiza la lista y descarta el identificador." },
+  "invalid": { "is": "Un parámetro falta, sobra o no tiene el formato correcto. `data.field` indica cuál.", "do": "Corrige el código del plugin." },
+  "busy": { "is": "El plugin tiene demasiadas llamadas en curso o repitió una demasiado pronto.", "do": "Espera e intenta otra vez." },
+  "full": { "is": "Se alcanzó un límite de almacenamiento o de uso diario.", "do": "Avisa a la persona o elimina datos guardados." },
+  "too-big": { "is": "El contenido o el mensaje supera el tamaño máximo.", "do": "Divide o reduce el contenido." },
+  "changed": { "is": "El contenido cambió desde la última lectura. No se guardó nada.", "do": "Lee otra vez el contenido antes de guardar." },
+  "locked": { "is": "El elemento está bloqueado, archivado o cerrado.", "do": "Muestra el motivo a la persona." },
+  "unfit": { "is": "El elemento existe, pero no admite la operación. `data.cause` indica el motivo.", "do": "Decide según `data.cause`." },
+  "behind": { "is": "Otro equipo puede tener una versión más reciente, o el contenido todavía no se ha descargado.", "do": "Intenta otra vez después de la sincronización." },
+  "agents-off": { "is": "La persona desactivó los agentes en Configuración › Agentes. Los plugins tampoco pueden escribir tareas.", "do": "Muestra el motivo a la persona." },
+  "unapproved": { "is": "La persona no ha autorizado ese archivo externo.", "do": "Pide la autorización con `linked.ask`." },
+  "barred": { "is": "El sistema operativo no permite el acceso a Tisty.", "do": "Muestra el motivo a la persona." },
+  "absent": { "is": "La función no existe en este sistema.", "do": "Oculta o desactiva esa función." },
+  "not-running": { "is": "El elemento no está en ejecución, y Tisty no lo inicia solo para leerlo.", "do": "Intenta otra vez cuando esté en ejecución." },
+  "stopped": { "is": "La llamada se canceló antes de responder, porque se cerró la interfaz, se apagó el plugin o se retiró un permiso.", "do": "No requiere ninguna acción." },
+  "timeout": { "is": "La llamada superó su tiempo máximo.", "do": "Antes de repetir una llamada que escribe, comprueba si se guardó." },
+  "failed": { "is": "Tisty no pudo completar la operación.", "do": "Permite que la persona lo intente otra vez." },
+  "unknown": { "is": "La llamada no existe en esta versión de Tisty o no está disponible en esta parte del plugin.", "do": "Revisa el nombre y el campo `tisty` del manifiesto." },
+  "malformed": { "is": "El mensaje no tiene el formato de una llamada. No ocurre si usas el SDK.", "do": "Usa `call` para hacer las llamadas." },
+  "unreadable": { "is": "El mensaje no es JSON válido, y Tisty cierra la interfaz. No ocurre si usas el SDK.", "do": "Usa `call` para hacer las llamadas." }
+}

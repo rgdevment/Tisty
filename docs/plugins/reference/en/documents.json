@@ -1,0 +1,1052 @@
+{
+  "calls": {
+    "docs.list": {
+      "does": "Returns the documents the plugin can read, without their content.",
+      "notes": [
+        "Each response holds up to 500 documents, oldest first. To get the following ones, repeat the call with the value of `next` in `after`.",
+        "Locked and archived documents are included only if the plugin has `docs.locked`.",
+        "If the folder does not exist or is outside the plugin's reach, the list is empty. The call is not refused."
+      ],
+      "params": {
+        "after": "Value of `next` from the previous response. Used to get the following page.",
+        "folder": "Id of a folder. Limits the list to its documents and those in its subfolders."
+      },
+      "errors": {
+        "denied": "The plugin has neither `docs.read` nor `docs.private`.",
+        "invalid": "`folder` is not an id, or `after` is not a value returned in `next`."
+      }
+    },
+    "docs.get": {
+      "does": "Returns a document with its content.",
+      "notes": [
+        "Each response holds up to 200,000 characters of the text. If the document is longer, repeat the call with the value of `next` in `after`.",
+        "A locked or archived document can be read only with `docs.locked`."
+      ],
+      "params": {
+        "id": "Id of the document, as returned by `docs.list`.",
+        "after": "Value of `next` from the previous response. Used to read the following part of the text."
+      },
+      "errors": {
+        "denied": "The plugin has neither `docs.read` nor `docs.private`.",
+        "behind": "The content of the document has not been downloaded to this computer yet.",
+        "invalid": "`id` is missing, empty or too long, or `after` is not a value returned in `next`.",
+        "missing": "The document does not exist, is outside the plugin's reach, or its content is not on this computer.",
+        "too-big": "The document is larger than Tisty can open."
+      }
+    },
+    "docs.listFolders": {
+      "does": "Returns the document folders the plugin can read.",
+      "notes": [
+        "Folders come in the order the person gave them.",
+        "If the plugin has `docs.private` and not `docs.read`, it receives only the folders that contain a document of the authorized type."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin has neither `docs.read` nor `docs.private`."
+      }
+    },
+    "docs.update": {
+      "does": "Replaces the whole content of a document.",
+      "notes": [
+        "The change is saved only if the document has not changed since the plugin obtained `print`. This keeps the plugin from overwriting what someone else wrote in the meantime.",
+        "Tisty keeps the previous content in the document's history.",
+        "Tisty notifies the person of each change. The exception is an entry that a plugin included with Tisty writes in their name.",
+        "The plugin cannot change a document that is also written to a file outside Tisty."
+      ],
+      "params": {
+        "id": "Id of the document, as returned by `docs.list`.",
+        "print": "Fingerprint of the content being replaced. It is returned by `docs.get` and by every call that writes to the document.",
+        "text": "Full content of the document, in Markdown. It replaces everything that was there."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`.",
+        "missing": "The document does not exist or is outside the plugin's reach.",
+        "invalid": "The text is empty, contains control characters or includes an entry that is too long.",
+        "changed": "The document has changed since `print` was obtained. The current fingerprint is in `data.print`.",
+        "locked": "The document, or the item that contains it, is locked or archived.",
+        "too-big": "The document would exceed 500 KB.",
+        "unfit": "The document is also written to a file outside Tisty, has a shortened version waiting for the person's approval, accepts only entries, or would change type.",
+        "busy": "Something else is writing to the document.",
+        "behind": "The person's computers run different versions of Tisty. Nothing is saved until they all run the same one."
+      }
+    },
+    "docs.append": {
+      "does": "Adds text to the end of a document.",
+      "notes": [
+        "It does not need `print`: the text is added even if the document has changed since it was last read.",
+        "Tisty keeps the previous content in the document's history.",
+        "Tisty notifies the person of each change. The exception is an entry that a plugin included with Tisty writes in their name."
+      ],
+      "params": {
+        "id": "Id of the document, as returned by `docs.list`.",
+        "text": "Text to add, in Markdown."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`.",
+        "missing": "The document does not exist or is outside the plugin's reach.",
+        "invalid": "The text is empty or contains control characters.",
+        "locked": "The document, or the item that contains it, is locked or archived.",
+        "too-big": "The document would exceed 500 KB.",
+        "unfit": "The document is also written to a file outside Tisty, has a shortened version waiting for the person's approval, accepts only entries, or would change type.",
+        "busy": "Something else is writing to the document.",
+        "behind": "The person's computers run different versions of Tisty. Nothing is saved until they all run the same one."
+      }
+    },
+    "docs.addEntry": {
+      "does": "Adds an entry to the diary or the ideas.",
+      "notes": [
+        "In a type organized by days, such as the diary, the text is added under today. In one organized by entries, such as the ideas, a new entry is added.",
+        "The entry is recorded as the plugin's. In the diary, the text appears under a line with the time and the plugin's name.",
+        "If the plugin is included with Tisty, the entry is recorded as the person's own.",
+        "An idea or a sticky note holds up to 140 characters."
+      ],
+      "params": {
+        "kind": "Type of document that receives the entry: `diary` for the diary or `ideas` for the ideas.",
+        "text": "Text of the entry.",
+        "note": "With `true`, the text is added as a sticky note beside the day, not as part of its text. Accepted only in a type organized by days.",
+        "title": "Title of the document that is created if there is none of that type yet. Required in a type organized by entries, even if the document already exists."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`.",
+        "missing": "The type of document is outside the plugin's reach.",
+        "too-big": "The text is longer than an entry of that type can be.",
+        "invalid": "The type does not exist, the text is empty, `title` is missing in a type that requires it, or `note` was used in a type not organized by days.",
+        "behind": "Another of the person's computers may have a newer version of this type of document.",
+        "locked": "The document, or the item that contains it, is locked or archived.",
+        "unfit": "The type does not accept entries, or its document is also in a file outside Tisty or has reached its maximum size.",
+        "busy": "Something else is writing to the document."
+      }
+    },
+    "docs.create": {
+      "does": "Creates a document, inside a folder or without one.",
+      "notes": [
+        "To create a document without a folder, the plugin needs reach over all documents. If its permission is limited to one folder, it must provide `folder`.",
+        "Tisty notifies the person that the plugin created a document."
+      ],
+      "params": {
+        "text": "Content of the document, in Markdown. Its first heading is the title of the document.",
+        "folder": "Id of the folder to create it in. If omitted, the document is not placed in any folder."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`.",
+        "missing": "The folder does not exist or is outside the plugin's reach. This also happens if `folder` is omitted and the permission is limited to one folder.",
+        "invalid": "The text is empty or contains control characters, or `folder` is not an id.",
+        "locked": "The folder is locked or archived.",
+        "too-big": "The document would exceed 500 KB.",
+        "unfit": "The text declares a document type that does not belong to the plugin, or the folder does not accept this document.",
+        "behind": "The person's computers run different versions of Tisty. Nothing is saved until they all run the same one."
+      }
+    },
+    "docs.unflag": {
+      "does": "Removes the mark an agent left on an idea.",
+      "notes": [
+        "The idea is kept and its text does not change.",
+        "`heading` and `text` identify the idea and must match the values of `ideasFlagged` in the `docs.get` response."
+      ],
+      "params": {
+        "doc": "Id of the document, as returned by `docs.list`.",
+        "heading": "Heading of the idea, as given in `ideasFlagged`.",
+        "text": "Text of the idea, as given in `ideasFlagged`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`.",
+        "invalid": "`heading` or `text` is missing.",
+        "missing": "The idea has no mark, or the document does not exist or is outside the plugin's reach.",
+        "locked": "The document, or the item that contains it, is locked or archived.",
+        "behind": "The person's computers run different versions of Tisty. Nothing is saved until they all run the same one."
+      }
+    },
+    "docs.moveEntry": {
+      "does": "Moves an entry, such as an idea, to a task, another document or the diary.",
+      "notes": [
+        "The source document must be organized by entries, such as the ideas, or displayed as notes.",
+        "Tisty writes the entry in its destination and then removes it from the source. If it cannot remove it, the entry stays in both places and `removed` is `false`. In that case, do not repeat the call.",
+        "To turn the entry into a task, the plugin also needs `tasks.write`. The task belongs to the person.",
+        "When creating the task, Tisty reads the text as in quick capture: it recognizes dates, tags and list names.",
+        "Tisty notifies the person that the plugin moved the entry. If the plugin is included with Tisty, the change is recorded as the person's own."
+      ],
+      "params": {
+        "doc": "Id of the document that contains the entry, as returned by `docs.list`.",
+        "heading": "Heading of the entry, exactly as written in the document. For example, `2026-12-21 09:30 · teal`.",
+        "kind": "Destination of the entry: a task, another document or the diary.",
+        "print": "Fingerprint of the document's current content. It is returned by `docs.get` and by every call that writes to it. If the document has changed, the entry is not moved.",
+        "text": "Text of the entry. Needed only if several entries have the same heading.",
+        "to": "With `doc`, the id of the destination document (required). With `task`, the id of the list. With `diary`, a day such as `2026-12-21`, never in the future; if omitted, it is today."
+      },
+      "errors": {
+        "denied": "The plugin does not have `docs.write`, or lacks `tasks.write` to create the task.",
+        "invalid": "`kind` is not an accepted value, or `to` is not valid: it is missing with `doc`, is not the id of a list with `task`, or is a future or malformed date with `diary`.",
+        "changed": "The document has changed since `print` was obtained. The current fingerprint is in `data.print`.",
+        "missing": "There is no entry with that heading, the source or the destination does not exist or is outside the plugin's reach, or the diary has no page for the month of that day.",
+        "behind": "Another of the person's computers may have a newer version of the diary.",
+        "locked": "One of the two documents, or the item that contains it, is locked or archived.",
+        "too-big": "The destination document would exceed 500 KB.",
+        "unfit": "The source is neither organized by entries nor displayed as notes, the entry is empty or `text` does not tell several apart, the text sets a deadline or an end date that has already passed, one of the documents has a shortened version waiting for approval, or the destination does not accept the entry.",
+        "agents-off": "The task would be created through an agent, and the person turned agents off in Settings › Agents.",
+        "busy": "Something else is writing to one of the documents, or the plugin changed tasks too many times in a short period."
+      }
+    },
+    "docs.search": {
+      "does": "Searches documents by title and content, and returns the best matches first.",
+      "notes": [
+        "The search covers only the documents the plugin can read. The response does not reveal whether others matched.",
+        "Locked and archived documents are included only if the plugin has `docs.locked`.",
+        "The plugin can run one document search at a time and up to 20 every 10 seconds."
+      ],
+      "params": {
+        "query": "Words to search for. The document must contain all of them. A phrase in double quotes is searched as a whole. If blank, there are no results.",
+        "limit": "Maximum number of results, from 1 to 50. If omitted, it is 20."
+      },
+      "errors": {
+        "denied": "The plugin has neither `docs.read` nor `docs.private`.",
+        "invalid": "`query` is missing or too long, or `limit` is not between 1 and 50.",
+        "busy": "Another document search is in progress, or the plugin already ran 20 in the last 10 seconds."
+      }
+    },
+    "docs.listBlocks": {
+      "does": "Returns the plugin's blocks found in the documents it can read.",
+      "notes": [
+        "It requires `ui.blocks`, in addition to the permission to read documents.",
+        "The `mermaid` and `mmd` blocks are included only while the plugin is the one that draws diagrams in Tisty.",
+        "Archived documents are never checked. Locked ones are checked only if the plugin has `docs.locked`.",
+        "The response holds up to 200 blocks and 400,000 characters in total. If there are more, `more` is `true`.",
+        "The plugin can make one call at a time and up to 20 every 10 seconds."
+      ],
+      "params": {
+        "language": "One of the block languages declared by the plugin. If omitted, all those in its manifest are searched."
+      },
+      "errors": {
+        "denied": "`ui.blocks` or the permission to read documents is missing.",
+        "missing": "The language does not belong to the plugin.",
+        "invalid": "`language` is empty or is not text.",
+        "busy": "Another call to this method is in progress, or the plugin already made 20 in the last 10 seconds."
+      }
+    },
+    "linked.ask": {
+      "does": "Asks the person for access to the files outside Tisty declared in the manifest, and waits for the answer.",
+      "notes": [
+        "The call must be made within one second of a click or key press in the plugin's view, or while one of its commands is running. If the person accepts, the plugin can ask one more question without another click.",
+        "If there is nothing left to ask for, the response arrives immediately and no question is shown.",
+        "A refusal lasts until Tisty is opened again. The same applies to each pattern the person left unmarked or whose access they withdrew.",
+        "The plugin receives the authorized patterns, never their location on disk."
+      ],
+      "params": {
+        "patterns": "File patterns to ask for, written exactly as in the manifest. For example, `{home}/.notes/**`. If omitted, all of them are asked for."
+      },
+      "errors": {
+        "denied": "The plugin has no permission over files outside Tisty, or the call does not come from a click, a key press or a command of the person.",
+        "invalid": "One of the patterns is not in the manifest, or there are too many."
+      }
+    },
+    "linked.check": {
+      "does": "Returns the state of the files the plugin wrote outside Tisty.",
+      "notes": [
+        "It tells whether each file matches its document, without revealing the current content, size or fingerprint of the file. With `both`, it does not say whether they now match either.",
+        "When all files are checked, those the person no longer authorizes are left out."
+      ],
+      "params": {
+        "path": "File to check, such as `{home}/.notes/today.md`. If omitted, all the files the plugin wrote are checked."
+      },
+      "errors": {
+        "denied": "The plugin has no permission over files outside Tisty.",
+        "invalid": "The path does not start with a base Tisty recognizes, such as `{home}`.",
+        "unapproved": "The person has not authorized any pattern that includes that file."
+      }
+    },
+    "linked.get": {
+      "does": "Reads a file outside Tisty that the person authorized.",
+      "notes": [
+        "Permissions and the state of the file are checked when it is read. A file that appeared in `linked.list` can be refused if it changed afterwards.",
+        "Tisty does not open symbolic links or hand over files that contain a password or key it recognizes."
+      ],
+      "params": {
+        "path": "Path of the file, as returned by `linked.list`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `linked.read`.",
+        "changed": "The file changed while it was being read.",
+        "unfit": "There is a symbolic link in the path, the file is not UTF-8 text, or it contains a password or key Tisty recognizes.",
+        "invalid": "The path is missing or does not start with a base Tisty recognizes, such as `{home}`.",
+        "unapproved": "The person has not authorized any pattern that includes that file.",
+        "missing": "The file does not exist.",
+        "too-big": "The file exceeds 500 KB.",
+        "barred": "The operating system does not let Tisty access the file."
+      }
+    },
+    "linked.list": {
+      "does": "Returns the files outside Tisty that the person authorized on this computer.",
+      "notes": [
+        "The list holds up to 2,000 files and does not follow symbolic links.",
+        "Patterns the operating system does not let Tisty access are returned in `barred`. If that leaves no files in the list, the call is refused."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have `linked.read`.",
+        "barred": "The operating system does not let Tisty access any of the authorized locations."
+      }
+    },
+    "linked.propose": {
+      "does": "Asks the person for authorization to write documents to files outside Tisty, or to delete files the plugin wrote.",
+      "notes": [
+        "The call must be made within one second of a click or key press in the plugin's view, or while one of its commands is running.",
+        "Tisty generates the content and shows the changes to the person. The plugin receives only the result for each file.",
+        "All changes go in a single question, and the person can exclude any of them. If one cannot be written, the rest continue.",
+        "If a single file is sent and the change cannot be proposed, the call is refused with an error. With several, the reason is given in the result for each file.",
+        "A change the person refused is not asked for again. After three refusals in a row, nothing is asked until Tisty is opened again. In both cases, the result is `declined`."
+      ],
+      "params": {
+        "changes": "Files to write or delete, from 1 to 50. Each one can appear only once."
+      },
+      "errors": {
+        "denied": "The plugin does not have `linked.write`, or the call does not come from a click, a key press or a command of the person.",
+        "invalid": "The list is empty, has more than 50 changes or includes a malformed one, or two refer to the same file.",
+        "unapproved": "The person has not authorized any pattern that includes one of the files.",
+        "unfit": "With a single file: there is a problem with the file, which Tisty does not detail; the document cannot be written there or contains a password or key; or the file to delete was not written by the plugin.",
+        "too-big": "With a single file: the document is too large to show or to write.",
+        "missing": "With a single file: the document cannot be read or is outside the plugin's reach.",
+        "barred": "With a single file: the operating system does not let Tisty access it."
+      }
+    },
+    "linked.resolve": {
+      "does": "Asks the person to resolve the differences in files the plugin wrote and that changed outside Tisty.",
+      "notes": [
+        "Each file is resolved in one of three ways: bring its content into the document, restore an earlier copy or leave it as it is.",
+        "The question, the refusals and the results work as in `linked.propose`, and a click, a key press or a command of the person is also required.",
+        "With `keep: \"neither\"`, no question is shown.",
+        "To write the document over the file again, use `linked.propose`."
+      ],
+      "params": {
+        "changes": "Files to resolve, from 1 to 50. Each one can appear only once."
+      },
+      "errors": {
+        "denied": "The plugin does not have `linked.resolve`, or the call does not come from a click, a key press or a command of the person.",
+        "invalid": "The list is empty, has more than 50 changes or includes a malformed one, or two refer to the same file.",
+        "unapproved": "The person has not authorized any pattern that includes one of the files.",
+        "unfit": "With a single file: the plugin did not write it, there is a problem with the file, or its document does not accept the content. Tisty does not say which.",
+        "missing": "With a single file: there is no copy with that number, or the document cannot be read or is outside the reach of `docs.write`.",
+        "too-big": "With a single file: the copy exceeds the maximum size.",
+        "barred": "With a single file: the operating system does not let Tisty access it."
+      }
+    },
+    "links.getNetwork": {
+      "does": "Returns the network of links between the tasks and documents the plugin can read.",
+      "notes": [
+        "The network also includes the tags and files related to those tasks and documents.",
+        "The result is `null` while Tisty has not finished reading the links. Repeat the call later.",
+        "It holds up to 12,000 nodes and 40,000 links. `leftOut` tells how many were left out."
+      ],
+      "params": {
+        "near": "Id of the node the network is shown from. If omitted, it is the most recently changed task or document."
+      },
+      "errors": {
+        "denied": "The plugin does not have `links.read`.",
+        "invalid": "`near` is empty, too long or is not text."
+      }
+    },
+    "links.getCard": {
+      "does": "Returns the details of a task or document and everything linked to it.",
+      "notes": [
+        "Only tasks and documents the plugin can read are mentioned.",
+        "The result is `null` if the id belongs to a tag or a file, or if Tisty has not finished reading the links."
+      ],
+      "params": {
+        "id": "Id of a task or document, as returned by `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `links.read`.",
+        "missing": "The task or document does not exist, or is outside the plugin's reach.",
+        "invalid": "`id` is missing, empty or too long."
+      }
+    },
+    "links.getFile": {
+      "does": "Returns the size and modification date of a file kept in Tisty.",
+      "notes": [
+        "The file must be used by a task or document the plugin can read. The content of the file is not provided."
+      ],
+      "params": {
+        "id": "Id of the file, as returned by `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `links.read`.",
+        "missing": "The file does not exist, or no task or document the plugin can read uses it.",
+        "invalid": "`id` is missing, empty or too long."
+      }
+    },
+    "links.getPreview": {
+      "does": "Returns a thumbnail of an image kept in Tisty.",
+      "notes": [
+        "The image must be used by a task or document the plugin can read.",
+        "Tisty generates a new image from the original. The plugin never receives the file.",
+        "The result is `null` if the file is not an image, if Tisty cannot generate the thumbnail, as can happen with an SVG or an AVIF, or if the file is not on this computer."
+      ],
+      "params": {
+        "id": "Id of the file, as returned by `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `links.read`.",
+        "missing": "The file does not exist, or no task or document the plugin can read uses it.",
+        "invalid": "`id` is missing, empty or too long.",
+        "barred": "The operating system does not let Tisty access the folder that contains the file."
+      }
+    }
+  },
+  "types": {
+    "ListOfDocCard": {
+      "is": "A page of a list of documents.",
+      "fields": {
+        "items": "Documents on this page.",
+        "next": "Value to send in `after` to get the following page. It is `null` on the last one."
+      }
+    },
+    "DocCard": {
+      "is": "Details of a document, without its content.",
+      "fields": {
+        "archived": "Whether the document is archived, by itself or through the item that contains it.",
+        "changedAt": "Date and time of the last change, such as `2026-12-21T18:08:00Z`. It is `null` if unknown.",
+        "createdAt": "Date and time of creation, such as `2026-12-01T12:00:00Z`. It is `null` if unknown.",
+        "flagged": "Whether an agent left a mark on the document that the person has not reviewed yet.",
+        "folder": "Id of the folder that contains the document. It is `null` if it is not in any.",
+        "id": "Id of the document. It is the same in every call and in the network of links.",
+        "kind": "Type of document: `doc`, `diary`, `ideas` or a type declared by the plugin. A type from another plugin appears as `doc`.",
+        "language": "Language it is written in, such as `en`. It is `null` if the document does not state one.",
+        "locked": "Whether the document is locked, by itself or through the item that contains it.",
+        "pageOf": "Id of the document it is a page of. It is `null` if it is not a page or if the plugin cannot read that document.",
+        "tags": "Tags of the document.",
+        "title": "Title of the document. It is `null` if it has none."
+      }
+    },
+    "DocsListArgs": {
+      "is": "Parameters of `docs.list`.",
+      "fields": {
+        "after": "Value of `next` from the previous response. Used to get the following page.",
+        "folder": "Id of a folder. Limits the list to its documents and those in its subfolders."
+      }
+    },
+    "DocRead": {
+      "is": "A document with its content.",
+      "fields": {
+        "archived": "Whether the document is archived, by itself or through the item that contains it.",
+        "body": "Content of the document, in Markdown.",
+        "changedAt": "Date and time of the last change, such as `2026-12-21T18:08:00Z`. It is `null` if unknown.",
+        "createdAt": "Date and time of creation, such as `2026-12-01T12:00:00Z`. It is `null` if unknown.",
+        "flagged": "Whether an agent left a mark on the document that the person has not reviewed yet.",
+        "folder": "Id of the folder that contains the document. It is `null` if it is not in any.",
+        "id": "Id of the document. It is the same in every call and in the network of links.",
+        "ideasFlagged": "Ideas in the document that an agent marked and the person has not reviewed yet.",
+        "kind": "Type of document: `doc`, `diary`, `ideas` or a type declared by the plugin. A type from another plugin appears as `doc`.",
+        "language": "Language it is written in, such as `en`. It is `null` if the document does not state one.",
+        "locked": "Whether the document is locked, by itself or through the item that contains it.",
+        "next": "Value to send in `after` to read the following part of the text. It is `null` if there is no more.",
+        "pageOf": "Id of the document it is a page of. It is `null` if it is not a page or if the plugin cannot read that document.",
+        "print": "Fingerprint of the content, which `docs.update` requires to check that the document has not changed. It is `null` if the response does not hold the whole document.",
+        "tags": "Tags of the document.",
+        "title": "Title of the document. It is `null` if it has none."
+      }
+    },
+    "MarkedIdea": {
+      "is": "An idea marked by an agent.",
+      "fields": {
+        "heading": "Heading of the idea, with its date, time and colour. For example, `2026-12-21 09:30 · teal`.",
+        "mark": "The mark the agent left.",
+        "text": "Text of the idea."
+      }
+    },
+    "IdeaMark": {
+      "is": "A mark with which an agent suggests discarding an idea. The person decides what to do.",
+      "fields": {
+        "at": "Date and time the mark was left.",
+        "instead": "Task or document that now holds the idea, if the reason is `duplicate`, `moved` or `superseded`. It is `null` if none was given.",
+        "reason": "Reason to discard the idea. It is `null` if the agent did not give one.",
+        "said": "Explanation written by the agent.",
+        "via": "Name of the agent that left the mark, as the person sees it. It is `null` if unknown."
+      }
+    },
+    "IdeaInstead": {
+      "is": "The task or document that takes the place of an idea.",
+      "fields": {
+        "heading": "Heading of the idea within that document. It is `null` if the reference is to the whole document or to a task.",
+        "id": "Id for `tasks.get` or `docs.get`. It may belong to an item that no longer exists or is outside the plugin's reach.",
+        "kind": "Whether it is a task or a document."
+      }
+    },
+    "InsteadKind": {
+      "is": "Type of item a mark points to.",
+      "values": {
+        "task": "A task.",
+        "doc": "A document."
+      }
+    },
+    "IdeaReason": {
+      "is": "Reason why an agent suggests discarding an idea.",
+      "values": {
+        "duplicate": "It repeats another idea.",
+        "moved": "Its content is now somewhere else.",
+        "superseded": "Another idea replaced it.",
+        "wrong": "What it says is not correct.",
+        "obsolete": "It is no longer current.",
+        "scratch": "It was only a temporary jotting."
+      }
+    },
+    "DocsGetArgs": {
+      "is": "Parameters of `docs.get`.",
+      "fields": {
+        "after": "Value of `next` from the previous response. Used to read the following part of the text.",
+        "id": "Id of the document, as returned by `docs.list`."
+      }
+    },
+    "ListOfFolderCard": {
+      "is": "A list of folders.",
+      "fields": {
+        "items": "Folders the plugin can read.",
+        "next": "It is `null`, because the call returns the whole list. If the list is ever split into pages, it will be only for plugins that ask for them."
+      }
+    },
+    "FolderCard": {
+      "is": "A folder of documents.",
+      "fields": {
+        "color": "Name of the folder's colour. It is `null` if it has none.",
+        "icon": "Name of the folder's icon. It is `null` if it has none.",
+        "id": "Id of the folder.",
+        "name": "Name of the folder, as the person sees it.",
+        "parent": "Id of the folder that contains it. It is `null` if it is not inside another or if that folder is outside the plugin's reach."
+      }
+    },
+    "DocsListFoldersArgs": {
+      "is": "Parameters of `docs.listFolders`. The call takes none."
+    },
+    "DocWritten": {
+      "is": "The document that was written to.",
+      "fields": {
+        "id": "Id of the document.",
+        "print": "Fingerprint of the current content. It allows calling `docs.update` without reading the document again."
+      }
+    },
+    "DocsUpdateArgs": {
+      "is": "Parameters of `docs.update`.",
+      "fields": {
+        "id": "Id of the document, as returned by `docs.list`.",
+        "print": "Fingerprint of the content being replaced. It is returned by `docs.get` and by every call that writes to the document.",
+        "text": "Full content of the document, in Markdown. It replaces everything that was there."
+      }
+    },
+    "DocsAppendArgs": {
+      "is": "Parameters of `docs.append`.",
+      "fields": {
+        "id": "Id of the document, as returned by `docs.list`.",
+        "text": "Text to add, in Markdown."
+      }
+    },
+    "DocsAddEntryArgs": {
+      "is": "Parameters of `docs.addEntry`.",
+      "fields": {
+        "kind": "Type of document that receives the entry: `diary` for the diary or `ideas` for the ideas.",
+        "note": "With `true`, the text is added as a sticky note beside the day, not as part of its text. Accepted only in a type organized by days.",
+        "text": "Text of the entry.",
+        "title": "Title of the document that is created if there is none of that type yet. Required in a type organized by entries, even if the document already exists."
+      }
+    },
+    "DocsCreateArgs": {
+      "is": "Parameters of `docs.create`.",
+      "fields": {
+        "folder": "Id of the folder to create it in. If omitted, the document is not placed in any folder.",
+        "text": "Content of the document, in Markdown. Its first heading is the title of the document."
+      }
+    },
+    "DocsUnflagArgs": {
+      "is": "Parameters of `docs.unflag`.",
+      "fields": {
+        "doc": "Id of the document, as returned by `docs.list`.",
+        "heading": "Heading of the idea, as given in `ideasFlagged`.",
+        "text": "Text of the idea, as given in `ideasFlagged`."
+      }
+    },
+    "EntryGoes": {
+      "is": "Destination of an entry that is moved.",
+      "values": {
+        "task": "It becomes a task.",
+        "doc": "It is added as a note at the end of another document.",
+        "diary": "It is added as a note in the diary, under today or the day given in `to`."
+      }
+    },
+    "EntryMoved": {
+      "is": "Result of moving an entry.",
+      "fields": {
+        "id": "Id of the task or document that now holds the entry.",
+        "removed": "Whether the entry was removed from the source document. If `false`, that document changed in the meantime and the entry is in both places: do not move it again.",
+        "title": "Title of the task created, without the dates and tags Tisty recognized in the text. It is `null` if the entry went to a document or the diary."
+      }
+    },
+    "DocsMoveEntryArgs": {
+      "is": "Parameters of `docs.moveEntry`.",
+      "fields": {
+        "doc": "Id of the document that contains the entry, as returned by `docs.list`.",
+        "heading": "Heading of the entry, exactly as written in the document. For example, `2026-12-21 09:30 · teal`.",
+        "kind": "Destination of the entry: a task, another document or the diary.",
+        "print": "Fingerprint of the document's current content. It is returned by `docs.get` and by every call that writes to it. If the document has changed, the entry is not moved.",
+        "text": "Text of the entry. Needed only if several entries have the same heading.",
+        "to": "With `doc`, the id of the destination document (required). With `task`, the id of the list. With `diary`, a day such as `2026-12-21`, never in the future; if omitted, it is today."
+      }
+    },
+    "SomeOfDocFound": {
+      "is": "Results of a document search.",
+      "fields": {
+        "items": "Documents found, best matches first.",
+        "more": "Whether there were more results than those returned. It does not say how many."
+      }
+    },
+    "DocFound": {
+      "is": "A document found in a search.",
+      "fields": {
+        "archived": "Whether the document is archived, by itself or through the item that contains it.",
+        "changedAt": "Date and time of the last change, such as `2026-12-21T18:08:00Z`. It is `null` if unknown.",
+        "createdAt": "Date and time of creation, such as `2026-12-01T12:00:00Z`. It is `null` if unknown.",
+        "flagged": "Whether an agent left a mark on the document that the person has not reviewed yet.",
+        "folder": "Id of the folder that contains the document. It is `null` if it is not in any.",
+        "id": "Id of the document. It is the same in every call and in the network of links.",
+        "kind": "Type of document: `doc`, `diary`, `ideas` or a type declared by the plugin. A type from another plugin appears as `doc`.",
+        "language": "Language it is written in, such as `en`. It is `null` if the document does not state one.",
+        "line": "A line of the document that contains at least one of the words. It is `null` if there is none to show, for example, if they are all in the title.",
+        "locked": "Whether the document is locked, by itself or through the item that contains it.",
+        "pageOf": "Id of the document it is a page of. It is `null` if it is not a page or if the plugin cannot read that document.",
+        "tags": "Tags of the document.",
+        "title": "Title of the document. It is `null` if it has none."
+      }
+    },
+    "DocsSearchArgs": {
+      "is": "Parameters of `docs.search`.",
+      "fields": {
+        "limit": "Maximum number of results, from 1 to 50. If omitted, it is 20.",
+        "query": "Words to search for. The document must contain all of them. A phrase in double quotes is searched as a whole. If blank, there are no results."
+      }
+    },
+    "SomeOfBlockFound": {
+      "is": "The plugin's blocks found in the documents.",
+      "fields": {
+        "items": "Blocks found.",
+        "more": "Whether there are more blocks than those returned. It does not say how many."
+      }
+    },
+    "BlockFound": {
+      "is": "One of the plugin's blocks in a document.",
+      "fields": {
+        "cut": "Whether `source` was cut because it exceeds the maximum length.",
+        "doc": "Document that contains the block.",
+        "language": "Language the block is written in. A Mermaid diagram may come as `mermaid` or as `mmd`.",
+        "nth": "Position of the block among those of the same language in the document, from 0.",
+        "section": "Heading of the section the block is in. It is `null` if there is only the document's title above it, or nothing.",
+        "source": "Text of the block."
+      }
+    },
+    "DocsListBlocksArgs": {
+      "is": "Parameters of `docs.listBlocks`.",
+      "fields": {
+        "language": "One of the block languages declared by the plugin. If omitted, all those in its manifest are searched."
+      }
+    },
+    "LinkedApproved": {
+      "is": "Files outside Tisty the plugin can use after asking.",
+      "fields": {
+        "answer": "Result of the question. It is `failed` if the person accepted and Tisty could not save the authorization. It is `declined` if they refused, now or before, or if nothing is authorized or left to ask for, for example, because the location does not exist on this computer.",
+        "approved": "Authorized patterns, including those that already were, written exactly as in the manifest."
+      }
+    },
+    "LinkedAskArgs": {
+      "is": "Parameters of `linked.ask`.",
+      "fields": {
+        "patterns": "File patterns to ask for, written exactly as in the manifest. For example, `{home}/.notes/**`. If omitted, all of them are asked for."
+      }
+    },
+    "ListOfLinkedStatus": {
+      "is": "A list with the state of the files the plugin wrote.",
+      "fields": {
+        "items": "State of each file.",
+        "next": "It is `null`, because the call returns the whole list. If the list is ever split into pages, it will be only for plugins that ask for them."
+      }
+    },
+    "LinkedStatus": {
+      "is": "State of a file outside Tisty.",
+      "fields": {
+        "copies": "Copies Tisty keeps of earlier versions of the file.",
+        "doc": "Id of the document that was written to the file. It is `null` if the plugin never wrote it.",
+        "path": "Path of the file, as returned by `linked.list`.",
+        "state": "State of the file compared with what Tisty last wrote to it."
+      }
+    },
+    "LinkedBackup": {
+      "is": "A copy of a file that Tisty saved before overwriting it.",
+      "fields": {
+        "bytes": "Size of the copy, in bytes.",
+        "copy": "Number of the copy. Used in `linked.resolve` to restore it.",
+        "pinned": "Whether the copy is always kept. The others are deleted as new copies accumulate.",
+        "savedAt": "Date and time it was saved. It is `null` if unknown."
+      }
+    },
+    "LinkedState": {
+      "is": "State of a file compared with what Tisty last wrote to it for the plugin. `kind` determines which other fields are present.",
+      "fields": {
+        "kind": "`unwritten`: the plugin never wrote it. `synced`: it matches the document. `pending`: the document changed. `outside`: the file changed. `both`: both changed. `linked`: there is a symbolic link in the path. `unreadable`: it cannot be read.",
+        "gone": "Only with `outside`. Whether the file no longer exists.",
+        "mine": "Only with `outside`. Whether there is a file whose content can be brought into the document.",
+        "why": "Only with `unreadable`. Reason why it cannot be read."
+      }
+    },
+    "LinkedWhy": {
+      "is": "Reason why a file the plugin wrote cannot be read.",
+      "values": {
+        "barred": "The operating system does not let Tisty access the file.",
+        "too-big": "The file is larger than Tisty accepts.",
+        "unreadable": "An error occurred while reading the file."
+      }
+    },
+    "LinkedCheckArgs": {
+      "is": "Parameters of `linked.check`.",
+      "fields": {
+        "path": "File to check, such as `{home}/.notes/today.md`. If omitted, all the files the plugin wrote are checked."
+      }
+    },
+    "LinkedText": {
+      "is": "Content of a file outside Tisty.",
+      "fields": {
+        "body": "Text of the file. It always comes whole.",
+        "path": "Path of the file, as returned by `linked.list`."
+      }
+    },
+    "LinkedGetArgs": {
+      "is": "Parameters of `linked.get`.",
+      "fields": {
+        "path": "Path of the file, as returned by `linked.list`."
+      }
+    },
+    "LinkedList": {
+      "is": "Files outside Tisty the plugin can read.",
+      "fields": {
+        "barred": "Authorized patterns the operating system does not let Tisty access, in whole or in part. Their files are missing from `items`. The field is present only if there is one.",
+        "items": "Files, sorted by path.",
+        "more": "Whether there are more files than those returned."
+      }
+    },
+    "LinkedFile": {
+      "is": "A file outside Tisty that the person authorized on this computer.",
+      "fields": {
+        "bytes": "Size of the file, in bytes.",
+        "path": "Path of the file from its base, such as `{home}/.notes/today.md`. It never includes the real location on disk."
+      }
+    },
+    "LinkedListArgs": {
+      "is": "Parameters of `linked.list`. The call takes none."
+    },
+    "LinkedWrite": {
+      "is": "A proposed change to a file outside Tisty.",
+      "fields": {
+        "do": "Action to perform: write the file or delete it.",
+        "doc": "Id of the document to write to the file. The plugin must be able to read it. Required with `write` and not accepted with `delete`.",
+        "path": "Path of the file, within a pattern the person authorized. For example, `{home}/.notes/today.md`."
+      }
+    },
+    "LinkedDo": {
+      "is": "Action on a file outside Tisty.",
+      "values": {
+        "write": "Writes the content of a document to the file.",
+        "delete": "Deletes a file the plugin wrote."
+      }
+    },
+    "LinkedChanged": {
+      "is": "Result of a question about files outside Tisty.",
+      "fields": {
+        "answer": "Overall result.",
+        "items": "Result for each file, in the same order as the call."
+      }
+    },
+    "LinkedOutcome": {
+      "is": "Overall result for the files of a question.",
+      "values": {
+        "done": "At least one change was applied.",
+        "declined": "No change was applied and the person refused at least one.",
+        "failed": "No change was applied and the person refused none. The reason is in the result for each file."
+      }
+    },
+    "LinkedEnded": {
+      "is": "Result for one file.",
+      "fields": {
+        "answer": "Result of the change to this file.",
+        "path": "Path of the file, as sent in the call."
+      }
+    },
+    "LinkedAnswer": {
+      "is": "Result of a change to a file outside Tisty.",
+      "values": {
+        "done": "The change was applied, or the file the plugin wrote already had that content.",
+        "declined": "The person refused the question or excluded this file.",
+        "changed": "The person accepted, but the file or its document changed while they were reviewing the question. The change was not applied.",
+        "failed": "The file could not be written, or the question could not even be shown.",
+        "unfit": "The person was not asked. The document cannot go there or contains a password or key, the plugin did not write the file, or there is a problem with it that Tisty does not detail. This also happens if the file exceeds 256 KB: ask for it separately.",
+        "too-big": "The person was not asked. The document or copy is too large, or exceeds the 4 MB per question together with those before it. In the latter case, ask for the file separately.",
+        "missing": "The person was not asked. The document or copy does not exist, or is outside the plugin's reach.",
+        "barred": "The person was not asked. The operating system does not let Tisty access the file.",
+        "denied": "The person was not asked. The plugin does not have the permission the change requires."
+      }
+    },
+    "LinkedProposeArgs": {
+      "is": "Parameters of `linked.propose`.",
+      "fields": {
+        "changes": "Files to write or delete, from 1 to 50. Each one can appear only once."
+      }
+    },
+    "LinkedMove": {
+      "is": "How to resolve a file that changed outside Tisty.",
+      "fields": {
+        "copy": "Number of the copy to restore, as returned by `linked.check`. Required if `keep` is `copy` and not accepted otherwise.",
+        "keep": "Version to keep.",
+        "path": "Path of the file, within a pattern the person authorized."
+      }
+    },
+    "LinkedKeep": {
+      "is": "Version to keep when a file changed outside Tisty.",
+      "values": {
+        "file": "The current content of the file replaces that of the document. The document must be within the reach of `docs.write`.",
+        "copy": "One of the saved copies replaces the current file.",
+        "neither": "The file stays as it is and Tisty no longer treats it as written by the plugin. The person is not asked."
+      }
+    },
+    "LinkedResolveArgs": {
+      "is": "Parameters of `linked.resolve`.",
+      "fields": {
+        "changes": "Files to resolve, from 1 to 50. Each one can appear only once."
+      }
+    },
+    "Network": {
+      "is": "Network of links between the tasks and documents the plugin can read.",
+      "fields": {
+        "edges": "Links, each as `[source, target, type]`. The first two are positions in `nodes`. Types: `0` citation, `1` mention, `2` belonging or origin, `3` tag and `4` file in use. Ignore unknown types and additional numbers, which may appear in future versions.",
+        "groups": "Folders and lists the nodes belong to.",
+        "guessed": "Relations Tisty suggests between nodes that nobody linked.",
+        "leftOut": "Number of nodes and links left out because of the limit. It is `null` if all are included.",
+        "near": "Position in `nodes` of the node the network is shown from. It is `null` if there is none.",
+        "nodes": "Tasks, documents, tags and files in the network."
+      }
+    },
+    "LinkGroup": {
+      "is": "A folder or list that some node belongs to.",
+      "fields": {
+        "agents": "Whether it is the agents folder or one of its subfolders, which hold the documents agents read.",
+        "color": "Name of the colour of the folder or list. It is `null` if it has none.",
+        "id": "Id of the folder or list.",
+        "name": "Name of the folder or list, as the person sees it."
+      }
+    },
+    "Guess": {
+      "is": "A relation Tisty suggests between two nodes that nobody linked.",
+      "fields": {
+        "from": "Position of the first node in `nodes`.",
+        "score": "Degree of certainty of the suggestion, from 0 to 1.",
+        "shared": "Words both nodes have in common.",
+        "to": "Position of the second node in `nodes`."
+      }
+    },
+    "LeftOut": {
+      "is": "Number of items left out of the network because of the limit.",
+      "fields": {
+        "edges": "Number of links.",
+        "nodes": "Number of nodes."
+      }
+    },
+    "Node": {
+      "is": "A node in the network of links.",
+      "fields": {
+        "day": "Day of the last change, such as `2026-12-21`. It is `null` if unknown.",
+        "group": "Id of the folder or list it belongs to. It is `null` if it is not in any.",
+        "id": "Id of the task, document or file. For a tag, it is its name preceded by `#`.",
+        "kind": "Type of node.",
+        "state": "State of the task or document. It is `null` for a tag or a file.",
+        "title": "Title of the task or document, or name of the tag or file."
+      }
+    },
+    "NodeKind": {
+      "is": "Type of node in the network.",
+      "values": {
+        "doc": "A document.",
+        "page": "A page of a document.",
+        "task": "A task.",
+        "tag": "A tag.",
+        "file": "A file kept in Tisty."
+      }
+    },
+    "NodeState": {
+      "is": "State of a task or document.",
+      "values": {
+        "open": "A task still to be done, or a document in use.",
+        "said-done": "A task an agent reports as done. The person has not confirmed it yet.",
+        "said-dropped": "A task an agent suggests discarding. The person has not confirmed it yet.",
+        "done": "A completed task.",
+        "dropped": "A discarded task.",
+        "archived": "An archived document."
+      }
+    },
+    "LinksGetNetworkArgs": {
+      "is": "Parameters of `links.getNetwork`.",
+      "fields": {
+        "near": "Id of the node the network is shown from. If omitted, it is the most recently changed task or document."
+      }
+    },
+    "LinkCard": {
+      "is": "Details of a task or document and of the items linked to it. It includes only those the plugin can read.",
+      "fields": {
+        "address": "The `tisty://` link of the task, document or page, the same one the person copies. It is `null` for a tag or a file, or if it could not be obtained.",
+        "born": "Tasks created from this task or document.",
+        "bytes": "Size of the document, in bytes. It is `null` for a task or if unknown.",
+        "changedAt": "Date and time of the document's last change. It is `null` for a task or if unknown.",
+        "citedBy": "Tasks and documents that cite it with a card.",
+        "cites": "Tasks and documents it cites with a card.",
+        "createdAt": "Date and time the document was created. It is `null` for a task or if unknown.",
+        "day": "Day the task is planned for, such as `2026-12-21`. It is `null` if it has none.",
+        "deadline": "Deadline of the task, such as `2026-12-21`. It is `null` if it has none.",
+        "decisions": "Decisions noted in the document, up to 60. They are the list items under a decisions heading.",
+        "decisionsMore": "Number of decisions that do not fit in `decisions`.",
+        "files": "Files the task or document uses.",
+        "guessed": "Items Tisty suggests as related, although nobody linked them.",
+        "id": "Id of the task or document.",
+        "ideas": "Items that came from the ideas in this document.",
+        "ideasFrom": "Ideas document it came from. It is `null` if it did not come from one.",
+        "kind": "Type of item.",
+        "language": "Language of the document, such as `en`. It is `null` if it does not state one or for a task.",
+        "languages": "Versions of the same document in other languages.",
+        "lines": "Number of lines in the document. It is `null` for a task or if unknown.",
+        "links": "Addresses saved in the task.",
+        "mentionedBy": "Tasks and documents that mention it with a link in their text.",
+        "mentions": "Tasks and documents it mentions with a link in its text.",
+        "origin": "Task or document the task was created from. It is `null` if unknown.",
+        "pageOf": "Document it is a page of. It is `null` if it is not a page.",
+        "pages": "Pages of the document.",
+        "partOf": "Task it is part of. It is `null` if it is not part of another.",
+        "parts": "Tasks that are part of this one.",
+        "place": "Name of the folder or list that contains it. It is `null` if it is not in any.",
+        "priority": "Priority of the task. It is `null` if it has none.",
+        "sections": "Sections of the document, in the order they appear.",
+        "source": "Reference to the origin of the task, such as the link it came from. It is `null` if it has none.",
+        "standing": "Where the task stands, based on its dates and today's date. It is `null` for a document, a task without dates or one that is no longer open.",
+        "state": "State of the task or document.",
+        "steps": "Progress of the task's steps. It is `null` if it has no steps.",
+        "tags": "Tags of the task or document.",
+        "title": "Title of the task or document.",
+        "words": "Number of words in the document. It is `null` for a task or if unknown."
+      }
+    },
+    "Near": {
+      "is": "An item linked to a task or document.",
+      "fields": {
+        "id": "Id of the task, document or file. For a tag, it is its name preceded by `#`.",
+        "kind": "Type of item.",
+        "state": "State of the task or document. It is `null` for a tag or a file.",
+        "title": "Title of the task or document, or name of the tag or file."
+      }
+    },
+    "Decision": {
+      "is": "A decision noted in a document.",
+      "fields": {
+        "line": "Line number in the document, from 1.",
+        "replaced": "Whether the decision is struck through, because another replaced it.",
+        "said": "Text of the decision. If it exceeds 100 characters, it is cut and ends in `…`."
+      }
+    },
+    "UsedFile": {
+      "is": "A file used by a task or document.",
+      "fields": {
+        "id": "Id of the file.",
+        "shows": "Text with which the task or document shows the file. It is `null` if it has none."
+      }
+    },
+    "Guessed": {
+      "is": "An item Tisty suggests as related, although nobody linked it.",
+      "fields": {
+        "id": "Id of the task, document or file. For a tag, it is its name preceded by `#`.",
+        "kind": "Type of item.",
+        "method": "Criterion Tisty used to suggest it.",
+        "score": "Degree of certainty of the suggestion, from 0 to 1.",
+        "shared": "Words both have in common.",
+        "state": "State of the task or document. It is `null` in all other cases.",
+        "title": "Title of the task or document, or name of the tag or file."
+      }
+    },
+    "GuessedBy": {
+      "is": "Criterion by which Tisty suggests that two items are related.",
+      "values": {
+        "words": "They have words in common.",
+        "typo": "They have words in common, one of them misspelt.",
+        "dictionary": "They use words with the same meaning."
+      }
+    },
+    "Tongue": {
+      "is": "A version of a document in another language.",
+      "fields": {
+        "doc": "Id of the document in that language.",
+        "language": "Language of the document, such as `es`."
+      }
+    },
+    "Section": {
+      "is": "A section of a document: a heading and the content below it.",
+      "fields": {
+        "bytes": "Position of the section in bytes. `from` is the first byte and `to` is the one after the last.",
+        "level": "Level of the heading, from 1.",
+        "lines": "First and last line of the section, counted from 1. Both are included.",
+        "title": "Text of the heading."
+      }
+    },
+    "Span": {
+      "is": "A range of lines or bytes within a document.",
+      "fields": {
+        "from": "Start of the range.",
+        "to": "End of the range. In `lines` it is the last line; in `bytes`, the position after the last byte."
+      }
+    },
+    "Due": {
+      "is": "Where an open task stands, based on its dates and today's date.",
+      "values": {
+        "ahead": "Its day has not come yet, or its deadline is far off.",
+        "today": "It is planned for today.",
+        "late": "The day it was planned for has passed and it has no deadline.",
+        "underway": "The day it was planned for has come and its deadline is still far off.",
+        "due-soon": "Its deadline is today or within the next 3 days.",
+        "overdue": "Its deadline has passed."
+      }
+    },
+    "StepsCount": {
+      "is": "Progress of a task's steps.",
+      "fields": {
+        "done": "Number of steps done.",
+        "saidDone": "Number of steps an agent reports as done and the person has not confirmed yet.",
+        "total": "Total number of steps."
+      }
+    },
+    "LinksGetCardArgs": {
+      "is": "Parameters of `links.getCard`.",
+      "fields": {
+        "id": "Id of a task or document, as returned by `links.getNetwork`."
+      }
+    },
+    "FileFacts": {
+      "is": "Size and modification date of a file.",
+      "fields": {
+        "bytes": "Size of the file, in bytes.",
+        "changedAt": "Date and time of the last change. It is `null` if the file is not on this computer."
+      }
+    },
+    "LinksGetFileArgs": {
+      "is": "Parameters of `links.getFile`.",
+      "fields": {
+        "id": "Id of the file, as returned by `links.getNetwork`."
+      }
+    },
+    "Preview": {
+      "is": "A thumbnail of an image.",
+      "fields": {
+        "image": "Image as a `data:` address, ready to use in `src`. Its maximum width is 640 pixels."
+      }
+    },
+    "LinksGetPreviewArgs": {
+      "is": "Parameters of `links.getPreview`.",
+      "fields": {
+        "id": "Id of the file, as returned by `links.getNetwork`."
+      }
+    }
+  }
+}

@@ -1,0 +1,1187 @@
+{
+  "calls": {
+    "network.fetch": {
+      "does": "Envía una solicitud HTTP a un sitio autorizado por la persona.",
+      "notes": [
+        "La solicitud la envía Tisty, porque las páginas del plugin no tienen acceso directo a la red.",
+        "Tisty sigue una redirección solo si lleva a otro sitio autorizado. Si la solicitud incluye una clave, solo dentro del mismo sitio. En los demás casos, la respuesta es la propia redirección, con su destino en `location`.",
+        "Un estado de error del servidor, como 404 o 500, es una respuesta normal: llega en `status` y la llamada no se rechaza.",
+        "Una solicitud que falla pudo haber llegado al servidor. Tenlo en cuenta antes de repetirla.",
+        "Para enviar una clave, el plugin también necesita el permiso `settings.own`."
+      ],
+      "params": {
+        "url": "Dirección `https://` de un sitio autorizado, sin puerto ni usuario.",
+        "body": "Contenido que se envía, como texto. Máximo 500 KB. `GET` y `HEAD` no lo admiten.",
+        "headers": "Encabezados de la solicitud. Máximo 32. No se admiten los que controla Tisty, como `cookie`, `host`, `origin` y `user-agent`. Si se envía una clave, tampoco `range` ni `if-range`.",
+        "method": "Método HTTP. Si se omite, es `GET`.",
+        "secret": "Clave de los ajustes del plugin que se agrega a la solicitud. Solo se envía al sitio que declara ese ajuste. Si la respuesta repite una clave de 20 caracteres o más, Tisty la reemplaza por `[secret]`."
+      },
+      "errors": {
+        "denied": "Falta el permiso, o la persona no autorizó ese sitio.",
+        "invalid": "La dirección no es válida, un encabezado no se admite o supera un límite, `GET` o `HEAD` llevan contenido, o la clave no está en los ajustes, es de otro sitio o se envía en un encabezado no admitido o ya incluido en la solicitud.",
+        "unfit": "La persona no ha guardado la clave, o la guardó para otro sitio.",
+        "too-big": "El contenido enviado supera los 500 KB.",
+        "busy": "Ya hay dos solicitudes del plugin en curso, o cuatro entre todos los plugins.",
+        "failed": "No se pudo conectar con el sitio, o la respuesta no llegó completa en 8 segundos."
+      }
+    },
+    "notices.show": {
+      "does": "Muestra un aviso del sistema con el nombre del plugin.",
+      "notes": [
+        "Si la persona está en modo enfoque, el aviso no se muestra y `shown` es `false`.",
+        "Cada aviso reemplaza al anterior del mismo plugin.",
+        "Entre uno y otro deben pasar 30 segundos. El máximo es 30 por día.",
+        "Para abrir una tarea o un documento, el plugin también necesita `ui.open`. Para abrir una de sus vistas, `ui.views`."
+      ],
+      "params": {
+        "text": "Texto del aviso, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty.",
+        "open": "Lo que se abre al presionar el aviso. Si se omite, se muestra la ventana de Tisty."
+      },
+      "errors": {
+        "denied": "Falta el permiso `notices.show` o el que requiere `open`, o los avisos están desactivados en Tisty o en el sistema. `data.lacks` indica cuál es el caso.",
+        "invalid": "El texto falta o es demasiado largo, o `open` no es una tarea, un documento ni una vista.",
+        "busy": "El plugin mostró otro aviso hace menos de 30 segundos.",
+        "full": "El plugin ya mostró 30 avisos hoy."
+      }
+    },
+    "permissions.ask": {
+      "does": "Pide a la persona lo que le falta al plugin para usar una llamada.",
+      "notes": [
+        "Tisty muestra la pregunta en un diálogo propio. Cuando la persona responde, la llamada devuelve lo que todavía falta.",
+        "Requiere un clic o una tecla en la página que llama, en el último segundo, o un comando del plugin en ejecución. Cada clic permite una pregunta. Si la persona acepta, el plugin puede hacer otra enseguida.",
+        "Cada cosa se pregunta una sola vez, con un máximo de cinco preguntas, hasta que Tisty se vuelva a abrir.",
+        "Si se alcanzó el límite, si lo que falta no se puede conceder o si la persona desactivó los avisos, Tisty no pregunta y devuelve lo que falta."
+      ],
+      "params": {
+        "method": "Nombre de la llamada que el plugin quiere usar, como `tasks.create`.",
+        "path": "Solo para las llamadas `linked.*`: un archivo de `items` o un nombre de `barred`, como los devuelve `linked.list`. Si se omite, basta con que una de las ubicaciones autorizadas sea accesible."
+      },
+      "errors": {
+        "denied": "La persona no hizo clic ni presionó una tecla en el último segundo, y no hay un comando del plugin en ejecución.",
+        "unknown": "La llamada indicada en `method` no existe, o esta página no puede usarla.",
+        "invalid": "`method` o `path` son demasiado largos o no son texto, o la ruta no empieza en una carpeta que Tisty reconozca.",
+        "unapproved": "La persona no ha autorizado el archivo indicado en `path`."
+      }
+    },
+    "permissions.changed": {
+      "does": "Avisa al plugin que pudo cambiar el acceso que el sistema le da a Tisty.",
+      "notes": [
+        "Tisty hace esta llamada. El plugin la recibe y debe responder en 2 segundos.",
+        "Al recibirla, usa `permissions.check` para comprobar otra vez las llamadas a las que les faltaba algo."
+      ],
+      "params": {}
+    },
+    "permissions.check": {
+      "does": "Indica qué le falta al plugin para usar una llamada en este momento.",
+      "notes": [
+        "No muestra ninguna pregunta a la persona. Sirve para ocultar una opción que no está disponible, o para explicarla antes de ofrecerla.",
+        "Para pedir lo que falta, usa `permissions.ask`."
+      ],
+      "params": {
+        "method": "Nombre de la llamada que se comprueba, como `tasks.create`.",
+        "path": "Solo para las llamadas `linked.*`: un archivo de `items` o un nombre de `barred`, como los devuelve `linked.list`. Si se omite, basta con que una de las ubicaciones autorizadas sea accesible."
+      },
+      "errors": {
+        "unknown": "La llamada indicada en `method` no existe, o esta página no puede usarla.",
+        "invalid": "`method` o `path` son demasiado largos o no son texto, o la ruta no empieza en una carpeta que Tisty reconozca.",
+        "unapproved": "La persona no ha autorizado el archivo indicado en `path`."
+      }
+    },
+    "ping": {
+      "does": "Comprueba que una página del plugin sigue respondiendo.",
+      "notes": [
+        "Tisty hace esta llamada, y cualquier respuesta es válida. La página tiene 10 segundos para responder.",
+        "Si la página no responde, Tisty la detiene y avisa a la persona."
+      ],
+      "params": {}
+    },
+    "platform.listWsl": {
+      "does": "Lista las distribuciones de Linux instaladas en Windows con WSL.",
+      "notes": [
+        "La consulta no inicia ninguna distribución."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `platform.wsl`.",
+        "absent": "El equipo no usa Windows."
+      }
+    },
+    "processes.run": {
+      "does": "Pide permiso a la persona para ejecutar un script una vez en este equipo.",
+      "notes": [
+        "La persona ve el script completo y decide cada vez. Tisty no guarda la autorización para la siguiente ejecución.",
+        "Requiere un clic o una tecla en la página que llama, en el último segundo, o un comando del plugin en ejecución.",
+        "Si la persona rechaza un script, Tisty no vuelve a preguntar por ese mismo. Tras tres rechazos seguidos, no pregunta por ninguno hasta que se vuelva a abrir. En ambos casos la respuesta es `declined`.",
+        "El script se ejecuta en una carpeta propia y vacía, sin datos de entrada. La salida estándar no se conserva: para devolver un texto, escríbelo en la salida de error.",
+        "Cuando el script termina, o se cierran el plugin o Tisty, también terminan los procesos que inició, excepto los que se separan de él a propósito."
+      ],
+      "params": {
+        "name": "Nombre del archivo del script. La extensión define el programa que lo ejecuta: `.ps1`, `.sh`, `.py` o `.js`.",
+        "script": "Contenido completo del script. Máximo 64 KB en UTF-8. La persona lo lee antes de aceptar.",
+        "timeoutMs": "Tiempo máximo de ejecución, en milisegundos: de 1000 a 600 000. Si se omite, es 60 000."
+      },
+      "errors": {
+        "denied": "Falta el permiso, o la llamada no viene de un clic, una tecla o un comando de la persona.",
+        "invalid": "El nombre no es válido para un script, el script está vacío o el tiempo está fuera de los límites.",
+        "missing": "El equipo no tiene un programa que ejecute ese tipo de script. Se comprueba antes de preguntar a la persona.",
+        "too-big": "El script supera los 64 KB.",
+        "unfit": "El script contiene una contraseña o una clave que Tisty reconoce, o saltos de línea que la persona no vería al leerlo."
+      }
+    },
+    "settings.changed": {
+      "does": "Avisa al plugin que la persona cambió uno de sus ajustes.",
+      "notes": [
+        "Tisty hace esta llamada, sin importar en qué ventana se hizo el cambio. El plugin la recibe y debe responder en 2 segundos.",
+        "El aviso no incluye los valores. Usa `settings.get` para leerlos de nuevo."
+      ],
+      "params": {}
+    },
+    "settings.get": {
+      "does": "Devuelve los ajustes del plugin con los valores que eligió la persona.",
+      "notes": [
+        "La respuesta incluye todos los ajustes del manifiesto. Los que la persona no cambió tienen su valor predeterminado.",
+        "El valor depende del tipo de ajuste: `toggle`, `true` o `false`; `choice` y `text`, un texto; `number`, un número; `folder` y `list`, un identificador, o `null` si no se eligió ninguno.",
+        "De una clave (`secret`) solo se devuelve `true` o `false`: si hay una guardada para su sitio. El plugin nunca recibe la clave.",
+        "El plugin no puede modificar sus ajustes. Cuando la persona cambia uno, Tisty llama a `settings.changed`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `settings.own`."
+      }
+    },
+    "store.get": {
+      "does": "Lee un dato guardado por el plugin.",
+      "notes": [
+        "Cada plugin accede solo a sus propios datos. Se guardan en este equipo y se borran al eliminar el plugin."
+      ],
+      "params": {
+        "key": "Nombre con el que se guardó el dato."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `store.own`.",
+        "invalid": "El nombre falta o no es válido."
+      }
+    },
+    "store.set": {
+      "does": "Guarda un dato del plugin y reemplaza el que tenía el mismo nombre.",
+      "notes": [
+        "Los datos no se sincronizan con los demás equipos de la persona. El plugin debe funcionar aunque no encuentre nada guardado.",
+        "Un plugin puede guardar hasta 1000 nombres y 1 MB en total."
+      ],
+      "params": {
+        "key": "Nombre del dato, que elige el plugin. Máximo 128 caracteres, sin caracteres de control. No es una ruta de archivo.",
+        "value": "Cualquier valor JSON. Máximo 64 KB una vez escrito."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `store.own`.",
+        "invalid": "El nombre falta o no es válido, o falta el valor.",
+        "too-big": "El valor supera los 64 KB.",
+        "full": "El plugin superaría los 1000 nombres o 1 MB en total."
+      }
+    },
+    "store.delete": {
+      "does": "Borra un dato guardado por el plugin.",
+      "notes": [
+        "Los demás datos del plugin no cambian."
+      ],
+      "params": {
+        "key": "Nombre con el que se guardó el dato."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `store.own`.",
+        "invalid": "El nombre falta o no es válido."
+      }
+    },
+    "store.list": {
+      "does": "Lista los nombres de los datos guardados por el plugin.",
+      "notes": [
+        "Los nombres llegan en orden alfabético, sin sus valores. Para leer uno, usa `store.get`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `store.own`."
+      }
+    },
+    "sync.check": {
+      "does": "Indica cómo se sincroniza este equipo y cuándo lo hizo por última vez.",
+      "notes": [
+        "No indica la carpeta ni la cuenta que se usan, ni con quién se sincroniza."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `sync.read`."
+      }
+    },
+    "sync.run": {
+      "does": "Inicia una sincronización, en ambos sentidos.",
+      "notes": [
+        "Funciona solo mientras se ejecuta un comando del plugin o su vista está al frente.",
+        "La sincronización se inicia solo si Tisty también podría hacerla por su cuenta. Si está en pausa o sin conexión, por ejemplo, la respuesta es `held`.",
+        "Un plugin puede pedir una sincronización por minuto y hasta 30 por día. Las que terminan en `held` u `off` no cuentan para el máximo diario."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "Falta el permiso, o no hay un comando del plugin en ejecución ni una vista suya al frente.",
+        "invalid": "La llamada incluye parámetros, y no admite ninguno.",
+        "busy": "El plugin pidió otra sincronización hace menos de un minuto.",
+        "full": "El plugin ya usó las 30 sincronizaciones del día."
+      }
+    },
+    "tasks.list": {
+      "does": "Lista las tareas a las que el plugin tiene acceso.",
+      "notes": [
+        "Devuelve hasta 500 tareas por página, de la más antigua a la más reciente.",
+        "Las tareas descartadas u ocultas no se incluyen.",
+        "Si la lista indicada no existe o el plugin no tiene acceso a ella, el resultado está vacío y la llamada no se rechaza."
+      ],
+      "params": {
+        "after": "Valor de `next` de la página anterior. Si se omite, se devuelve la primera página.",
+        "from": "Primer día del período en que se completaron las tareas, incluido, como `2026-12-21`. Requiere `status` en `closed`.",
+        "list": "Identificador de una lista, para obtener solo sus tareas.",
+        "status": "Estado de las tareas. Si se omite, se devuelven las abiertas.",
+        "to": "Último día del período en que se completaron las tareas, incluido, como `2026-12-21`. Requiere `status` en `closed`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read`.",
+        "invalid": "`from` o `to` no son una fecha sin hora, o se enviaron sin `status` en `closed`."
+      }
+    },
+    "tasks.get": {
+      "does": "Devuelve una tarea completa, con su descripción, sus pasos y su página.",
+      "notes": [
+        "La tarea puede estar abierta o completada. Una descartada se rechaza con `missing`.",
+        "Para recibir la página, el plugin también necesita `docs.read` sin limitar a una carpeta, y `docs.locked` si la página está bloqueada. Sin ellos, `page` es `null`."
+      ],
+      "params": {
+        "id": "Identificador de la tarea."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read`.",
+        "missing": "La tarea no existe o el plugin no tiene acceso a ella.",
+        "invalid": "El identificador falta o no es válido."
+      }
+    },
+    "tasks.listLists": {
+      "does": "Devuelve las listas de tareas a las que el plugin tiene acceso.",
+      "notes": [
+        "Llegan en el orden que les dio la persona, incluidas las archivadas."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read`."
+      }
+    },
+    "tasks.create": {
+      "does": "Crea una tarea en Tisty.",
+      "notes": [
+        "La tarea queda a nombre de la persona. Después, el plugin solo puede agregarle notas. Tisty avisa a la persona e indica qué plugin la creó.",
+        "Si el permiso del plugin está limitado a una lista, `list` es obligatorio. En una lista archivada no se pueden crear tareas.",
+        "Si ya existe una tarea con el mismo `source`, abierta o completada, Tisty devuelve esa y no crea otra. Si la persona la eliminó o la descartó, tampoco la crea de nuevo.",
+        "La dirección de `source` queda en la tarea, a la vista de la persona. Tisty solo le quita los parámetros de seguimiento. No envíes direcciones con claves ni enlaces de un solo uso: si Tisty reconoce una contraseña o una clave, rechaza la llamada.",
+        "Si dos equipos crean una tarea con el mismo `source` antes de sincronizar, puede quedar una o las dos. Al repetir la llamada, Tisty devuelve una de las que quedaron."
+      ],
+      "params": {
+        "title": "Título de la tarea, en una línea. Máximo 500 caracteres.",
+        "day": "Día previsto: `2026-12-21`, o `2026-12-21T09:30` con hora.",
+        "deadline": "Fecha límite, con el mismo formato.",
+        "list": "Identificador de la lista. Si se omite, la tarea queda sin lista.",
+        "source": "Dirección `https://` de origen. Cada dirección crea una sola tarea.",
+        "steps": "Pasos iniciales. Máximo 50, de hasta 500 caracteres cada uno."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.write`.",
+        "missing": "La lista no existe o el plugin no tiene acceso a ella.",
+        "invalid": "Falta el título, se superó un límite, `source` no es una dirección `https://` o contiene una clave, o falta `list` y el permiso está limitado a una lista.",
+        "agents-off": "La persona desactivó los agentes en Configuración › Agentes.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que coincidan.",
+        "busy": "Otro proceso está escribiendo en las tareas, o el plugin hizo más de 20 cambios en 10 segundos."
+      }
+    },
+    "tasks.addNote": {
+      "does": "Agrega una nota a la bitácora de una tarea.",
+      "notes": [
+        "La tarea puede ser de la persona o de un agente, pero tiene que estar abierta.",
+        "La nota queda firmada por el plugin, y Tisty avisa a la persona."
+      ],
+      "params": {
+        "task": "Identificador de la tarea.",
+        "text": "Texto de la nota. Máximo 10 000 caracteres."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.write`.",
+        "locked": "La tarea ya está completada.",
+        "missing": "La tarea no existe o el plugin no tiene acceso a ella.",
+        "invalid": "El texto falta o supera los 10 000 caracteres.",
+        "agents-off": "La persona desactivó los agentes en Configuración › Agentes.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que coincidan.",
+        "busy": "Otro proceso está escribiendo en las tareas, o el plugin hizo más de 20 cambios en 10 segundos."
+      }
+    },
+    "tasks.listNotes": {
+      "does": "Lista las notas de la bitácora de una tarea.",
+      "notes": [
+        "Devuelve hasta 50 notas por página, de la más reciente a la más antigua. Cada una se recorta a 10 000 caracteres.",
+        "Las contraseñas y claves que Tisty reconoce se quitan del texto."
+      ],
+      "params": {
+        "task": "Identificador de la tarea.",
+        "after": "Valor de `next` de la página anterior, para obtener notas más antiguas. Si se omite, se devuelven las más recientes."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read` o `tasks.journal`. Se necesitan los dos.",
+        "missing": "La tarea no existe o el plugin no tiene acceso a ella.",
+        "invalid": "El identificador no es válido, o `after` no corresponde a una nota de esa tarea."
+      }
+    },
+    "tasks.listRecords": {
+      "does": "Lista los pull requests, issues y pendientes registrados en una tarea.",
+      "notes": [
+        "Cada registro llega con su estado actual, sin los anteriores."
+      ],
+      "params": {
+        "task": "Identificador de la tarea."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read` o `tasks.journal`. Se necesitan los dos.",
+        "missing": "La tarea no existe o el plugin no tiene acceso a ella.",
+        "invalid": "El identificador no es válido."
+      }
+    },
+    "tasks.search": {
+      "does": "Busca entre las tareas abiertas y completadas a las que el plugin tiene acceso.",
+      "notes": [
+        "Busca en el título, la descripción, las etiquetas y los pasos. También en la página de la tarea, si el plugin puede leerla con `docs.read`.",
+        "Las notas y los registros no se incluyen en la búsqueda.",
+        "La respuesta no indica si hubo coincidencias en tareas a las que el plugin no tiene acceso."
+      ],
+      "params": {
+        "query": "Palabras que se buscan. La tarea debe contenerlas todas. Una \"frase entre comillas\" se busca completa. Máximo 200 caracteres. Si está en blanco, no hay resultados.",
+        "limit": "Cantidad máxima de resultados, de 1 a 50. Si se omite, es 20."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `tasks.read`.",
+        "invalid": "El texto buscado falta o supera los 200 caracteres, o `limit` no está entre 1 y 50.",
+        "busy": "Otra búsqueda de tareas del plugin está en curso, o ya hizo 20 en los últimos 10 segundos."
+      }
+    },
+    "ui.copy": {
+      "does": "Copia al portapapeles un enlace, un texto o una imagen.",
+      "notes": [
+        "Se envía un solo parámetro: `task`, `doc`, `text` o `png`.",
+        "Requiere un clic o una tecla en la página que llama, en el último segundo. Cada clic permite copiar una vez.",
+        "Con `task` o `doc`, la respuesta es la misma aunque el enlace no se haya copiado. Así, el plugin no puede averiguar si existe algo que no puede leer."
+      ],
+      "params": {
+        "task": "Identificador de una tarea que el plugin puede leer. Se copia su enlace.",
+        "doc": "Identificador de un documento que el plugin puede leer. Se copia su enlace.",
+        "text": "Texto que se copia sin formato. No se interpreta como HTML ni admite caracteres de control.",
+        "png": "Un SVG con su tamaño, en `viewBox` o en `width` y `height`. Tisty lo convierte y lo copia como imagen PNG."
+      },
+      "errors": {
+        "denied": "Falta el permiso o, al copiar un texto o una imagen, no hubo un clic o una tecla en el último segundo.",
+        "invalid": "No se envió ningún parámetro, se envió más de uno, o `png` no es un SVG con su tamaño.",
+        "too-big": "El texto o la imagen superan el tamaño admitido.",
+        "failed": "El sistema no permitió escribir en el portapapeles."
+      }
+    },
+    "ui.leave": {
+      "does": "Cierra la vista del plugin y vuelve a donde estaba la persona.",
+      "notes": [
+        "Equivale a presionar `Escape` en una vista de Tisty.",
+        "Si la llamada no viene de una vista que está al frente, no hace nada."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.views`."
+      }
+    },
+    "ui.open": {
+      "does": "Abre en Tisty una tarea, un documento, una etiqueta, un archivo o la configuración del plugin.",
+      "notes": [
+        "La respuesta es la misma aunque no se haya abierto nada. Así, el plugin no puede averiguar si existe algo que no puede leer.",
+        "Un archivo y la configuración del plugin se abren solo si la persona hizo clic o presionó una tecla en la página en el último segundo. La configuración también se abre desde un comando en ejecución."
+      ],
+      "params": {
+        "kind": "Tipo de elemento que se abre.",
+        "id": "Identificador de la tarea, del documento o del archivo, o nombre de la etiqueta sin `#`. Es obligatorio, excepto con `settings`, que no lo admite.",
+        "inFolder": "Con `true`, abre la carpeta que contiene el archivo en lugar del archivo. Solo se admite con `file`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene el permiso `ui.open`.",
+        "invalid": "`kind` no es uno de los valores admitidos, falta `id` o se envió con `settings`, o se envió `inFolder` sin que sea un archivo."
+      }
+    },
+    "ui.save": {
+      "does": "Guarda un archivo creado por el plugin en la ubicación que elige la persona.",
+      "notes": [
+        "Requiere un clic o una tecla en la página que llama, en el último segundo. Cada clic permite guardar un archivo.",
+        "La persona elige la ubicación en un diálogo de Tisty. El plugin no la recibe.",
+        "Tisty genera el `png` y el `jpg` a partir de un SVG, al doble de su tamaño si es posible. El `jpg` lleva fondo blanco.",
+        "Un `svg` se guarda sin scripts ni recursos externos."
+      ],
+      "params": {
+        "kind": "Tipo de archivo. También define su extensión.",
+        "text": "Contenido del archivo. Para `png`, `jpg` y `svg`, un SVG con su tamaño, en `viewBox` o en `width` y `height`.",
+        "name": "Nombre propuesto, sin extensión. Si se omite, en un bloque es el título del documento y el número de orden del bloque; en una vista, el nombre del plugin."
+      },
+      "errors": {
+        "denied": "Falta el permiso, o no hubo un clic o una tecla en la página en el último segundo.",
+        "invalid": "El tipo no se admite, el nombre es demasiado largo, o `text` no es un SVG con su tamaño cuando el tipo lo requiere.",
+        "too-big": "El texto o la imagen superan el tamaño admitido.",
+        "busy": "Hay otro archivo a la espera de que la persona elija dónde guardarlo.",
+        "failed": "No se pudo escribir el archivo en esa ubicación."
+      }
+    },
+    "ui.setItems": {
+      "does": "Cambia el estado de las vistas y opciones de menú del plugin: visibles, desactivadas, marcadas o con un número.",
+      "notes": [
+        "Solo se pueden cambiar elementos declarados en el manifiesto. Sus títulos y motivos no se modifican.",
+        "Los cambios duran mientras el plugin está activo. Al iniciarse, el plugin debe aplicarlos de nuevo.",
+        "Los botones de la ventana de un bloque se cambian solo desde la página de esa ventana. Cada ventana tiene su propio estado.",
+        "El plugin puede hacer esta llamada hasta 20 veces en 10 segundos."
+      ],
+      "params": {
+        "items": "Elementos que cambian, cada uno una sola vez. Si uno no es válido, no se aplica ningún cambio."
+      },
+      "errors": {
+        "denied": "Falta un permiso: `ui.views` para una vista; `ui.bars` y `ui.commands` para una opción de menú; `ui.bars` y `ui.blocks` para la ventana de un bloque.",
+        "invalid": "Un elemento está repetido, el número supera 9999, el cambio no se admite en ese elemento, o el botón de la ventana de un bloque se cambia desde otra página.",
+        "missing": "El manifiesto no declara ese elemento.",
+        "busy": "El plugin hizo la llamada más de 20 veces en 10 segundos."
+      }
+    }
+  },
+  "types": {
+    "Verb": {
+      "is": "Método HTTP de una solicitud.",
+      "values": {
+        "GET": "Lee un recurso. No admite `body`.",
+        "HEAD": "Lee solo los encabezados de un recurso. No admite `body`.",
+        "POST": "Envía datos al servidor, por ejemplo para crear un recurso.",
+        "PUT": "Reemplaza un recurso.",
+        "PATCH": "Modifica una parte de un recurso.",
+        "DELETE": "Elimina un recurso."
+      }
+    },
+    "SecretSent": {
+      "is": "Clave que Tisty agrega a la solicitud, en un encabezado propio. El plugin indica cuál, pero nunca la recibe.",
+      "fields": {
+        "as": "Forma de enviarla: `bearer`, en `authorization` después de `Bearer`; `basic`, en `authorization` como contraseña de `user`; `header`, como valor completo del encabezado `name`.",
+        "setting": "Identificador del ajuste de tipo clave, como aparece en el manifiesto.",
+        "user": "Usuario al que corresponde la contraseña, sin dos puntos. Solo con `basic`.",
+        "name": "Encabezado en el que se envía. Solo con `header`."
+      }
+    },
+    "SecretHeader": {
+      "is": "Encabezado en el que se puede enviar una clave. Solo se admiten los que un servidor usa para leer claves, para que no la devuelva en su respuesta.",
+      "values": {
+        "authorization": "Encabezado estándar. La clave es el valor completo, sin agregar `Bearer` ni `Basic`.",
+        "api-key": "Encabezado `api-key`, de uso general.",
+        "dd-api-key": "Encabezado de Datadog.",
+        "ocp-apim-subscription-key": "Encabezado de Azure API Management.",
+        "private-token": "Encabezado de GitLab.",
+        "x-access-token": "Encabezado `x-access-token`, de uso general.",
+        "x-api-key": "Encabezado `x-api-key`, de uso general.",
+        "x-auth-token": "Encabezado `x-auth-token`, de uso general.",
+        "x-figma-token": "Encabezado de Figma.",
+        "x-goog-api-key": "Encabezado de Google.",
+        "x-rapidapi-key": "Encabezado de RapidAPI.",
+        "x-redmine-api-key": "Encabezado de Redmine.",
+        "x-shopify-access-token": "Encabezado de Shopify.",
+        "x-subscription-token": "Encabezado `x-subscription-token`, para claves de suscripción.",
+        "x-vault-token": "Encabezado de HashiCorp Vault.",
+        "xi-api-key": "Encabezado de ElevenLabs."
+      }
+    },
+    "Fetched": {
+      "is": "Respuesta del servidor.",
+      "fields": {
+        "body": "Contenido de la respuesta, como texto.",
+        "headers": "Encabezados de la respuesta. Solo se incluyen `content-type`, `etag`, `last-modified`, `link`, `location` y `retry-after`.",
+        "status": "Código de estado HTTP. Uno de error, como 404, también es una respuesta y no un rechazo."
+      }
+    },
+    "Body": {
+      "is": "Texto que puede llegar recortado.",
+      "fields": {
+        "cut": "`true` si el texto original era más largo y se recortó.",
+        "text": "El texto. Máximo 200 000 caracteres, salvo que la llamada indique un límite menor."
+      }
+    },
+    "NetworkFetchArgs": {
+      "is": "Parámetros de `network.fetch`.",
+      "fields": {
+        "body": "Contenido que se envía, como texto. Máximo 500 KB. `GET` y `HEAD` no lo admiten.",
+        "headers": "Encabezados de la solicitud. Máximo 32. No se admiten los que controla Tisty, como `cookie`, `host`, `origin` y `user-agent`. Si se envía una clave, tampoco `range` ni `if-range`.",
+        "method": "Método HTTP. Si se omite, es `GET`.",
+        "secret": "Clave de los ajustes del plugin que se agrega a la solicitud. Solo se envía al sitio que declara ese ajuste. Si la respuesta repite una clave de 20 caracteres o más, Tisty la reemplaza por `[secret]`.",
+        "url": "Dirección `https://` de un sitio autorizado, sin puerto ni usuario."
+      }
+    },
+    "NoticeOpens": {
+      "is": "Lo que se abre al presionar un aviso.",
+      "fields": {
+        "id": "Identificador de la tarea o del documento, o el de la vista en el manifiesto.",
+        "kind": "Tipo de elemento que se abre."
+      }
+    },
+    "NoticeKind": {
+      "is": "Tipo de elemento que puede abrir un aviso.",
+      "values": {
+        "task": "Una tarea. Requiere el permiso `ui.open`.",
+        "doc": "Un documento. Requiere el permiso `ui.open`.",
+        "view": "Una vista del plugin. Requiere el permiso `ui.views`."
+      }
+    },
+    "Shown": {
+      "is": "Resultado de mostrar un aviso.",
+      "fields": {
+        "shown": "`false` si la persona está en modo enfoque y el aviso no se mostró. En ese caso, muestra el mensaje en la página del plugin."
+      }
+    },
+    "NoticesShowArgs": {
+      "is": "Parámetros de `notices.show`.",
+      "fields": {
+        "open": "Lo que se abre al presionar el aviso. Si se omite, se muestra la ventana de Tisty.",
+        "text": "Texto del aviso, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty."
+      }
+    },
+    "Lacking": {
+      "is": "Indica si una llamada se puede usar.",
+      "fields": {
+        "lacks": "Lo que falta para usar la llamada, o `null` si no falta nada."
+      }
+    },
+    "Lacks": {
+      "is": "Lo que falta para que Tisty acepte una llamada. Solo Tisty puede pedírselo a la persona.",
+      "fields": {
+        "ask": "Indica si todavía se puede conceder.",
+        "by": "Quién tiene que concederlo.",
+        "permission": "Permiso que falta, o uno de estos valores: `hosts`, un sitio sin autorizar; `gesture`, un clic, una tecla o un comando reciente; `folders`, archivos que el sistema protege; `notifications`, avisos desactivados."
+      }
+    },
+    "Ask": {
+      "is": "Indica si lo que falta todavía se puede conceder.",
+      "values": {
+        "now": "Tisty todavía puede pedirlo. Si falta un gesto, basta con que la persona haga clic o presione una tecla.",
+        "settings": "Ya se rechazó. Solo se puede cambiar en la configuración de Tisty o del sistema.",
+        "never": "No se puede conceder, aunque se le pregunte a la persona."
+      }
+    },
+    "By": {
+      "is": "Quién tiene que conceder lo que falta.",
+      "values": {
+        "person": "La persona no le ha dado al plugin este permiso.",
+        "system": "El sistema operativo no le da acceso a Tisty.",
+        "nowhere": "Este sistema no tiene la función."
+      }
+    },
+    "PermissionsAskArgs": {
+      "is": "Parámetros de `permissions.ask`.",
+      "fields": {
+        "method": "Nombre de la llamada que el plugin quiere usar, como `tasks.create`.",
+        "path": "Solo para las llamadas `linked.*`: un archivo de `items` o un nombre de `barred`, como los devuelve `linked.list`. Si se omite, basta con que una de las ubicaciones autorizadas sea accesible."
+      }
+    },
+    "PermissionsChangedArgs": {
+      "is": "`permissions.changed` no lleva parámetros."
+    },
+    "PermissionsCheckArgs": {
+      "is": "Parámetros de `permissions.check`.",
+      "fields": {
+        "method": "Nombre de la llamada que se comprueba, como `tasks.create`.",
+        "path": "Solo para las llamadas `linked.*`: un archivo de `items` o un nombre de `barred`, como los devuelve `linked.list`. Si se omite, basta con que una de las ubicaciones autorizadas sea accesible."
+      }
+    },
+    "PingArgs": {
+      "is": "`ping` no lleva parámetros."
+    },
+    "ListOfWslDistro": {
+      "is": "Lista de distribuciones de Linux.",
+      "fields": {
+        "items": "Distribuciones instaladas.",
+        "next": "Siempre es `null`: la llamada devuelve la lista completa."
+      }
+    },
+    "WslDistro": {
+      "is": "Distribución de Linux instalada en Windows con WSL.",
+      "fields": {
+        "id": "Identificador de la distribución. No cambia si se le cambia el nombre.",
+        "name": "Nombre de la distribución.",
+        "running": "`true` si está en ejecución. Consultarlo no la inicia."
+      }
+    },
+    "PlatformListWslArgs": {
+      "is": "`platform.listWsl` no lleva parámetros."
+    },
+    "ProcessEnded": {
+      "is": "Resultado de ejecutar un script.",
+      "fields": {
+        "answer": "`done` si la persona aceptó y el script se ejecutó, aunque haya terminado con un error; `declined` si no se autorizó.",
+        "code": "Código de salida del script. Es `null` si no se ejecutó, o si lo detuvo la persona o el límite de tiempo.",
+        "error": "Texto que el script escribió en la salida de error. Máximo 64 KB. Llega vacío si contiene una contraseña o una clave que Tisty reconoce. Es `null` si el script no se ejecutó.",
+        "timedOut": "`true` si se detuvo por superar el límite de tiempo.",
+        "tookMs": "Duración de la ejecución, en milisegundos. Es `null` si no se ejecutó."
+      }
+    },
+    "Answer": {
+      "is": "Resultado de una pregunta de Tisty a la persona.",
+      "values": {
+        "done": "La persona aceptó y la acción se realizó.",
+        "declined": "La persona no aceptó. No es un error.",
+        "failed": "La persona aceptó, pero la acción no se pudo realizar. Tisty ya le mostró el motivo."
+      }
+    },
+    "ProcessesRunArgs": {
+      "is": "Parámetros de `processes.run`.",
+      "fields": {
+        "name": "Nombre del archivo del script. La extensión define el programa que lo ejecuta: `.ps1`, `.sh`, `.py` o `.js`.",
+        "script": "Contenido completo del script. Máximo 64 KB en UTF-8. La persona lo lee antes de aceptar.",
+        "timeoutMs": "Tiempo máximo de ejecución, en milisegundos: de 1000 a 600 000. Si se omite, es 60 000."
+      }
+    },
+    "SettingsChangedArgs": {
+      "is": "`settings.changed` no lleva parámetros."
+    },
+    "SettingsGetArgs": {
+      "is": "`settings.get` no lleva parámetros."
+    },
+    "Stored": {
+      "is": "Dato guardado por el plugin.",
+      "fields": {
+        "value": "El valor guardado, o `null` si no hay ninguno con ese nombre."
+      }
+    },
+    "StoreGetArgs": {
+      "is": "Parámetros de `store.get`.",
+      "fields": {
+        "key": "Nombre con el que se guardó el dato."
+      }
+    },
+    "StoreSetArgs": {
+      "is": "Parámetros de `store.set`.",
+      "fields": {
+        "key": "Nombre del dato, que elige el plugin. Máximo 128 caracteres, sin caracteres de control. No es una ruta de archivo.",
+        "value": "Cualquier valor JSON. Máximo 64 KB una vez escrito."
+      }
+    },
+    "Deleted": {
+      "is": "Resultado de borrar un dato.",
+      "fields": {
+        "deleted": "`false` si no había ningún dato con ese nombre."
+      }
+    },
+    "StoreDeleteArgs": {
+      "is": "Parámetros de `store.delete`.",
+      "fields": {
+        "key": "Nombre con el que se guardó el dato."
+      }
+    },
+    "ListOfKey": {
+      "is": "Lista de nombres de datos guardados.",
+      "fields": {
+        "items": "Nombres, en orden alfabético.",
+        "next": "Siempre es `null`: la llamada devuelve la lista completa."
+      }
+    },
+    "StoreListArgs": {
+      "is": "`store.list` no lleva parámetros."
+    },
+    "SyncState": {
+      "is": "Estado de la sincronización de este equipo.",
+      "fields": {
+        "lastAt": "Fecha y hora de la última sincronización. Es `null` si nunca se hizo o si el equipo no se sincroniza.",
+        "mode": "Medio por el que se sincroniza."
+      }
+    },
+    "SyncMode": {
+      "is": "Medio por el que se sincroniza este equipo.",
+      "values": {
+        "off": "No se sincroniza.",
+        "folder": "Mediante una carpeta que eligió la persona.",
+        "cloud": "Mediante la nube."
+      }
+    },
+    "SyncCheckArgs": {
+      "is": "`sync.check` no lleva parámetros."
+    },
+    "RoundRun": {
+      "is": "Resultado de una sincronización.",
+      "fields": {
+        "carried": "Cómo terminó. No indica qué tareas o documentos se transfirieron."
+      }
+    },
+    "Carried": {
+      "is": "Forma en que terminó una sincronización.",
+      "values": {
+        "came": "Se recibieron cambios de otro equipo.",
+        "sent": "Se enviaron los cambios de este equipo.",
+        "both": "Se enviaron y se recibieron cambios.",
+        "same": "No había cambios que transferir.",
+        "busy": "Ya había una sincronización en curso, así que no se inició otra.",
+        "off": "Este equipo no tiene configurada la sincronización.",
+        "held": "Tisty no puede sincronizar ahora: está en pausa o sin conexión, espera una decisión de la persona, alcanzó un límite o no pudo terminar."
+      }
+    },
+    "SyncRunArgs": {
+      "is": "`sync.run` no lleva parámetros."
+    },
+    "TaskStatus": {
+      "is": "Estado de las tareas que se listan.",
+      "values": {
+        "open": "Tareas abiertas.",
+        "closed": "Tareas completadas. Las descartadas nunca se incluyen."
+      }
+    },
+    "ListOfTaskCard": {
+      "is": "Página de una lista de tareas.",
+      "fields": {
+        "items": "Tareas de esta página.",
+        "next": "Valor que se envía en `after` para obtener la página siguiente. Es `null` en la última."
+      }
+    },
+    "TaskCard": {
+      "is": "Datos principales de una tarea, sin su descripción, sus pasos ni su página.",
+      "fields": {
+        "closed": "`true` si la tarea está completada.",
+        "closedAt": "Fecha y hora en que se completó, o `null` si está abierta.",
+        "day": "Día previsto, o `null` si no tiene. Si incluye hora, está en la zona horaria de este equipo.",
+        "deadline": "Fecha límite, con el mismo formato que `day`, o `null` si no tiene.",
+        "id": "Identificador de la tarea.",
+        "list": "Identificador de su lista, o `null` si no está en ninguna.",
+        "owner": "Responsable de la tarea.",
+        "partOf": "Identificador de la tarea a la que pertenece. Es `null` si no es parte de otra o si el plugin no tiene acceso a ella.",
+        "priority": "Prioridad, o `null` si no tiene.",
+        "tags": "Etiquetas de la tarea, sin `#`.",
+        "title": "Título de la tarea."
+      }
+    },
+    "Owner": {
+      "is": "Responsable de una tarea.",
+      "values": {
+        "person": "La persona.",
+        "agent": "Un agente de IA."
+      }
+    },
+    "Priority": {
+      "is": "Prioridad de una tarea, según la matriz de Eisenhower.",
+      "values": {
+        "do": "Hacer: urgente e importante.",
+        "decide": "Planificar: importante, pero no urgente.",
+        "delegate": "Delegar: urgente, pero la puede hacer otra persona.",
+        "minor": "Prescindible: ni urgente ni importante."
+      }
+    },
+    "TasksListArgs": {
+      "is": "Parámetros de `tasks.list`.",
+      "fields": {
+        "after": "Valor de `next` de la página anterior. Si se omite, se devuelve la primera página.",
+        "from": "Primer día del período en que se completaron las tareas, incluido, como `2026-12-21`. Requiere `status` en `closed`.",
+        "list": "Identificador de una lista, para obtener solo sus tareas.",
+        "status": "Estado de las tareas. Si se omite, se devuelven las abiertas.",
+        "to": "Último día del período en que se completaron las tareas, incluido, como `2026-12-21`. Requiere `status` en `closed`."
+      }
+    },
+    "TaskRead": {
+      "is": "Tarea completa, con su descripción, sus pasos y su página.",
+      "fields": {
+        "closed": "`true` si la tarea está completada.",
+        "closedAt": "Fecha y hora en que se completó, o `null` si está abierta.",
+        "day": "Día previsto, o `null` si no tiene. Si incluye hora, está en la zona horaria de este equipo.",
+        "deadline": "Fecha límite, con el mismo formato que `day`, o `null` si no tiene.",
+        "description": "Descripción de la tarea, o `null` si no tiene.",
+        "id": "Identificador de la tarea.",
+        "list": "Identificador de su lista, o `null` si no está en ninguna.",
+        "owner": "Responsable de la tarea.",
+        "page": "Contenido de la página de la tarea. Es `null` si no tiene, si el plugin no tiene el permiso `docs.read` o si está limitado a una carpeta. También si la página está bloqueada y falta `docs.locked`.",
+        "partOf": "Identificador de la tarea a la que pertenece. Es `null` si no es parte de otra o si el plugin no tiene acceso a ella.",
+        "priority": "Prioridad, o `null` si no tiene.",
+        "steps": "Pasos de la tarea, en orden.",
+        "tags": "Etiquetas de la tarea, sin `#`.",
+        "title": "Título de la tarea."
+      }
+    },
+    "StepCard": {
+      "is": "Paso de una tarea.",
+      "fields": {
+        "done": "`true` si el paso está marcado como hecho.",
+        "id": "Identificador del paso.",
+        "text": "Texto del paso."
+      }
+    },
+    "TasksGetArgs": {
+      "is": "Parámetros de `tasks.get`.",
+      "fields": {
+        "id": "Identificador de la tarea."
+      }
+    },
+    "ListOfListCard": {
+      "is": "Listas de tareas a las que el plugin tiene acceso.",
+      "fields": {
+        "items": "Listas, en el orden que les dio la persona.",
+        "next": "Siempre es `null`: la llamada devuelve todas las listas."
+      }
+    },
+    "ListCard": {
+      "is": "Lista de tareas.",
+      "fields": {
+        "archived": "`true` si la persona archivó la lista.",
+        "color": "Nombre del color de la lista en Tisty, como `green`, o `null` si no tiene.",
+        "id": "Identificador de la lista.",
+        "name": "Nombre de la lista."
+      }
+    },
+    "TasksListListsArgs": {
+      "is": "`tasks.listLists` no lleva parámetros."
+    },
+    "TaskWritten": {
+      "is": "La tarea creada, o la que ya existía con ese origen.",
+      "fields": {
+        "created": "`false` si ya existía una tarea con ese origen.",
+        "id": "Identificador de la tarea. Es `null` si ya existe una con ese origen y el plugin no tiene acceso a ella, o si la persona la eliminó o la descartó."
+      }
+    },
+    "TasksCreateArgs": {
+      "is": "Parámetros de `tasks.create`.",
+      "fields": {
+        "day": "Día previsto: `2026-12-21`, o `2026-12-21T09:30` con hora.",
+        "deadline": "Fecha límite, con el mismo formato.",
+        "list": "Identificador de la lista. Si se omite, la tarea queda sin lista.",
+        "source": "Dirección `https://` de origen. Cada dirección crea una sola tarea.",
+        "steps": "Pasos iniciales. Máximo 50, de hasta 500 caracteres cada uno.",
+        "title": "Título de la tarea, en una línea. Máximo 500 caracteres."
+      }
+    },
+    "NoteWritten": {
+      "is": "La nota agregada.",
+      "fields": {
+        "id": "Identificador de la nota."
+      }
+    },
+    "TasksAddNoteArgs": {
+      "is": "Parámetros de `tasks.addNote`.",
+      "fields": {
+        "task": "Identificador de la tarea.",
+        "text": "Texto de la nota. Máximo 10 000 caracteres."
+      }
+    },
+    "ListOfTaskNote": {
+      "is": "Página de las notas de una tarea.",
+      "fields": {
+        "items": "Notas de esta página, de la más reciente a la más antigua.",
+        "next": "Valor que se envía en `after` para obtener notas más antiguas. Es `null` en la última página."
+      }
+    },
+    "TaskNote": {
+      "is": "Nota de la bitácora de una tarea.",
+      "fields": {
+        "at": "Fecha y hora en que se escribió.",
+        "body": "Texto de la nota. Máximo 10 000 caracteres. Las contraseñas y claves que Tisty reconoce se quitan.",
+        "by": "Autor de la nota.",
+        "id": "Identificador de la nota.",
+        "replacedBy": "Identificador de la nota que la reemplazó, o `null` si sigue vigente.",
+        "step": "Identificador del paso al que se refiere, o `null` si se refiere a toda la tarea.",
+        "via": "Nombre del agente o identificador del plugin que la escribió. Es `null` si la escribió la persona o si no se conoce."
+      }
+    },
+    "Author": {
+      "is": "Autor de un contenido. No indica desde qué equipo se escribió.",
+      "values": {
+        "person": "La persona.",
+        "agent": "Un agente de IA.",
+        "plugin": "Un plugin."
+      }
+    },
+    "TasksListNotesArgs": {
+      "is": "Parámetros de `tasks.listNotes`.",
+      "fields": {
+        "after": "Valor de `next` de la página anterior, para obtener notas más antiguas. Si se omite, se devuelven las más recientes.",
+        "task": "Identificador de la tarea."
+      }
+    },
+    "ListOfTaskRecord": {
+      "is": "Registros de una tarea.",
+      "fields": {
+        "items": "Pull requests, issues y pendientes de la tarea.",
+        "next": "Siempre es `null`: la llamada devuelve todos los registros."
+      }
+    },
+    "TaskRecord": {
+      "is": "Pull request, issue o pendiente registrado en una tarea.",
+      "fields": {
+        "at": "Fecha y hora en que se escribió.",
+        "branch": "Rama, o `null` si no se indicó.",
+        "by": "Autor del registro.",
+        "commit": "Último commit, o `null` si no se indicó.",
+        "id": "Identificador del registro.",
+        "kind": "Tipo de registro.",
+        "repo": "Repositorio, como `github.com/you/calendar`, o `null` si no se indicó.",
+        "stage": "Estado actual.",
+        "step": "Identificador del paso al que se refiere, o `null` si se refiere a toda la tarea.",
+        "title": "Título del registro.",
+        "url": "Dirección web, o `null` si no tiene.",
+        "via": "Nombre del agente o identificador del plugin que lo escribió. Es `null` si lo escribió la persona o si no se conoce.",
+        "why": "Motivo del estado actual, o `null` si no se indicó."
+      }
+    },
+    "RecordKind": {
+      "is": "Tipo de registro.",
+      "values": {
+        "pr": "Un pull request. Si no tiene `url`, es una rama que todavía no tiene uno.",
+        "issue": "Un issue.",
+        "pending": "Algo que queda por hacer."
+      }
+    },
+    "RecordStage": {
+      "is": "Estado de un registro.",
+      "values": {
+        "open": "En curso.",
+        "failed": "Falló una comprobación o una revisión.",
+        "fixed": "Se corrigió lo que había fallado.",
+        "merged": "Se fusionó.",
+        "solved": "Se resolvió.",
+        "discarded": "Se descartó."
+      }
+    },
+    "TasksListRecordsArgs": {
+      "is": "Parámetros de `tasks.listRecords`.",
+      "fields": {
+        "task": "Identificador de la tarea."
+      }
+    },
+    "SomeOfTaskFound": {
+      "is": "Resultados de una búsqueda de tareas.",
+      "fields": {
+        "items": "Tareas encontradas, hasta el máximo de `limit`.",
+        "more": "`true` si hubo más resultados que los devueltos. No se indica cuántos."
+      }
+    },
+    "TaskFound": {
+      "is": "Tarea que contiene las palabras buscadas.",
+      "fields": {
+        "closed": "`true` si la tarea está completada.",
+        "closedAt": "Fecha y hora en que se completó, o `null` si está abierta.",
+        "day": "Día previsto, o `null` si no tiene. Si incluye hora, está en la zona horaria de este equipo.",
+        "deadline": "Fecha límite, con el mismo formato que `day`, o `null` si no tiene.",
+        "id": "Identificador de la tarea.",
+        "line": "Línea que contiene al menos una de las palabras buscadas. Es `null` si no hay una que mostrar, por ejemplo, porque todas están en el título.",
+        "list": "Identificador de su lista, o `null` si no está en ninguna.",
+        "owner": "Responsable de la tarea.",
+        "partOf": "Identificador de la tarea a la que pertenece. Es `null` si no es parte de otra o si el plugin no tiene acceso a ella.",
+        "priority": "Prioridad, o `null` si no tiene.",
+        "tags": "Etiquetas de la tarea, sin `#`.",
+        "title": "Título de la tarea."
+      }
+    },
+    "TasksSearchArgs": {
+      "is": "Parámetros de `tasks.search`.",
+      "fields": {
+        "limit": "Cantidad máxima de resultados, de 1 a 50. Si se omite, es 20.",
+        "query": "Palabras que se buscan. La tarea debe contenerlas todas. Una \"frase entre comillas\" se busca completa. Máximo 200 caracteres. Si está en blanco, no hay resultados."
+      }
+    },
+    "UiCopyArgs": {
+      "is": "Parámetros de `ui.copy`. Se envía solo uno.",
+      "fields": {
+        "task": "Identificador de una tarea que el plugin puede leer. Se copia su enlace.",
+        "doc": "Identificador de un documento que el plugin puede leer. Se copia su enlace.",
+        "text": "Texto que se copia sin formato. No se interpreta como HTML ni admite caracteres de control.",
+        "png": "Un SVG con su tamaño, en `viewBox` o en `width` y `height`. Tisty lo convierte y lo copia como imagen PNG."
+      }
+    },
+    "UiLeaveArgs": {
+      "is": "`ui.leave` no lleva parámetros."
+    },
+    "OpenKind": {
+      "is": "Tipo de elemento que se abre en Tisty.",
+      "values": {
+        "task": "Una tarea.",
+        "doc": "Un documento.",
+        "tag": "Las tareas y los documentos con una etiqueta.",
+        "file": "Un archivo, con el programa que lo abre en este equipo.",
+        "settings": "La ventana de configuración del propio plugin. Requiere un clic o una tecla en la página en el último segundo, o un comando del plugin en ejecución. En otro caso, no se abre nada."
+      }
+    },
+    "UiOpenArgs": {
+      "is": "Parámetros de `ui.open`.",
+      "fields": {
+        "id": "Identificador de la tarea, del documento o del archivo, o nombre de la etiqueta sin `#`. Es obligatorio, excepto con `settings`, que no lo admite.",
+        "inFolder": "Con `true`, abre la carpeta que contiene el archivo en lugar del archivo. Solo se admite con `file`.",
+        "kind": "Tipo de elemento que se abre."
+      }
+    },
+    "SaveKind": {
+      "is": "Tipo de archivo que un plugin puede guardar. Ninguno es ejecutable.",
+      "values": {
+        "png": "Imagen PNG, generada a partir de un SVG.",
+        "jpg": "Imagen JPG con fondo blanco, generada a partir de un SVG.",
+        "svg": "Imagen SVG, sin scripts ni recursos externos.",
+        "csv": "Tabla en formato CSV.",
+        "txt": "Texto sin formato.",
+        "md": "Documento en Markdown."
+      }
+    },
+    "Answered": {
+      "is": "Respuesta de la persona a una pregunta de Tisty.",
+      "fields": {
+        "answer": "`done` si aceptó y la acción se realizó; `declined` si no aceptó; `failed` si aceptó, pero la acción no se pudo realizar."
+      }
+    },
+    "UiSaveArgs": {
+      "is": "Parámetros de `ui.save`.",
+      "fields": {
+        "kind": "Tipo de archivo. También define su extensión.",
+        "name": "Nombre propuesto, sin extensión. Si se omite, en un bloque es el título del documento y el número de orden del bloque; en una vista, el nombre del plugin.",
+        "text": "Contenido del archivo. Para `png`, `jpg` y `svg`, un SVG con su tamaño, en `viewBox` o en `width` y `height`."
+      }
+    },
+    "ItemChange": {
+      "is": "Cambio en una vista, una opción de menú o un botón del plugin. Lo que se omite queda como estaba.",
+      "fields": {
+        "active": "Con `true`, la opción aparece marcada. Solo con `bar`. Un elemento sin comando es un texto en la ventana de un bloque, y se muestra solo mientras está marcado.",
+        "count": "Número que se muestra junto al elemento. Máximo 9999; desde 1000 se ve como `999+`. Con `0` o `null` no se muestra ninguno.",
+        "disabled": "Con `true`, la opción sigue visible, pero no se puede usar y muestra el motivo declarado en el manifiesto. Solo con `bar`, y si declara `reason`.",
+        "hidden": "Con `true`, el elemento no se muestra. Si la persona lo ocultó, sigue oculto aunque el plugin envíe `false`.",
+        "id": "Identificador del elemento en el manifiesto.",
+        "kind": "Tipo de elemento: `view` o `bar`."
+      }
+    },
+    "ItemKind": {
+      "is": "Tipo de elemento, según dónde lo declara el manifiesto.",
+      "values": {
+        "view": "Una vista de la barra lateral, declarada en `contributes.views`.",
+        "bar": "Una opción de menú o un botón de la ventana de un bloque, declarados en `contributes.bars`."
+      }
+    },
+    "UiSetItemsArgs": {
+      "is": "Parámetros de `ui.setItems`.",
+      "fields": {
+        "items": "Elementos que cambian, cada uno una sola vez. Si uno no es válido, no se aplica ningún cambio."
+      }
+    },
+    "AbsentData": {
+      "is": "Datos del error `absent`.",
+      "fields": {
+        "lacks": "Lo que falta, si es Tisty quien rechaza la llamada.",
+        "untilAt": "Fecha y hora a partir de la cual se puede reintentar, como `2026-12-21T18:08:00Z`, si es el plugin quien rechaza la llamada."
+      }
+    },
+    "Cause": {
+      "is": "Motivo por el que el elemento indicado no admite la operación.",
+      "values": {
+        "secret": "El texto contiene una contraseña o una clave que Tisty reconoce.",
+        "link": "La ruta del archivo pasa por un enlace del sistema de archivos.",
+        "not-text": "El archivo no es texto en UTF-8.",
+        "change": "El elemento no admite la operación, por su tipo o por su estado actual. Si es un archivo fuera de Tisty que el plugin no puede leer, no se dan más detalles.",
+        "unset": "La persona no ha guardado la clave, o la guardó para otro sitio. Avísale y ofrécele abrir la configuración del plugin."
+      }
+    },
+    "CauseData": {
+      "is": "Datos del error `unfit`.",
+      "fields": {
+        "cause": "Motivo del rechazo."
+      }
+    },
+    "ChangedData": {
+      "is": "Datos del error `changed`, cuando el documento cambió desde que el plugin lo leyó.",
+      "fields": {
+        "print": "Huella del contenido actual del documento."
+      }
+    },
+    "FullData": {
+      "is": "Datos que envía un plugin cuando un límite le impide compartir un documento.",
+      "fields": {
+        "kind": "Límite que se alcanzó.",
+        "untilAt": "Fecha y hora a partir de la cual se puede reintentar, como `2026-12-21T18:08:00Z`."
+      }
+    },
+    "FullKind": {
+      "is": "Límite que se alcanzó al compartir.",
+      "values": {
+        "quota": "La cantidad que la persona puede compartir en un período.",
+        "full": "La capacidad del servicio."
+      }
+    },
+    "Hello": {
+      "is": "Primer mensaje que recibe una página del plugin al cargarse. Llega una sola vez, por `postMessage`, con el único puerto de comunicación. Todas las llamadas pasan por ese puerto, como texto en JSON-RPC 2.0.",
+      "fields": {
+        "api": "Versión de la API de Tisty, como `1.0`.",
+        "card": "Documento al que corresponde la tarjeta. Solo se incluye en una tarjeta.",
+        "kind": "Siempre es `hello`.",
+        "look": "Aspecto actual de Tisty. Los cambios posteriores llegan con `look.changed`.",
+        "near": "Tarea o documento que la persona tenía abierto, con el identificador que usa `links.getCard`. Solo se incluye en una vista, y si el plugin puede leerlo.",
+        "page": "Tipo de página del plugin.",
+        "permissions": "Permisos que la persona le dio al plugin.",
+        "sheet": "Documento que muestra la hoja. Solo se incluye en una hoja."
+      }
+    },
+    "InvalidData": {
+      "is": "Datos del error `invalid`.",
+      "fields": {
+        "field": "Nombre del parámetro que falta, que no existe o que tiene un valor no admitido."
+      }
+    },
+    "LacksData": {
+      "is": "Datos de un rechazo por falta de un permiso o de acceso.",
+      "fields": {
+        "lacks": "Lo que falta para usar la llamada."
+      }
+    },
+    "LaterData": {
+      "is": "Datos que envía un plugin cuando no puede compartir por el momento.",
+      "fields": {
+        "untilAt": "Fecha y hora a partir de la cual se puede reintentar, como `2026-12-21T18:08:00Z`."
+      }
+    },
+    "PageKind": {
+      "is": "Tipo de página de un plugin.",
+      "values": {
+        "main": "El código en segundo plano, sin interfaz. Recibe los comandos.",
+        "view": "Una vista de la barra lateral.",
+        "block": "Un bloque dentro de un documento.",
+        "block-window": "La ventana propia de un bloque.",
+        "block-picture": "Un bloque que se convierte en imagen, sin mostrarse en pantalla.",
+        "sheet": "Una hoja: la interfaz completa de un tipo de documento.",
+        "card": "Una tarjeta sobre un documento de la carpeta AGENTS. No aparece en otras carpetas."
+      }
+    },
+    "Refusal": {
+      "is": "Motivo por el que se rechazó una llamada. Un rechazo no penaliza al plugin.",
+      "values": {
+        "unreadable": "El mensaje no es JSON. Tisty cierra la página que lo envió.",
+        "malformed": "El mensaje es JSON, pero no es una llamada: le falta el método o un identificador válido.",
+        "unknown": "La llamada no existe, o esta página del plugin no puede usarla.",
+        "invalid": "Un parámetro falta, no existe o tiene un valor no admitido.",
+        "failed": "Tisty no pudo completar la operación.",
+        "denied": "Falta un permiso o un clic de la persona. `data.lacks` indica cuál.",
+        "busy": "El plugin tiene demasiadas llamadas en curso, o repitió la llamada demasiado pronto.",
+        "timeout": "La llamada superó su tiempo máximo.",
+        "stopped": "La llamada se interrumpió antes de responder, porque se cerró la página o el plugin, o se retiró un permiso que necesitaba.",
+        "agents-off": "La persona desactivó los agentes en Configuración › Agentes, así que los plugins tampoco pueden escribir en las tareas.",
+        "full": "El plugin alcanzó el límite de lo que puede guardar o de lo que puede hacer en un día.",
+        "unapproved": "La persona no ha autorizado ese archivo fuera de Tisty.",
+        "missing": "El elemento no existe o el plugin no tiene acceso a él. Tisty no distingue entre los dos casos.",
+        "too-big": "El contenido, o el mensaje completo, supera el tamaño admitido.",
+        "unfit": "El plugin tiene acceso al elemento, pero este no admite la operación. `data.cause` indica el motivo.",
+        "changed": "El contenido cambió mientras tanto, así que no se sobrescribió nada.",
+        "locked": "El elemento está bloqueado, archivado o completado.",
+        "behind": "Otro equipo puede tener una versión más reciente, o el texto todavía no se ha descargado.",
+        "barred": "El sistema operativo no le da acceso a Tisty.",
+        "absent": "Este sistema no tiene la función.",
+        "not-running": "El elemento no está en ejecución, y Tisty no lo inicia solo para leerlo."
+      }
+    },
+    "SaidData": {
+      "is": "Datos que acompañan a todos los rechazos.",
+      "fields": {
+        "said": "Explicación de Tisty en el idioma de la persona, para mostrarla tal cual. No la uses para decidir qué hacer, porque cambia según el idioma y la versión: usa `message`."
+      }
+    },
+    "UnfitData": {
+      "is": "Datos que envía un plugin cuando no guarda el texto de una captura rápida.",
+      "fields": {
+        "reason": "Motivo, en una línea. Máximo 200 caracteres. Solo lo envía un plugin, en respuesta a `capture.keep`."
+      }
+    }
+  }
+}

@@ -218,6 +218,12 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             _mark(scope, "markdown")
         return True
 
+    if path.startswith("docs/plugins/"):
+        _mark(scope, "guide_static")
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
+        return True
+
     if path == "app/src/news.json":
         _mark(scope, "news_data")
         return True
