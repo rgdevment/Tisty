@@ -182,7 +182,7 @@ const DARK_BARS = {
   critTextColor: "#ffffff",
 };
 // Where the author sets a diagram up: its front matter and its directives.
-const SET_UP = /^\s*---\r?\n[\s\S]*?\n---|%%\{[\s\S]*?\}%%/g;
+const SET_UP = /(?:^\s*---\r?\n[\s\S]*?\n---)|(?:%%\{[\s\S]*?\}%%)/g;
 const NAMED = /(\btheme["']?\s*:\s*["']?)(default|dark)\b/g;
 
 /** Mermaid 13 gave the names `default` and `dark` to new themes: whoever wrote them keeps the look they chose. */
