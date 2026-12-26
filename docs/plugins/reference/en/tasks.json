@@ -18,7 +18,7 @@
       },
       "errors": {
         "denied": "The permission is missing, or the person did not approve that site.",
-        "invalid": "The address is not valid, a header is not allowed or exceeds a limit, `GET` or `HEAD` has a body, or the key is not in the settings, belongs to another site or uses a header the request already includes.",
+        "invalid": "The address is not valid, a header is not allowed or exceeds a limit, `GET` or `HEAD` has a body, or the key is not in the settings, belongs to another site or is sent in a header that is not allowed or already in the request.",
         "unfit": "The person has not saved the key, or saved it for another site.",
         "too-big": "The content sent exceeds 500 KB.",
         "busy": "Two requests from the plugin are already in progress, or four across all plugins.",
@@ -26,22 +26,22 @@
       }
     },
     "notices.show": {
-      "does": "Shows a system notification under the plugin's name.",
+      "does": "Shows a system notice under the plugin's name.",
       "notes": [
-        "If the person is in focus mode, the notification is not shown and `shown` is `false`.",
-        "Each notification replaces the previous one from the same plugin.",
-        "Notifications must be 30 seconds apart. The maximum is 30 a day.",
+        "If the person is in focus mode, the notice is not shown and `shown` is `false`.",
+        "Each notice replaces the previous one from the same plugin.",
+        "Notices must be 30 seconds apart. The maximum is 30 a day.",
         "To open a task or a document, the plugin also needs `ui.open`. To open one of its views, `ui.views`."
       ],
       "params": {
-        "text": "Text of the notification, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it.",
-        "open": "What opens when the notification is pressed. If omitted, the Tisty window is shown."
+        "text": "Text of the notice, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it.",
+        "open": "What opens when the notice is pressed. If omitted, the Tisty window is shown."
       },
       "errors": {
-        "denied": "The permission `notices.show` or the one `open` requires is missing, or notifications are turned off in Tisty or in the system. `data.lacks` says which.",
+        "denied": "The permission `notices.show` or the one `open` requires is missing, or notices are turned off in Tisty or in the system. `data.lacks` says which.",
         "invalid": "The text is missing or too long, or `open` is not a task, a document or a view.",
-        "busy": "The plugin showed another notification less than 30 seconds ago.",
-        "full": "The plugin has already shown 30 notifications today."
+        "busy": "The plugin showed another notice less than 30 seconds ago.",
+        "full": "The plugin has already shown 30 notices today."
       }
     },
     "permissions.ask": {
@@ -50,7 +50,7 @@
         "Tisty shows the question in its own dialog. Once the person answers, the call returns what is still missing.",
         "It requires a click or a key press in the calling page within the last second, or a running command of the plugin. Each click allows one question. If the person accepts, the plugin can ask another right away.",
         "Each thing is asked for only once, with a maximum of five questions, until Tisty is opened again.",
-        "If the limit was reached, if what is missing cannot be granted or if the person turned off notifications, Tisty does not ask and returns what is missing."
+        "If the limit was reached, if what is missing cannot be granted or if the person turned off notices, Tisty does not ask and returns what is missing."
       ],
       "params": {
         "method": "Name of the call the plugin wants to use, such as `tasks.create`.",
@@ -90,7 +90,7 @@
     "ping": {
       "does": "Checks that a page of the plugin is still responding.",
       "notes": [
-        "Tisty makes this call, and any answer is valid.",
+        "Tisty makes this call, and any answer is valid. The page has 10 seconds to answer.",
         "If the page does not answer, Tisty stops it and tells the person."
       ],
       "params": {}
@@ -293,7 +293,7 @@
         "missing": "The list does not exist or the plugin has no access to it.",
         "invalid": "The title is missing, a limit was exceeded, `source` is not an `https://` address or contains a key, or `list` is missing and the permission is limited to one list.",
         "agents-off": "The person turned agents off in Settings › Agents.",
-        "behind": "The person's computers do not have the same version of Tisty. Nothing can be written until they do.",
+        "behind": "The person's computers use different versions of Tisty. Nothing is saved until they match.",
         "busy": "Another process is writing to the tasks, or the plugin made more than 20 changes in 10 seconds."
       }
     },
@@ -313,7 +313,7 @@
         "missing": "The task does not exist or the plugin has no access to it.",
         "invalid": "The text is missing or exceeds 10,000 characters.",
         "agents-off": "The person turned agents off in Settings › Agents.",
-        "behind": "The person's computers do not have the same version of Tisty. Nothing can be written until they do.",
+        "behind": "The person's computers use different versions of Tisty. Nothing is saved until they match.",
         "busy": "Another process is writing to the tasks, or the plugin made more than 20 changes in 10 seconds."
       }
     },
@@ -519,14 +519,14 @@
       }
     },
     "NoticeOpens": {
-      "is": "What opens when a notification is pressed.",
+      "is": "What opens when a notice is pressed.",
       "fields": {
         "id": "Id of the task or document, or of the view in the manifest.",
         "kind": "Type of item to open."
       }
     },
     "NoticeKind": {
-      "is": "Type of item a notification can open.",
+      "is": "Type of item a notice can open.",
       "values": {
         "task": "A task. Requires the permission `ui.open`.",
         "doc": "A document. Requires the permission `ui.open`.",
@@ -534,16 +534,16 @@
       }
     },
     "Shown": {
-      "is": "Result of showing a notification.",
+      "is": "Result of showing a notice.",
       "fields": {
-        "shown": "`false` if the person is in focus mode and the notification was not shown. In that case, show the message in the plugin's page."
+        "shown": "`false` if the person is in focus mode and the notice was not shown. In that case, show the message in the plugin's page."
       }
     },
     "NoticesShowArgs": {
       "is": "Parameters of `notices.show`.",
       "fields": {
-        "open": "What opens when the notification is pressed. If omitted, the Tisty window is shown.",
-        "text": "Text of the notification, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it."
+        "open": "What opens when the notice is pressed. If omitted, the Tisty window is shown.",
+        "text": "Text of the notice, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it."
       }
     },
     "Lacking": {
@@ -557,7 +557,7 @@
       "fields": {
         "ask": "Whether it can still be granted.",
         "by": "Who has to grant it.",
-        "permission": "Missing permission from the manifest, or one of these values: `hosts`, a site that is not approved; `gesture`, a click, a key press or a command of the person just before; `folders`, files the system protects; `notifications`, notifications turned off."
+        "permission": "Missing permission, or one of these values: `hosts`, a site that is not approved; `gesture`, a recent click, key press or command; `folders`, files the system protects; `notifications`, notices turned off."
       }
     },
     "Ask": {
@@ -793,7 +793,7 @@
         "id": "Id of the task.",
         "list": "Id of its list, or `null` if it is in none.",
         "owner": "Who is responsible for the task.",
-        "page": "Content of the task's page. It is `null` if it has none, if the plugin lacks the permission `docs.read` or if that permission is limited to one folder.",
+        "page": "Content of the task's page. It is `null` if it has none, if the plugin lacks the permission `docs.read` or if it is limited to one folder. Also if the page is locked and `docs.locked` is missing.",
         "partOf": "Id of the task it belongs to. It is `null` if it is not part of another or if the plugin has no access to that one.",
         "priority": "Priority, or `null` if it has none.",
         "steps": "Steps of the task, in order.",

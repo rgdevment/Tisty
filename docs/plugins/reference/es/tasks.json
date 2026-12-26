@@ -18,7 +18,7 @@
       },
       "errors": {
         "denied": "Falta el permiso, o la persona no autorizó ese sitio.",
-        "invalid": "La dirección no es válida, un encabezado no se admite o supera un límite, `GET` o `HEAD` llevan contenido, o la clave no está en los ajustes, es de otro sitio o usa un encabezado que la solicitud ya incluye.",
+        "invalid": "La dirección no es válida, un encabezado no se admite o supera un límite, `GET` o `HEAD` llevan contenido, o la clave no está en los ajustes, es de otro sitio o se envía en un encabezado no admitido o ya incluido en la solicitud.",
         "unfit": "La persona no ha guardado la clave, o la guardó para otro sitio.",
         "too-big": "El contenido enviado supera los 500 KB.",
         "busy": "Ya hay dos solicitudes del plugin en curso, o cuatro entre todos los plugins.",
@@ -26,22 +26,22 @@
       }
     },
     "notices.show": {
-      "does": "Muestra una notificación del sistema con el nombre del plugin.",
+      "does": "Muestra un aviso del sistema con el nombre del plugin.",
       "notes": [
-        "Si la persona está en modo enfoque, la notificación no se muestra y `shown` es `false`.",
-        "Cada notificación reemplaza a la anterior del mismo plugin.",
-        "Entre una y otra deben pasar 30 segundos. El máximo es 30 por día.",
+        "Si la persona está en modo enfoque, el aviso no se muestra y `shown` es `false`.",
+        "Cada aviso reemplaza al anterior del mismo plugin.",
+        "Entre uno y otro deben pasar 30 segundos. El máximo es 30 por día.",
         "Para abrir una tarea o un documento, el plugin también necesita `ui.open`. Para abrir una de sus vistas, `ui.views`."
       ],
       "params": {
-        "text": "Texto de la notificación, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty.",
-        "open": "Lo que se abre al presionar la notificación. Si se omite, se muestra la ventana de Tisty."
+        "text": "Texto del aviso, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty.",
+        "open": "Lo que se abre al presionar el aviso. Si se omite, se muestra la ventana de Tisty."
       },
       "errors": {
-        "denied": "Falta el permiso `notices.show` o el que requiere `open`, o las notificaciones están desactivadas en Tisty o en el sistema. `data.lacks` indica cuál es el caso.",
+        "denied": "Falta el permiso `notices.show` o el que requiere `open`, o los avisos están desactivados en Tisty o en el sistema. `data.lacks` indica cuál es el caso.",
         "invalid": "El texto falta o es demasiado largo, o `open` no es una tarea, un documento ni una vista.",
-        "busy": "El plugin mostró otra notificación hace menos de 30 segundos.",
-        "full": "El plugin ya mostró 30 notificaciones hoy."
+        "busy": "El plugin mostró otro aviso hace menos de 30 segundos.",
+        "full": "El plugin ya mostró 30 avisos hoy."
       }
     },
     "permissions.ask": {
@@ -50,7 +50,7 @@
         "Tisty muestra la pregunta en un diálogo propio. Cuando la persona responde, la llamada devuelve lo que todavía falta.",
         "Requiere un clic o una tecla en la página que llama, en el último segundo, o un comando del plugin en ejecución. Cada clic permite una pregunta. Si la persona acepta, el plugin puede hacer otra enseguida.",
         "Cada cosa se pregunta una sola vez, con un máximo de cinco preguntas, hasta que Tisty se vuelva a abrir.",
-        "Si se alcanzó el límite, si lo que falta no se puede conceder o si la persona desactivó las notificaciones, Tisty no pregunta y devuelve lo que falta."
+        "Si se alcanzó el límite, si lo que falta no se puede conceder o si la persona desactivó los avisos, Tisty no pregunta y devuelve lo que falta."
       ],
       "params": {
         "method": "Nombre de la llamada que el plugin quiere usar, como `tasks.create`.",
@@ -90,7 +90,7 @@
     "ping": {
       "does": "Comprueba que una página del plugin sigue respondiendo.",
       "notes": [
-        "Tisty hace esta llamada, y cualquier respuesta es válida.",
+        "Tisty hace esta llamada, y cualquier respuesta es válida. La página tiene 10 segundos para responder.",
         "Si la página no responde, Tisty la detiene y avisa a la persona."
       ],
       "params": {}
@@ -293,7 +293,7 @@
         "missing": "La lista no existe o el plugin no tiene acceso a ella.",
         "invalid": "Falta el título, se superó un límite, `source` no es una dirección `https://` o contiene una clave, o falta `list` y el permiso está limitado a una lista.",
         "agents-off": "La persona desactivó los agentes en Configuración › Agentes.",
-        "behind": "Los equipos de la persona no tienen la misma versión de Tisty. No se puede escribir hasta que la tengan.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que coincidan.",
         "busy": "Otro proceso está escribiendo en las tareas, o el plugin hizo más de 20 cambios en 10 segundos."
       }
     },
@@ -313,7 +313,7 @@
         "missing": "La tarea no existe o el plugin no tiene acceso a ella.",
         "invalid": "El texto falta o supera los 10 000 caracteres.",
         "agents-off": "La persona desactivó los agentes en Configuración › Agentes.",
-        "behind": "Los equipos de la persona no tienen la misma versión de Tisty. No se puede escribir hasta que la tengan.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que coincidan.",
         "busy": "Otro proceso está escribiendo en las tareas, o el plugin hizo más de 20 cambios en 10 segundos."
       }
     },
@@ -519,14 +519,14 @@
       }
     },
     "NoticeOpens": {
-      "is": "Lo que se abre al presionar una notificación.",
+      "is": "Lo que se abre al presionar un aviso.",
       "fields": {
         "id": "Identificador de la tarea o del documento, o el de la vista en el manifiesto.",
         "kind": "Tipo de elemento que se abre."
       }
     },
     "NoticeKind": {
-      "is": "Tipo de elemento que puede abrir una notificación.",
+      "is": "Tipo de elemento que puede abrir un aviso.",
       "values": {
         "task": "Una tarea. Requiere el permiso `ui.open`.",
         "doc": "Un documento. Requiere el permiso `ui.open`.",
@@ -534,16 +534,16 @@
       }
     },
     "Shown": {
-      "is": "Resultado de mostrar una notificación.",
+      "is": "Resultado de mostrar un aviso.",
       "fields": {
-        "shown": "`false` si la persona está en modo enfoque y la notificación no se mostró. En ese caso, muestra el mensaje en la página del plugin."
+        "shown": "`false` si la persona está en modo enfoque y el aviso no se mostró. En ese caso, muestra el mensaje en la página del plugin."
       }
     },
     "NoticesShowArgs": {
       "is": "Parámetros de `notices.show`.",
       "fields": {
-        "open": "Lo que se abre al presionar la notificación. Si se omite, se muestra la ventana de Tisty.",
-        "text": "Texto de la notificación, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty."
+        "open": "Lo que se abre al presionar el aviso. Si se omite, se muestra la ventana de Tisty.",
+        "text": "Texto del aviso, en una línea. Máximo 120 caracteres. El encabezado es el nombre del plugin y lo escribe Tisty."
       }
     },
     "Lacking": {
@@ -557,7 +557,7 @@
       "fields": {
         "ask": "Indica si todavía se puede conceder.",
         "by": "Quién tiene que concederlo.",
-        "permission": "Permiso del manifiesto que falta, o uno de estos valores: `hosts`, un sitio sin autorizar; `gesture`, un clic, una tecla o un comando de la persona justo antes; `folders`, archivos que el sistema protege; `notifications`, notificaciones desactivadas."
+        "permission": "Permiso que falta, o uno de estos valores: `hosts`, un sitio sin autorizar; `gesture`, un clic, una tecla o un comando reciente; `folders`, archivos que el sistema protege; `notifications`, avisos desactivados."
       }
     },
     "Ask": {
@@ -793,7 +793,7 @@
         "id": "Identificador de la tarea.",
         "list": "Identificador de su lista, o `null` si no está en ninguna.",
         "owner": "Responsable de la tarea.",
-        "page": "Contenido de la página de la tarea. Es `null` si no tiene, si el plugin no tiene el permiso `docs.read` o si ese permiso está limitado a una carpeta.",
+        "page": "Contenido de la página de la tarea. Es `null` si no tiene, si el plugin no tiene el permiso `docs.read` o si está limitado a una carpeta. También si la página está bloqueada y falta `docs.locked`.",
         "partOf": "Identificador de la tarea a la que pertenece. Es `null` si no es parte de otra o si el plugin no tiene acceso a ella.",
         "priority": "Prioridad, o `null` si no tiene.",
         "steps": "Pasos de la tarea, en orden.",

@@ -1,0 +1,1474 @@
+{
+  "calls": {
+    "agents.addLead": {
+      "does": "Asks the person for permission to restore the `@tisty-rules.md` line in `GEMINI.md`, which Gemini needs to read the rules in the Agents folder.",
+      "notes": [
+        "The rule files that were on hold because the line was missing are written too.",
+        "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "If the line is already there and there is nothing to write, it returns `done` without asking."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "There is no Agents folder, or `docs.read` does not cover every document involved.",
+        "unfit": "One of the documents involved has text the person has not approved.",
+        "locked": "One of the documents that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.check": {
+      "does": "Returns whether Agents is active on this computer and which agents Tisty found.",
+      "notes": [
+        "Until the person authorizes Agents on this computer, Tisty does not look inside any agent's folder."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission, or `docs.read` does not cover the Agents folder."
+      }
+    },
+    "agents.copyRule": {
+      "does": "Asks the person for permission to add the text of a shared rule to the end of an agent's own rule.",
+      "notes": [
+        "If the agent has no rule of its own yet, one is created with that text.",
+        "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "id": "Identifier of the shared rule, as returned by `agents.list`.",
+        "to": "Identifier of the agent that receives the copy. It must be one of those `agents.get` lists in `copyTo`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "The identifier or the agent is missing, or that agent does not accept copies of rules.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "The document does not exist, or `docs.read` does not cover every document involved.",
+        "unfit": "The document has text the person has not approved, it is not a rule, or the agent already has that text.",
+        "locked": "One of the documents that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.createHook": {
+      "does": "Asks the person for permission to create a hook, or to bring in one that is already in an agent's file.",
+      "notes": [
+        "A new hook starts with a script that allows every call. Neither a new hook nor one brought in runs until it is registered with `agents.setHook`.",
+        "If any detail of a new hook is missing, Tisty opens its own form with the others already filled in. Saving it counts as accepting. The person can change every detail, or bring in a hook instead of creating one.",
+        "When `kind` is `found`, only `key` is accepted. Any other parameter is refused with `invalid`.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "kind": "Whether the hook is created from scratch or brought in from an agent's file.",
+        "agents": "Identifiers of the agents that will run the hook. Only with `new`.",
+        "event": "The moment when the hook runs. Only with `new`.",
+        "everyone": "Whether the hook is for all of the person's computers. If `false`, it is for this one only. Only with `new`.",
+        "key": "Key of the hook to bring in, as returned by `agents.listHooks`. Required with `found`; not accepted with `new`.",
+        "name": "File name of the script, with its extension, such as `guard.sh`. Only with `new`.",
+        "timeoutSeconds": "Time limit in seconds, from 1 to 600. Only with `new`.",
+        "tools": "The agent's tools that trigger the hook. Only with `new`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "The details of the hook are not compatible with each other, or include a parameter that this `kind` does not accept.",
+        "missing": "There is no Agents folder, the hook to bring in does not exist, or `docs.read` does not cover every document involved.",
+        "unfit": "There is already a hook with that name, or the one found cannot be brought in. `agents.listHooks` gives the reason in `unfit`.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "locked": "One of the documents or folders that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.createRule": {
+      "does": "Asks the person for permission to create an empty rule.",
+      "notes": [
+        "The rule is created for all of the person's computers.",
+        "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "to": "Identifier of the agent that will use the rule, or `global` for all of them."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "There is no agent with that identifier.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "There is no Agents folder, or `docs.read` does not cover every document involved.",
+        "unfit": "That agent accepts a single rule and already has it.",
+        "locked": "One of the documents or folders that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.createSkill": {
+      "does": "Asks the person for permission to create a skill.",
+      "notes": [
+        "If `name`, `about` or `to` is missing, Tisty opens its own form with the other details already filled in. Saving it counts as accepting, and the person can change every detail.",
+        "When all three are given, Tisty shows the person the files that would be written, and the skill is created only if they accept.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "about": "Description of what the skill does, on one line. 1,000 characters at most.",
+        "everyone": "Whether the skill is for all of the person's computers. If omitted, it is. If `false`, it is for this one only.",
+        "name": "Name of the skill: lowercase letters, digits and hyphens.",
+        "to": "The agents that will receive the skill."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "The name is not valid for a skill, or the description is too long or takes more than one line.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "There is no Agents folder, or `docs.read` does not cover every document involved.",
+        "unfit": "The name is already in use or is reserved for Tisty's own skills, or the description contains a password, a key or hidden characters.",
+        "locked": "One of the documents or folders that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.get": {
+      "does": "Returns the status of a document in Agents and of each file it is written to on this computer.",
+      "notes": [
+        "It returns `null` if the document is not a rule, a skill, a memory or a hook.",
+        "The content of the agents' files is not included. To see how they differ from the document, use `agents.getDiff`.",
+        "Text waiting for the person's approval is not given to the plugin. Only Tisty shows it."
+      ],
+      "params": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`."
+      },
+      "errors": {
+        "denied": "The plugin does not have `agents.read` or `docs.read`.",
+        "missing": "The document does not exist, or `docs.read` does not cover it.",
+        "invalid": "The identifier is missing."
+      }
+    },
+    "agents.getCopy": {
+      "does": "Returns the full text of an agent's file, or of one of the copies Tisty kept of it.",
+      "notes": [
+        "If the text contains a password or key that Tisty recognises, the call is refused.",
+        "Each copy records which documents its text came from, and `docs.read` must cover all of them.",
+        "If the source documents cannot be determined, `docs.locked` is required. This happens with copies from an earlier version of Tisty, or when one of those documents was permanently deleted.",
+        "Those copies of unknown origin may contain text from types of document that plugins are not shown."
+      ],
+      "params": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`.",
+        "copy": "Number of the copy, as returned by `agents.get`. If omitted, the current file is returned."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or it lacks `docs.locked` for text of unknown origin.",
+        "agents-off": "The person has not authorized Agents on this computer.",
+        "invalid": "The identifier or the file path is missing.",
+        "missing": "The document is not written to that file, the file or copy does not exist, or `docs.read` does not cover every document the text came from.",
+        "unfit": "The file is not text, is a link, or contains a password or key that Tisty recognises.",
+        "too-big": "The file is larger than Tisty accepts.",
+        "barred": "The operating system does not allow Tisty to access the file."
+      }
+    },
+    "agents.getDiff": {
+      "does": "Compares the current content of an agent's file with what Tisty would write to it.",
+      "notes": [
+        "If they match, the list is empty.",
+        "Up to 2,000 lines are compared on each side. If either has more, `more` is `true`.",
+        "If the documents the file's text came from cannot be determined, `docs.locked` is required."
+      ],
+      "params": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or it lacks `docs.locked` for text of unknown origin.",
+        "invalid": "The identifier or the file path is missing.",
+        "missing": "The document is not written to that file, or `docs.read` does not cover every document the text came from.",
+        "unfit": "The document cannot be written as a file, or the file contains a password or key that Tisty recognises."
+      }
+    },
+    "agents.getHook": {
+      "does": "Returns a complete Tisty hook, with its script and its status in each agent.",
+      "notes": [
+        "This call never starts a WSL distribution. If the one given is stopped, the call is refused with `not-running`.",
+        "WSL distributions are included only if the plugin has `platform.wsl`."
+      ],
+      "params": {
+        "id": "Identifier of the hook's document.",
+        "distro": "Identifier of the WSL distribution to check, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, this computer is checked."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or it lacks `platform.wsl` to check a distribution.",
+        "invalid": "The identifier is missing.",
+        "missing": "The document is not a hook, the distribution does not exist, or `docs.read` does not cover the document.",
+        "not-running": "The distribution is stopped."
+      }
+    },
+    "agents.getMeters": {
+      "does": "Returns usage statistics for each hook and each skill over the last 30 days.",
+      "notes": [
+        "Only the hooks and skills whose document is covered by `docs.read` are included.",
+        "A hook's figures for each WSL distribution are included only if the plugin has `platform.wsl`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have `agents.read` or `docs.read`."
+      }
+    },
+    "agents.keep": {
+      "does": "Asks the person to confirm which version to keep when an agent's file and its document do not match.",
+      "notes": [
+        "Tisty shows what would change, and the change is made only if the person accepts.",
+        "A file of more than 2,000 lines can replace the document's text only if the document is written to a single place. The person must read it in full before accepting.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "keep": "Version to keep: the file's, the document's or a saved copy's.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`.",
+        "copy": "Number of the copy to restore, as returned by `agents.get`. Required when `keep` is `copy`; not accepted otherwise."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "The identifier or the path is missing, or `copy` does not match the value of `keep`.",
+        "missing": "The document is not written to that file, the copy does not exist, or `docs.read` does not cover every document the text came from.",
+        "unfit": "That version cannot be kept: there is no change to take, or the document or the file does not allow it.",
+        "too-big": "The file is larger than Tisty accepts.",
+        "barred": "The operating system does not allow Tisty to access the file.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.list": {
+      "does": "Returns the documents in the Agents folder that are a rule, a skill, a memory or a hook.",
+      "notes": [
+        "They come in the order the person gave them in the sidebar.",
+        "Documents that `docs.read` does not cover are omitted without notice."
+      ],
+      "params": {
+        "only": "Identifiers of the documents to return. 500 at most. If omitted, all of them are returned."
+      },
+      "errors": {
+        "denied": "The plugin does not have `agents.read` or `docs.read`.",
+        "invalid": "`only` contains more than 500 identifiers."
+      }
+    },
+    "agents.listHooks": {
+      "does": "Returns the hooks kept in Tisty, or the ones found in the agents' files.",
+      "notes": [
+        "Tisty hooks whose document is not covered by `docs.read` are omitted without notice."
+      ],
+      "params": {
+        "kind": "The group of hooks to return."
+      },
+      "errors": {
+        "denied": "The plugin does not have `agents.hooks` or `docs.read`.",
+        "invalid": "`kind` is missing, or its value is neither `tisty` nor `found`."
+      }
+    },
+    "agents.getReaders": {
+      "does": "Returns which agents with their own folder read the skills meant for all agents, and which skills do not reach Claude Code.",
+      "notes": [
+        "Both lists are empty until the person authorizes Agents on this computer."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission, or `docs.read` does not cover the Agents folder."
+      }
+    },
+    "agents.listSessions": {
+      "does": "Returns which agents worked on a task and whether one of them is leading it now.",
+      "notes": [
+        "The plugin needs access to the task through `tasks.read`.",
+        "The response does not identify any session."
+      ],
+      "params": {
+        "task": "Identifier of the task."
+      },
+      "errors": {
+        "denied": "The plugin does not have `agents.sessions` or `tasks.read`.",
+        "missing": "The task does not exist, or `tasks.read` does not cover it.",
+        "invalid": "The identifier is missing or its format is not valid."
+      }
+    },
+    "agents.getWaiting": {
+      "does": "Returns which files of the agents on this computer can still be brought into the Agents folder.",
+      "notes": [
+        "It gives the path of each file, not its content.",
+        "To bring them in, use `agents.openImport`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission, or `docs.read` does not cover the Agents folder."
+      }
+    },
+    "agents.moveSkill": {
+      "does": "Asks the person for permission to change which agents receive a skill.",
+      "notes": [
+        "Either all the files of the skill move, or none do.",
+        "Copies in the folders the skill no longer uses are not deleted. A different file already in the new folder is not changed either. Tisty tells the person about both cases.",
+        "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "If the skill is already for those agents, it returns `done` without asking."
+      ],
+      "params": {
+        "id": "Identifier of any of the skill's documents. Each call accepts a single skill.",
+        "to": "The agents that will receive the skill from now on."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "The document is missing, more than one was given, or the value of `to` is not valid.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "The document does not exist, or `docs.read` does not cover every document involved.",
+        "unfit": "The document does not belong to a skill, it has text the person has not approved, or there is already another skill with that name at the destination.",
+        "locked": "One of the documents that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.openImport": {
+      "does": "Opens the Tisty dialog where the person chooses which rules, skills and memories to bring in from their agents.",
+      "notes": [
+        "The plugin cannot suggest files and is not told which ones were chosen. It only receives the number of documents brought in.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "agents-off": "The person has not authorized Agents on this computer yet. Only Tisty can ask for that authorization."
+      }
+    },
+    "agents.planSkill": {
+      "does": "Works out which folders a skill would be written to and what would change from the current ones.",
+      "notes": [
+        "It is read-only: no file is written."
+      ],
+      "params": {
+        "name": "Name of the skill.",
+        "to": "The agents that would receive the skill.",
+        "from": "The agents that receive the skill now. If omitted, it is treated as a new skill."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or `docs.read` does not cover the Agents folder.",
+        "invalid": "The name is missing, or the value of `to` or `from` is not valid."
+      }
+    },
+    "agents.runHook": {
+      "does": "Asks the person for permission to run a hook once, as a test, with sample data.",
+      "notes": [
+        "The script really runs, with a sample of what an agent would send. The test does not register the hook.",
+        "The person must read the whole script every time before accepting. While it runs, a notice with a button lets them stop it.",
+        "If the call ends or is cancelled, the script is stopped. In a WSL distribution it may keep running until its time limit.",
+        "If the distribution given is stopped, it is started.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+      ],
+      "params": {
+        "id": "Identifier of the hook's document.",
+        "distro": "Identifier of the WSL distribution to run it in, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, it runs on this computer."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, it lacks `platform.wsl` to use a distribution, or the call does not follow a recent action by the person.",
+        "invalid": "The identifier is missing.",
+        "missing": "The document is not a hook, the distribution does not exist, this computer has nothing to run that type of script with, or `docs.read` does not cover the document.",
+        "unfit": "The hook has text the person has not approved, belongs to another computer, or contains line breaks that would not be visible when reviewing it.",
+        "changed": "The hook changed while the person was reviewing it, and it was not run."
+      }
+    },
+    "agents.setHere": {
+      "does": "Asks the person to confirm whether a rule or a skill applies on this computer.",
+      "notes": [
+        "With `false`, a rule's file is left as it is.",
+        "With `false`, a skill that was applied stops applying, with all its documents. Tisty deletes the copies nobody has changed, and keeps a backup first.",
+        "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "If nothing would change, it returns `done` without asking."
+      ],
+      "params": {
+        "here": "`true` to apply the document on this computer; `false` to stop applying it.",
+        "id": "Identifier of the rule, or of a document of the skill, as returned by `agents.list`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "`id` or `here` is missing.",
+        "agents-off": "The person has not authorized Agents on this computer, or syncing with the agent is paused.",
+        "missing": "The document does not exist, or `docs.read` does not cover every document involved.",
+        "unfit": "The document is a hook or a memory, belongs to another computer, or has text the person has not approved.",
+        "locked": "One of the documents that would change is locked or archived.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.setHook": {
+      "does": "Asks the person for permission to register a hook in its agents, or to remove it from them.",
+      "notes": [
+        "The current version of the document is registered. Later changes do not run until it is registered again.",
+        "When a hook that was brought in from an agent is removed, the person decides whether the original entries are restored.",
+        "With `distro`, the change is made in that WSL distribution, which is started if it was stopped.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "If there is nothing to change, it returns `done` without asking."
+      ],
+      "params": {
+        "id": "Identifier of the hook's document.",
+        "on": "`true` to register the hook; `false` to remove it from the agents.",
+        "distro": "Identifier of the WSL distribution to change, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, the change is made on this computer."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, it lacks `platform.wsl` to use a distribution, or the call does not follow a recent action by the person.",
+        "invalid": "`id` or `on` is missing.",
+        "missing": "The document is not a hook, the distribution does not exist, or `docs.read` does not cover the document.",
+        "unfit": "The hook has text the person has not approved, belongs to another computer, or contains line breaks that would not be visible when reviewing it.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    },
+    "agents.setHookEntry": {
+      "does": "Asks the person for permission to remove the original entry of a hook brought into Tisty from the agent's file, or to restore it.",
+      "notes": [
+        "The original entry can be removed once Tisty runs the hook. This keeps it from running twice.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "If the entry is already as requested, it returns `done` without asking."
+      ],
+      "params": {
+        "agent": "Identifier of the agent, as given in `originals` of `agents.getHook`.",
+        "do": "What to do with the entry: remove it, restore it or leave it out permanently.",
+        "id": "Identifier of the hook's document.",
+        "path": "Path of the file that contains the entry, as given in `originals` of `agents.getHook`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission, or the call does not follow a recent action by the person.",
+        "invalid": "One of the details of the entry is missing.",
+        "missing": "The document is not a hook, it was not brought in from that file, or `docs.read` does not cover every document involved.",
+        "unfit": "The entry's current status does not allow that action. `agents.getHook` gives it in `originals`.",
+        "changed": "Something changed while the person was reviewing, and nothing was written."
+      }
+    }
+  },
+  "types": {
+    "AgentsAddLeadArgs": {
+      "is": "Parameters of `agents.addLead`."
+    },
+    "AgentsState": {
+      "is": "Status of Agents on this computer, and the agents found.",
+      "fields": {
+        "agents": "Agents found on this computer.",
+        "allOn": "Whether the Agents folder syncs with the agents' files on this computer.",
+        "consented": "Whether the person authorized Agents on this computer. Without that authorization, Tisty does not look inside the agents' folders.",
+        "doorOpen": "Whether the person allows AI agents to use Tisty. While it is `false`, no hook runs, even a registered one.",
+        "folder": "Identifier of the Agents folder, or `null` if there is none.",
+        "held": "Number of documents in the folder, not counting archived ones.",
+        "home": "Identifier of this computer's folder inside Agents. It is `null` until something specific to this computer is created."
+      }
+    },
+    "AgentFound": {
+      "is": "An agent found on this computer.",
+      "fields": {
+        "id": "Identifier of the agent, such as `claude` or `codex`.",
+        "name": "Name of the agent, such as `Claude Code`.",
+        "on": "Whether Tisty writes this agent's files. It is `false` when syncing with the agent is paused."
+      }
+    },
+    "AgentsCheckArgs": {
+      "is": "Parameters of `agents.check`."
+    },
+    "AgentMade": {
+      "is": "Result of creating or copying a rule, or of creating a skill or a hook.",
+      "fields": {
+        "answer": "`done` if the person accepted and it was created; `declined` if they did not accept; `failed` if they accepted but it could not be created.",
+        "id": "Identifier of the document created or changed. It is `null` if nothing was created, or if `docs.read` does not cover that document."
+      }
+    },
+    "AgentsCopyRuleArgs": {
+      "is": "Parameters of `agents.copyRule`.",
+      "fields": {
+        "id": "Identifier of the shared rule, as returned by `agents.list`.",
+        "to": "Identifier of the agent that receives the copy. It must be one of those `agents.get` lists in `copyTo`."
+      }
+    },
+    "HookSource": {
+      "is": "Where a hook comes from.",
+      "values": {
+        "new": "It is created from scratch.",
+        "found": "It is brought in from an agent's file."
+      }
+    },
+    "HookEvent": {
+      "is": "The moment when a hook runs.",
+      "values": {
+        "start": "When a session starts.",
+        "prompt": "When the person sends a message to the agent.",
+        "before-tool": "Before the agent uses a tool.",
+        "after-tool": "After the agent uses a tool.",
+        "stop": "When the agent finishes its turn."
+      }
+    },
+    "HookTools": {
+      "is": "The agent's tools that trigger a hook. Values other than `any` are accepted only with `before-tool` and `after-tool`.",
+      "values": {
+        "any": "Any tool. It is also the value for moments that do not depend on a tool.",
+        "shell": "Tools that run commands.",
+        "write": "Tools that write files.",
+        "mcp": "Tools of an MCP server."
+      }
+    },
+    "AgentsCreateHookArgs": {
+      "is": "Parameters of `agents.createHook`.",
+      "fields": {
+        "kind": "Whether the hook is created from scratch or brought in from an agent's file.",
+        "agents": "Identifiers of the agents that will run the hook. Only with `new`.",
+        "event": "The moment when the hook runs. Only with `new`.",
+        "everyone": "Whether the hook is for all of the person's computers. If `false`, it is for this one only. Only with `new`.",
+        "key": "Key of the hook to bring in, as returned by `agents.listHooks`. Required with `found`; not accepted with `new`.",
+        "name": "File name of the script, with its extension, such as `guard.sh`. Only with `new`.",
+        "timeoutSeconds": "Time limit in seconds, from 1 to 600. Only with `new`.",
+        "tools": "The agent's tools that trigger the hook. Only with `new`."
+      }
+    },
+    "AgentsCreateRuleArgs": {
+      "is": "Parameters of `agents.createRule`.",
+      "fields": {
+        "to": "Identifier of the agent that will use the rule, or `global` for all of them."
+      }
+    },
+    "AgentWhom": {
+      "is": "The agents that receive a skill.",
+      "values": {
+        "global": "All agents.",
+        "claude": "Claude Code only.",
+        "shared": "Agents that read the shared folder `~/.agents/skills`, such as Codex, GitHub Copilot, Gemini CLI and Cursor."
+      }
+    },
+    "AgentsCreateSkillArgs": {
+      "is": "Parameters of `agents.createSkill`.",
+      "fields": {
+        "about": "Description of what the skill does, on one line. 1,000 characters at most.",
+        "everyone": "Whether the skill is for all of the person's computers. If omitted, it is. If `false`, it is for this one only.",
+        "name": "Name of the skill: lowercase letters, digits and hyphens.",
+        "to": "The agents that will receive the skill."
+      }
+    },
+    "AgentDoc": {
+      "is": "Status of a document in Agents on this computer. It does not include the content of the agents' files.",
+      "fields": {
+        "absent": "Names of the agents that should receive the document but are not on this computer.",
+        "agreeing": "Details of the text waiting for the person's approval, or `null` if there is none.",
+        "called": "Title of the document and the computer it belongs to.",
+        "clipboard": "Whether an agent on this computer can receive the rule only if it is copied by hand, because Tisty does not write rules for it. This is the case with Cursor.",
+        "code": "Whether the content of the document is code, such as the script of a skill or a hook.",
+        "copyTo": "Identifiers of the agents the rule can be copied to with `agents.copyRule`.",
+        "folderOff": "Whether syncing is off for the whole Agents folder on this computer. In that case, a single agent cannot be turned on.",
+        "here": "Whether the document applies on this computer and, if not, the reason.",
+        "kind": "Type of content: rule, skill, memory or hook.",
+        "label": "Name shown to the person.",
+        "level": "Who it is meant for: `global` for all agents, `shared` for a skill in the shared folder, or the identifier of an agent.",
+        "levelName": "Name of the agent it is meant for. It is `null` if `level` is `global` or `shared`.",
+        "missed": "Names of the agents on this computer that do not receive the document.",
+        "name": "Name of the file, such as `CLAUDE.md`.",
+        "own": "Properties in the file's header.",
+        "places": "Files on this computer that the document is written to.",
+        "print": "Fingerprint of the text this response was built from. It changes when the document's text changes.",
+        "proposal": "Change proposed by an agent or a plugin that is waiting for the person's decision, or `null` if there is none.",
+        "rivals": "Other documents that would write the same file on this computer.",
+        "unasked": "Names of the agents for which the person has not yet decided whether they receive the skill.",
+        "wrote": "Author of the document's version when the file changed too. It is `null` otherwise."
+      }
+    },
+    "AgentAgreeing": {
+      "is": "Details of the text waiting for the person's approval. Only Tisty shows the text itself.",
+      "fields": {
+        "approved": "Which earlier version the person approved.",
+        "hand": "Origin of the waiting text."
+      }
+    },
+    "AgentApproved": {
+      "is": "The version of the document the person approved before.",
+      "values": {
+        "never": "They have never approved one.",
+        "kept": "They approved a different text, which Tisty keeps on this computer.",
+        "elsewhere": "They approved a version on another computer, and it is not stored on this one."
+      }
+    },
+    "AgentHand": {
+      "is": "Origin of a text.",
+      "values": {
+        "here": "It was written on this computer.",
+        "elsewhere": "It was written on another of the person's computers.",
+        "agent": "It was written by an agent or a plugin.",
+        "earlier": "It is an earlier version that was restored.",
+        "outside": "It was changed outside Tisty."
+      }
+    },
+    "AgentNamed": {
+      "is": "Title of a document and the computer it belongs to. It distinguishes two documents with the same title.",
+      "fields": {
+        "of": "The computer the document belongs to.",
+        "title": "Title of the document."
+      }
+    },
+    "AgentOf": {
+      "is": "The computer a document in Agents belongs to.",
+      "fields": {
+        "kind": "`everyone`: all of the person's computers. `mine`: this computer. `other`: another computer.",
+        "name": "Name of the other computer. Present only with `other`."
+      }
+    },
+    "AgentHere": {
+      "is": "Whether a document in Agents applies on this computer and, if not, the reason.",
+      "values": {
+        "applied": "It applies on this computer.",
+        "waiting": "It came from another computer and is waiting for the person to decide whether it applies on this one.",
+        "approved-waiting": "The person approved its text, but has not decided yet whether it applies on this computer.",
+        "declined": "The person decided not to apply it on this computer.",
+        "not-agreed": "It has text the person has not approved.",
+        "placed-by-agent": "An agent put it in the folder. No agent reads it until the person moves it.",
+        "other-memory": "It is a memory from another computer.",
+        "other-computer": "It belongs to another computer.",
+        "apart": "It is in one computer's folder, but its text names another.",
+        "contested": "The document that wrote this file is gone or is a different one. The person has to choose which one writes it.",
+        "aside": "Another document writes that file on this computer.",
+        "away": "Agents does not manage this document.",
+        "hook-waiting": "It is a hook whose current version is not registered.",
+        "hook-registered": "It is a hook registered on this computer.",
+        "newer": "It is for an agent that this version of Tisty does not know."
+      }
+    },
+    "AgentKind": {
+      "is": "Type of content of a document in Agents.",
+      "values": {
+        "rule": "A rule: instructions the agent reads.",
+        "skill": "A file of a skill.",
+        "memory": "An agent's memory.",
+        "hook": "A script the agent runs at a given moment."
+      }
+    },
+    "AgentFront": {
+      "is": "Properties in the header of an agent's file.",
+      "fields": {
+        "about": "Description given in the header, or `null` if it has none.",
+        "fields": "The other properties.",
+        "raw": "Unprocessed header lines, when Tisty cannot split them into properties. It is `null` if it could."
+      }
+    },
+    "AgentField": {
+      "is": "A property in the header of an agent's file.",
+      "fields": {
+        "name": "Name of the property, such as `applyTo`.",
+        "value": "Value of the property, as text."
+      }
+    },
+    "AgentPlace": {
+      "is": "A file on this computer that a document is written to.",
+      "fields": {
+        "agent": "Identifier of the agent the file belongs to.",
+        "bytes": "Size of the file in bytes, or `null` if it does not exist.",
+        "changedAt": "Date the file was last changed, or `null` if it is not known.",
+        "clash": "Whether the file is on hold until the person chooses which document writes it.",
+        "copies": "Copies of the file that Tisty kept.",
+        "folder": "Folder that contains the file, in the same format as `path`.",
+        "heldBy": "Titles of the documents that prevent the file from being written.",
+        "name": "Name of the agent the file belongs to, such as `Claude Code`.",
+        "path": "Path of the file, with `/` and without revealing the full path. It starts with `{home}/` (personal folder), `{env:NAME}/` (folder set by an environment variable) or `{wsl}/` (personal folder in WSL). Anywhere else, it is `{other}/`, a code that distinguishes the folder, and the file name.",
+        "readers": "Names of the agents that read the file.",
+        "shared": "Number of documents that make up the file.",
+        "state": "Status of the file compared with the document.",
+        "theirs": "The agent's own skill that was already in that place, or `null` if there was none."
+      }
+    },
+    "AgentBackup": {
+      "is": "A copy of a file that Tisty kept before overwriting it.",
+      "fields": {
+        "bytes": "Size of the copy, in bytes.",
+        "copy": "Number of the copy. Used in `agents.getCopy` and `agents.keep`.",
+        "pinned": "Whether the copy is kept permanently, like that of the original file."
+      }
+    },
+    "AgentPlaceState": {
+      "is": "Status of a file compared with the document it is written from.",
+      "fields": {
+        "kind": "`synced`: the file and the document match. `pending`: the document changed and the file has yet to be written. `outside`: the file changed outside Tisty. `both`: both changed. `unled`: the line the agent needs to read the shared rules is missing. `held`: a document in this file changed or left Agents without the person's approval, and the file stays as it was. `unproven`: an earlier version of Tisty wrote it without recording its source documents, and the person has to choose. `off`: the agent is paused. `no-consent`: the person has not authorized Agents on this computer. `empty`: the document is empty and there is no file. `linked`: the file is behind a link, and Tisty does not follow links. `broken`: the document cannot be written as a file. `fronted`: the document has properties that this agent's file does not support. `unreadable`: Tisty cannot read the file.",
+        "gone": "Whether the file was deleted. Present only with `outside`.",
+        "mine": "Whether the file's text can be brought into the document. Present only with `outside`.",
+        "why": "Reason it cannot be written or read. Present only with `broken` and `unreadable`."
+      }
+    },
+    "AgentPlaceWhy": {
+      "is": "Reason a file cannot be written or read.",
+      "values": {
+        "name": "The document's name or destination cannot form a valid path for the agent.",
+        "no-card": "The document no longer states that it belongs to an agent.",
+        "broken-fence": "The code block that contains the file is incomplete.",
+        "not-text": "The file is not text.",
+        "too-big": "The file is larger than a document can be.",
+        "secret": "The file appears to contain a password or a key.",
+        "linked": "The file is a link, and Tisty does not follow links.",
+        "foreign": "Tisty did not write the file, so it does not change it.",
+        "failed": "Any other reason, such as a disk error."
+      }
+    },
+    "AgentTheirs": {
+      "is": "The agent's own skill that was already where Tisty would write its copy.",
+      "fields": {
+        "kept": "Whether the person decided to keep the agent's own.",
+        "unit": "Path of the file or folder, in the format of `path` in `AgentPlace`."
+      }
+    },
+    "AgentProposal": {
+      "is": "A change proposed by an agent or a plugin, waiting for the person's decision. Only Tisty shows its text.",
+      "fields": {
+        "against": "For a hook, the version the change is compared with. It is `null` for other documents.",
+        "at": "Date it was proposed.",
+        "print": "Fingerprint of the proposed text. It shows whether the proposal has changed.",
+        "retimed": "For a hook, the proposed change to when or under which conditions it runs. It is `null` if the proposal does not change them.",
+        "stale": "Whether the document changed after the proposal. Approving it may undo that change.",
+        "unfit": "Reason the proposal can no longer be approved, or `null` if it can.",
+        "via": "Name of the agent or identifier of the plugin that made the proposal. It is `null` if it did not identify itself."
+      }
+    },
+    "AgentAgainst": {
+      "is": "The version of a hook that a proposal is compared with.",
+      "values": {
+        "registered": "The script registered on this computer.",
+        "approved": "The text approved by the person."
+      }
+    },
+    "AgentRetimed": {
+      "is": "Change a proposal makes to when or under which conditions a hook runs.",
+      "fields": {
+        "from": "Lines of the approved document that define it now.",
+        "to": "Lines that would replace them."
+      }
+    },
+    "AgentUnfit": {
+      "is": "Reason a proposal can no longer be approved.",
+      "values": {
+        "retargeted": "It was made when the document was for another agent.",
+        "unfit": "It is no longer compatible with the document's current content."
+      }
+    },
+    "AgentWrote": {
+      "is": "Author of the document's version when the file changed too.",
+      "fields": {
+        "at": "Date of the change, or `null` if it is not known.",
+        "hand": "Origin of the change.",
+        "via": "Name of the agent or identifier of the plugin that made the change. It is `null` if it was neither."
+      }
+    },
+    "AgentsGetArgs": {
+      "is": "Parameters of `agents.get`.",
+      "fields": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`."
+      }
+    },
+    "AgentCopy": {
+      "is": "Content of a file, or of a copy kept of it.",
+      "fields": {
+        "body": "Text of the file. It is always complete."
+      }
+    },
+    "AgentsGetCopyArgs": {
+      "is": "Parameters of `agents.getCopy`.",
+      "fields": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`.",
+        "copy": "Number of the copy, as returned by `agents.get`. If omitted, the current file is returned."
+      }
+    },
+    "SomeOfAgentLine": {
+      "is": "Lines of a comparison, up to the limit of the call. The rest cannot be requested.",
+      "fields": {
+        "items": "The lines compared.",
+        "more": "Whether there were more lines than those compared. It does not say how many."
+      }
+    },
+    "AgentLine": {
+      "is": "A line in the comparison between a file and its document.",
+      "fields": {
+        "side": "Where the line is: in both, only in the document or only in the file.",
+        "text": "Text of the line."
+      }
+    },
+    "AgentSide": {
+      "is": "Where a line of the comparison is.",
+      "values": {
+        "same": "In the document and in the file.",
+        "tisty": "Only in the document.",
+        "file": "Only in the file."
+      }
+    },
+    "AgentsGetDiffArgs": {
+      "is": "Parameters of `agents.getDiff`.",
+      "fields": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`."
+      }
+    },
+    "HookLook": {
+      "is": "A complete Tisty hook.",
+      "fields": {
+        "agents": "Identifiers of the agents the hook is meant for.",
+        "came": "The proposal the hook's current text came from, or `null` if it did not come from one.",
+        "distros": "Status of the hook in each WSL distribution. Empty if the plugin does not have `platform.wsl`.",
+        "doorOpen": "Whether the person allows AI agents to use Tisty. While it is `false`, no hook runs, even a registered one, and every call goes through.",
+        "event": "The moment when it runs.",
+        "id": "Identifier of its document.",
+        "kept": "Whether the copy of the script that runs is still in Tisty's folder.",
+        "name": "File name of the script, such as `guard.sh`.",
+        "needs": "Extension of the script, such as `py`, when this computer has nothing to run it with. It is `null` otherwise.",
+        "originals": "Entries in the agents' files that the hook was brought in from.",
+        "places": "Status of the hook in each agent.",
+        "script": "Text of the script, or `null` if it contains a secret that Tisty recognises.",
+        "state": "Registration status of the hook.",
+        "timeoutSeconds": "Time limit, in seconds.",
+        "tools": "The agent's tools that trigger it.",
+        "version": "Identifier of the document's current version. It can be compared with `version` in `HookMeter`. It is `null` if there is none."
+      }
+    },
+    "HookCame": {
+      "is": "The proposal a hook's text came from.",
+      "fields": {
+        "at": "Date the person approved it.",
+        "via": "Name of the agent or identifier of the plugin that made the proposal. It is `null` if it did not identify itself."
+      }
+    },
+    "HookDistro": {
+      "is": "A WSL distribution a hook can run in.",
+      "fields": {
+        "id": "Identifier of the distribution, as returned by `platform.listWsl`.",
+        "kept": "Whether the copy of the script that runs in it is still stored.",
+        "name": "Name of the distribution, such as `Ubuntu`.",
+        "state": "Registration status of the hook in the distribution."
+      }
+    },
+    "HookDistroState": {
+      "is": "Registration status of a hook in a WSL distribution.",
+      "values": {
+        "registered": "The hook's current version is registered.",
+        "changed": "The registered version runs, but the document has a newer one.",
+        "waiting": "It is not registered yet."
+      }
+    },
+    "HookEntry": {
+      "is": "An entry in an agent's file that a hook was brought in from.",
+      "fields": {
+        "agent": "Identifier of the agent.",
+        "path": "Path of the file, in the format of `path` in `AgentPlace`.",
+        "state": "Status of the entry."
+      }
+    },
+    "HookEntryState": {
+      "is": "Status of a hook's original entry. It can be removed only when it is `offer`.",
+      "values": {
+        "waiting": "The hook is not registered yet.",
+        "offer": "It can be removed.",
+        "taken": "It was removed, and Tisty runs the hook in its place.",
+        "left-out": "It was removed, but Tisty runs nothing in its place.",
+        "changed": "The entry changed after the hook was brought in.",
+        "twice": "The entry appears more than once in the file.",
+        "other-moment": "Its moment or its tools are not those of the Tisty hook.",
+        "script-changed": "Its script changed after the hook was brought in.",
+        "speaks": "Its script answers the agent through what it prints, and Tisty does not read that output.",
+        "beside": "Its script looks for files in its own folder, and Tisty runs a copy stored in another one.",
+        "link": "The file is behind a link."
+      }
+    },
+    "HookPlace": {
+      "is": "Status of a hook in an agent's file.",
+      "fields": {
+        "agent": "Identifier of the agent.",
+        "name": "Name of the agent.",
+        "path": "Path of the file, in the format of `path` in `AgentPlace`. It is `null` if the agent has none here.",
+        "sought": "Command Tisty looked for to find out whether the agent is installed. It is `null` unless `state` is `not-installed`.",
+        "state": "Status of the hook in the file.",
+        "trustedByHand": "Whether the agent runs the hook only after the person approves it there too, as Codex does.",
+        "wouldOverride": "The person's hooks that would stop working. It is `null` unless `state` is `would-override`."
+      }
+    },
+    "HookPlaceState": {
+      "is": "Status of a hook in an agent's file.",
+      "values": {
+        "there": "It is registered.",
+        "missing": "It is not in the file.",
+        "astray": "It is in the file, but runs a different installation of Tisty.",
+        "apart": "The person wrote the entry in their own way, and Tisty does not change it.",
+        "would-override": "Tisty does not add it because it would stop other hooks of the person from working. `wouldOverride` says which.",
+        "unread": "Tisty could not read the file.",
+        "puzzling": "The file has a format that Tisty would damage by writing to it, so it does not change it.",
+        "linked": "The file is behind a link, and Tisty does not follow links.",
+        "no-moment": "The agent does not have that moment.",
+        "not-installed": "The agent is not on this computer."
+      }
+    },
+    "HookOverride": {
+      "is": "What would stop working in an agent if Tisty added its hook.",
+      "fields": {
+        "event": "The moment, as the agent names it, such as `PreToolUse`. It is `null` if the whole file is affected.",
+        "why": "Reason it would stop working."
+      }
+    },
+    "HookOverrideWhy": {
+      "is": "Reason a Tisty hook would override something the person has set.",
+      "values": {
+        "settings": "The person has hooks for the same moment in the agent's settings. The agent stops reading them once its hooks file includes that moment.",
+        "legacy": "The agent still reads the person's hooks from an old file, and would stop once the new one is created.",
+        "emptied": "The person left that moment as an empty list."
+      }
+    },
+    "HookState": {
+      "is": "Registration status of a hook on this computer.",
+      "values": {
+        "registered": "The document's current version is registered.",
+        "waiting": "It is not registered yet.",
+        "changed": "The registered version runs, but the document has a newer one.",
+        "not-agreed": "It has text the person has not approved, so it cannot be registered.",
+        "placed-by-agent": "An agent put it in the folder, so it cannot be registered.",
+        "elsewhere": "It belongs to another computer.",
+        "away": "Agents does not manage this document."
+      }
+    },
+    "AgentsGetHookArgs": {
+      "is": "Parameters of `agents.getHook`.",
+      "fields": {
+        "id": "Identifier of the hook's document.",
+        "distro": "Identifier of the WSL distribution to check, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, this computer is checked."
+      }
+    },
+    "AgentsMeters": {
+      "is": "Usage of hooks and skills over the last 30 days.",
+      "fields": {
+        "countsSkills": "Whether skill usage is measured. It is `false` when the person turned measuring off.",
+        "hooks": "Statistics for each hook.",
+        "skills": "Statistics for each skill."
+      }
+    },
+    "HookMeter": {
+      "is": "Usage and performance of a hook over the last 30 days.",
+      "fields": {
+        "acted": "Number of times it stopped a call or returned the turn to the agent.",
+        "calls": "Number of times an agent called it.",
+        "counts": "Number of calls that did not end normally, by reason.",
+        "days": "Usage for each day it was called.",
+        "doc": "Identifier of its document.",
+        "firstAt": "Date of the first call in the period.",
+        "lastAt": "Date of the last call.",
+        "name": "File name of the script.",
+        "ran": "Calls in which the script actually ran, even if it failed or reached its time limit.",
+        "score": "Assessment of the hook, or `null` if it has none.",
+        "seats": "Usage on this computer and in each WSL distribution. Empty if it was used in one place only, or if the plugin does not have `platform.wsl`.",
+        "slowMs": "Duration of slow calls, in milliseconds: 9 out of 10 take this long or less. It is `null` with fewer than 10 timed calls.",
+        "slowShare": "Share of the time limit that slow calls use: `0.8` is 80%. It is `null` if it is not known.",
+        "slowest": "The three slowest calls of the current version.",
+        "timed": "Number of calls of the current version with a measured duration. The timings are based on them.",
+        "timeoutSeconds": "Time limit in seconds, or `null` if it is not known.",
+        "tools": "The three tools on which the hook spent the most time in total. Empty if it was used with one tool only.",
+        "toolsRest": "Totals for the tools not in `tools`, or `null` if none are left.",
+        "totalMs": "Total duration of the calls, in milliseconds.",
+        "typicalMs": "Typical duration, in milliseconds: half of the calls take this long or less. It is `null` with fewer than 5 timed calls.",
+        "unchecked": "Calls that went through without the hook checking them. It does not count those caused by a decision of the person, such as turning agents off.",
+        "version": "Identifier of the version that handled the last call, or `null` if it is not known.",
+        "versions": "Usage of each version, newest first. Empty if there is only one or if none are known.",
+        "warning": "Problem detected, or `null` if there is none."
+      }
+    },
+    "MeterCounts": {
+      "is": "Number of calls of a hook that did not end normally, by reason.",
+      "fields": {
+        "changed": "The script had changed since it was registered.",
+        "cutByAgent": "The agent interrupted them.",
+        "distroUnread": "Tisty could not read the WSL distribution.",
+        "failed": "The script ended with an error.",
+        "noInterpreter": "There was nothing to run that type of script with.",
+        "notAllowed": "They were made by an agent the person had not authorized for that hook.",
+        "notStarted": "The script could not be started.",
+        "published": "They went through unchecked and published something to a remote repository. They are also counted under their own reason.",
+        "timedOut": "The script reached its time limit.",
+        "turnedOff": "The person had turned off the agents' access to Tisty.",
+        "unregistered": "The hook was not registered."
+      }
+    },
+    "MeterDay": {
+      "is": "Usage of a hook on one day.",
+      "fields": {
+        "acted": "Number of times it stopped a call or returned the turn to the agent.",
+        "calls": "Number of times an agent called it.",
+        "day": "The day, in the format `2026-12-21`.",
+        "unchecked": "Calls that went through without the hook checking them."
+      }
+    },
+    "MeterScore": {
+      "is": "Assessment of a hook.",
+      "fields": {
+        "before": "Grade of the previous version, or `null` if it has none.",
+        "cap": "Reason that limits the grade, or `null` if there is none.",
+        "grade": "Grade from 1 to 5, where 5 is the best. It is `null` while data is missing; `wait` says what.",
+        "parts": "Aspects that make up the grade.",
+        "signals": "Behaviours of the script worth reviewing. It is `null` if the script was not analysed, for example when it is registered only in WSL. An empty list does not guarantee that it is safe.",
+        "sinceAt": "Date of the first call taken into account. It is `null` if the current version has no calls.",
+        "versions": "Grade of each version, newest first. Empty if there are fewer than two.",
+        "wait": "Data still needed to work out the grade, or `null` if none is missing."
+      }
+    },
+    "MeterCap": {
+      "is": "Reason that limits a hook's grade.",
+      "values": {
+        "secret": "The script contains a password or key that Tisty recognises.",
+        "fetched": "The script runs content it downloads.",
+        "weakest": "One of its aspects has a much lower grade than the others."
+      }
+    },
+    "MeterScorePart": {
+      "is": "One aspect of a hook's grade.",
+      "fields": {
+        "advice": "Improvement recommended to the person, or `null` if there is none.",
+        "count": "Number of calls `why` refers to. Present only if the reason counts them.",
+        "grade": "Grade from 1 to 5, or `null` if it cannot be worked out.",
+        "kind": "The aspect being assessed.",
+        "name": "Tool, group of tools or agent `why` refers to. Present only if there is one.",
+        "of": "Total number of calls that `count` is taken from. Present only alongside `count`, and it may be missing.",
+        "share": "Proportion from 0 to 1. In `fast`, the share of the time limit that slow calls use. In `effect`, the share of calls that are for tools on which it never acted. Missing otherwise.",
+        "to": "Group of tools the hook should be limited to. Present only if `advice` is `narrow`.",
+        "why": "Reason for the grade."
+      }
+    },
+    "MeterAdvice": {
+      "is": "Improvement recommended to the person.",
+      "values": {
+        "verify": "Check the agent that does not run the hook as registered.",
+        "narrow": "Limit the hook to fewer tools. `to` says which.",
+        "faster": "Make the script faster.",
+        "deadline": "Raise the time limit, or make the script faster.",
+        "reason": "Make the script explain why it stops a call.",
+        "leave": "Remove the hook if it protects nothing necessary, because it has never acted."
+      }
+    },
+    "MeterPartKind": {
+      "is": "Aspect of a hook that is assessed.",
+      "values": {
+        "reliable": "Reliability: whether it runs to the end.",
+        "effect": "Effect: whether it ever stops calls or returns turns.",
+        "fast": "Speed: how long it takes.",
+        "fits": "Configuration: whether it runs only where it is needed."
+      }
+    },
+    "MeterWhy": {
+      "is": "Reason for the grade of an aspect.",
+      "values": {
+        "all": "There is no problem: every call was checked, or the hook works as declared.",
+        "some": "Some calls went through unchecked. `count` and `of` say how many.",
+        "published": "Some unchecked calls published something to a remote repository. `count` says how many.",
+        "on": "It stopped calls or returned turns. `count` says how many times; `name`, the tool, if it was always the same; `share`, the share of calls that are for tools on which it never acted.",
+        "spread": "It acted, but some of its calls are for tools on which it never did. `share` says what proportion.",
+        "never": "It ran but never acted. `count` says how many times it ran.",
+        "early": "It has not acted yet, and it is too soon to assess it.",
+        "unseen": "At that moment, Tisty can tell that the hook runs, but not what effect it has.",
+        "said": "The grade is based on the timings, which are in `HookMeter`.",
+        "few": "There are too few calls to assess it.",
+        "narrow": "It is declared for any tool, but has acted only on one group. `name` says which.",
+        "silent": "One of the chosen agents has never called it. `name` says which.",
+        "unasked": "An agent calls it without the person's authorization. `name` says which.",
+        "deaf": "It ended with code 2 at a moment when that has no effect. `count` says how many times.",
+        "mute": "It stopped calls without explaining why. `count` says how many.",
+        "speaks": "It appears to answer through what it prints, and Tisty does not read that output.",
+        "beside": "It looks for files in its own folder, and Tisty runs a copy stored in another one."
+      }
+    },
+    "MeterSignal": {
+      "is": "A behaviour of a script worth reviewing.",
+      "fields": {
+        "kind": "The behaviour detected.",
+        "level": "Severity."
+      }
+    },
+    "MeterSignalKind": {
+      "is": "Type of script behaviour worth reviewing.",
+      "values": {
+        "secret": "It contains a password or key that Tisty recognises.",
+        "fetched": "It runs content it downloads.",
+        "network": "It connects to the network.",
+        "credentials": "It reads credentials.",
+        "third-party": "Someone else wrote it: it comes from a plugin, an extension or a cloned repository."
+      }
+    },
+    "MeterLevel": {
+      "is": "Severity of a behaviour detected.",
+      "values": {
+        "critical": "Critical. Given to a script that contains a password or a key.",
+        "high": "High. Given to a script that runs content it downloads.",
+        "medium": "Medium. Given to every other behaviour."
+      }
+    },
+    "MeterGraded": {
+      "is": "Grade of one version of a hook.",
+      "fields": {
+        "grade": "Grade from 1 to 5, or `null` if it cannot be worked out.",
+        "version": "Identifier of the version."
+      }
+    },
+    "MeterWait": {
+      "is": "Data still needed to work out a hook's grade.",
+      "fields": {
+        "calls": "Calls run so far with the current version.",
+        "hours": "Hours of use so far. Each clock hour with at least one call counts.",
+        "ofCalls": "Calls needed.",
+        "ofHours": "Hours of use needed."
+      }
+    },
+    "MeterPart": {
+      "is": "Usage of a hook in one place (this computer or a WSL distribution) or with one version.",
+      "fields": {
+        "calls": "Number of times an agent called it.",
+        "name": "Name of the distribution or identifier of the version. In `seats`, `null` stands for this computer.",
+        "slowMs": "Duration of slow calls, in milliseconds: 9 out of 10 take this long or less. It is `null` with fewer than 10 timed calls.",
+        "slowShare": "Share of the time limit that slow calls use: `0.8` is 80%. It is `null` if it is not known.",
+        "timed": "Number of calls with a measured duration.",
+        "timeoutSeconds": "Time limit in seconds, or `null` if it is not known.",
+        "typicalMs": "Typical duration, in milliseconds: half of the calls take this long or less. It is `null` with fewer than 5 timed calls.",
+        "unchecked": "Calls that went through without the hook checking them."
+      }
+    },
+    "MeterSlow": {
+      "is": "One of a hook's slowest calls.",
+      "fields": {
+        "acted": "Whether it stopped the call or returned the turn to the agent.",
+        "at": "Date of the call.",
+        "tookMs": "Duration, in milliseconds.",
+        "tool": "Tool that triggered the hook, or `null` if it was not a tool."
+      }
+    },
+    "MeterTool": {
+      "is": "Usage of a hook with one tool.",
+      "fields": {
+        "acted": "Number of times it stopped a call or returned the turn to the agent.",
+        "calls": "Number of times an agent called it with this tool.",
+        "name": "Name of the tool, or `null` if it is not known.",
+        "ran": "Calls in which the script actually ran, even if it failed or reached its time limit.",
+        "slowMs": "Duration of slow calls, in milliseconds: 9 out of 10 take this long or less. It is `null` with fewer than 10 timed calls.",
+        "slowShare": "Share of the time limit that slow calls use: `0.8` is 80%. It is `null` if it is not known.",
+        "timed": "Number of calls with a measured duration.",
+        "timeoutSeconds": "Time limit in seconds, or `null` if it is not known.",
+        "totalMs": "Total duration of the calls, in milliseconds.",
+        "typicalMs": "Typical duration, in milliseconds: half of the calls take this long or less. It is `null` with fewer than 5 timed calls.",
+        "unchecked": "Calls that went through without the hook checking them."
+      }
+    },
+    "MeterRest": {
+      "is": "Totals for the tools that are not in the `tools` list.",
+      "fields": {
+        "calls": "Number of calls in which the script actually ran.",
+        "tools": "Number of tools.",
+        "totalMs": "Total duration of the calls, in milliseconds."
+      }
+    },
+    "MeterWarning": {
+      "is": "Problem detected in a hook.",
+      "fields": {
+        "lastAt": "Date of the last unchecked call, or `null` if there were none.",
+        "most": "Most frequent way the unchecked calls ended, or `null` if there were none.",
+        "slow": "Whether it is slow: its slow calls use at least 80% of the time limit.",
+        "unchecked": "Calls that went through unchecked in the last 7 days."
+      }
+    },
+    "MeterOutcome": {
+      "is": "How a call of a hook ended.",
+      "values": {
+        "ran": "The script ran to the end.",
+        "failed": "The script ended with an error.",
+        "timed-out": "The script reached its time limit, and Tisty stopped it.",
+        "cut-by-agent": "The agent interrupted the call.",
+        "changed": "The script had changed since it was registered.",
+        "unregistered": "The hook was no longer registered.",
+        "not-allowed": "It was made by an agent the person had not authorized for that hook.",
+        "no-interpreter": "There was nothing to run that type of script with.",
+        "not-started": "The script could not be started.",
+        "distro-unread": "Tisty could not read the WSL distribution.",
+        "turned-off": "The person had turned off the agents' access to Tisty."
+      }
+    },
+    "SkillMeter": {
+      "is": "Usage of a skill over the last 30 days.",
+      "fields": {
+        "alwaysTokens": "Tokens its description takes up in every session, whether or not it is used. This is an estimate.",
+        "byAgent": "Number of times the agent chose it.",
+        "byPerson": "Number of times the person asked for it.",
+        "lastAt": "Date it was last used, or `null` if it was not.",
+        "name": "Name of the skill.",
+        "onUseTokens": "Additional tokens it takes up when used. This is an estimate.",
+        "unseenIn": "Identifiers of the agents that read it but whose usage Tisty cannot measure.",
+        "usedDays": "Number of days on which it was used.",
+        "uses": "Total number of uses."
+      }
+    },
+    "AgentsGetMetersArgs": {
+      "is": "Parameters of `agents.getMeters`."
+    },
+    "AgentKeep": {
+      "is": "The version to keep when the file and the document do not match.",
+      "values": {
+        "file": "The file's text replaces the document's.",
+        "tisty": "The document's text overwrites the file.",
+        "copy": "A saved copy overwrites the file."
+      }
+    },
+    "AgentsKeepArgs": {
+      "is": "Parameters of `agents.keep`.",
+      "fields": {
+        "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
+        "keep": "Version to keep: the file's, the document's or a saved copy's.",
+        "path": "Path of the file, as given in `path` of `AgentPlace`.",
+        "copy": "Number of the copy to restore, as returned by `agents.get`. Required when `keep` is `copy`; not accepted otherwise."
+      }
+    },
+    "ListOfAgentRow": {
+      "is": "A list of documents in Agents.",
+      "fields": {
+        "items": "Documents in the list.",
+        "next": "Always `null`: this call returns the whole list. If it is ever paged, it will be only for plugins that ask for it."
+      }
+    },
+    "AgentRow": {
+      "is": "A document in the Agents folder, with the details from its header.",
+      "fields": {
+        "everyone": "Whether it is for all of the person's computers. It is `false` if it is in one computer's folder.",
+        "id": "Identifier of the document.",
+        "kind": "Type of content: rule, skill, memory or hook.",
+        "label": "Name shown to the person.",
+        "level": "Who it is meant for: `global` for all agents, `shared` for a skill in the shared folder, or the identifier of an agent.",
+        "name": "Name of the file, such as `CLAUDE.md`.",
+        "skill": "Name of the skill the file belongs to, or `null` if it belongs to none."
+      }
+    },
+    "AgentsListArgs": {
+      "is": "Parameters of `agents.list`.",
+      "fields": {
+        "only": "Identifiers of the documents to return. 500 at most. If omitted, all of them are returned."
+      }
+    },
+    "HookKind": {
+      "is": "Group of hooks.",
+      "values": {
+        "tisty": "Those kept in Tisty.",
+        "found": "Those in the agents' files."
+      }
+    },
+    "ListOfHookListed": {
+      "is": "A list of hooks.",
+      "fields": {
+        "items": "Hooks in the list.",
+        "next": "Always `null`: this call returns the whole list. If it is ever paged, it will be only for plugins that ask for it."
+      }
+    },
+    "HookListed": {
+      "is": "A hook kept in Tisty, or found in an agent's file. `kind` says which of the two it is, and its fields depend on that.",
+      "fields": {
+        "agents": "Identifiers of the hook's agents. For a `found` hook, those that run it now.",
+        "event": "The moment when it runs. For a `found` hook, it is `null` if Tisty has no equivalent moment.",
+        "everyone": "Whether it is for all of the person's computers. Present only with `tisty`.",
+        "id": "Identifier of its document. Present only with `tisty`.",
+        "kind": "`tisty`: it is a document in Agents. `found`: it is in the agents' files.",
+        "name": "File name of the script. For a `found` hook, it can be `null` if it cannot be brought in.",
+        "state": "Its registration status on this computer. Present only with `tisty`.",
+        "timeoutSeconds": "Time limit, in seconds.",
+        "tools": "Tools that trigger it. For a `found` hook, it is `null` if Tisty cannot determine them.",
+        "command": "Command it runs, with the personal folder shown as `{home}`. It is `null` if it contains a secret that Tisty recognises. Present only with `found`.",
+        "fits": "Values that `matcher` could be changed to so that the hook can be brought in. Present only with `found`.",
+        "key": "Key to pass to `agents.createHook` to bring the hook in. Present only with `found`.",
+        "matcher": "Tool filter that prevents the hook from being brought in. It is `null` if there is none or if it contains a secret that Tisty recognises. Present only with `found`.",
+        "unfit": "Reason it cannot be brought in, or `null` if it can. Present only with `found`.",
+        "warns": "Warnings the person should know about before bringing it in. Present only with `found`."
+      }
+    },
+    "HookUnfit": {
+      "is": "Reason a hook found in an agent's file cannot be brought in.",
+      "values": {
+        "moment": "Tisty does not support that moment for this agent.",
+        "matcher": "Tisty does not support that tool filter at that moment.",
+        "narrower": "Its filter covers fewer tools than the one Tisty would write.",
+        "inline": "It runs a command instead of a script file.",
+        "variable": "The path of its script is relative or depends on a variable.",
+        "arguments": "It passes arguments to the script that Tisty would not.",
+        "extension": "Tisty does not run that type of script, or the program given does not match that type.",
+        "missing": "Its script does not exist.",
+        "outside": "Its script is outside the personal folder.",
+        "too-big": "Its script is too large.",
+        "not-text": "Its script is not a text file.",
+        "secret": "Its script contains a password or key that Tisty recognises.",
+        "name-bad": "The name of its file is not valid for a hook.",
+        "name-taken": "There is already a hook with that name."
+      }
+    },
+    "HookWarning": {
+      "is": "A warning the person should know about before bringing in a hook.",
+      "values": {
+        "third-party": "Someone else wrote it: it comes from a plugin, an extension or a cloned repository.",
+        "speaks": "It answers the agent through what it prints, and Tisty does not read that output.",
+        "beside": "It looks for files in its own folder, and Tisty runs a copy stored in another one."
+      }
+    },
+    "AgentsListHooksArgs": {
+      "is": "Parameters of `agents.listHooks`.",
+      "fields": {
+        "kind": "The group of hooks to return."
+      }
+    },
+    "AgentsReaders": {
+      "is": "Agents with their own folder that can read the skills meant for all agents, and skills that do not reach Claude Code.",
+      "fields": {
+        "readers": "Agents with their own skills folder, which the person decides on. Empty if no skill for all agents applies on this computer.",
+        "short": "Skills that Claude Code does not receive. Empty if Claude Code is not on this computer."
+      }
+    },
+    "SkillReader": {
+      "is": "An agent with its own skills folder, such as Kiro or Cline. It receives the skills meant for all agents only if the person agrees.",
+      "fields": {
+        "clashes": "Names of the skills the agent already had in its folder that match one in the Agents folder. Tisty does not overwrite them.",
+        "folder": "Path of its skills folder, in the format of `path` in `AgentPlace`.",
+        "id": "Identifier of the agent.",
+        "name": "Name of the agent.",
+        "said": "The person's decision about this agent."
+      }
+    },
+    "SkillReaderSaid": {
+      "is": "The person's decision on whether an agent receives the skills meant for all agents.",
+      "values": {
+        "unasked": "They have not been asked yet.",
+        "yes": "The agent receives them.",
+        "not-now": "They chose to decide later. The agent does not receive them."
+      }
+    },
+    "SkillShort": {
+      "is": "A skill that is written only to the shared folder and therefore does not reach Claude Code.",
+      "fields": {
+        "id": "Identifier of its document.",
+        "name": "Name of the skill.",
+        "readers": "Names of the agents that do read it."
+      }
+    },
+    "AgentsGetReadersArgs": {
+      "is": "Parameters of `agents.getReaders`."
+    },
+    "AgentSessions": {
+      "is": "Agents that worked on a task. It includes nothing that identifies a session.",
+      "fields": {
+        "items": "Agents that wrote in the task.",
+        "lead": "The last session that led the task, or `null` if none is known.",
+        "next": "Where to continue if there are more results. The list currently always comes complete, and this is `null`."
+      }
+    },
+    "AgentClient": {
+      "is": "An agent that worked on a task. Two sessions of the same agent on one computer count as one.",
+      "fields": {
+        "firstAt": "Date it first wrote in the task.",
+        "lastAt": "Date it last wrote in the task.",
+        "name": "Name of the agent, or `null` if it did not identify itself.",
+        "notes": "Number of notes it left.",
+        "records": "Number of records it added."
+      }
+    },
+    "AgentLead": {
+      "is": "The last session that led a task. It is known only on the computer where it was opened, and for one week.",
+      "fields": {
+        "at": "Date it last updated the state of the task.",
+        "leading": "Whether it is still leading the task: the session is open and updated the state less than an hour ago.",
+        "open": "Whether the session is still open."
+      }
+    },
+    "AgentsListSessionsArgs": {
+      "is": "Parameters of `agents.listSessions`.",
+      "fields": {
+        "task": "Identifier of the task."
+      }
+    },
+    "AgentsWaiting": {
+      "is": "Files and memories of the agents that can still be brought into the Agents folder.",
+      "fields": {
+        "files": "Paths of the files that can be brought in, in the format of `path` in `AgentPlace`. It is `null` until the person authorizes Agents on this computer.",
+        "memories": "Identifiers of the folders in Agents whose memories have not been brought in yet."
+      }
+    },
+    "AgentsGetWaitingArgs": {
+      "is": "Parameters of `agents.getWaiting`."
+    },
+    "AgentsMoveSkillArgs": {
+      "is": "Parameters of `agents.moveSkill`.",
+      "fields": {
+        "id": "Identifier of any of the skill's documents. Each call accepts a single skill.",
+        "to": "The agents that will receive the skill from now on."
+      }
+    },
+    "AgentsImported": {
+      "is": "Result of the dialog for bringing in files from the agents.",
+      "fields": {
+        "answer": "`done` if any document was brought in, however the dialog was closed; `declined` if the person brought in nothing; `failed` if they chose files but none could be brought in.",
+        "brought": "Number of documents brought in."
+      }
+    },
+    "AgentsOpenImportArgs": {
+      "is": "Parameters of `agents.openImport`."
+    },
+    "ListOfSkillFolder": {
+      "is": "A list of folders of a skill.",
+      "fields": {
+        "items": "Folders in the list.",
+        "next": "Always `null`: this call returns the whole list. If it is ever paged, it will be only for plugins that ask for it."
+      }
+    },
+    "SkillFolder": {
+      "is": "A folder a skill is written to.",
+      "fields": {
+        "change": "What happens to the folder.",
+        "folder": "Path of the folder, in the format of `path` in `AgentPlace`.",
+        "readers": "Names of the agents that read the folder."
+      }
+    },
+    "SkillChange": {
+      "is": "What happens to a folder when a skill is created or moved.",
+      "values": {
+        "add": "It receives a new copy.",
+        "keep": "It keeps the copy it already has.",
+        "leave": "Tisty stops writing to it. The files it contains are not deleted."
+      }
+    },
+    "AgentsPlanSkillArgs": {
+      "is": "Parameters of `agents.planSkill`.",
+      "fields": {
+        "name": "Name of the skill.",
+        "to": "The agents that would receive the skill.",
+        "from": "The agents that receive the skill now. If omitted, it is treated as a new skill."
+      }
+    },
+    "HookTried": {
+      "is": "Result of testing a hook.",
+      "fields": {
+        "answer": "`declined` if the person did not accept. In that case, `timedOut` is `false` and the other fields are `null`.",
+        "code": "Exit code of the script, or `null` if it did not end on its own.",
+        "error": "Text the script wrote to its error output. It is empty if it contains a secret that Tisty recognises, and `null` if the script did not run.",
+        "needs": "Extension of the script, such as `py`, when there is nothing to run it with. In that case, it did not run. It is `null` otherwise.",
+        "timedOut": "Whether it was stopped for reaching its time limit.",
+        "tookMs": "Duration in milliseconds, or `null` if it did not run."
+      }
+    },
+    "AgentsRunHookArgs": {
+      "is": "Parameters of `agents.runHook`.",
+      "fields": {
+        "id": "Identifier of the hook's document.",
+        "distro": "Identifier of the WSL distribution to run it in, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, it runs on this computer."
+      }
+    },
+    "AgentsSetHereArgs": {
+      "is": "Parameters of `agents.setHere`.",
+      "fields": {
+        "here": "`true` to apply the document on this computer; `false` to stop applying it.",
+        "id": "Identifier of the rule, or of a document of the skill, as returned by `agents.list`."
+      }
+    },
+    "AgentsSetHookArgs": {
+      "is": "Parameters of `agents.setHook`.",
+      "fields": {
+        "id": "Identifier of the hook's document.",
+        "on": "`true` to register the hook; `false` to remove it from the agents.",
+        "distro": "Identifier of the WSL distribution to change, as returned by `platform.listWsl`. Requires `platform.wsl`. If omitted, the change is made on this computer."
+      }
+    },
+    "HookEntryDo": {
+      "is": "What to do with the original entry of a hook that was brought in.",
+      "values": {
+        "take": "Removes the entry from the agent's file.",
+        "return": "Restores the entry in the agent's file.",
+        "forget": "Permanently leaves out an entry that was already removed and has nothing in its place."
+      }
+    },
+    "AgentsSetHookEntryArgs": {
+      "is": "Parameters of `agents.setHookEntry`.",
+      "fields": {
+        "agent": "Identifier of the agent, as given in `originals` of `agents.getHook`.",
+        "do": "What to do with the entry: remove it, restore it or leave it out permanently.",
+        "id": "Identifier of the hook's document.",
+        "path": "Path of the file that contains the entry, as given in `originals` of `agents.getHook`."
+      }
+    }
+  }
+}
