@@ -17,20 +17,18 @@ This guide starts from a template that shows your open tasks. By the end, you wi
 Run these commands in the folder of your projects:
 
 ```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/rgment-dev/Tisty tisty
-git -C tisty sparse-checkout set npm/create-plugin
-node tisty/npm/create-plugin/create.mjs my-plugin
+git clone --depth 1 --filter=blob:none --sparse https://github.com/rgment-dev/Tisty tisty-creator
+git -C tisty-creator sparse-checkout set npm/create-plugin
+node tisty-creator/npm/create-plugin/create.mjs my-plugin
 ```
 
-The first two download the assistant that creates plugins. The third one runs it.
-
-The assistant asks for the name of the plugin, the author and your GitHub user. The project is left in the folder `my-plugin`, and that name is the id of the plugin.
+The first two download the plugin creator to the folder `tisty-creator`. The third one runs it: it asks for the name to show, the author and your GitHub username, and creates the project in `my-plugin`. The name of that folder is the id of the plugin.
 
 ## Step 2: Build the plugin
 
 ```sh
 cd my-plugin
-git init
+git init -b main
 npm install
 npm run build
 ```
@@ -42,7 +40,7 @@ The built version is left in `my-plugin/package`. That is the folder you install
 1. Open **Settings › Plugins**.
 2. Turn on **Allow community plugins**.
 3. Select **Install it from its folder** and choose the folder `package`.
-4. Review the permissions. Mark the optional ones too, because this guide uses them.
+4. Review the permissions. Tick the optional ones too, because this guide uses them.
 5. Confirm the installation.
 
 The plugin adds two things:
@@ -56,7 +54,7 @@ The plugin adds two things:
 
 The page shows the total of open tasks. This change adds how many are overdue: “3 open tasks · 1 overdue”.
 
-The texts are in `src/words/`, with one file for each language. Add the new one below `count` in each:
+The texts are in `src/words/`, with one file for each language. In each file, add the text `late` below `count`:
 
 ```ts
 // src/words/en.ts
@@ -99,7 +97,7 @@ npm run check
 
 This command builds the plugin, runs the tests and checks the permissions and the isolation. If it finds a problem, it says which one. If all is well, it ends with `ok all that was checked passes`.
 
-To see the change in Tisty, remove the plugin in **Settings › Plugins** and install the folder `package` again. Removing it deletes its data, but not your tasks or your documents.
+To see the change in Tisty, remove the plugin in **Settings › Plugins** and install the folder `package` again. The page **Open tasks** says how many are overdue, if there are any. Removing it deletes its data, but not your tasks or your documents.
 
 ## Common errors
 

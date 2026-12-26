@@ -11,7 +11,7 @@ The texts of a plugin are in two places:
 
 ## Texts of the manifest
 
-The texts in `manifest.json` are in English. In `locales/` there is one file for each language, with the translations:
+The texts in `manifest.json` are in English. In `locales/` there is one file for each language (`en.json`, `es.json` and `fr.json`), with the translations:
 
 ```json
 {

@@ -1,10 +1,10 @@
 # Prepare your plugin
 
-Before publishing a plugin in Tisty's directory, complete its information, publish the code and prepare the first version.
+Before publishing a plugin in Tisty's directory, complete its information, publish the code and prepare the first version. You need a GitHub account and [GitHub CLI](https://cli.github.com) (`gh`), signed in.
 
 ## Step 1: Complete the information
 
-People read this information before installing the plugin. It is set in `manifest.json` and translated in `locales/`:
+People read this information before installing the plugin. It is set in `manifest.json`, and its [translations](languages.md#texts-of-the-manifest) go in `locales/`:
 
 | Field | What to write | Maximum |
 | :-- | :-- | :-- |
@@ -58,7 +58,7 @@ Do not move a tag you already proposed. To correct something, create a new versi
 - [ ] The description says what it does and which data it sends.
 - [ ] Each permission has a specific reason.
 - [ ] The repository is public and *Check* ended well on `main`.
-- [ ] The tag is on that same commit.
+- [ ] The tag is on the commit that passed *Check*.
 - [ ] You have images or a video of the plugin working, with no personal data.
 
 The next step is to [propose the plugin](propose.md).

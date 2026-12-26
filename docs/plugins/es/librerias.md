@@ -10,7 +10,7 @@ Usa una librería solo si resuelve algo que no conviene escribir de nuevo, y exp
    npm install d3-force
    ```
 
-2. Declárala en `bundles`, dentro de `manifest.json`, con su versión exacta y su licencia. Declara también las que instala por su cuenta:
+2. Declárala en `bundles`, dentro de `manifest.json`, con su versión exacta y su licencia. Declara también sus dependencias:
 
    ```json
    "bundles": [
@@ -18,7 +18,7 @@ Usa una librería solo si resuelve algo que no conviene escribir de nuevo, y exp
    ]
    ```
 
-3. Pide el permiso `libraries.bundled` como obligatorio.
+3. Agrega el permiso `libraries.bundled`, con `"required": true`.
 
 Al compilar, las licencias se copian en `NOTICES.txt`. El paquete comprimido puede pesar 2 MB como máximo.
 
@@ -28,7 +28,7 @@ Al compilar, las licencias se copian en `NOTICES.txt`. El paquete comprimido pue
 - Apache-2.0 y MPL-2.0
 - LGPL-3.0, GPL-3.0 y AGPL-3.0
 
-Las cuatro primeras también se admiten con los [AI Reciprocity Terms](https://rgment.dev/art). Si tu librería usa otra licencia compatible, pide que se agregue en los [issues de Tisty](https://github.com/rgment-dev/Tisty/issues).
+MIT, ISC, BSD-2-Clause y BSD-3-Clause también se admiten con los [AI Reciprocity Terms](https://rgment.dev/art). Si tu librería usa otra licencia compatible, pide que se agregue en los [issues de Tisty](https://github.com/rgment-dev/Tisty/issues).
 
 La licencia del plugin también debe estar en esta lista. Indica la misma en `manifest.json`, `package.json` y `LICENSE`.
 

@@ -5,7 +5,7 @@
       "notes": [
         "También se escriben los archivos de reglas que estaban en espera porque faltaba esa línea.",
         "Tisty muestra a la persona cada documento y archivo que cambiaría. El cambio se hace solo si lo acepta, y se limita a lo que se mostró.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra.",
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más.",
         "Si la línea ya está y no hay nada que escribir, responde `done` sin preguntar."
       ],
       "params": {},
@@ -33,7 +33,7 @@
       "notes": [
         "Si el agente todavía no tiene una regla propia, se crea una con ese texto.",
         "Tisty muestra a la persona cada documento y archivo que cambiaría. El cambio se hace solo si lo acepta, y se limita a lo que se mostró.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "id": "Identificador de la regla compartida, tal como lo entrega `agents.list`.",
@@ -55,7 +55,7 @@
         "Un hook nuevo empieza con un script que deja pasar todas las llamadas. Ni el nuevo ni el traído se ejecutan hasta que se registran con `agents.setHook`.",
         "Si falta algún dato de un hook nuevo, Tisty abre su propio formulario con los demás ya completados. Guardarlo equivale a aceptar. La persona puede cambiar todos los datos, o traer un hook en lugar de crearlo.",
         "Con `kind` en `found`, solo se admite `key`. Cualquier otro parámetro se rechaza con `invalid`.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "kind": "Si el hook se crea desde cero o se trae del archivo de un agente.",
@@ -82,7 +82,7 @@
       "notes": [
         "La regla se crea para todos los equipos de la persona.",
         "Tisty muestra a la persona cada documento y archivo que cambiaría. El cambio se hace solo si lo acepta, y se limita a lo que se mostró.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "to": "Identificador del agente que usará la regla, o `global` para todos."
@@ -102,7 +102,7 @@
       "notes": [
         "Si falta `name`, `about` o `to`, Tisty abre su propio formulario con los demás datos ya completados. Guardarlo equivale a aceptar, y la persona puede cambiar todos los datos.",
         "Con los tres datos, Tisty muestra a la persona los archivos que se escribirían, y la skill se crea solo si lo acepta.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "about": "Descripción de lo que hace la skill, en una línea. Máximo 1000 caracteres.",
@@ -210,7 +210,7 @@
       "notes": [
         "Tisty muestra lo que cambiaría, y el cambio se hace solo si la persona lo acepta.",
         "Un archivo de más de 2000 líneas solo se puede pasar al documento si este se escribe en un único lugar. La persona tiene que leerlo entero antes de aceptar.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "id": "Identificador del documento, tal como lo entrega `agents.list` o `agents.listHooks`.",
@@ -297,7 +297,7 @@
         "Se mueven todos los archivos de la skill, o ninguno.",
         "Las copias de las carpetas que la skill deja de usar no se borran. Un archivo distinto que ya esté en la carpeta nueva tampoco se modifica. Tisty informa de ambos casos a la persona.",
         "Tisty muestra a la persona cada documento y archivo que cambiaría. El cambio se hace solo si lo acepta, y se limita a lo que se mostró.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra.",
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más.",
         "Si la skill ya es para esos agentes, responde `done` sin preguntar."
       ],
       "params": {
@@ -318,7 +318,7 @@
       "does": "Abre el diálogo de Tisty donde la persona elige qué reglas, skills y memorias de sus agentes quiere traer.",
       "notes": [
         "El plugin no puede proponer archivos ni sabe cuáles se eligieron. Solo recibe cuántos documentos se trajeron.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {},
       "errors": {
@@ -348,7 +348,7 @@
         "La persona tiene que leer el script completo cada vez antes de aceptar. Mientras se ejecuta, un aviso con un botón le permite detenerlo.",
         "Si la llamada termina o se cancela, el script se detiene. En una distribución de WSL puede seguir hasta agotar su tiempo máximo.",
         "Si se indica una distribución detenida, se inicia.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra."
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más."
       ],
       "params": {
         "id": "Identificador del documento del hook.",
@@ -368,7 +368,7 @@
         "Con `false`, el archivo de una regla queda como está.",
         "Con `false`, una skill que se aplicaba deja de aplicarse con todos sus documentos. Tisty borra las copias que nadie modificó y guarda antes un respaldo.",
         "Tisty muestra a la persona cada documento y archivo que cambiaría. El cambio se hace solo si lo acepta, y se limita a lo que se mostró.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra.",
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más.",
         "Si ya está como se pide, responde `done` sin preguntar."
       ],
       "params": {
@@ -389,9 +389,9 @@
       "does": "Pide a la persona permiso para registrar un hook en sus agentes, o para quitarlo de ellos.",
       "notes": [
         "Se registra la versión actual del documento. Los cambios posteriores no se ejecutan hasta registrarlo otra vez.",
-        "Al quitar un hook que se trajo de un agente, la persona decide si se restauran las entradas originales.",
+        "Al quitar un hook importado de un agente, la persona decide si se restauran las entradas originales.",
         "Con `distro`, el cambio se hace en esa distribución de WSL, que se inicia si estaba detenida.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra.",
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más.",
         "Si no hay nada que cambiar, responde `done` sin preguntar."
       ],
       "params": {
@@ -408,10 +408,10 @@
       }
     },
     "agents.setHookEntry": {
-      "does": "Pide a la persona permiso para quitar del archivo de un agente la entrada original de un hook que se trajo a Tisty, o para restaurarla.",
+      "does": "Pide a la persona permiso para quitar del archivo de un agente la entrada original de un hook importado a Tisty, o para restaurarla.",
       "notes": [
         "La entrada original se puede quitar cuando Tisty ya ejecuta el hook. Así no se ejecuta dos veces.",
-        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una sola pregunta; si la persona acepta, se puede hacer otra.",
+        "Requiere una acción reciente de la persona: un clic o una tecla en la vista, hasta un segundo antes, o un comando del plugin en curso. Cada clic o tecla permite una pregunta. Si la persona la acepta, permite una más.",
         "Si la entrada ya está como se pide, responde `done` sin preguntar."
       ],
       "params": {
@@ -423,7 +423,7 @@
       "errors": {
         "denied": "El plugin no tiene el permiso, o la llamada no responde a una acción reciente de la persona.",
         "invalid": "Falta alguno de los datos de la entrada.",
-        "missing": "El documento no es un hook, no se trajo de ese archivo, o `docs.read` no alcanza todos los documentos afectados.",
+        "missing": "El documento no es un hook, no se importó de ese archivo, o `docs.read` no alcanza todos los documentos afectados.",
         "unfit": "El estado actual de la entrada no permite esa acción. `agents.getHook` lo indica en `originals`.",
         "changed": "Algo cambió mientras la persona revisaba, y no se escribió nada."
       }
@@ -799,7 +799,7 @@
         "kept": "Si la copia del script que se ejecuta sigue en la carpeta de Tisty.",
         "name": "Nombre del archivo del script, como `guard.sh`.",
         "needs": "Extensión del script, como `py`, cuando este equipo no tiene con qué ejecutarlo. Es `null` en los demás casos.",
-        "originals": "Entradas de los archivos de los agentes de las que se trajo el hook.",
+        "originals": "Entradas de los archivos de los agentes de las que se importó el hook.",
         "places": "Estado del hook en cada agente.",
         "script": "Texto del script, o `null` si contiene un dato secreto que Tisty reconoce.",
         "state": "Estado del registro del hook.",
@@ -833,7 +833,7 @@
       }
     },
     "HookEntry": {
-      "is": "Entrada del archivo de un agente de la que se trajo un hook.",
+      "is": "Entrada del archivo de un agente de la que se importó un hook.",
       "fields": {
         "agent": "Identificador del agente.",
         "path": "Ruta del archivo, con el formato de `path` en `AgentPlace`.",
@@ -847,10 +847,10 @@
         "offer": "Se puede quitar.",
         "taken": "Se quitó, y Tisty ejecuta el hook en su lugar.",
         "left-out": "Se quitó, pero Tisty no ejecuta nada en su lugar.",
-        "changed": "La entrada cambió desde que se trajo el hook.",
+        "changed": "La entrada cambió desde que se importó el hook.",
         "twice": "La entrada aparece más de una vez en el archivo.",
         "other-moment": "Su momento o sus herramientas no son los del hook de Tisty.",
-        "script-changed": "Su script cambió desde que se trajo el hook.",
+        "script-changed": "Su script cambió desde que se importó el hook.",
         "speaks": "Su script responde al agente con lo que imprime, y Tisty no lee esa salida.",
         "beside": "Su script busca archivos en su misma carpeta, y Tisty ejecuta una copia guardada en otra.",
         "link": "El archivo está detrás de un enlace."
@@ -1382,7 +1382,7 @@
     "AgentsImported": {
       "is": "Resultado del diálogo para traer archivos de los agentes.",
       "fields": {
-        "answer": "`done` si se trajo algún documento, sin importar cómo se cerró el diálogo; `declined` si la persona no trajo nada; `failed` si eligió archivos, pero no se pudo traer ninguno.",
+        "answer": "`done` si se importó algún documento, sin importar cómo se cerró el diálogo; `declined` si la persona no importó nada; `failed` si eligió archivos, pero no se pudo importar ninguno.",
         "brought": "Cantidad de documentos que se trajeron."
       }
     },
@@ -1454,7 +1454,7 @@
       }
     },
     "HookEntryDo": {
-      "is": "Acción sobre la entrada original de un hook que se trajo.",
+      "is": "Acción sobre la entrada original de un hook importado.",
       "values": {
         "take": "Quita la entrada del archivo del agente.",
         "return": "Restaura la entrada en el archivo del agente.",

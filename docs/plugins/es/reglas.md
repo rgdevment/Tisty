@@ -42,12 +42,12 @@ Todas las versiones pasan por una revisión automática. En estos casos también
 | Versión | Qué hace el moderador |
 | :-- | :-- |
 | La primera de cada plugin | Autoriza el inicio de la revisión |
-| La primera, si pide un permiso riesgoso o crítico | La aprueba antes de publicarla |
+| La primera, si pide un permiso [riesgoso o crítico](permisos.md#niveles-de-riesgo) | La aprueba antes de publicarla |
 | Una nueva que pide un permiso crítico | La aprueba antes de publicarla |
 | Una nueva que pide más permisos o más alcance | La aprueba antes de publicarla |
 | Una que viene de otro repositorio o de otra cuenta | Autoriza la revisión y la aprueba |
-| La primera que propone alguien que no es dueño del repositorio | La aprueba antes de publicarla |
-| Una que detuvo la revisión automática | Decide si se revisa otra vez o si la aprueba |
+| La primera, si quien abre el pull request no es dueño del repositorio | La aprueba antes de publicarla |
+| Una que quedó detenida en la revisión automática | Decide si se revisa otra vez o si la aprueba |
 
 Las demás se publican automáticamente al pasar la revisión.
 
@@ -59,7 +59,7 @@ El autor responde por el plugin y por los datos que maneja. Pasar la revisión n
 
 - **Por solicitud del autor:** se retira en un máximo de 7 días.
 - **Por un reporte:** Tisty avisa al autor, que tiene 7 días para responder. Si hay riesgo para alguien, se retira de inmediato.
-- **Por seguridad o por no cumplir las reglas:** además, el plugin queda en pausa en los equipos que lo tienen cuando actualizan el directorio. Cada persona decide si lo vuelve a activar.
+- **Por seguridad o por no cumplir las reglas:** además, cada equipo que tiene el plugin lo pone en pausa la próxima vez que actualiza el directorio. Cada persona decide si lo vuelve a activar.
 
 ## Compartir un plugin fuera del directorio
 

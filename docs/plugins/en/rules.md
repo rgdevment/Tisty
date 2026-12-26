@@ -42,11 +42,11 @@ Every version goes through an automatic review. In these cases a moderator also 
 | Version | What the moderator does |
 | :-- | :-- |
 | The first of each plugin | Authorizes the start of the review |
-| The first, if it asks for a risky or critical permission | Approves it before it is published |
+| The first, if it asks for a [risky or critical](permissions.md#risk-levels) permission | Approves it before it is published |
 | A new one that asks for a critical permission | Approves it before it is published |
-| A new one that asks for more permissions or more reach | Approves it before it is published |
+| A new one that asks for more permissions or a wider scope | Approves it before it is published |
 | One that comes from another repository or another account | Authorizes the review and approves it |
-| The first one proposed by someone who does not own the repository | Approves it before it is published |
+| The first one, if whoever opens the pull request does not own the repository | Approves it before it is published |
 | One stopped by the automatic review | Decides whether it is reviewed again or approves it |
 
 The rest are published automatically once they pass the review.
@@ -59,7 +59,7 @@ The author answers for the plugin and for the data it handles. Passing the revie
 
 - **At the author's request:** it is withdrawn within 7 days.
 - **After a report:** Tisty tells the author, who has 7 days to answer. If someone is at risk, it is withdrawn at once.
-- **For security or for not meeting the rules:** the plugin is also paused on the computers that have it when they update the directory. Each person decides whether to turn it on again.
+- **For security or for not meeting the rules:** each computer that has the plugin also pauses it the next time it updates the directory. Each person decides whether to turn it on again.
 
 ## Sharing a plugin outside the directory
 

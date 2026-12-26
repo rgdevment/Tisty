@@ -5,7 +5,7 @@
       "notes": [
         "The rule files that were on hold because the line was missing are written too.",
         "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more.",
         "If the line is already there and there is nothing to write, it returns `done` without asking."
       ],
       "params": {},
@@ -33,7 +33,7 @@
       "notes": [
         "If the agent has no rule of its own yet, one is created with that text.",
         "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "id": "Identifier of the shared rule, as returned by `agents.list`.",
@@ -55,7 +55,7 @@
         "A new hook starts with a script that allows every call. Neither a new hook nor one brought in runs until it is registered with `agents.setHook`.",
         "If any detail of a new hook is missing, Tisty opens its own form with the others already filled in. Saving it counts as accepting. The person can change every detail, or bring in a hook instead of creating one.",
         "When `kind` is `found`, only `key` is accepted. Any other parameter is refused with `invalid`.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "kind": "Whether the hook is created from scratch or brought in from an agent's file.",
@@ -82,7 +82,7 @@
       "notes": [
         "The rule is created for all of the person's computers.",
         "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "to": "Identifier of the agent that will use the rule, or `global` for all of them."
@@ -102,7 +102,7 @@
       "notes": [
         "If `name`, `about` or `to` is missing, Tisty opens its own form with the other details already filled in. Saving it counts as accepting, and the person can change every detail.",
         "When all three are given, Tisty shows the person the files that would be written, and the skill is created only if they accept.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "about": "Description of what the skill does, on one line. 1,000 characters at most.",
@@ -210,7 +210,7 @@
       "notes": [
         "Tisty shows what would change, and the change is made only if the person accepts.",
         "A file of more than 2,000 lines can replace the document's text only if the document is written to a single place. The person must read it in full before accepting.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "id": "Identifier of the document, as returned by `agents.list` or `agents.listHooks`.",
@@ -297,7 +297,7 @@
         "Either all the files of the skill move, or none do.",
         "Copies in the folders the skill no longer uses are not deleted. A different file already in the new folder is not changed either. Tisty tells the person about both cases.",
         "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more.",
         "If the skill is already for those agents, it returns `done` without asking."
       ],
       "params": {
@@ -318,7 +318,7 @@
       "does": "Opens the Tisty dialog where the person chooses which rules, skills and memories to bring in from their agents.",
       "notes": [
         "The plugin cannot suggest files and is not told which ones were chosen. It only receives the number of documents brought in.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {},
       "errors": {
@@ -348,7 +348,7 @@
         "The person must read the whole script every time before accepting. While it runs, a notice with a button lets them stop it.",
         "If the call ends or is cancelled, the script is stopped. In a WSL distribution it may keep running until its time limit.",
         "If the distribution given is stopped, it is started.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked."
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more."
       ],
       "params": {
         "id": "Identifier of the hook's document.",
@@ -368,7 +368,7 @@
         "With `false`, a rule's file is left as it is.",
         "With `false`, a skill that was applied stops applying, with all its documents. Tisty deletes the copies nobody has changed, and keeps a backup first.",
         "Tisty shows the person every document and file that would change. The change is made only if they accept, and only as shown.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more.",
         "If nothing would change, it returns `done` without asking."
       ],
       "params": {
@@ -391,7 +391,7 @@
         "The current version of the document is registered. Later changes do not run until it is registered again.",
         "When a hook that was brought in from an agent is removed, the person decides whether the original entries are restored.",
         "With `distro`, the change is made in that WSL distribution, which is started if it was stopped.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more.",
         "If there is nothing to change, it returns `done` without asking."
       ],
       "params": {
@@ -411,7 +411,7 @@
       "does": "Asks the person for permission to remove the original entry of a hook brought into Tisty from the agent's file, or to restore it.",
       "notes": [
         "The original entry can be removed once Tisty runs the hook. This keeps it from running twice.",
-        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question; if the person accepts, one more can be asked.",
+        "It needs a recent action by the person: a click or key press in the view within the last second, or a command of the plugin that is still running. Each click or key press allows one question. If the person accepts it, it allows one more.",
         "If the entry is already as requested, it returns `done` without asking."
       ],
       "params": {
