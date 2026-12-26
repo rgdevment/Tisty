@@ -11,7 +11,7 @@ relay = false
 # Off because the phone app is not released yet; the phone's own code still builds and is tested.
 phone = false
 
-# Plugins other people make: the switch that lets them in, exploring and installing them, and their themes.
-# With it off, the person can still look in the signed directory for newer versions of the five official ones, and of nothing else.
-# Off because installing a plugin is not offered yet, as SECURITY.md says; on a Mac one that never yields still stops the window.
-community_plugins = false
+# The store of plugins in Settings › Plugins: exploring the signed directory, installing from it, from a folder or from a .zip, and plugins' themes.
+# With it off, the person can only look in that directory for newer versions of Tisty's own, and no plugin of anybody else is shown or installed.
+# On so the official ones can be installed from there. Those of others stay out until the person turns on "Allow community plugins", which starts off.
+community_plugins = true

@@ -38,14 +38,13 @@ test("the desktop job in CI runs each slice of its count once", () => {
   assert.ok(workflow.jobs["desktop-shards"].steps.some((step) => /pnpm run e2e --shard \$\{\{ matrix\.shard \}\}/.test(step.run ?? "")));
 });
 
-test("the cases of plugins run apart, all of them, in a window built with the flag on", () => {
+test("the cases of plugins run apart, all of them, in the window as it ships, which takes them", () => {
   assert.ok(pluginCasesOf().length > 0);
   assert.ok(casesOf().every((file) => !pluginCasesOf().includes(file)));
   assert.deepEqual(filesFor(["--plugins"]), pluginCasesOf());
   const { jobs } = load(readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8"));
-  const legs = jobs["desktop-shards"].strategy.matrix.include.filter((leg) => !leg.shard);
-  assert.equal(legs.length, 1);
-  const built = jobs["desktop-build"].strategy.matrix.include.find((one) => one.window === legs[0].window);
-  assert.equal(built.flags, "community_plugins");
+  assert.equal(jobs["desktop-shards"].strategy.matrix.include.filter((leg) => !leg.shard).length, 1);
+  assert.equal(jobs["desktop-build"].env.TISTY_FLAGS, undefined);
+  assert.match(readFileSync(new URL("../../features.toml", import.meta.url), "utf8"), /^community_plugins = true$/m);
   assert.ok(jobs["desktop-shards"].steps.some((step) => step.run === "pnpm run e2e --plugins" && step.if === "${{ !matrix.shard }}"));
 });

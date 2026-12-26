@@ -17,7 +17,7 @@ const allOf = () =>
 // Every case file, in one order everywhere, so each slice of a run holds the same files on every machine.
 export const casesOf = () => allOf().filter((file) => !file.startsWith(PLUGINS));
 
-// These need a window built with `plugins` and `community_plugins` on, so they run apart, with `--plugins`.
+// These install a plugin and take a slice of their own, with `--plugins`.
 export const pluginCasesOf = () => allOf().filter((file) => file.startsWith(PLUGINS));
 
 // The files this run takes: all of them, or the slice `--shard 2/4` asks for.

@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
-import { behindFeatures, readers, shippedOff, untested } from "./flags-tested.mjs";
+import { behindFeatures, readers, shippedOff, shippedOn, untested } from "./flags-tested.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const flags = shippedOff(readFileSync(new URL("../features.toml", import.meta.url), "utf8"));
+const features = readFileSync(new URL("../features.toml", import.meta.url), "utf8");
+const flags = shippedOff(features);
 const workflow = load(readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"));
 const crates = readers(root);
 const probes = behindFeatures(root);
@@ -15,10 +16,16 @@ test("CI runs every test there is behind a flag that ships off", () => {
   assert.deepEqual(untested({ workflow, flags, crates, probes }), []);
 });
 
+test("CI runs every test there is without each flag that ships on", () => {
+  for (const one of shippedOn(features))
+    assert.deepEqual(untested({ workflow, flags: [`-${one}`], crates, probes: [] }), [], one);
+});
+
 test("the crates that read the flags, and the flags that ship off, are found", () => {
   assert.ok(crates.includes("tisty-gui") && crates.includes("tisty-core"), crates.join(" "));
   assert.ok(flags.length > 0);
   assert.deepEqual(shippedOff("one = false\n# two = false\nthree = true\nfour=false\n"), ["one", "four"]);
+  assert.deepEqual(shippedOn("one = false\n# two = true\nthree = true\nfour=true\n"), ["three", "four"]);
 });
 
 const running = (steps, job = {}) => ({ jobs: { one: { ...job, steps } } });
