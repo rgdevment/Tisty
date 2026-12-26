@@ -216,9 +216,10 @@ What it holds to:
   was put on, and it holds only for those. To let another one run, take the label
   off and put it again.
 - A result with `risk` in `moderator` is of a version an automatic check stopped.
-  The pull request never says which check it was, nor what it saw. From then on
-  the label holds only for the commit it was put on, in an update too, and
-  `tisty-plugins` starts no other. A moderator can also approve the one stopped.
+  The pull request never says which check it was, nor what it saw. The label is
+  taken off, and once put again it holds only for that commit, in an update too:
+  `tisty-plugins` starts no other. A moderator can also approve the one stopped,
+  and that one needs no label.
 - What Tisty's account itself proposes under one of its kept ids goes through
   all of this too, and an automatic check stops it as any other. Only its
   permissions wait here for no moderator: they are settled when `tisty-plugins`
