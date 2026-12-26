@@ -1,0 +1,65 @@
+{
+  "parts": [
+    {
+      "title": { "en": "Start", "es": "Empezar" },
+      "pages": [
+        { "en": "index", "es": "index" },
+        { "en": "first-plugin", "es": "primer-plugin" },
+        { "en": "how-it-works", "es": "como-funciona" },
+        { "en": "rules", "es": "reglas" }
+      ]
+    },
+    {
+      "title": { "en": "Create", "es": "Crear" },
+      "pages": [
+        { "en": "what-it-can-add", "es": "que-puede-agregar" },
+        { "en": "permissions", "es": "permisos" },
+        { "en": "communication", "es": "comunicacion" },
+        { "en": "appearance", "es": "apariencia" },
+        { "en": "languages", "es": "idiomas" },
+        { "en": "libraries", "es": "librerias" },
+        { "en": "tests", "es": "pruebas" },
+        { "en": "updates", "es": "actualizar" }
+      ]
+    },
+    {
+      "title": { "en": "Publish", "es": "Publicar" },
+      "pages": [
+        { "en": "prepare", "es": "preparar" },
+        { "en": "propose", "es": "proponer" },
+        { "en": "review", "es": "revision" },
+        { "en": "versions", "es": "versiones" }
+      ]
+    },
+    {
+      "title": { "en": "Reference", "es": "Referencia" },
+      "pages": [
+        { "en": "api", "es": "api" },
+        { "en": "api-tasks", "es": "api-tareas" },
+        { "en": "api-documents", "es": "api-documentos" },
+        { "en": "api-links", "es": "api-enlaces" },
+        { "en": "api-linked-files", "es": "api-archivos-externos" },
+        { "en": "api-blocks", "es": "api-bloques" },
+        { "en": "api-cards", "es": "api-tarjetas" },
+        { "en": "api-interface", "es": "api-interfaz" },
+        { "en": "api-events", "es": "api-eventos" },
+        { "en": "api-storage", "es": "api-datos" },
+        { "en": "api-system", "es": "api-sistema" },
+        { "en": "api-sharing", "es": "api-compartir" },
+        { "en": "api-agents", "es": "api-agentes" },
+        { "en": "types", "es": "tipos" },
+        { "en": "permissions-list", "es": "lista-de-permisos" },
+        { "en": "errors", "es": "errores" },
+        { "en": "manifest", "es": "manifiesto" },
+        { "en": "sdk", "es": "sdk" },
+        { "en": "changes", "es": "cambios" }
+      ]
+    },
+    {
+      "title": { "en": "For agents", "es": "Para agentes" },
+      "pages": [
+        { "en": "with-an-agent", "es": "con-un-agente" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+.topics .part {
+  margin: 14px 0 4px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tisty-faint);
+}
+.topics .part:first-child {
+  margin-top: 0;
+}
+.topics .subs {
+  padding-bottom: 0;
+}
+.topics .menu {
+  display: none;
+}
+.handy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 18px;
+}
+.handy :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--tisty-faint);
+  text-decoration: none;
+  cursor: pointer;
+}
+.handy :is(a, button):hover {
+  color: var(--tisty-accent);
+}
+html:not(.js) .handy button {
+  display: none;
+}
+.page img {
+  height: auto;
+}
+.page :is(h2, h3)[id] {
+  scroll-margin-top: 80px;
+}
+.page td code {
+  overflow-wrap: break-word;
+}
+.page td:first-child code {
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  html.js .topics .menu {
+    display: block;
+    padding: 9px 14px;
+    border: 1px solid var(--tisty-line);
+    border-radius: 12px;
+    background: var(--tisty-sheet);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    color: var(--tisty-soft);
+    cursor: pointer;
+  }
+  html.js .topics .menu[aria-expanded="false"] + ol {
+    display: none;
+  }
+  .topics .menu + ol {
+    margin-top: 12px;
+  }
+  .topics .part {
+    flex-basis: 100%;
+    margin: 8px 0 0;
+    padding: 0 2px;
+  }
+}

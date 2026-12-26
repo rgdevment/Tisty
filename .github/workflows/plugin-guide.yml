@@ -1,0 +1,79 @@
+name: Plugin guide
+
+# ci.yml draws this guide in every pull request that touches it. It goes out from here, and only once the
+# repository's PLUGIN_GUIDE_SITE variable says "on".
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/plugins/**
+      - assets/screens/plugins/**
+      - app/scripts/guide*
+      - app/scripts/plugin-guide*
+      - npm/create-plugin/template/sdk/**
+      - packages/tisty-api/contract/**
+      - .github/workflows/plugin-guide.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-guide
+  cancel-in-progress: false
+
+jobs:
+  guide:
+    name: plugins.tisty.app
+    if: vars.PLUGIN_GUIDE_SITE == 'on' && github.ref == 'refs/heads/main'
+    environment: plugin-guide
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A page's date is read from the history of its file.
+          fetch-depth: 0
+      - uses: ./.github/actions/toolchain
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Frontend
+        run: pnpm install --frozen-lockfile
+      - name: Draw the guide
+        env:
+          GUIDE_DATES: required
+          GUIDE_WHOLE: required
+        run: node app/scripts/plugin-guide.mjs plugin-guide
+      - name: Index it for search
+        run: npx --yes pagefind@1.5.2 --site plugin-guide
+      - name: Publish it
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # The lockfile would pick pnpm, which refuses to add wrangler to the root of a workspace.
+          packageManager: npm
+          command: pages deploy plugin-guide --project-name=tisty-plugins --branch=main --commit-dirty=true
+      - name: Purge the edge, which keeps a page for a day
+        env:
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          sleep 15
+          api=https://api.cloudflare.com/client/v4/zones
+          auth="Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN"
+          zone=$(curl -fsS -H "$auth" "$api?name=tisty.app" | jq -r '.result[0].id // empty')
+          if [ -z "$zone" ]; then
+            echo "::error::the purge token cannot read the tisty.app zone, so plugins.tisty.app keeps the previous guide for up to a day"
+            exit 1
+          fi
+          curl -fsS -X POST "$api/$zone/purge_cache" -H "$auth" \
+            -H 'Content-Type: application/json' --data '{"hosts":["plugins.tisty.app"]}' > /dev/null
+          curl -fsSI --retry 3 --retry-delay 5 https://plugins.tisty.app/ > /dev/null
+          echo "plugins.tisty.app purged and responding 200"

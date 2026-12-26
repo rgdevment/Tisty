@@ -1106,6 +1106,11 @@ jobs:
         run: |
           grep -q '<lastmod>' target/guide/sitemap.xml
           ! grep -q '</loc><xhtml:link' target/guide/sitemap.xml
+      - run: node --test app/scripts/plugin-guide.test.mjs
+      # It fails for a link that leads nowhere, and only tells of a page still to be written.
+      - run: node app/scripts/plugin-guide.mjs target/plugin-guide
+        env:
+          GUIDE_DATES: required
 
   # What someone writing a plugin starts from, held to the same command they check theirs with.
   plugin-template:

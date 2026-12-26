@@ -87,6 +87,15 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["engines"])
         self.assertFalse(scope["installer"])
 
+    def test_the_plugin_guide_draws_and_lints_without_the_app(self) -> None:
+        for path in ("docs/plugins/es/permisos.md", "app/scripts/plugin-guide.mjs", "docs/plugins/guide.json", "assets/screens/plugins/en-open-tasks.png"):
+            scope, unclassified = ci_scope.classify([path], "pull_request")
+            self.assertEqual(unclassified, [])
+            self.assertTrue(scope["guide_static"], path)
+            self.assertEqual(scope["markdown"], path.endswith(".md"))
+            self.assertFalse(scope["rust"], path)
+            self.assertFalse(scope["window"], path)
+
     def test_news_json_runs_news_data_only_without_os_or_installer(self) -> None:
         for event in ("pull_request", "push"):
             scope, unclassified = ci_scope.classify(

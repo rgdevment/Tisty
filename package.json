@@ -22,6 +22,7 @@
     "lint:md": "markdownlint-cli2 && node scripts/closed-counts.mjs",
     "notices": "node scripts/third-party.mjs",
     "guide": "node app/scripts/guide.mjs",
+    "guide:plugins": "node app/scripts/plugin-guide.mjs",
     "format:md": "markdownlint-cli2 --fix"
   }
 }
