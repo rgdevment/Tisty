@@ -1567,10 +1567,10 @@ Tisty's own and for theirs.
   It serves a guide only while every file of its plugin still matches the print
   you approved and what vouches for it still holds: for one that came with
   Tisty, the print this version was built with, and for one that came signed,
-  the signature kept in `private/plugins/addon-seals/` when you installed it. It is framed so
-  the assistant knows who wrote it. One made by others offers it only while
-  **Allow community plugins** is on.
-  It reads the same files when an assistant opens or tries to change a document
+  the signature kept in `private/plugins/addon-seals/` when you installed it. It
+  is framed so the assistant knows who wrote it. One made by others offers it
+  only while **Allow community plugins** is on. It reads the same files when an
+  assistant opens or tries to change a document
   of a type a plugin declares, to hold it to that type and to say that the
   plugin has a guide: its id, and nothing its author wrote. If those files are
   not the ones you approved, no assistant writes in its documents until you
