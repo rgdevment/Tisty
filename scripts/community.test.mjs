@@ -965,6 +965,21 @@ test("an update whoever proposed the last one proposes goes in alone", () => {
   assert.deepEqual(asksWho(did), WHO);
 });
 
+test("an update somebody else proposes waits for the label before anything of it runs, and for an approval once it passed", () => {
+  const world = update(["tasks.read"], ["tasks.read"], { author: SOMEONE });
+  const HOW = "who proposes it is neither the owner of its repository nor who proposed the last one";
+  const bare = rounded({ ...world, result: null });
+  assert.deepEqual([bare.said, bare.posted.at(-1).labels], [`${HOW}: a moderator has to let it run`, [NEEDS_MODERATOR]]);
+  assert.ok(bare.said.length <= 140);
+  assert.equal(rounded({ ...world, result: null, events: [labeled(SOMEONE)] }).said, bare.said);
+  assert.match(rounded({ ...world, result: null, events: [labeled()], comments: [] }).said, /not what a moderator let run/);
+  const run = { ...world, events: [labeled()], comments: [allowed({ at: LAST })] };
+  assert.equal(rounded({ ...run, result: null }).said, BUILDING);
+  assert.equal(rounded(run).said, `a moderator has to approve its last commit: ${HOW}`);
+  assert.equal(rounded({ ...run, reviews: approval }).merged.length, 1);
+  assert.equal(rounded({ ...world, reviews: approval }).merged.length, 0);
+});
+
 const WENT_IN = { user: { id: SOMEONE }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } };
 
 for (const [name, lastPulls] of [

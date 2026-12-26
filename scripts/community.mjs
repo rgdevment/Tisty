@@ -212,7 +212,7 @@ const stopOf = (head, { at }) => `${STOPPED}\n\n<!-- ${head} ${WHEN.test(at) ? `
 /// Whether this very stop was told, on this commit or on one before with the same two files. A later stop of the same commit is another.
 const isStopTold = (comments, result, head) => fromTisty(comments).some((one) => one === stopOf(head, result) || (WHEN.test(result.at) && one.startsWith(STOPPED) && one.endsWith(` ${result.at} -->`)));
 
-/// Whether nobody has let anything of this repository run yet: anyone can propose an update that names their own.
+/// Whether nobody has let anything of this repository run yet: anyone can propose an update, of their own repository or of another's.
 const isFromElsewhere = ({ now, before }) => ["repositoryId", "accountId"].some((one) => before.source[one] !== now.source[one]);
 
 const isStopped = ({ moderator }) => Array.isArray(moderator) && moderator.includes("risk");
@@ -237,13 +237,15 @@ function whyItsResult({ moderator }, isTistys) {
   return first === undefined ? null : (ASKED.get(first) ?? "its result asks for one");
 }
 
+/// Whether who proposes it is the owner of its repository, or who proposed the version `main` has.
+const answersForIt = ({ now, before, author, lastBy }) => now.source.accountId === author || Boolean(before && isNumber(author) && lastBy() === author);
+
 function whyItsOrigin({ now, before, result, author, lastBy }) {
   const moved = before && (before.source.repositoryId !== now.source.repositoryId || before.manifest.repository !== now.manifest.repository);
   if (moved || result.owner === "changed") return "it comes from another repository than before";
   if (before && before.source.accountId !== now.source.accountId) return "its repository is of another account than before";
-  if (now.source.accountId === author) return null;
-  if (!before) return "who proposes it is not the owner of its repository";
-  return isNumber(author) && lastBy() === author ? null : ASKED.get("proposer");
+  if (answersForIt({ now, before, author, lastBy })) return null;
+  return before ? ASKED.get("proposer") : "who proposes it is not the owner of its repository";
 }
 
 export function whyAPerson({ isTistys, ...one }) {
@@ -267,7 +269,13 @@ const STOPS_IT = { ...stop("An automatic check stopped this version: a comment h
 
 export function decided({ number, now, before, ours, print, result, stopped, today, withdrawn, moderators, body, events, comments, lastBy, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
-  const needsLabel = !before || isFromElsewhere({ now, before });
+  const whyLabel = () => {
+    if (!before) return "a moderator has to let its first version run";
+    if (isFromElsewhere({ now, before })) return "it comes from another repository or account than before: a moderator has to let it run";
+    return answersForIt({ now, before, author, lastBy }) ? null : `${ASKED.get("proposer")}: a moderator has to let it run`;
+  };
+  const needed = whyLabel();
+  const needsLabel = needed !== null;
   const wasLet = () => mayRun(events(), moderators) && isTheOneLet(comments(), now);
   // It ran already, so what holds it is its stop, even once the round took its label off.
   const isStoppedHere = Boolean(result && moderators) && isStopped(result) && isAbout(result, { number, print, now }) && (!needsLabel || isByStop(events(), moderators) || wasLet());
@@ -279,9 +287,7 @@ export function decided({ number, now, before, ours, print, result, stopped, tod
     return isFailed ? FAILED : { ...LET_AGAIN, stoppedAt: stopped.at };
   }
   if (needsLabel && !isStoppedHere) {
-    if (!mayRun(events(), moderators)) {
-      return waitForModerator(before ? "it comes from another repository or account than before: a moderator has to let it run" : "a moderator has to let its first version run");
-    }
+    if (!mayRun(events(), moderators)) return waitForModerator(needed);
     if (!isTheOneLet(comments(), now)) return waitForModerator("it is not what a moderator let run: the label has to be put on it again");
   }
   if (!result) return wait("it is being built and checked");
@@ -641,7 +647,7 @@ function weighed(hub, one, { number, user, body, head: { sha: head } }, { main, 
       ours: risk(one.now.manifest, rules),
       result,
       body,
-      lastBy: () => proposedBy(hub, main.sha, one),
+      lastBy: once(() => proposedBy(hub, main.sha, one)),
       events: once(() => hub.every(tisty(`issues/${number}/events?per_page=100`))),
       comments,
       reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
