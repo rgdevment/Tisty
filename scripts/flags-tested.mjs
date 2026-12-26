@@ -5,7 +5,11 @@ const read = (...path) => readFileSync(join(...path), "utf8");
 const words = (text) => text.split(/\s+/).filter(Boolean);
 const after = (run, name) => words(run).filter((_, n, all) => all[n - 1] === name);
 
-export const shippedOff = (features) => [...features.matchAll(/^(\w+)\s*=\s*false\s*$/gm)].map(([, name]) => name);
+const setTo = (value) => (features) =>
+  [...features.matchAll(new RegExp(`^(\\w+)\\s*=\\s*${value}\\s*$`, "gm"))].map(([, name]) => name);
+
+export const shippedOff = setTo("false");
+export const shippedOn = setTo("true");
 
 const cratesOf = (root) =>
   [...readdirSync(join(root, "crates")).map((name) => join("crates", name)), join("app", "src-tauri")].filter((at) =>
