@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 import { JSDOM } from "jsdom";
 import { app, codeColours, dated, drawDiagrams, drawn, dressedIn, git, printOf, root, vite } from "./guide-press.mjs";
+import { amissIn, markedWith, referenceOf, sourcesOf, wordsIn } from "./plugin-reference.mjs";
 import { brokenIn, handy, headers, indexOf, LANGUAGES, laidOut, linkedTo, mapped, missing, robots, SCRIPT, sheetOf, shortened, SITE } from "./plugin-guide-site.mjs";
 
 const out = resolve(process.argv[2] ?? join(root, "target", "plugin-guide"));
@@ -17,7 +18,18 @@ const written = (code) => {
     .filter((file) => file.endsWith(".md"))
     .map((file) => file.slice(0, -3));
 };
-const files = Object.fromEntries(LANGUAGES.map(({ code }) => [code, written(code)]));
+
+const told = sourcesOf(root);
+// What each language says of the API is held to what the API declares, so neither can go out without the other.
+const referring = (code) => {
+  const words = wordsIn(join(from, "reference", code));
+  if (!words) return { pages: new Map(), marks: { groups: "", errors: "", permissions: "" } };
+  const amiss = amissIn(told.api, told.rules, words);
+  if (amiss.length) throw new Error(`docs/plugins/reference/${code} and the API do not match:\n${amiss.join("\n")}`);
+  return referenceOf({ ...told, words, code });
+};
+const references = Object.fromEntries(LANGUAGES.map(({ code }) => [code, referring(code)]));
+const files = Object.fromEntries(LANGUAGES.map(({ code }) => [code, [...written(code), ...references[code].pages.keys()]]));
 const { pages, waiting } = laidOut(JSON.parse(readFileSync(join(root, "docs", "plugins", "guide.json"), "utf8")), files);
 const lacking = (what) => {
   const said = `the guide still lacks ${what}`;
@@ -38,21 +50,25 @@ const pictured = (at, page) => {
   return `/images/${name}`;
 };
 
+const API = join(root, "npm", "create-plugin", "template", "sdk", "api.d.ts");
 const lastChanged = (paths) => (dated && from.startsWith(root) ? git("log", "-1", "--format=%cs", "--", ...paths).trim() || undefined : undefined);
 
 const build = async (language) => {
   const { code } = language;
   adopt(code);
-  const told = pages.map(({ part, slugs }) => {
-    const path = join(from, code, `${slugs[code]}.md`);
-    return { part: part[code], slug: slugs[code], path, text: readFileSync(path, "utf8").replaceAll("\r\n", "\n") };
+  const { pages: made, marks } = references[code];
+  const sheets = pages.map(({ part, slugs }) => {
+    const slug = slugs[code];
+    const path = join(from, code, `${slug}.md`);
+    const text = made.get(slug) ?? markedWith(readFileSync(path, "utf8").replaceAll("\r\n", "\n"), marks);
+    return { part: part[code], slug, path, text, sources: made.has(slug) ? [join(from, "reference", code), API] : [path] };
   });
-  const known = told.map(({ slug }) => slug);
+  const known = sheets.map(({ slug }) => slug);
   const late = waiting.map((one) => one.split("/")).flatMap(([other, name]) => (other === code ? [name.slice(0, -3)] : []));
   const lateHere = [...late, ...files[code].filter((slug) => !known.includes(slug))];
-  const articles = drawn(told.map(({ text }) => text)).map((html) => new JSDOM(`<article class="page">${html}</article>`).window.document);
+  const articles = drawn(sheets.map(({ text }) => text)).map((html) => new JSDOM(`<article class="page">${html}</article>`).window.document);
   return Promise.all(
-    told.map(async ({ part, slug, path, text }, at) => {
+    sheets.map(async ({ part, slug, path, text, sources }, at) => {
       const page = articles[at];
       let plain = text;
       for (const picture of page.querySelectorAll("img[src]")) {
@@ -83,7 +99,7 @@ const build = async (language) => {
       if (!title || !opening) throw new Error(`${path} needs a title and a paragraph that says what it is about`);
       const html = page.querySelector("article").outerHTML;
       const subs = Array.from(page.querySelectorAll("article > h2[id]"), (head) => ({ id: head.id, title: head.textContent }));
-      return { at, part, slug, title, label: slug === "index" ? language.start : title, subs, said: shortened(opening), changed: lastChanged([path]), html, plain };
+      return { at, part, slug, title, label: slug === "index" ? language.start : title, subs, said: shortened(opening), changed: lastChanged(sources), html, plain };
     }),
   );
 };

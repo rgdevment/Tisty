@@ -1106,7 +1106,7 @@ jobs:
         run: |
           grep -q '<lastmod>' target/guide/sitemap.xml
           ! grep -q '</loc><xhtml:link' target/guide/sitemap.xml
-      - run: node --test app/scripts/plugin-guide.test.mjs
+      - run: node --test app/scripts/plugin-guide.test.mjs app/scripts/plugin-reference.test.mjs
       # It fails for a link that leads nowhere, and only tells of a page still to be written.
       - run: node app/scripts/plugin-guide.mjs target/plugin-guide
         env:
