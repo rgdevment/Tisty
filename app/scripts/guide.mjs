@@ -1,16 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { build as bundled, createServer } from "vite";
-import { createHash } from "node:crypto";
+import { app, dated, drawDiagrams, drawn, dressedIn, example, git, root, vite } from "./guide-press.mjs";
 import {
   changedOn,
   commitsIn,
   describedAs,
-  escaped,
   headers,
   href,
   LANGUAGES,
@@ -21,38 +16,14 @@ import {
   robots,
   sheetOf,
 } from "./guide-site.mjs";
-import { drawnInChrome } from "./chrome.mjs";
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const root = resolve(app, "..");
 const out = resolve(process.argv[2] ?? join(root, "target", "guide"));
 
-// The window's own code dresses the page, so it is loaded the way the window loads it.
-const window = new JSDOM("").window;
-globalThis.window = window;
-globalThis.document = window.document;
-const vite = await createServer({
-  root: app,
-  appType: "custom",
-  logLevel: "error",
-  server: { middlewareMode: true, hmr: false },
-});
 const { cardKey, cardsOn, cardsPlaced, coloredAll, hosting, HUES, iconed, PAGE_CSS: sheet, piece, saidKinds } =
   await vite.ssrLoadModule("tisty-editor/read");
 const { adopt, t } = await vite.ssrLoadModule("/src/locales.ts");
 const { named, pictured } = await vite.ssrLoadModule("/src/previews.ts");
 const { examplesIn, shownBeside, topicsOf } = await vite.ssrLoadModule("/src/guide/reference.ts");
-
-const example = (name, asked) =>
-  JSON.parse(
-    execFileSync("cargo", ["run", "-q", "-p", "tisty-markdown", "--example", name], {
-      cwd: root,
-      input: JSON.stringify(asked),
-      maxBuffer: 256 * 1024 * 1024,
-    }).toString(),
-  );
-
-const drawn = (texts) => example("drawn", texts);
 
 const kit = readFileSync(join(app, "..", "contracts", "documents", "contains", "widget.css"), "utf8");
 
@@ -147,23 +118,6 @@ const dressed = async (page, language) => {
 
 const REFERENCE = "crates/tisty-markdown/reference";
 
-const git = (...args) => execFileSync("git", args, { cwd: root, maxBuffer: 16 * 1024 * 1024, stdio: "pipe" }).toString();
-
-// A shallow clone or an archive cannot say when a topic changed, and a wrong date is worse than none.
-const wholeHistory = () => {
-  try {
-    return git("rev-parse", "--is-shallow-repository").trim() === "false";
-  } catch {
-    return false;
-  }
-};
-const dated = wholeHistory();
-if (!dated) {
-  // What goes live must not lose its dates to a checkout nobody meant to be shallow.
-  if (process.env.GUIDE_DATES === "required") throw new Error("this checkout has no whole git history, and this guide must go out with its dates");
-  console.warn("no whole git history here, so the guide's pages go out without dates");
-}
-
 const reference = (language) => readFileSync(join(root, REFERENCE, language.file), "utf8");
 
 // Newest first, starting from what is on disk, which may say more than the last commit.
@@ -251,101 +205,15 @@ const llms = (built) => {
   return lines.join("\n");
 };
 
-const DRAWER = ".drawer";
-
-const waitingIn = (document) => [...document.querySelectorAll("figure.diagram > pre > code")];
-
-const sheetFor = (document, look, svg) => {
-  const sheet = document.createElement("div");
-  sheet.className = "diagram-sheet";
-  sheet.dataset.look = look;
-  // The example's source, written beside it, is what a search should find.
-  sheet.setAttribute("data-pagefind-ignore", "");
-  sheet.innerHTML = svg;
-  // A Gantt chart marks the day it was drawn, which on a page kept for months would pass for today.
-  for (const today of sheet.querySelectorAll("g.today")) today.remove();
-  return sheet;
-};
-
-// Each diagram goes into its page finished, in each look, so a reader downloads no drawing code.
-const drawDiagrams = async (pages, files, style) => {
-  const held = pages
-    .map((one) => ({ one, document: new JSDOM(one.html).window.document }))
-    .filter(({ document }) => document.querySelector("figure.diagram"));
-  if (!held.length) return;
-  await bundled({
-    root: app,
-    configFile: false,
-    logLevel: "error",
-    build: {
-      outDir: join(files, DRAWER),
-      emptyOutDir: true,
-      lib: { entry: join(app, "src", "guide", "diagramming.ts"), formats: ["es"], fileName: () => "drawer.js" },
-    },
-  });
-  const sources = [...new Set(held.flatMap(({ document }) => waitingIn(document).map((code) => code.textContent)))];
-  const answer = await drawnInChrome(
-    sources,
-    files,
-    `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><script type="module">import("/${DRAWER}/drawer.js").then((one)=>one.drawAll()).catch((error)=>fetch("/failed",{method:"POST",body:String(error?.stack??error)}))</script></body></html>`,
-    "the guide's diagrams",
-  );
-  const drawings = new Map(answer.map((one) => [one.source, one]));
-  rmSync(join(files, DRAWER), { recursive: true });
-  const unreadable = sources.filter((one) => !drawings.get(one)?.light || !drawings.get(one)?.dark);
-  if (unreadable.length) throw new Error(`diagrams that draw nothing:\n${unreadable.join("\n---\n")}`);
-  for (const { one, document } of held) {
-    for (const code of waitingIn(document)) {
-      const figure = code.closest("figure");
-      const { light, dark } = drawings.get(code.textContent);
-      figure.replaceChildren(sheetFor(document, "light", light), sheetFor(document, "dark", dark));
-      figure.classList.add("drawn");
-    }
-    // Nothing draws them later, so a figure this missed would reach the reader as its source.
-    if (document.querySelector("figure.diagram:not(.drawn)")) throw new Error(`a diagram on ${one.slug} was not drawn`);
-    one.html = document.querySelector("article").outerHTML;
-  }
-};
-
-const index = readFileSync(join(app, "src", "index.css"), "utf8");
-const light = /:root\s*\{[^}]*\}/.exec(index)[0];
-const dark = /\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(index)[1];
-
 rmSync(out, { recursive: true, force: true });
-const printOf = (bytes) => createHash("sha256").update(bytes).digest("hex").slice(0, 10);
-const fromApp = createRequire(join(app, "package.json"));
-const faces = ["inter", "space-grotesk", "jetbrains-mono"].flatMap((name) => {
-  const from = dirname(fromApp.resolve(`@fontsource-variable/${name}/wght.css`));
-  const sheet = readFileSync(join(from, "wght.css"), "utf8");
-  return [...sheet.matchAll(/\/\* [\w-]+-latin(?:-ext)?-wght-normal \*\/\s*(@font-face\s*\{[^}]*\})/g)].map(([, face]) => {
-    const file = /url\(\.\/files\/([^)]+)\)/.exec(face)[1];
-    const bytes = readFileSync(join(from, "files", file));
-    const named = file.replace(".woff2", `.${printOf(bytes)}.woff2`);
-    mkdirSync(join(out, "fonts"), { recursive: true });
-    writeFileSync(join(out, "fonts", named), bytes);
-    return face.replace(`./files/${file}`, `/fonts/${named}`);
-  });
-});
 // One language at a time, since the window's words follow the language adopted last.
 const built = new Map();
 for (const language of LANGUAGES) built.set(language.code, await build(language));
 // The sheet brings its icons and code colours on demand, so the server stays up until the pages are drawn.
 await vite.close();
 const logo = readFileSync(join(app, "src", "assets", "tisty.svg"));
-const appLight = /\{([^}]*)\}/.exec(light)[1];
-const css = `${faces.join("\n")}
-${light}
-html.dark{${dark}}
-${sheet}
-${readFileSync(join(app, "scripts", "guide.css"), "utf8")}
-figure.example,figure.widget{${appLight}}
-html.dark figure.example,html.dark figure.widget{${dark}}
-`;
-const mark = readFileSync(join(app, "..", "assets", "icons", "tisty-light.svg"));
-const logoName = `tisty-light.${printOf(mark)}.svg`;
-const font = faces.join("\n").match(/\/fonts\/inter-latin-wght-normal\.[^)]+/)[0];
-const look = { style: css, logo: logoName, font };
-await drawDiagrams([...built.values()].flat(), out, css);
+const look = dressedIn(out, sheet);
+await drawDiagrams([...built.values()].flat(), out, look.style);
 for (const language of LANGUAGES) {
   const into = join(out, language.dir);
   mkdirSync(into, { recursive: true });
@@ -356,9 +224,8 @@ for (const language of LANGUAGES) {
   writeFileSync(join(into, "llms-full.txt"), reference(language));
 }
 writeFileSync(join(out, "404.html"), missing(look));
-writeFileSync(join(out, "_headers"), headers(logoName, built));
+writeFileSync(join(out, "_headers"), headers(look.logo, built));
 writeFileSync(join(out, "sitemap.xml"), mapped(built));
 writeFileSync(join(out, "robots.txt"), robots);
 writeFileSync(join(out, "llms.txt"), llms(built));
-writeFileSync(join(out, logoName), mark);
 console.log(`the guide is in ${out}`);

@@ -33,7 +33,7 @@ FLAGS = (
 NON_CI_WORKFLOWS = re.compile(
     r"^\.github/workflows/("
     r"advisories|android|caches|cla|cla-recheck|codeql|commits|community-plugins|contracts|contributors|"
-    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|plugin-keys|plugin-state|posts|"
+    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|plugin-guide|plugin-keys|plugin-state|posts|"
     r"release|rules|stryker-dry-run|versions|warm-release-cache"
     r")\.yml$"
 )
@@ -183,6 +183,10 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     if path.startswith("community-plugins/") and path.endswith(".json"):
         return True
 
+    if path.startswith("assets/screens/plugins/"):
+        _mark(scope, "guide_static")
+        return True
+
     if path in CI_CORE_FILES or path.startswith(CI_CORE_ACTION_PREFIXES):
         _enable_all(scope)
         return True
@@ -195,7 +199,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             _mark(scope, "markdown")
         # The window's own tests read the bridge every plugin carries.
         if path.startswith("npm/create-plugin/template/sdk/"):
-            _mark(scope, "window")
+            _mark(scope, "window", "guide_static")
         if path.startswith("npm/create-plugin/template/.github/"):
             _mark(scope, "workflows")
         return True
@@ -213,6 +217,12 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         return True
 
     if path.startswith("app/src-tauri/resources/guide/"):
+        _mark(scope, "guide_static")
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
+        return True
+
+    if path.startswith("docs/plugins/"):
         _mark(scope, "guide_static")
         if path.endswith(".md"):
             _mark(scope, "markdown")
@@ -390,8 +400,14 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         "app/scripts/guide.css",
         "app/scripts/guide.mjs",
         "app/scripts/guide-site.mjs",
+        "app/scripts/guide-press.mjs",
+        "app/scripts/guide-shell.mjs",
         "app/scripts/finished.mjs",
     ):
+        _mark(scope, "guide_static")
+        return True
+
+    if path.startswith("app/scripts/plugin-guide"):
         _mark(scope, "guide_static")
         return True
 
