@@ -149,8 +149,8 @@ earlier release does not receive them. Always use the
   to an address Tisty did not choose only when you press a button for it: a
   link's preview, which asks the page and then the picture it names, possibly
   on another site, the pictures from the internet in the viewer of a file from
-  outside and, once plugins made by others can be installed, the package of one
-  from the community's directory, whose limits are told further down. A page is
+  outside and the package of a plugin from Tisty's directory, whose limits are
+  told further down. A page is
   read to 256 KiB and the picture it offers to 400 KiB — read *to* the cap off
   the wire, not fetched whole and measured afterwards, so how much of your
   memory a page takes is not that page's decision. That request has a deadline
@@ -235,15 +235,16 @@ earlier release does not receive them. Always use the
   that guard to see a frame get through. If the guard cannot be put in place,
   no plugin loads, Tisty's own included. On a Mac older than macOS 15.5, WebKit
   still lets a frame connect out unasked, so only Tisty's own open there: each
-  is the very copy this Tisty was built with, none asks for the network or hints
-  at a connection, and no hint written in a document you open reaches their
-  pages. Tisty comes
+  is the very copy this Tisty was built with or one signed with the key kept for
+  them, none asks for the network or hints at a connection, and no hint written
+  in a document you open reaches their pages. Tisty comes
   with five plugins of its own, turned on and with all their permissions already
   given, and they follow these same rules. In Settings › Plugins you turn each
   one off, take its permissions back or remove it, and one you install again
   shows you its permissions first. A new version that asks for a new
   permission, even an optional one, does not run until you answer. Plugins made
-  by others cannot be installed yet. The frame's policy lets a plugin fetch
+  by others are neither shown nor installed until you turn on **Allow community
+  plugins**, which is off by default. The frame's policy lets a plugin fetch
   only its own files,
   WebRTC, which that policy does not govern, is taken out of the frame and of
   any frame it makes, and so are the hints to connect ahead on a Mac, so a
@@ -301,7 +302,7 @@ earlier release does not receive them. Always use the
   the permissions dialog, installing, Settings › Plugins, the seal check,
   About, Privacy, connecting agents and the network you approved.
 - **A plugin answers to a signature, and its key can be taken back.** A plugin
-  from the community's directory, the directory itself and the list of keys that
+  from Tisty's directory, the directory itself and the list of keys that
   may sign them each carry an SLH-DSA signature, meant to hold against a quantum
   computer too, and Tisty takes no other kind. The list answers to two root keys
   kept off every server and compiled into the program; it says which key signs
@@ -310,9 +311,10 @@ earlier release does not receive them. Always use the
   of those neither installs nor opens again, not even without its signature,
   from a folder or a `.zip`, and unlike one the directory
   withdrew, you cannot turn it back on. That key can never seal a plugin under
-  one of Tisty's own names. Tisty's own come only in its
-  installer, and each version takes the very copies it was built with, by a
-  fingerprint compiled in, and no other. A newer list travels in the version
+  one of Tisty's own names. Tisty's own come in its
+  installer or from the same directory. Each version takes the copies it was
+  built with, by a fingerprint compiled in, or one signed with the key kept for
+  them, and no other. A newer list travels in the version
   manifest, so taking a key back asks the network for nothing more. A copy from
   the Microsoft Store reads that manifest only when the Store's catalog does not
   answer: it hears of a new list when you refresh the explorer or with its next
@@ -321,7 +323,7 @@ earlier release does not receive them. Always use the
   installed under it no longer opens either: Settings › Plugins says so, agents
   are no longer handed its guide and write nothing in its documents. What it
   kept stays until you remove it.
-- **The community's directory is believed for its signature, not for where it
+- **Tisty's directory is believed for its signature, not for where it
   came from.** The signature is checked over the bytes as they came, before the
   directory is read, and again each time the copy kept on this computer is
   opened. One older than the last one this computer believed under the same key
@@ -335,8 +337,8 @@ earlier release does not receive them. Always use the
   Settings › Plugins gives the reason, and you choose whether to turn it on
   again or remove it. Until then it does not run, agents are no longer handed its
   guide and write nothing in its documents. The same withdrawal never pauses it
-  twice. One of Tisty's own can be withdrawn too, and what Tisty has built in
-  takes its place. All of it
+  twice. One of Tisty's own can be withdrawn too, and what Tisty has built in,
+  if it has one, takes its place. All of it
   comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
   and a signature to 32 KiB, each within thirty seconds, and a package to the
   size the directory gives, 2 MiB at most, within ten minutes. What plugins say

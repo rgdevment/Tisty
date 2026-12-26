@@ -14,6 +14,7 @@
     "!crates/tisty-core/src/agents/fixtures",
     "!crates/tisty-core/src/agents/skills",
     "!docs/help",
+    "!docs/plugins",
     "!npm/create-plugin/template/package",
     "!npm/create-plugin/package",
     "!app/src-tauri/officials",

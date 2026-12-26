@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { noticesOf } from "./sdk/notices.mjs";
@@ -21,6 +21,19 @@ function longNamed(path) {
 for (const root of ["src", "sdk"]) for (const name of filesIn(join(here, root))) inside(here, `${root}/${name}`);
 if (existsSync(out)) inside(here, "package");
 
+const taken = (path) => {
+  if (isAbsolute(path) && existsSync(path)) inside(here, relative(here, path));
+};
+// Vite tells no plugin of an `@import` in CSS, nor of a `?inline` that is not an import of JS: those pass.
+const onlyFromHere = {
+  name: "only-from-here",
+  enforce: "pre",
+  load: (id) => taken(id.split("?")[0]),
+  generateBundle(_, files) {
+    for (const { originalFileNames = [] } of Object.values(files)) for (const name of originalFileNames) taken(join(here, "src", name));
+  },
+};
+
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
 await build({
@@ -28,6 +41,8 @@ await build({
   base: "./",
   configFile: false,
   logLevel: "warn",
+  plugins: [onlyFromHere],
+  worker: { plugins: () => [onlyFromHere] },
   build: {
     outDir: out,
     emptyOutDir: true,

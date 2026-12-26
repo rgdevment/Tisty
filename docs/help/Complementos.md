@@ -27,6 +27,22 @@ En **Configuración › Complementos**, la lista **Instalados** tiene una fila p
 
 La marca azul **Oficial** junto a un nombre dice que lo hizo Tisty.
 
+## Instalar otros complementos
+
+**Explorar complementos**, en **Configuración › Complementos**, abre el directorio de Tisty.
+
+1. Presiona **Actualizar el directorio** para traer la lista. Solo se descarga cuando presionas ese botón.
+2. Busca por nombre, palabra clave o autor, y abre uno para ver qué hace y qué pide.
+3. Presiona **Instalar**, revisa sus permisos y confirma.
+
+El directorio muestra solo los de Tisty hasta que enciendas **Permitir complementos de la comunidad**, en **Configuración › Complementos**. Viene apagado.
+
+Los complementos de la comunidad los hacen otras personas. Los del directorio pasaron una revisión automática y van firmados, para que nadie los cambie en el camino. Aun así pueden tener fallos: instala uno solo si confías en su autor. Si apagas ese interruptor, los de la comunidad se detienen y no se abren hasta que lo enciendas.
+
+Con el interruptor encendido también puedes instalar uno que no está en el directorio, con **Instalar desde un archivo…**. Tisty no lo revisó.
+
+¿Quieres crear uno? Empieza por la [guía para desarrolladores](https://github.com/rgment-dev/Tisty/blob/main/docs/plugins/es/index.md).
+
 ## Qué pasa con lo tuyo al apagar o eliminar uno
 
 Tus tareas y documentos quedan como están. Esto es lo que cambia:
@@ -68,7 +84,7 @@ Si la versión nueva solo deja de pedir algo, Tisty no te pregunta.
 
 ## Si uno se detiene
 
-Si un complemento de Tisty deja de responder, Tisty lo apaga y sigue haciendo lo mismo sin él.
+Si un complemento deja de responder, Tisty lo apaga y sigue funcionando sin él.
 
 - Su fila dice **Detenido** · «Dejó de responder y Tisty lo apagó.».
 - Si lo tenías a la vista, un aviso abajo a la derecha te lo dice, por ejemplo **Brainsty se cerró**.

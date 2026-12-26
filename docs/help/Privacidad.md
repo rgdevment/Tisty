@@ -98,7 +98,7 @@ La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como d
 
 ## Complementos
 
-Tisty trae cinco [complementos](Complementos) propios, encendidos y con todos sus permisos ya dados. Ninguno pide conectarse a internet. Los que hacen otras personas todavía no se pueden instalar. Esto es lo que cada uno puede y no puede hacer:
+Tisty trae cinco [complementos](Complementos) propios, encendidos y con todos sus permisos ya dados. Ninguno pide conectarse a internet. Los que hacen otras personas no se ven ni se instalan hasta que enciendas **Permitir complementos de la comunidad**, que viene apagado. Esto es lo que cada uno puede y no puede hacer:
 
 - **Solo los servidores que aprobaste.** Un complemento corre en un marco propio que solo carga sus propios archivos, con WebRTC bloqueado. Si apruebas su permiso de red, Tisty envía sus peticiones por él, siempre por `https` y solo a los servidores que nombró, nunca a tu propia red, aunque la dirección de tu router en internet cuenta como externa. Sin ese permiso no envía nada fuera de tu equipo, y si se lo quitas deja de enviar al momento.
 - **Cómo sincronizas.** Con su permiso, ve si este equipo sincroniza con una carpeta, con una nube o con nada, y cuándo fue la última vez. Nunca la carpeta, el proveedor ni la cuenta. Con otro permiso puede iniciar una sincronización mientras trabaja para ti, una vez por minuto y 30 veces al día como mucho, nunca mientras la pausaste, sin conexión o con una decisión pendiente, y solo sabe si algo se movió.

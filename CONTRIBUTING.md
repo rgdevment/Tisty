@@ -21,7 +21,8 @@ included, and a check looks for the link. For anything large, wait for a
 maintainer's answer before you write code, so nobody builds what would not be
 merged. Only the maintainer's own pull requests, the ones a bot opens and the ones
 that only add or update a plugin in
-[community-plugins](community-plugins/README.md) are exempt.
+[community-plugins](community-plugins/README.md) are exempt. To write a plugin
+and publish it, follow [its guide](docs/plugins/en/index.md).
 
 Link it by writing `Refs #123` in the description. The check does not read links
 made from the sidebar. Do not write `Closes` or `Fixes` before the number: the
