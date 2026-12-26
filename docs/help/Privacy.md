@@ -98,7 +98,7 @@ The **Agents** folder keeps your agents' rules, skills and memory as documents. 
 
 ## Plugins
 
-Tisty comes with five [plugins](Plugins) of its own, turned on and with all their permissions already given. None of them asks to connect to the internet. The ones other people make cannot be installed yet. This is what each one can and cannot do:
+Tisty comes with five [plugins](Plugins) of its own, turned on and with all their permissions already given. None of them asks to connect to the internet. The ones other people make are neither shown nor installed until you turn on **Allow community plugins**, which is off by default. This is what each one can and cannot do:
 
 - **Only the servers you approved.** A plugin runs in a frame of its own that loads only its own files, with WebRTC blocked. If you approve its network permission, Tisty sends its requests for it, always over `https` and only to the servers it named, never to your own network, though your router's address on the internet counts as outside. Without that permission it sends nothing off your computer, and if you take it back it stops sending at once.
 - **How you sync.** With its permission, it sees whether this computer syncs with a folder, a cloud or nothing, and when it last did. Never the folder, the provider or the account. With another permission it may start a sync while it works for you, once a minute and 30 times a day at most, never while you paused it, while offline or while a choice waits, and learn only whether anything moved.
