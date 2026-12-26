@@ -52,6 +52,7 @@ Si la versión pide un permiso nuevo, un moderador la aprueba antes de publicarl
 
 - **Si tu cuenta cambia de nombre,** el plugin sigue en la misma carpeta. En la siguiente versión, escribe la dirección nueva en `repository`. Un moderador aprueba esa versión.
 - **Si el plugin pasa a otro repositorio o a otra cuenta,** un moderador autoriza y aprueba esa versión.
+- **Si propone la versión alguien que no es dueño del repositorio ni propuso la anterior,** un moderador también la autoriza y la aprueba.
 
 ## Retirar un plugin
 

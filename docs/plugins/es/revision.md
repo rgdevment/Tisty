@@ -6,7 +6,7 @@ La revisión comienza cuando abres el pull request. El estado **Community plugin
 
 | Etapa | Qué ocurre | Cuándo |
 | :-- | :-- | :-- |
-| 1. Autorización | Un moderador autoriza la revisión. Se pide en la primera versión, si cambia el repositorio o la cuenta, y después de que la revisión automática detiene una versión. | Cuando un moderador lo revisa |
+| 1. Autorización | Un moderador autoriza la revisión. Se pide siempre en la primera versión y, en las siguientes, solo en los casos que indican [las reglas](reglas.md#revisión). | Cuando un moderador lo revisa |
 | 2. Compilación y revisión | Tisty compila el plugin desde tu commit y lo revisa, sin ejecutar sus pruebas. | De 1:00 a 7:00, hora de Chile, de uno en uno |
 | 3. Aprobación | Un moderador aprueba la versión, si [las reglas](reglas.md#revisión) lo exigen. | Cuando un moderador lo revisa |
 | 4. Aceptación | El pull request se integra automáticamente. | Cada media hora |
@@ -27,6 +27,7 @@ GitHub muestra estos textos en inglés, junto a **Community plugin**:
 | :-- | :-- |
 | `a moderator has to let its first version run` | Un moderador debe autorizar la revisión. Espera. |
 | `it comes from another repository or account than before` | Un moderador debe autorizar el cambio de repositorio o de cuenta. Espera. |
+| `who proposes it is neither the owner of its repository nor who proposed the last one` | Un moderador debe autorizar la revisión y, después, aprobar la versión. Espera. |
 | `it is not what a moderator let run` | El plugin propuesto ya no es el que se autorizó. Espera otra autorización o vuelve al plugin y al repositorio que se autorizaron. |
 | `it is being built and checked` | El plugin se está compilando y revisando. Espera. |
 | `it waits for its turn` | Se revisan a la vez los cinco pull requests más antiguos de cada autor. Cierra los que ya no necesites. |
@@ -68,7 +69,7 @@ El mensaje es igual para todos y no indica el motivo, porque explicarlo ayudarí
 
 1. Revisa el plugin, `manifest.json`, `CHANGELOG.md` y el texto del pull request.
 2. Corrige lo necesario y propón una versión nueva en el mismo pull request.
-3. Espera a que un moderador autorice otra vez la revisión. También hace falta si propones el plugin en otro pull request.
+3. Espera a que un moderador autorice otra vez la revisión. Cada commit nuevo necesita esa autorización, también en otro pull request, hasta que se acepte una versión del plugin.
 
 Si no encuentras nada que corregir, dilo en un comentario. Un moderador puede aprobar la versión como está.
 
