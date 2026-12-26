@@ -130,8 +130,10 @@ this repository.
   organization, the first version waits for a moderator. The next ones do not when
   the same account proposes them.
 - **When an automatic check stops a version,** in the first or in a later one, the
-  pull request says so and no more. Each new commit then waits for a moderator.
-- **An approval is of one commit.** A new commit needs a new one.
+  pull request says so and no more. Each new commit then waits for a moderator,
+  there or in another pull request, until a version of that plugin goes in.
+- **An approval is of one commit.** A new commit needs a new one, and so does a
+  version that was stopped after it.
 
 A new version is proposed the same way, with a higher `version` and its own tag.
 
@@ -205,7 +207,8 @@ What it holds to:
   named after the account, and from then on takes a new plugin only from a number
   it already has.
 - The address in `repository` is the one GitHub gives to `repositoryId`, and a
-  result counts only for the repository and the account it was made for.
+  result counts only for the repository, the account and the pull request it was
+  made for.
 - An id Tisty keeps for its own plugins, as `agents` or any that starts with
   `tisty-`, goes in only from a repository of Tisty's account, by its number.
 - A first version waits for the label `plugin: run`, and so does an update from
@@ -219,7 +222,12 @@ What it holds to:
   The pull request never says which check it was, nor what it saw. The label is
   taken off, and once put again it holds only for that commit, in an update too:
   `tisty-plugins` starts no other. A moderator can also approve the one stopped,
-  and that one needs no label.
+  and that one needs no label. Neither counts if it is from before the stop.
+- Which plugin is stopped is told by `_stopped` in the branch `results` of
+  `tisty-plugins`, and both read it. A stop holds what the account that proposed
+  it proposes of that plugin, in any pull request. One of the owner of the
+  repository, or of who proposed the last version, holds what anyone proposes from
+  it. It ends when a version of that plugin goes into `main`.
 - What Tisty's account itself proposes under one of its kept ids goes through
   all of this too, and an automatic check stops it as any other. Only its
   permissions wait here for no moderator: they are settled when `tisty-plugins`
