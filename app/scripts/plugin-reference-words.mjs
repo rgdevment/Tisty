@@ -78,6 +78,7 @@ export const LABELS = {
   title: { en: "API: {0}", es: "API: {0}" },
   types: { en: "Types", es: "Tipos" },
   typesIntro: { en: "Types used by calls of more than one topic. The types of a single topic are at the end of its page.", es: "Tipos que usan las llamadas de varios temas. Los tipos de un solo tema están al final de su página." },
+  sharedTypes: { en: "The types that several topics share are in [Types]({0}).", es: "Los tipos que comparten varios temas están en [Tipos]({0})." },
   permission: { en: "Permission", es: "Permiso" },
   permissions: { en: "Permissions", es: "Permisos" },
   since: { en: "Since", es: "Desde" },

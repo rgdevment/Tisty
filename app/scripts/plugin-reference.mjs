@@ -334,7 +334,7 @@ export const referenceOf = ({ api, rules, contract, handlers, words, code }) => 
 
   const users = (id) => contract.methods.filter(({ "x-tisty-permissions": { of, also = [], may = [] } }) => [...of, ...also, ...may].some((one) => one.id === id)).map(({ name }) => linkedCall(name));
   const marks = {
-    groups: table([label("topic"), label("calls")], TOPICS.map((topic) => [`[${topic.title[code]}](${topic.page[code]}.md)`, [...api.calls.keys()].filter((one) => topicOf(one) === topic).map((one) => linkedCall(one)).join(", ")])),
+    groups: `${table([label("topic"), label("calls")], TOPICS.map((topic) => [`[${topic.title[code]}](${topic.page[code]}.md)`, [...api.calls.keys()].filter((one) => topicOf(one) === topic).map((one) => linkedCall(one)).join(", ")]))}\n\n${label("sharedTypes", `${SHARED}.md`)}`,
     errors: table([label("reason"), label("meaning"), label("todo")], Object.keys(rules.refusals).map((word) => [`\`${word}\``, words.errors[word].is, words.errors[word].do])),
     permissions: LEVELS.map((level) => {
       const some = rules.permissions.filter((one) => one.class === level);
