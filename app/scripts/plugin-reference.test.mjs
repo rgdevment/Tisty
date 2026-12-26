@@ -3,11 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import ts from "typescript-api";
+import { LABELS, LIMITS, TOPICS } from "./plugin-reference-words.mjs";
 import { amissIn, coded, declaredIn, handlersIn, markedWith, referenceOf, sourcesOf } from "./plugin-reference.mjs";
 
 const root = resolve(import.meta.dirname, "..", "..");
 const sources = sourcesOf(root);
-const { api, rules, contract, handlers, common } = sources;
+const { api, rules, contract, handlers } = sources;
 
 // Words for all the API declares, so these tests hold whatever the written ones say.
 const every = (names, said) => Object.fromEntries(names.map((name) => [name, said(name)]));
@@ -23,6 +24,7 @@ const wordsFor = () => ({
     return { is: `A ${type}.`, ...(fields && { fields: every(fields.map((one) => one.name), (name) => `Its ${name}.`) }), ...(values && { values: every(values, (value) => `When ${value}.`) }) };
   }),
   errors: every(Object.keys(rules.refusals), (why) => ({ is: `It is ${why}.`, do: "Try again." })),
+  permissions: every(rules.permissions.map(({ id }) => id), (id) => `Allows ${id}.`),
 });
 const drawn = referenceOf({ ...sources, words: wordsFor(), code: "en" });
 
@@ -71,10 +73,14 @@ test("words that say it all have nothing amiss, and every lack or leftover is to
   delete words.types.Owner.values.agent;
   words.errors.denied = { is: "It is denied." };
   words.types.Gone = { is: "Gone." };
+  delete words.permissions["ui.copy"];
+  words.permissions["ui.gone"] = "Gone.";
   words.calls["tasks.addNote"].params.text = "The note. Maximum 500 characters.";
   assert.deepEqual(amissIn(api, rules, words).sort(), [
     "calls says nothing of tasks.get",
     "types says Gone, which is not there",
+    "permissions says nothing of ui.copy",
+    "permissions says ui.gone, which is not there",
     'tasks.addNote, params: text says "Maximum 500", which rules.json does not',
     "tasks.create, params says nothing of title",
     "tasks.create, errors says nothing of busy",
@@ -114,15 +120,14 @@ test("every call has its card, with its permission, its example and its limits",
   assert.match(drawn.pages.get("api-events"), /Tisty makes this call\. The plugin receives it with `onCommands`/);
 });
 
-test("the topics hold every area once, every permission and limit is told, and every call Tisty makes has its handler", () => {
-  const areas = common.topics.flatMap((one) => one.areas);
+test("the topics hold every area once, every limit is told, and every call Tisty makes has its handler", () => {
+  const areas = TOPICS.flatMap((one) => one.areas);
   assert.deepEqual(areas.toSorted(), [...new Set([...api.calls.keys()].map((call) => call.split(".")[0]))].sort());
   assert.deepEqual([...handlers.keys()].sort(), [...api.calls].filter(([, { by }]) => by === "tisty").map(([call]) => call).sort());
   const limits = new Set(Object.values(rules.calls).flatMap(({ limits }) => Object.keys(limits)));
   for (const paired of ["whileMs", "callsInAWhile"]) limits.delete(paired);
-  assert.deepEqual(Object.keys(common.limits).toSorted(), [...limits].sort());
-  assert.deepEqual(Object.keys(common.permissions).sort(), rules.permissions.map(({ id }) => id).sort());
-  for (const { en, es } of [common.labels, common.limits, common.permissions].flatMap(Object.values)) assert.ok(en && es);
+  assert.deepEqual(Object.keys(LIMITS).toSorted(), [...limits].sort());
+  for (const { en, es } of [LABELS, LIMITS].flatMap(Object.values)) assert.ok(en && es);
 });
 
 test("each example holds against the types of the SDK", () => {

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript-api";
+import { LABELS, LIMITS, TOPICS } from "./plugin-reference-words.mjs";
 
 const LEVELS = ["minimal", "medium", "risky", "critical"];
 const LISTS = ["TistyMethods", "PluginMethods", "RefusalData"];
@@ -103,6 +104,7 @@ export const amissIn = ({ calls, types }, rules, words) => {
   matched("calls", [...calls.keys()], words.calls);
   matched("types", [...types.keys()], words.types);
   matched("errors", Object.keys(rules.refusals), words.errors);
+  matched("permissions", rules.permissions.map(({ id }) => id), words.permissions);
   for (const [name, { args }] of calls) {
     const told = words.calls[name];
     if (!told) continue;
@@ -125,10 +127,11 @@ export const amissIn = ({ calls, types }, rules, words) => {
 /** The words of one language, from every file of its folder, or null while there are none. */
 export const wordsIn = (folder) => {
   if (!existsSync(folder)) return null;
-  const words = { calls: {}, types: {}, errors: {} };
+  const words = { calls: {}, types: {}, errors: {}, permissions: {} };
   for (const file of readdirSync(folder).filter((one) => one.endsWith(".json"))) {
     const told = JSON.parse(readFileSync(join(folder, file), "utf8"));
     if (file === "errors.json") words.errors = told;
+    else if (file === "permissions.json") words.permissions = told;
     else {
       for (const kind of ["calls", "types"]) {
         const twice = Object.keys(told[kind] ?? {}).find((one) => one in words[kind]);
@@ -165,13 +168,13 @@ const filled = (text, ...values) => values.reduce((whole, value, at) => whole.re
 export const handlersIn = (text) => new Map(text.split(/^\/\/ (?=[\w.]+$)/m).slice(1).map((one) => [one.slice(0, one.indexOf("\n")), one.slice(one.indexOf("\n") + 1).trim()]));
 
 /** The pages of the reference in one language, and what fills the marks the written ones leave. */
-export const referenceOf = ({ api, rules, contract, handlers, common, words, code }) => {
-  const label = (name, ...values) => filled(common.labels[name][code], ...values);
+export const referenceOf = ({ api, rules, contract, handlers, words, code }) => {
+  const label = (name, ...values) => filled(LABELS[name][code], ...values);
   const methods = new Map(contract.methods.map((one) => [one.name, one]));
   const digits = new Intl.NumberFormat("en", { useGrouping: true });
   const number = (value) => (value < 10_000 ? String(value) : digits.format(value).replaceAll(",", code === "es" ? " " : ","));
 
-  const topicOf = (call) => common.topics.find(({ areas }) => areas.includes(call.split(".")[0]));
+  const topicOf = (call) => TOPICS.find(({ areas }) => areas.includes(call.split(".")[0]));
   const homeOf = (type) => {
     const topics = new Set(api.types.get(type).users.map(topicOf));
     return topics.size === 1 ? [...topics][0] : null;
@@ -209,9 +212,9 @@ export const referenceOf = ({ api, rules, contract, handlers, common, words, cod
     const { whileMs, callsInAWhile, timeoutMs, ...rest } = rules.calls[call].limits;
     const rows = [];
     if (callsInAWhile) rows.push([label("oftenLabel"), label("often", number(callsInAWhile), lasting(whileMs))]);
-    for (const [name, value] of Object.entries(rest)) rows.push([common.limits[name][code], valued(name, value)]);
+    for (const [name, value] of Object.entries(rest)) rows.push([LIMITS[name][code], valued(name, value)]);
     const waits = methods.get(call)["x-tisty-asks-the-person"] ? "waitsPerson" : "waitsWrite";
-    rows.push(timeoutMs ? [common.limits.timeoutMs[code], lasting(timeoutMs)] : [label("waits"), label(waits)]);
+    rows.push(timeoutMs ? [LIMITS.timeoutMs[code], lasting(timeoutMs)] : [label("waits"), label(waits)]);
     return table([label("limit"), label("value")], rows);
   };
 
@@ -308,7 +311,7 @@ export const referenceOf = ({ api, rules, contract, handlers, common, words, cod
   const listed = [...api.types.keys()].filter((one) => (!args.has(one) && !answers.has(one)) || !api.types.get(one).fields || referred(api, one)).sort();
 
   const pages = new Map();
-  for (const topic of common.topics) {
+  for (const topic of TOPICS) {
     const from = topic.page[code];
     const calls = [...api.calls.keys()].filter((one) => topicOf(one) === topic);
     const types = listed.filter((one) => homeOf(one) === topic);
@@ -331,11 +334,11 @@ export const referenceOf = ({ api, rules, contract, handlers, common, words, cod
 
   const users = (id) => contract.methods.filter(({ "x-tisty-permissions": { of, also = [], may = [] } }) => [...of, ...also, ...may].some((one) => one.id === id)).map(({ name }) => linkedCall(name));
   const marks = {
-    groups: table([label("topic"), label("calls")], common.topics.map((topic) => [`[${topic.title[code]}](${topic.page[code]}.md)`, [...api.calls.keys()].filter((one) => topicOf(one) === topic).map((one) => linkedCall(one)).join(", ")])),
+    groups: table([label("topic"), label("calls")], TOPICS.map((topic) => [`[${topic.title[code]}](${topic.page[code]}.md)`, [...api.calls.keys()].filter((one) => topicOf(one) === topic).map((one) => linkedCall(one)).join(", ")])),
     errors: table([label("reason"), label("meaning"), label("todo")], Object.keys(rules.refusals).map((word) => [`\`${word}\``, words.errors[word].is, words.errors[word].do])),
     permissions: LEVELS.map((level) => {
       const some = rules.permissions.filter((one) => one.class === level);
-      const rows = some.map((one) => [`\`${one.id}\`${one.optional_only ? ` (${label("optionalOnly")})` : ""}`, common.permissions[one.id][code], users(one.id).join(", ") || "—"]);
+      const rows = some.map((one) => [`\`${one.id}\`${one.optional_only ? ` (${label("optionalOnly")})` : ""}`, words.permissions[one.id], users(one.id).join(", ") || "—"]);
       return `## ${label(level)}\n\n${table([label("permission"), label("allows"), label("usedBy")], rows)}`;
     }).join("\n\n"),
   };
@@ -360,7 +363,6 @@ export const sourcesOf = (root) => {
     api: declaredIn(readFileSync(join(sdk, "api.d.ts"), "utf8")),
     rules: json(join(sdk, "rules.json")),
     contract: json(join(root, "packages", "tisty-api", "contract", "openrpc.json")),
-    common: json(join(root, "docs", "plugins", "reference", "words.json")),
     handlers: handlersIn(readFileSync(join(root, "docs", "plugins", "reference", "handlers.ts"), "utf8").replaceAll("\r\n", "\n")),
   };
 };
