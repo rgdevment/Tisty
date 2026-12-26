@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.10",
+  "version": "0.5.11",
   "api": "1.0.0",
   "description": "The rules, skills, hooks and memory of your assistants, in the AGENTS folder. Tisty asks before it writes to their files, and then keeps your rules and skills up to date.",
   "categories": ["agents", "developers"],
