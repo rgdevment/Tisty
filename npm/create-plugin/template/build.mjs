@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, promises, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { noticesOf } from "./sdk/notices.mjs";
@@ -21,6 +21,17 @@ function longNamed(path) {
 for (const root of ["src", "sdk"]) for (const name of filesIn(join(here, root))) inside(here, `${root}/${name}`);
 if (existsSync(out)) inside(here, "package");
 
+const taken = (path) => {
+  if (isAbsolute(path) && existsSync(path)) inside(here, relative(here, path));
+};
+const onlyFromHere = { name: "only-from-here", enforce: "pre", load: (id) => taken(id.split("?")[0]) };
+// What CSS and HTML name, Vite reads by this and tells no plugin.
+const { readFile } = promises;
+promises.readFile = async (path, ...how) => {
+  taken(String(path));
+  return readFile(path, ...how);
+};
+
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
 await build({
@@ -28,6 +39,8 @@ await build({
   base: "./",
   configFile: false,
   logLevel: "warn",
+  plugins: [onlyFromHere],
+  worker: { plugins: () => [onlyFromHere] },
   build: {
     outDir: out,
     emptyOutDir: true,
