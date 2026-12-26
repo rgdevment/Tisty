@@ -147,7 +147,7 @@ search by meaning, take notes on their own or live inside one repo. The
 
 [Tasks](https://www.tisty.app/docs/tasks/) ·
 [Documents](https://www.tisty.app/docs/documents/) ·
-[Plugins](https://www.tisty.app/docs/plugins/) ·
+[Write a plugin](docs/plugins/en/index.md) (from 1.61, now in testing) ·
 [15 MCP tools](https://www.tisty.app/docs/mcp-tools/) ·
 [Sync](https://www.tisty.app/docs/sync-and-backup/) ·
 [FAQ](https://www.tisty.app/docs/faq/) ·
