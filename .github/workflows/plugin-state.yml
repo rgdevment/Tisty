@@ -1,0 +1,55 @@
+name: Community plugin state
+
+on: # zizmor: ignore[dangerous-triggers] the pull request is read through the API; only the base's script is checked out
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Neither looks at COMMUNITY_PLUGINS: main asks for the state on every pull request, with the switch on or off.
+jobs:
+  announce:
+    name: the plugin state waits, or is not required
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/community.mjs
+            npm/create-plugin/template/sdk/rules.json
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/community.mjs announce "$HEAD"
+
+  label:
+    name: a plugin is labelled as new or as an update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/community.mjs
+            npm/create-plugin/template/sdk/rules.json
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/community.mjs label "$NUMBER"
