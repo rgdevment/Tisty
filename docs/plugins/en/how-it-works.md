@@ -8,7 +8,7 @@ A plugin is an extension that adds features to Tisty. It runs inside the applica
 | :-- | :-- |
 | **`manifest.json`** | Describes the plugin: what it adds to Tisty, which permissions it asks for and why. |
 | **Interface** | What the person sees, such as a view in the sidebar or a block in a document. It is written with HTML, CSS and TypeScript. |
-| **`index`** | Background code, with no interface. It responds to commands and events. It is optional. |
+| **`index`** | Background code, with no interface. In the template it is in `src/index.ts`. It responds to commands and events. It is optional. |
 | **`locales/`** | The texts Tisty shows about the plugin in each language. |
 
 ## Communication with Tisty
@@ -37,7 +37,7 @@ The person can take back a permission at any time. That is why every call must h
 ## Life cycle
 
 - **The interface** runs while it is open.
-- **`index`** opens when Tisty needs it and closes one minute after its last call. To keep it open at all times, add `"awake": true` to the manifest.
+- **`index`** starts when Tisty needs it and stops one minute after its last call. To keep it running at all times, add `"awake": true` to the manifest.
 
 When it closes, whatever was only in memory is lost. Use `store.set` to keep data between one run and the next.
 

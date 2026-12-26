@@ -1,10 +1,10 @@
 # Prepara tu plugin
 
-Antes de publicar un plugin en el directorio de Tisty, completa su información, publica el código y prepara la primera versión.
+Antes de publicar un plugin en el directorio de Tisty, completa su información, publica el código y prepara la primera versión. Necesitas una cuenta de GitHub y [GitHub CLI](https://cli.github.com) (`gh`) con la sesión iniciada.
 
 ## Paso 1: Completa la información
 
-Las personas leen estos datos antes de instalar el plugin. Se definen en `manifest.json` y se traducen en `locales/`:
+Las personas leen estos datos antes de instalar el plugin. Se definen en `manifest.json`, y sus [traducciones](idiomas.md#textos-del-manifiesto) van en `locales/`:
 
 | Campo | Qué escribir | Máximo |
 | :-- | :-- | :-- |
@@ -28,7 +28,7 @@ El README se incluye en el plugin y en su repositorio. Explica qué hace el plug
 ## Paso 3: Publica el repositorio
 
 1. Escribe la dirección del repositorio en `repository`, dentro de `manifest.json`.
-2. Guarda los cambios y crea un repositorio público en GitHub:
+2. Haz commit de los cambios y crea un repositorio público en GitHub:
 
    ```sh
    git add .
@@ -41,7 +41,7 @@ La plantilla incluye un flujo de trabajo llamado *Check*, que ejecuta `npm run c
 ## Paso 4: Crea la versión
 
 1. Escribe el número de versión en `manifest.json` y en `package.json`. Debe ser el mismo.
-2. Guarda el cambio en `main`, súbelo y espera a que *Check* termine bien.
+2. Haz commit del cambio en `main`, súbelo con `git push` y espera a que *Check* termine bien.
 3. Crea una etiqueta en ese mismo commit, con una `v` antes del número:
 
    ```sh
@@ -58,7 +58,7 @@ No muevas una etiqueta que ya propusiste. Para corregir algo, crea una versión 
 - [ ] La descripción dice qué hace y qué datos envía.
 - [ ] Cada permiso tiene un motivo concreto.
 - [ ] El repositorio es público y *Check* terminó bien en `main`.
-- [ ] La etiqueta está en el mismo commit.
+- [ ] La etiqueta está en el commit que pasó *Check*.
 - [ ] Tienes imágenes o un video del plugin en funcionamiento, sin datos personales.
 
 El siguiente paso es [proponer el plugin](proponer.md).

@@ -42,7 +42,7 @@ test("the command adds a task", async (t) => {
 | `mine.open("view.html")` | Opens a view, a block or a sheet |
 | `mine.command("count", { doc })` | Runs a command |
 | `mine.ask(view, "events.changed", …)` | Sends an event to the plugin |
-| `mine.asked("tasks.create")` | Returns the times the plugin made that call |
+| `mine.asked("tasks.create")` | Returns a list with each time the plugin made that call and its parameters |
 | `refuses("busy")` | Answers with a refusal |
 | `eventually(…)` | Waits until a condition is met |
 

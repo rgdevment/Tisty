@@ -1,6 +1,6 @@
 # Manifest
 
-`manifest.json` describes the plugin: who makes it, what it adds to Tisty and which permissions it asks for. Tisty reads it without running the plugin's code, and rejects a field it does not know.
+`manifest.json` describes the plugin: who makes it, what it adds to Tisty and which permissions it asks for. Tisty reads it without running the plugin's code, and rejects the manifest if it has a field it does not know.
 
 ## Example
 
@@ -51,7 +51,7 @@
 | `categories` | `string[]` | One or two [categories](#categories). The directory requires them. |
 | `keywords` | `string[]` | Words for the search. Maximum 8, of up to 30 characters. |
 | `about` | `string` | Longer description, in plain text. Maximum 1,000 characters. |
-| `awake` | `boolean` | Keeps `index` open at all times. |
+| `awake` | `boolean` | Keeps `index`, the [background code](how-it-works.md), running at all times. |
 | `bundles` | `object[]` | [Libraries](libraries.md) included in the plugin. |
 | `uses` | `string[]` | Libraries lent by Tisty. Today it is `mermaid@13`, only for a plugin that draws the `mermaid` blocks. |
 | `linked` | `string[]` | Files outside Tisty the plugin may ask for, such as `{home}/.claude/skills/**`. |
@@ -82,8 +82,8 @@ Each item has an id (`id`) and a title (`title`), unless the table says otherwis
 | `icon` | [Icon](#icons) of the entry in the sidebar. |
 | `entry` | HTML file of the view. |
 | `header` | Who draws the header: `tisty` (default) or `own`, the plugin. |
-| `ahead` | Up to 3 reads Tisty makes ahead while the view opens. |
-| `opening` | What is shown while the view opens: `tisty` (default), `own` or `until-asked`. |
+| `ahead` | Up to 3 read calls Tisty makes in advance while the view opens. |
+| `opening` | What is shown while the view opens: `tisty` (default), Tisty's own wait; `own`, what the view draws; `until-asked`, Tisty's wait until the view has made every call in `ahead`. |
 
 ### commands
 
@@ -149,7 +149,7 @@ They have no `id` or `title`.
 | :-- | :-- |
 | `language` | Language of the block it creates. |
 | `folder` | Folder suggested for the new documents. |
-| `starts` | Models offered, each with `id`, `title` and the file (`source`). |
+| `starts` | Templates offered, each with `id`, `title` and the file (`source`). |
 
 ### cards and trees
 

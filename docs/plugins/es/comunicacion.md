@@ -39,11 +39,11 @@ onCommands({
 });
 ```
 
-La función recibe el elemento sobre el que se ejecutó el comando: `doc`, `task`, `folder`, `list` o `view`. Si el comando se ejecutó desde otro lugar, ese dato no está.
+La función recibe el elemento sobre el que se ejecutó el comando: `doc`, `task`, `folder`, `list` o `view`. Desde la paleta de acciones llega solo `doc`, si la persona estaba leyendo un documento.
 
 ## Responder a un evento
 
-Usa `onAsked` para recibir los avisos de Tisty:
+Usa `onAsked` para recibir los eventos de Tisty:
 
 ```ts
 onAsked("events.changed", refresh);
@@ -52,7 +52,7 @@ onAsked("look.changed", draw);
 
 `events.changed` avisa que cambió una tarea, un documento, un enlace o la sincronización. Requiere el permiso `events.hear`.
 
-Registra estas funciones al inicio, antes de cualquier espera, porque Tisty envía cada aviso una sola vez.
+Registra estas funciones al inicio, antes de cualquier espera, porque Tisty envía cada evento una sola vez.
 
 ## Tiempo de respuesta
 
@@ -68,8 +68,8 @@ Si el trabajo toma más tiempo, responde primero y continúa después. `oneAtATi
 
 Algunas llamadas, como `linked.propose` o `processes.run`, abren una ventana de Tisty para que la persona decida. La referencia lo indica en cada una.
 
-- Haz la llamada después de un clic o una tecla en la vista, dentro del segundo siguiente. Casi todas se pueden hacer también mientras se ejecuta un comando del plugin: la referencia lo indica. En otro momento, Tisty la rechaza con `denied`.
-- Si la persona no acepta, la llamada responde `declined`. No es un error. `permissions.ask` responde con lo que todavía falta.
+- Haz la llamada en el segundo siguiente a un clic o una tecla en la vista. La mayoría se admite también mientras se ejecuta un comando del plugin: la referencia lo indica. En cualquier otro caso, Tisty la rechaza con `denied`.
+- Si la persona no acepta, la llamada responde `declined`. No es un error. La excepción es `permissions.ask`, que devuelve los permisos que siguen sin autorizar.
 - Si la persona rechaza un cambio en un archivo, un cambio en sus agentes o un script, Tisty no vuelve a preguntar por ese mismo. Después de tres rechazos seguidos, responde `declined` sin preguntar hasta que se reinicie Tisty.
 
 ## Manejar un error

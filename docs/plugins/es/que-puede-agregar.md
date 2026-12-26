@@ -10,7 +10,7 @@ Un plugin puede agregar una o varias funciones a Tisty. Cada una se declara en `
 | Ejecutar una acción desde la paleta | [Comando](#comandos) | `ui.commands` |
 | Agregar una opción al menú de un documento, una tarea, una carpeta o una lista | [Opción de menú](#opciones-de-menú) | `ui.bars` y `ui.commands` |
 | Mostrar contenido interactivo dentro de un documento | [Bloque](#bloques) | `ui.blocks` |
-| Mostrar un tipo de documento con una interfaz propia | Hoja (`sheets`) | `ui.sheets` y `docs.read`, para un tipo del plugin |
+| Mostrar un tipo de documento con una interfaz propia | Hoja (`sheets`) | `ui.sheets` y `docs.read`, limitados al tipo de documento del plugin |
 | Recibir texto desde la captura rápida | Modo de captura (`captures`) | `ui.capture` |
 | Ofrecer modelos para crear documentos | Modelo (`create`) | `ui.blocks` |
 | Permitir que la persona configure el plugin | [Ajustes](#ajustes) | `settings.own` |
@@ -86,7 +86,7 @@ Las claves se guardan en el sistema y el plugin no puede leerlas. Cuando necesit
 
 ## Carpeta de agentes
 
-Un plugin también puede mostrar tarjetas (`cards`) y filas en la barra lateral (`trees`) para los documentos de la carpeta de agentes. Se usan solo si la persona elige ese plugin para mostrar la carpeta.
+Un plugin también puede mostrar tarjetas (`cards`) y filas en la barra lateral (`trees`) para la carpeta **Agentes**, que guarda las reglas, las skills y los hooks de los agentes de IA. Se usan solo si la persona elige ese plugin para mostrar la carpeta.
 
 ## Ejemplos
 
@@ -94,7 +94,7 @@ El código de los plugins oficiales es público:
 
 | Plugin | Qué agrega |
 | :-- | :-- |
-| [Agentes](https://github.com/rgment-dev/tisty-plugin-agents) | Comandos, y las tarjetas y filas de la carpeta de agentes |
+| [Agentes](https://github.com/rgment-dev/tisty-plugin-agents) | Comandos, y las tarjetas y filas de la carpeta **Agentes** |
 | [Brainsty](https://github.com/rgment-dev/tisty-plugin-brainsty) | Una vista |
 | [Diagramas](https://github.com/rgment-dev/tisty-plugin-diagrams) | Un bloque, con su ventana de edición, y modelos |
 | [Diario](https://github.com/rgment-dev/tisty-plugin-diary) | Una hoja y un modo de captura |

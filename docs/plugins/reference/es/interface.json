@@ -288,12 +288,12 @@
       "does": "Pide al plugin que comparta un documento y devuelva su enlace.",
       "notes": [
         "Llega después de que la persona elige el plugin en el diálogo Compartir y lee qué información se envía.",
-        "El texto llega sin cifrar por Tisty.",
+        "Tisty entrega el texto sin cifrar.",
         "Si la persona vuelve a enviar un documento ya compartido, `share` indica cuál se reemplaza."
       ],
       "params": {
         "doc": "Identificador del documento, tal como lo devuelve `docs.list`.",
-        "text": "Contenido del documento en Markdown, sin cifrar por Tisty.",
+        "text": "Contenido del documento en Markdown, sin cifrar.",
         "title": "Título del documento.",
         "share": "Identificador del documento compartido que se reemplaza. Llega solo si el plugin ya había compartido este documento.",
         "ttlDays": "Número de días que la persona quiere mantenerlo compartido. Si se omite, lo decide el plugin."
@@ -661,7 +661,7 @@
       "fields": {
         "doc": "Identificador del documento, tal como lo devuelve `docs.list`.",
         "share": "Identificador del documento compartido que se reemplaza. Llega solo si el plugin ya había compartido este documento.",
-        "text": "Contenido del documento en Markdown, sin cifrar por Tisty.",
+        "text": "Contenido del documento en Markdown, sin cifrar.",
         "title": "Título del documento.",
         "ttlDays": "Número de días que la persona quiere mantenerlo compartido. Si se omite, lo decide el plugin."
       }

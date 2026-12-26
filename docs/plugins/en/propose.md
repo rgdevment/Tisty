@@ -7,7 +7,14 @@ A plugin is proposed with a pull request in [Tisty's repository](https://github.
 - The plugin [prepared](prepare.md), with its version tagged
 - [Git](https://git-scm.com) and [GitHub CLI](https://cli.github.com) (`gh`)
 
-In the commands, `<account>` is the owner of the plugin's repository, in lowercase, and `<id>` is the id of the plugin.
+In the commands, replace these values:
+
+| Value | What it is |
+| :-- | :-- |
+| `<account>` | The account that owns the plugin's repository, in lowercase |
+| `<repository>` | The name of that repository |
+| `<id>` | The id of the plugin |
+| `<user>` | Your GitHub username, where your copy of Tisty is |
 
 ## Step 1: Get the details of the version
 
@@ -22,7 +29,7 @@ The result is three values: the commit of the version, the number of the reposit
 
 ## Step 2: Prepare your copy of Tisty
 
-This command creates a copy in your account and downloads only what is needed:
+Outside the folder of the plugin, run these commands. They create a copy of Tisty in your account and download only what is needed:
 
 ```sh
 gh repo fork rgment-dev/Tisty --clone --default-branch-only -- --filter=blob:none --sparse
