@@ -47,6 +47,7 @@ Todas las versiones pasan por una revisión automática. En estos casos también
 | Una nueva que pide más permisos o más alcance | La aprueba antes de publicarla |
 | Una que viene de otro repositorio o de otra cuenta | Autoriza la revisión y la aprueba |
 | La primera, si quien abre el pull request no es dueño del repositorio | La aprueba antes de publicarla |
+| Una nueva, si quien abre el pull request no es dueño del repositorio ni propuso la versión anterior | Autoriza la revisión y la aprueba |
 | Una que quedó detenida en la revisión automática | Decide si se revisa otra vez o si la aprueba |
 
 Las demás se publican automáticamente al pasar la revisión.

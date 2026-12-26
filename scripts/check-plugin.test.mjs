@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "vite";
+import { promisify } from "node:util";
+import { build, version } from "vite";
 import { disordered } from "../npm/create-plugin/template/sdk/base.mjs";
 import { atOdds, endedApart, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../npm/create-plugin/template/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../npm/create-plugin/template/sdk/coverage.mjs";
@@ -1525,13 +1526,14 @@ test("the notices read no linked file that leads out of the folder of the plugin
   assert.throws(() => noticesOf(byHand), outOf("z-notice.txt"));
 });
 
-test("the build of the template stops at a link that leads out of the folder of the plugin", () => {
+const copied = (name, vite = "export const build = async () => {};") => {
   const template = join(ROOT, "npm/create-plugin/template");
-  const copied = (name) => {
-    const folder = join(scratch, "built", name, "plugin");
-    for (const one of ["build.mjs", "sdk", "src", "locales", "manifest.json", "LICENSE", "README.md", "package-lock.json", "package.json"]) cpSync(join(template, one), join(folder, one), { recursive: true });
-    return write(folder, { "node_modules/vite/package.json": `{ "type": "module", "exports": "./index.js" }`, "node_modules/vite/index.js": "export const build = async () => {};" });
-  };
+  const folder = join(scratch, "built", name, "plugin");
+  for (const one of ["build.mjs", "sdk", "src", "locales", "manifest.json", "LICENSE", "README.md", "package-lock.json", "package.json"]) cpSync(join(template, one), join(folder, one), { recursive: true });
+  return write(folder, { "node_modules/vite/package.json": `{ "type": "module", "exports": "./index.js" }`, "node_modules/vite/index.js": vite });
+};
+
+test("the build of the template stops at a link that leads out of the folder of the plugin", () => {
   const built = (folder) => spawnSync(process.execPath, ["build.mjs"], { cwd: folder, encoding: "utf8" });
   const movedAway = (folder, name) => {
     const away = join(folder, "../away");
@@ -1560,6 +1562,51 @@ test("the build of the template stops at a link that leads out of the folder of 
   assert.notEqual(said.status, 0);
   assert.match(said.stderr, /leads out of the folder of the plugin/);
   assert.deepEqual(readdirSync(away), ["sentinel.txt"]);
+});
+
+test("the build of the template stops at a file outside the folder of the plugin that a url of CSS, an element, a new URL, an import or a worker names", async () => {
+  const locked = JSON.parse(readFileSync(join(ROOT, "npm/create-plugin/template/package-lock.json"), "utf8"));
+  assert.equal(version, locked.packages["node_modules/vite"].version);
+  const prepared = (name, files, edits) => {
+    const folder = copied(`named by ${name}`, `export * from "${import.meta.resolve("vite")}";`);
+    write(folder, files);
+    for (const [file, from, to] of edits) write(folder, { [file]: readFileSync(join(folder, file), "utf8").replace(from, () => to) });
+    return folder;
+  };
+  const ran = (folder) => promisify(execFile)(process.execPath, ["build.mjs"], { cwd: folder }).then(() => ({ status: 0, stderr: "" }), ({ code, stderr }) => ({ status: code, stderr }));
+  const styled = (css) => [{ "src/more.css": css }, [["src/index.ts", /^/, 'import "./more.css";\n']]];
+  const scripted = (code) => [{}, [["src/index.ts", /^/, code]]];
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+  const cases = {
+    "a url of CSS": ["dot.svg", drawing, ...styled('body { background: url("../../beside/dot.svg"); }')],
+    "an image of HTML": ["dot.svg", drawing, {}, [["src/view.html", "<body>", '<body><img src="../../beside/dot.svg" alt="" />']]],
+    "a new URL": ["dot.svg", drawing, ...scripted('console.log(new URL("../../beside/dot.svg", import.meta.url).href);\n')],
+    "an inline import": ["dot.svg", drawing, ...scripted('import dot from "../../beside/dot.svg?inline";\nconsole.log(dot);\n')],
+    "a glob": ["words.txt", "words", ...scripted('console.log(import.meta.glob("../../beside/*.txt", { eager: true, query: "?raw" }));\n')],
+    "a raw import": ["words.txt", "words", ...scripted('import words from "../../beside/words.txt?raw";\nconsole.log(words);\n')],
+    "an import of a worker": [
+      "more.ts",
+      "export const more = 1;",
+      { "src/worker.ts": 'import { more } from "../../beside/more.ts";\npostMessage(more);\n' },
+      [["src/index.ts", /^/, 'new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });\n']],
+    ],
+  };
+  const inner = prepared("a file of its own", ...styled('body { background: url("./dot.svg"); }'));
+  write(inner, { "src/dot.svg": drawing });
+  const [clean, ...said] = await Promise.all([
+    ran(inner),
+    ...Object.entries(cases).map(([name, [file, text, files, edits]]) => {
+      const folder = prepared(name, files, edits);
+      write(join(folder, "../beside"), { [file]: text });
+      return ran(folder);
+    }),
+  ]);
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.ok(existsSync(join(inner, "package/dot.svg")));
+  for (const [at, name] of Object.keys(cases).entries()) {
+    assert.notEqual(said[at].status, 0, name);
+    assert.match(said[at].stderr, /leads out of the folder of the plugin/, name);
+  }
 });
 
 test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {

@@ -27,6 +27,22 @@ In **Settings › Plugins**, the **Installed** list has a row for each one, with
 
 The blue **Official** mark beside a name says Tisty made it.
 
+## Install other plugins
+
+**Explore plugins**, in **Settings › Plugins**, opens Tisty's directory.
+
+1. Press **Update the directory** to bring the list. It is downloaded only when you press that button.
+2. Search by name, keyword or author, and open one to see what it does and what it asks for.
+3. Press **Install**, look over its permissions and confirm.
+
+The directory shows only Tisty's own until you turn on **Allow community plugins**, in **Settings › Plugins**. It is off by default.
+
+Community plugins are made by other people. The ones in the directory passed an automatic review and are signed, so nobody can change them on the way. They can still have faults: install one only if you trust its author. If you turn that switch off, community plugins stop and do not open until you turn it on.
+
+With the switch on you can also install one that is not in the directory, with **Install from a file…**. Tisty did not review it.
+
+Do you want to make one? Start with the [developer guide](https://github.com/rgment-dev/Tisty/blob/main/docs/plugins/en/index.md).
+
 ## What happens to your things when you turn one off or remove it
 
 Your tasks and documents stay as they are. This is what changes:
@@ -68,7 +84,7 @@ If the new version only stops asking for something, Tisty does not ask you.
 
 ## If one stops
 
-If one of Tisty's plugins stops answering, Tisty turns it off and goes on doing the same without it.
+If a plugin stops answering, Tisty turns it off and goes on working without it.
 
 - Its row says **Stopped** · «It stopped answering and Tisty turned it off.».
 - If you had it in front of you, a notice at the bottom right tells you, for example **Brainsty closed**.
