@@ -1467,6 +1467,101 @@ test("the notices carry every text a library's licence comes in, and nothing tha
   assert.throws(() => noticesOf(bare), /two ships no licence file/);
 });
 
+test("the notices take only a package installed in node_modules, and name the key that is not one", () => {
+  const root = join(scratch, "named keys");
+  const folder = join(root, "plugin");
+  const places = ["../away", "away", "packages/own", "node_modules", "node_modules/@a"];
+  write(folder, Object.fromEntries(places.map((place) => [`${place}/LICENSE`, "MIT"])));
+  const keys = ["node_modules/../../away", "../away", "packages/own", "/away", "C:/away", "node_modules/a\\..\\..\\..\\away", "node_modules/a/../../away", "node_modules/.", "node_modules/@a"];
+  for (const key of keys) {
+    write(folder, { "package-lock.json": JSON.stringify({ packages: { "": {}, [key]: { version: "1.0.0" } } }) });
+    assert.throws(() => noticesOf(folder), { message: `package-lock.json names ${key}, which is not a package in node_modules/` }, key);
+  }
+});
+
+test("the notices read a package nested under another, scoped or not", () => {
+  const packages = { "": {}, "node_modules/a/node_modules/@b/c": { version: "2.0.0" } };
+  const folder = write(join(scratch, "nested"), { "package-lock.json": JSON.stringify({ packages }), "node_modules/a/node_modules/@b/c/LICENSE": "MIT of c" });
+  assert.equal(noticesOf(folder), "@b/c 2.0.0\n\nMIT of c\n");
+});
+
+const lockOf = (key) => JSON.stringify({ packages: { "": {}, [key]: { version: "1.0.0" } } });
+const outOf = (name) => ({ message: `${name} leads out of the folder of the plugin` });
+
+test("the notices follow a linked folder only while it stays in the folder of the plugin", () => {
+  const linked = (name, key, link, held) => {
+    const folder = write(join(scratch, name, "plugin"), { "package-lock.json": lockOf(key) });
+    const away = write(join(scratch, name, "away"), { [held]: "MIT from away" });
+    mkdirSync(dirname(join(folder, link)), { recursive: true });
+    symlinkSync(away, join(folder, link), "junction");
+    return folder;
+  };
+  const cases = [
+    ["linked package", "node_modules/x", "node_modules/x", "LICENSE"],
+    ["linked scope", "node_modules/@s/y", "node_modules/@s", "y/LICENSE"],
+    ["linked modules", "node_modules/x", "node_modules", "x/LICENSE"],
+  ];
+  for (const [name, key, link, held] of cases) assert.throws(() => noticesOf(linked(name, key, link, held)), outOf(key), name);
+  const folder = write(join(scratch, "linked within"), { "package-lock.json": lockOf("node_modules/x"), "vendor/x/LICENSE": "MIT of x" });
+  mkdirSync(join(folder, "node_modules"));
+  symlinkSync(join(folder, "vendor/x"), join(folder, "node_modules/x"), "junction");
+  symlinkSync(join(folder, "vendor"), join(folder, "vendor/x/LICENSES"), "junction");
+  assert.equal(noticesOf(folder), "x 1.0.0\n\nMIT of x\n");
+});
+
+test("the notices read no linked file that leads out of the folder of the plugin", (t) => {
+  const away = join(write(join(scratch, "linked files/away"), { "text.txt": "MIT from away" }), "text.txt");
+  const licence = write(join(scratch, "linked files/licence"), { "package-lock.json": lockOf("node_modules/x"), "node_modules/x/package.json": "{}" });
+  const byHand = write(join(scratch, "linked files/by hand"), { "package-lock.json": JSON.stringify({ packages: { "": {} } }) });
+  try {
+    symlinkSync(away, join(licence, "node_modules/x/LICENSE"), "file");
+    symlinkSync(away, join(byHand, "z-notice.txt"), "file");
+  } catch (error) {
+    if (error.code !== "EPERM") throw error;
+    t.skip("this system lets no file be linked without more rights (EPERM)");
+    return;
+  }
+  assert.throws(() => noticesOf(licence), outOf("node_modules/x/LICENSE"));
+  assert.throws(() => noticesOf(byHand), outOf("z-notice.txt"));
+});
+
+test("the build of the template stops at a link that leads out of the folder of the plugin", () => {
+  const template = join(ROOT, "npm/create-plugin/template");
+  const copied = (name) => {
+    const folder = join(scratch, "built", name, "plugin");
+    for (const one of ["build.mjs", "sdk", "src", "locales", "manifest.json", "LICENSE", "README.md", "package-lock.json", "package.json"]) cpSync(join(template, one), join(folder, one), { recursive: true });
+    return write(folder, { "node_modules/vite/package.json": `{ "type": "module", "exports": "./index.js" }`, "node_modules/vite/index.js": "export const build = async () => {};" });
+  };
+  const built = (folder) => spawnSync(process.execPath, ["build.mjs"], { cwd: folder, encoding: "utf8" });
+  const movedAway = (folder, name) => {
+    const away = join(folder, "../away");
+    cpSync(join(folder, name), away, { recursive: true });
+    rmSync(join(folder, name), { recursive: true });
+    symlinkSync(away, join(folder, name), "junction");
+    return folder;
+  };
+  const plain = copied("untouched");
+  const ran = built(plain);
+  assert.equal(ran.status, 0, ran.stderr);
+  assert.ok(existsSync(join(plain, "package/manifest.json")));
+  assert.ok(!existsSync(join(plain, "package/NOTICES.txt")));
+  for (const name of ["locales", "src/ui"]) {
+    const said = built(movedAway(copied(name.replace("/", " ")), name));
+    assert.notEqual(said.status, 0, name);
+    assert.match(said.stderr, /leads out of the folder of the plugin/, name);
+  }
+  const kit = copied("sdk");
+  symlinkSync(write(join(kit, "../away"), { "look.css": "" }), join(kit, "sdk/more"), "junction");
+  assert.match(built(kit).stderr, /sdk\/more leads out of the folder of the plugin/);
+  const folder = copied("package");
+  const away = write(join(folder, "../away"), { "sentinel.txt": "kept" });
+  symlinkSync(away, join(folder, "package"), "junction");
+  const said = built(folder);
+  assert.notEqual(said.status, 0);
+  assert.match(said.stderr, /leads out of the folder of the plugin/);
+  assert.deepEqual(readdirSync(away), ["sentinel.txt"]);
+});
+
 test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {
   const code = stripTypeScriptTypes(readFileSync(new URL("../npm/create-plugin/template/sdk/keys.ts", import.meta.url), "utf8"));
   const { isComposed, letterOf } = await import(`data:text/javascript,${encodeURIComponent(code)}`);

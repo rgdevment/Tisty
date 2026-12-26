@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { noticesOf } from "./sdk/notices.mjs";
+import { filesIn, inside } from "./sdk/reading.mjs";
 
 const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
@@ -15,6 +16,10 @@ function longNamed(path) {
     return path;
   }
 }
+
+// Vite follows a link in these, and empties what package/ leads to.
+for (const root of ["src", "sdk"]) for (const name of filesIn(join(here, root))) inside(here, `${root}/${name}`);
+if (existsSync(out)) inside(here, "package");
 
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
@@ -52,7 +57,7 @@ const carried = [
 ];
 for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });
-  copyFileSync(join(here, name), join(out, name));
+  copyFileSync(inside(here, name), join(out, name));
 }
 
 const notices = noticesOf(here);

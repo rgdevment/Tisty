@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join, relative } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
@@ -13,6 +13,14 @@ export function real(path) {
   } catch {
     return realpathSync(path);
   }
+}
+
+/// Where something of the folder is, or an error when its name or a link leads out of it.
+export function inside(folder, name) {
+  const at = join(folder, name);
+  const led = relative(real(folder), real(at));
+  if (isAbsolute(name) || isAbsolute(led) || led.split(sep)[0] === "..") throw new Error(`${name} leads out of the folder of the plugin`);
+  return at;
 }
 
 export const filesIn = (root) =>
