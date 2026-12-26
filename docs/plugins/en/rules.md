@@ -47,6 +47,7 @@ Every version goes through an automatic review. In these cases a moderator also 
 | A new one that asks for more permissions or a wider scope | Approves it before it is published |
 | One that comes from another repository or another account | Authorizes the review and approves it |
 | The first one, if whoever opens the pull request does not own the repository | Approves it before it is published |
+| A new one, if whoever opens the pull request neither owns the repository nor proposed the previous version | Authorizes the review and approves it |
 | One stopped by the automatic review | Decides whether it is reviewed again or approves it |
 
 The rest are published automatically once they pass the review.

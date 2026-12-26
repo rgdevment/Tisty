@@ -6,7 +6,7 @@ The review begins when you open the pull request. The state **Community plugin**
 
 | Stage | What happens | When |
 | :-- | :-- | :-- |
-| 1. Authorization | A moderator authorizes the review. It is asked for in the first version, if the repository or the account changes, and after the automatic review stops a version. | When a moderator looks at it |
+| 1. Authorization | A moderator authorizes the review. It is always asked for in the first version and, in the next ones, only in the cases [the rules](rules.md#review) give. | When a moderator looks at it |
 | 2. Build and checks | Tisty builds the plugin from your commit and checks it, without running its tests. | From 1:00 to 7:00, Chile time, one at a time |
 | 3. Approval | A moderator approves the version, if [the rules](rules.md#review) require it. | When a moderator looks at it |
 | 4. Acceptance | The pull request is merged automatically. | Every half hour |
@@ -27,6 +27,7 @@ GitHub shows these texts next to **Community plugin**:
 | :-- | :-- |
 | `a moderator has to let its first version run` | A moderator has to authorize the review. Wait. |
 | `it comes from another repository or account than before` | A moderator has to authorize the change of repository or account. Wait. |
+| `who proposes it is neither the owner of its repository nor who proposed the last one` | A moderator has to authorize the review and then approve the version. Wait. |
 | `it is not what a moderator let run` | The proposed plugin is no longer the one that was authorized. Wait for another authorization or go back to the plugin and the repository that were authorized. |
 | `it is being built and checked` | The plugin is being built and checked. Wait. |
 | `it waits for its turn` | The five oldest open pull requests of each author are reviewed at a time. Close the ones you no longer need. |
@@ -68,7 +69,7 @@ The message is the same for everyone and does not give the reason, because expla
 
 1. Review the plugin, `manifest.json`, `CHANGELOG.md` and the text of the pull request.
 2. Correct what is needed and propose a new version in the same pull request.
-3. Wait for a moderator to authorize the review again. It is also needed if you propose the plugin in another pull request.
+3. Wait for a moderator to authorize the review again. Each new commit needs that authorization, also in another pull request, until a version of the plugin is accepted.
 
 If you find nothing to correct, say so in a comment. A moderator can approve the version as it is.
 

@@ -52,6 +52,7 @@ If the version asks for a new permission, a moderator approves it before it is p
 
 - **If your account changes its name,** the plugin stays in the same folder. In the next version, write the new address in `repository`. A moderator approves that version.
 - **If the plugin moves to another repository or account,** a moderator authorizes and approves that version.
+- **If the version is proposed by someone who neither owns the repository nor proposed the previous one,** a moderator also authorizes and approves it.
 
 ## Withdraw a plugin
 
