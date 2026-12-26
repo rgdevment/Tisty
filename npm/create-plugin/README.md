@@ -10,8 +10,11 @@ npm create tisty-plugin my-plugin
 It asks for the name of the plugin, the author and your GitHub user. It writes
 that folder and nothing else.
 
-If npm does not find it, it is not published yet: the first step of the
+**Next:** follow the
 [guide](https://github.com/rgment-dev/Tisty/blob/main/docs/plugins/en/first-plugin.md)
-runs it from Tisty's repository, and then builds, installs and changes the plugin.
+to build the plugin, install it in Tisty and change it.
+
+If npm does not find the package, it is not published yet. The first step of the
+guide runs it from Tisty's repository instead.
 
 Requires Node.js 22.18 or later. [MIT](LICENSE).

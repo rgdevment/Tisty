@@ -1,10 +1,10 @@
 # Open tasks
 
 A plugin for [Tisty](https://www.tisty.app/) that shows the open tasks waiting
-for you and for your agents, and adds one to review them.
+for you and for your agents, and can create a task to review them.
 
-It reads your tasks and creates one when you ask for it. It sends nothing out and
-includes no libraries.
+It reads your tasks and creates that one only when you ask for it. It sends
+nothing out and includes no libraries.
 
 ## Develop
 
@@ -18,8 +18,8 @@ npm run check    # runs the tests and every check of the directory
 npm run update   # brings the latest sdk/
 ```
 
-To see it in Tisty, open **Settings › Plugins**, turn on **Allow community
-plugins** and install the folder `package/`.
+To see it in Tisty 1.61 or later, open **Settings › Plugins**, turn on **Allow
+community plugins**, press **Install it from its folder** and choose `package/`.
 
 ## Learn more
 
