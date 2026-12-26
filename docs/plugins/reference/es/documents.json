@@ -50,7 +50,7 @@
       "notes": [
         "El cambio se guarda solo si el documento no cambió desde que el plugin obtuvo `print`. Así, el plugin no sobrescribe lo que otro escribió mientras tanto.",
         "Tisty conserva el contenido anterior en el historial del documento.",
-        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de ella.",
+        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de la persona.",
         "El plugin no puede modificar un documento que también está escrito en un archivo fuera de Tisty."
       ],
       "params": {
@@ -75,7 +75,7 @@
       "notes": [
         "No requiere `print`: el texto se agrega aunque el documento haya cambiado desde la última lectura.",
         "Tisty conserva el contenido anterior en el historial del documento.",
-        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de ella."
+        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de la persona."
       ],
       "params": {
         "id": "Identificador del documento, como lo devuelve `docs.list`.",
@@ -291,7 +291,7 @@
         "La llamada debe hacerse hasta un segundo después de un clic o una tecla en la vista del plugin, o mientras se ejecuta uno de sus comandos.",
         "Tisty genera el contenido y muestra los cambios a la persona. El plugin recibe solo el resultado de cada archivo.",
         "Todos los cambios van en una sola pregunta y la persona puede excluir cualquiera. Si uno no se puede escribir, los demás continúan.",
-        "Si se envía un solo archivo y no se puede pedir, la llamada se rechaza con un error. Con varios, el motivo llega en el resultado de cada archivo.",
+        "Si se envía un solo archivo y el cambio no se puede proponer, la llamada se rechaza con un error. Con varios, el motivo llega en el resultado de cada archivo.",
         "Un cambio que la persona rechazó no se vuelve a preguntar. Después de tres rechazos seguidos, no se pregunta nada hasta que Tisty se abra otra vez. En ambos casos, el resultado es `declined`."
       ],
       "params": {
@@ -312,7 +312,7 @@
       "notes": [
         "Cada archivo se resuelve de una de tres formas: pasar su contenido al documento, restaurar una copia anterior o dejarlo como está.",
         "La pregunta, los rechazos y los resultados funcionan igual que en `linked.propose`, y también se requiere un clic, una tecla o un comando de la persona.",
-        "Con `neither` no se muestra ninguna pregunta.",
+        "Con `keep: \"neither\"` no se muestra ninguna pregunta.",
         "Para volver a escribir el documento sobre el archivo, usa `linked.propose`."
       ],
       "params": {

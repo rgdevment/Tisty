@@ -4,7 +4,7 @@
 
 1. Aumenta el número de versión en `manifest.json` y en `package.json`.
 2. [Describe los cambios](#describir-los-cambios) en `CHANGELOG.md`.
-3. Guarda los cambios en `main`, espera a que *Check* termine bien y crea la etiqueta.
+3. Haz commit de los cambios en `main`, súbelos con `git push`, espera a que *Check* termine bien y crea la etiqueta, como en [Prepara tu plugin](preparar.md#paso-4-crea-la-versión).
 4. En tu copia de Tisty, crea una rama desde la última versión de `main`:
 
    ```sh
@@ -12,8 +12,16 @@
    git switch --no-track -c chore/<id>-1.1.0 upstream/main
    ```
 
-5. Actualiza `manifest.json` y `source.json` en la carpeta del plugin.
-6. Abre un pull request con el título `chore(plugins): update <id> to 1.1.0`. En **Evidence**, muestra lo que cambió.
+5. En `community-plugins/<cuenta>/<id>/`, copia el nuevo `manifest.json` y escribe el nuevo commit en `source.json`.
+6. Haz commit y sube la rama:
+
+   ```sh
+   git add community-plugins
+   git commit -m "chore(plugins): update <id> to 1.1.0"
+   git push -u origin chore/<id>-1.1.0
+   ```
+
+7. Abre el pull request como en [Propón tu plugin](proponer.md#paso-4-abre-el-pull-request), con el mismo título del commit. En **Evidence**, muestra lo que cambió.
 
 Una versión publicada no se puede modificar. Para corregir algo, publica otra.
 
@@ -34,7 +42,7 @@ Incluye siempre:
 - Cada sitio nuevo al que se conecta.
 - Cada función que cambia o desaparece.
 
-Todo lo que el plugin hace de otra manera debe estar en esta sección.
+Todo cambio de comportamiento debe estar en esta sección.
 
 ## Permisos nuevos
 

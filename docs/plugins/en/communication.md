@@ -39,7 +39,7 @@ onCommands({
 });
 ```
 
-The function receives the item the command was run on: `doc`, `task`, `folder`, `list` or `view`. If the command was run from elsewhere, that value is missing.
+The function receives the item the command was run on: `doc`, `task`, `folder`, `list` or `view`. From the action palette, only `doc` arrives, if the person was reading a document.
 
 ## Respond to an event
 
@@ -68,8 +68,8 @@ If the work takes longer, respond first and continue afterwards. `oneAtATime`, i
 
 Some calls, such as `linked.propose` or `processes.run`, open a Tisty window for the person to decide. The reference says so in each one.
 
-- Make the call after a click or a key in the view, within the next second. Almost all of them can also be made while a command of the plugin is running: the reference says so. At any other time, Tisty refuses it with `denied`.
-- If the person does not accept, the call answers `declined`. It is not an error. `permissions.ask` answers with what is still missing.
+- Make the call within one second of a click or a key in the view. Most of them are also accepted while a command of the plugin is running: the reference says so. In any other case, Tisty refuses it with `denied`.
+- If the person does not accept, the call answers `declined`. It is not an error. The exception is `permissions.ask`, which returns the permissions that are still not authorized.
 - If the person declines a change to a file, a change to their agents or a script, Tisty does not ask about that same one again. After three in a row, it answers `declined` without asking until Tisty restarts.
 
 ## Handle an error

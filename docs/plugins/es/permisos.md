@@ -45,10 +45,10 @@ Si una versión nueva pide otro permiso, el plugin queda en pausa hasta que la p
 | :-- | :-- | :-- |
 | **Mínimo** | Leer tareas y documentos, o agregar partes a la interfaz | `tasks.read`, `docs.read`, `ui.views` |
 | **Medio** | Crear o modificar contenido, o copiar y guardar archivos | `tasks.write`, `docs.write`, `ui.save` |
-| **Riesgoso** | Conectarse a internet o acceder a contenido reservado | `network.fetch`, `docs.private`, `ui.capture` |
+| **Riesgoso** | Conectarse a internet, leer documentos reservados o recibir la captura rápida | `network.fetch`, `docs.private`, `ui.capture` |
 | **Crítico** | Acceder a archivos fuera de Tisty, modificar los agentes o ejecutar programas | `linked.read`, `agents.write`, `processes.run` |
 
-Los permisos riesgosos y críticos requieren la aprobación de un moderador para publicar el plugin en el directorio. Si se instala desde una carpeta o un `.zip`, la persona los acepta uno por uno.
+Para publicar en el directorio, un moderador aprueba la primera versión que pide un permiso riesgoso y todas las que piden uno crítico. Las [reglas](reglas.md#revisión) indican los demás casos. Si el plugin se instala desde una carpeta o un `.zip`, la persona los acepta uno por uno.
 
 ## Limitar el alcance
 
@@ -62,7 +62,7 @@ Algunos permisos llevan un campo que define su alcance. En unos es opcional y en
 | `event` | Un tipo de cambio: `tasks`, `docs`, `links` o `sync` | `events.hear` | Sí |
 | `kind` | Un tipo de documento | `docs.private`, `ui.sheets`, `ui.sheets-others` | Sí |
 
-En `list` y `folder` propones un nombre, y la persona elige la lista o la carpeta real. Un alcance menor da más confianza a quien instala el plugin.
+En `list` y `folder` se escribe un nombre propuesto, como `"folder": "Recetas"`, y la persona elige la lista o la carpeta real. Un alcance menor da más confianza a quien instala el plugin.
 
 Para usar dos alcances del mismo permiso, declara el permiso dos veces. Por ejemplo, `events.hear` con `"event": "tasks"` y otra vez con `"event": "docs"`.
 

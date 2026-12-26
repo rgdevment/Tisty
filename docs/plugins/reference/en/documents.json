@@ -291,7 +291,7 @@
         "The call must be made within one second of a click or key press in the plugin's view, or while one of its commands is running.",
         "Tisty generates the content and shows the changes to the person. The plugin receives only the result for each file.",
         "All changes go in a single question, and the person can exclude any of them. If one cannot be written, the rest continue.",
-        "If a single file is sent and it cannot be asked for, the call is refused with an error. With several, the reason is given in the result for each file.",
+        "If a single file is sent and the change cannot be proposed, the call is refused with an error. With several, the reason is given in the result for each file.",
         "A change the person refused is not asked for again. After three refusals in a row, nothing is asked until Tisty is opened again. In both cases, the result is `declined`."
       ],
       "params": {
@@ -312,7 +312,7 @@
       "notes": [
         "Each file is resolved in one of three ways: bring its content into the document, restore an earlier copy or leave it as it is.",
         "The question, the refusals and the results work as in `linked.propose`, and a click, a key press or a command of the person is also required.",
-        "With `neither`, no question is shown.",
+        "With `keep: \"neither\"`, no question is shown.",
         "To write the document over the file again, use `linked.propose`."
       ],
       "params": {

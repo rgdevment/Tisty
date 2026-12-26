@@ -11,7 +11,7 @@ Los textos de un plugin están en dos lugares:
 
 ## Textos del manifiesto
 
-Los textos de `manifest.json` van en inglés. En `locales/` hay un archivo por idioma, con las traducciones:
+Los textos de `manifest.json` van en inglés. En `locales/` hay un archivo por idioma (`en.json`, `es.json` y `fr.json`), con las traducciones:
 
 ```json
 {

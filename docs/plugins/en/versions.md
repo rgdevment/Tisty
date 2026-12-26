@@ -4,7 +4,7 @@
 
 1. Raise the version number in `manifest.json` and in `package.json`.
 2. [Describe the changes](#describe-the-changes) in `CHANGELOG.md`.
-3. Commit the changes to `main`, wait for *Check* to end well and create the tag.
+3. Commit the changes to `main`, push them, wait for *Check* to end well and create the tag, as in [Prepare your plugin](prepare.md#step-4-create-the-version).
 4. In your copy of Tisty, create a branch from the latest `main`:
 
    ```sh
@@ -12,8 +12,16 @@
    git switch --no-track -c chore/<id>-1.1.0 upstream/main
    ```
 
-5. Update `manifest.json` and `source.json` in the folder of the plugin.
-6. Open a pull request with the title `chore(plugins): update <id> to 1.1.0`. Under **Evidence**, show what changed.
+5. In `community-plugins/<account>/<id>/`, copy the new `manifest.json` and write the new commit in `source.json`.
+6. Commit and push the branch:
+
+   ```sh
+   git add community-plugins
+   git commit -m "chore(plugins): update <id> to 1.1.0"
+   git push -u origin chore/<id>-1.1.0
+   ```
+
+7. Open the pull request as in [Propose your plugin](propose.md#step-4-open-the-pull-request), with the same title as the commit. Under **Evidence**, show what changed.
 
 A published version cannot be changed. To correct something, publish another.
 
@@ -34,7 +42,7 @@ Always include:
 - Each new site it connects to.
 - Each feature that changes or disappears.
 
-Everything the plugin does in a different way must be in this section.
+Every change in behaviour must be in this section.
 
 ## New permissions
 

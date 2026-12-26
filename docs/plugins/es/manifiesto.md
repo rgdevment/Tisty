@@ -1,6 +1,6 @@
 # Manifiesto
 
-`manifest.json` describe el plugin: quién lo hace, qué agrega a Tisty y qué permisos pide. Tisty lo lee sin ejecutar el código del plugin y rechaza un campo que no conoce.
+`manifest.json` describe el plugin: quién lo hace, qué agrega a Tisty y qué permisos pide. Tisty lo lee sin ejecutar el código del plugin y rechaza el manifiesto si tiene un campo que no conoce.
 
 ## Ejemplo
 
@@ -51,7 +51,7 @@
 | `categories` | `string[]` | Una o dos [categorías](#categorías). El directorio las exige. |
 | `keywords` | `string[]` | Palabras para la búsqueda. Máximo 8, de hasta 30 caracteres. |
 | `about` | `string` | Descripción ampliada, en texto sin formato. Máximo 1000 caracteres. |
-| `awake` | `boolean` | Mantiene `index` siempre abierto. |
+| `awake` | `boolean` | Mantiene siempre activo `index`, el [código en segundo plano](como-funciona.md). |
 | `bundles` | `object[]` | [Librerías](librerias.md) incluidas en el plugin. |
 | `uses` | `string[]` | Librerías que presta Tisty. Hoy es `mermaid@13`, solo para un plugin que dibuja los bloques `mermaid`. |
 | `linked` | `string[]` | Archivos fuera de Tisty que el plugin puede pedir, como `{home}/.claude/skills/**`. |
@@ -82,8 +82,8 @@ Cada elemento tiene un identificador (`id`) y un título (`title`), salvo que la
 | `icon` | [Icono](#iconos) de la entrada en la barra lateral. |
 | `entry` | Archivo HTML de la vista. |
 | `header` | Quién dibuja el encabezado: `tisty` (por defecto) u `own`, el plugin. |
-| `ahead` | Hasta 3 lecturas que Tisty adelanta mientras la vista se abre. |
-| `opening` | Qué se ve mientras la vista se abre: `tisty` (por defecto), `own` o `until-asked`. |
+| `ahead` | Hasta 3 llamadas de lectura que Tisty hace por adelantado mientras la vista se abre. |
+| `opening` | Qué se ve mientras la vista se abre: `tisty` (por defecto), la espera de Tisty; `own`, lo que dibuja la vista; `until-asked`, la espera de Tisty hasta que la vista hace todas las llamadas de `ahead`. |
 
 ### commands
 

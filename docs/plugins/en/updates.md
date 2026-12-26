@@ -11,7 +11,7 @@ The manifest states two versions:
 | `api` | The version of the API the plugin was written for |
 | `tisty` | The first version of Tisty it works in, such as `>=1.61.0` |
 
-Within the same major version, no call is removed or restricted. What will no longer exist in the next one is announced first: `npm run check` points it out and says what to use instead.
+Within the same major version, no call is removed or restricted. Anything to be removed in the next one is announced first: `npm run check` points it out and says what to use instead.
 
 ## Update the SDK
 

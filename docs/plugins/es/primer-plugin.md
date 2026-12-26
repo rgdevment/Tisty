@@ -17,20 +17,18 @@ Esta guía parte de una plantilla que muestra tus tareas abiertas. Al terminar, 
 Ejecuta estos comandos en la carpeta de tus proyectos:
 
 ```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/rgment-dev/Tisty tisty
-git -C tisty sparse-checkout set npm/create-plugin
-node tisty/npm/create-plugin/create.mjs mi-plugin
+git clone --depth 1 --filter=blob:none --sparse https://github.com/rgment-dev/Tisty tisty-creator
+git -C tisty-creator sparse-checkout set npm/create-plugin
+node tisty-creator/npm/create-plugin/create.mjs mi-plugin
 ```
 
-Los dos primeros descargan el asistente que crea plugins. El tercero lo ejecuta.
-
-El asistente pide el nombre del plugin, el autor y tu usuario de GitHub. El proyecto queda en la carpeta `mi-plugin`, y ese nombre es el identificador del plugin.
+Los dos primeros descargan el creador de plugins en la carpeta `tisty-creator`. El tercero lo ejecuta: pide el nombre que se muestra, el autor y tu usuario de GitHub, y deja el proyecto en `mi-plugin`. El nombre de esa carpeta es el identificador del plugin.
 
 ## Paso 2: Compila el plugin
 
 ```sh
 cd mi-plugin
-git init
+git init -b main
 npm install
 npm run build
 ```
@@ -56,7 +54,7 @@ El plugin agrega dos cosas:
 
 La página muestra el total de tareas abiertas. Este cambio agrega cuántas están vencidas: «3 tareas abiertas · 1 vencida».
 
-Los textos están en `src/words/`, con un archivo por idioma. Agrega el nuevo debajo de `count` en cada uno:
+Los textos están en `src/words/`, con un archivo por idioma. En cada archivo, agrega el texto `late` debajo de `count`:
 
 ```ts
 // src/words/en.ts
@@ -99,7 +97,7 @@ npm run check
 
 Este comando compila el plugin, ejecuta las pruebas y comprueba los permisos y el aislamiento. Si encuentra un problema, indica cuál es. Si todo está bien, termina con `ok all that was checked passes`.
 
-Para ver el cambio en Tisty, elimina el plugin en **Configuración › Complementos** y vuelve a instalar la carpeta `package`. Al eliminarlo se borran sus datos, pero no tus tareas ni tus documentos.
+Para ver el cambio en Tisty, elimina el plugin en **Configuración › Complementos** y vuelve a instalar la carpeta `package`. La página **Tareas abiertas** indica cuántas están vencidas, si hay alguna. Al eliminarlo se borran sus datos, pero no tus tareas ni tus documentos.
 
 ## Errores comunes
 
