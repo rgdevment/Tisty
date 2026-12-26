@@ -7,10 +7,15 @@ La revisión comienza cuando abres el pull request. El estado **Community plugin
 | Etapa | Qué ocurre | Cuándo |
 | :-- | :-- | :-- |
 | 1. Autorización | Un moderador autoriza la revisión. Solo se aplica a la primera versión, o si cambia el repositorio o la cuenta. | Cuando un moderador lo revisa |
-| 2. Compilación y pruebas | Tisty compila el plugin desde tu commit y lo revisa. | De 1:00 a 7:00, hora de Chile, de uno en uno |
+| 2. Compilación y revisión | Tisty compila el plugin desde tu commit y lo revisa, sin ejecutar sus pruebas. | De 1:00 a 7:00, hora de Chile, de uno en uno |
 | 3. Aprobación | Un moderador aprueba la versión, si [las reglas](reglas.md#revisión) lo exigen. | Cuando un moderador lo revisa |
 | 4. Aceptación | El pull request se integra automáticamente. | Cada media hora |
 | 5. Publicación | Tisty compila el plugin otra vez, lo firma y lo agrega al directorio. | Cada hora |
+
+Cada autorización o aprobación tiene su alcance:
+
+- **Autorización:** permite agregar más commits, mientras sean del mismo plugin y del mismo repositorio.
+- **Aprobación:** vale para un solo commit. Si subes otro, hace falta una nueva.
 
 El plugin aparece en Tisty cuando la persona actualiza el directorio.
 
@@ -21,6 +26,8 @@ GitHub muestra estos textos en inglés, junto a **Community plugin**:
 | Estado | Qué significa y qué hacer |
 | :-- | :-- |
 | `a moderator has to let its first version run` | Un moderador debe autorizar la revisión. Espera. |
+| `it comes from another repository or account than before` | Un moderador debe autorizar el cambio de repositorio o de cuenta. Espera. |
+| `it is not what a moderator let run` | El plugin propuesto ya no es el que se autorizó. Espera otra autorización o vuelve al anterior. |
 | `it is being built and checked` | El plugin se está compilando y revisando. Espera. |
 | `it waits for its turn` | De cada autor se revisan los cinco plugins más antiguos. Cierra los que ya no propones. |
 | `its description has to show it` | Faltan imágenes. Agrega imágenes o un video en **Evidence**. |
@@ -59,7 +66,7 @@ El pull request recibe este comentario:
 
 El mensaje es igual para todos y no indica el motivo, porque explicarlo ayudaría a evadir la revisión. No es una acusación, y una persona revisa cada caso.
 
-1. Comprueba que el plugin, el manifiesto, el README, `CHANGELOG.md` y el texto del pull request digan lo mismo que hace el código.
+1. Revisa el plugin, `manifest.json`, `CHANGELOG.md` y el texto del pull request.
 2. Corrige lo necesario y propón una versión nueva en el mismo pull request.
 3. Espera a que un moderador autorice otra vez la revisión.
 

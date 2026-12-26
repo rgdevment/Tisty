@@ -81,7 +81,7 @@ También puedes usar otra librería de interfaz. Consulta antes [Librerías](lib
 
 - Los formularios (`<form>`) no se envían. Usa un botón con `type="button"`.
 - Los scripts dentro del HTML no se ejecutan. Usa archivos aparte.
-- En una vista con `"header": "own"`, los 44 píxeles superiores mueven la ventana. No coloques botones ahí.
+- En una vista con `"header": "own"`, los 44 píxeles superiores mueven la ventana. No coloques botones ahí y deja libre el extremo derecho, donde Tisty indica qué plugin muestra la vista.
 - En un bloque, agrega `:root[data-pointed]` junto a `:hover`. El bloque puede aparecer bajo un puntero que no se ha movido.
 
 ## Estados de la interfaz

@@ -7,10 +7,15 @@ The review begins when you open the pull request. The state **Community plugin**
 | Stage | What happens | When |
 | :-- | :-- | :-- |
 | 1. Authorization | A moderator authorizes the review. It applies only to the first version, or if the repository or the account changes. | When a moderator looks at it |
-| 2. Build and checks | Tisty builds the plugin from your commit and checks it. | From 1:00 to 7:00, Chile time, one at a time |
+| 2. Build and checks | Tisty builds the plugin from your commit and checks it, without running its tests. | From 1:00 to 7:00, Chile time, one at a time |
 | 3. Approval | A moderator approves the version, if [the rules](rules.md#review) require it. | When a moderator looks at it |
 | 4. Acceptance | The pull request is merged automatically. | Every half hour |
 | 5. Publication | Tisty builds the plugin again, signs it and adds it to the directory. | Every hour |
+
+Each authorization or approval has its scope:
+
+- **Authorization:** it lets you add more commits, as long as they are of the same plugin and from the same repository.
+- **Approval:** it is valid for a single commit. If you push another one, it needs a new approval.
 
 The plugin appears in Tisty when the person updates the directory.
 
@@ -21,6 +26,8 @@ GitHub shows these texts next to **Community plugin**:
 | State | What it means and what to do |
 | :-- | :-- |
 | `a moderator has to let its first version run` | A moderator has to authorize the review. Wait. |
+| `it comes from another repository or account than before` | A moderator has to authorize the change of repository or account. Wait. |
+| `it is not what a moderator let run` | The proposed plugin is no longer the one that was authorized. Wait for another authorization or go back to the previous one. |
 | `it is being built and checked` | The plugin is being built and checked. Wait. |
 | `it waits for its turn` | The five oldest plugins of each author are looked at. Close the ones you no longer propose. |
 | `its description has to show it` | Images are missing. Add images or a video under **Evidence**. |
@@ -59,7 +66,7 @@ The pull request gets this comment:
 
 The message is the same for everyone and does not give the reason, because explaining it would help to evade the review. It is not an accusation, and a person looks at each case.
 
-1. Check that the plugin, the manifest, the README, `CHANGELOG.md` and the text of the pull request all say what the code does.
+1. Review the plugin, `manifest.json`, `CHANGELOG.md` and the text of the pull request.
 2. Correct what is needed and propose a new version in the same pull request.
 3. Wait for a moderator to authorize the review again.
 

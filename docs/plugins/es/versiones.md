@@ -42,7 +42,7 @@ Si la versión pide un permiso nuevo, un moderador la aprueba antes de publicarl
 
 ## Cambiar de cuenta o de repositorio
 
-- **Si tu cuenta cambia de nombre,** el plugin sigue en la misma carpeta. En la siguiente versión, escribe la dirección nueva en `repository`.
+- **Si tu cuenta cambia de nombre,** el plugin sigue en la misma carpeta. En la siguiente versión, escribe la dirección nueva en `repository`. Un moderador aprueba esa versión.
 - **Si el plugin pasa a otro repositorio o a otra cuenta,** un moderador autoriza y aprueba esa versión.
 
 ## Retirar un plugin

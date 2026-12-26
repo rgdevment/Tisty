@@ -81,7 +81,7 @@ You can also use another interface library. See [Libraries](libraries.md) first.
 
 - Forms (`<form>`) are not submitted. Use a button with `type="button"`.
 - Scripts inside the HTML do not run. Use separate files.
-- In a view with `"header": "own"`, the top 44 pixels move the window. Do not place buttons there.
+- In a view with `"header": "own"`, the top 44 pixels move the window. Do not place buttons there, and leave the right end free, where Tisty says which plugin shows the view.
 - In a block, add `:root[data-pointed]` next to `:hover`. The block may appear under a pointer that has not moved.
 
 ## States of the interface

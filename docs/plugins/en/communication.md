@@ -64,6 +64,14 @@ Register these functions at the start, before waiting for anything, because Tist
 
 If the work takes longer, respond first and continue afterwards. `oneAtATime`, in `sdk/line.ts`, stops the same work from running several times in parallel.
 
+## Ask the person to confirm
+
+Some calls, such as `linked.propose` or `processes.run`, open a Tisty window for the person to decide. The reference says so in each one.
+
+- Make the call after a click or a key in the view, within the next second. Almost all of them can also be made while a command of the plugin is running: the reference says so. At any other time, Tisty refuses it with `denied`.
+- If the person does not accept, the call answers `declined`. It is not an error. `permissions.ask` answers with what is still missing.
+- If the person declines a change to a file, a change to their agents or a script, Tisty does not ask about that same one again. After three in a row, it answers `declined` without asking until Tisty restarts.
+
 ## Handle an error
 
 When Tisty refuses a call, `call` throws a `Refused` error. Its property `why` gives the reason:
@@ -79,7 +87,6 @@ try {
 
 - `saidOf` returns the text Tisty shows for that reason, in the person's language.
 - `unminded` ignores the error of a call. Use it only when nothing is lost.
-- If the person declines an action in a confirmation dialog, it is not an error. The call answers `declined`.
 
 Always decide with `why`. The text of the error may change with the language or the version. The full list is in [Errors and limits](errors.md).
 

@@ -64,6 +64,14 @@ Registra estas funciones al inicio, antes de cualquier espera, porque Tisty env�
 
 Si el trabajo toma más tiempo, responde primero y continúa después. `oneAtATime`, en `sdk/line.ts`, evita que una misma tarea se ejecute varias veces en paralelo.
 
+## Pedir confirmación a la persona
+
+Algunas llamadas, como `linked.propose` o `processes.run`, abren una ventana de Tisty para que la persona decida. La referencia lo indica en cada una.
+
+- Haz la llamada después de un clic o una tecla en la vista, dentro del segundo siguiente. Casi todas se pueden hacer también mientras se ejecuta un comando del plugin: la referencia lo indica. En otro momento, Tisty la rechaza con `denied`.
+- Si la persona no acepta, la llamada responde `declined`. No es un error. `permissions.ask` responde con lo que todavía falta.
+- Si la persona rechaza un cambio en un archivo, un cambio en sus agentes o un script, Tisty no vuelve a preguntar por ese mismo. Después de tres rechazos seguidos, responde `declined` sin preguntar hasta que se reinicie Tisty.
+
 ## Manejar un error
 
 Cuando Tisty rechaza una llamada, `call` lanza un error `Refused`. La propiedad `why` indica el motivo:
@@ -79,7 +87,6 @@ try {
 
 - `saidOf` devuelve el texto que Tisty muestra para ese motivo, en el idioma de la persona.
 - `unminded` ignora el error de una llamada. Úsalo solo cuando no se pierde nada.
-- Si la persona rechaza una acción en una ventana de confirmación, no es un error. La llamada responde `declined`.
 
 Decide siempre con `why`. El texto del error puede cambiar según el idioma o la versión. La lista completa está en [Errores y límites](errores.md).
 
