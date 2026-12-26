@@ -105,10 +105,10 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | A moderator has to let it run again | Wait for the label |
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
-| Nothing, after an hour | See whether you have five older plugins open |
+| It waits for its turn, after an hour | See whether you have five older plugins open |
 
-Of each author, only the five oldest plugins open are looked at. A sixth shows no
-state until one of them goes in or is closed, so close what you no longer propose.
+Of each author, only the five oldest plugins open are looked at. A sixth waits for
+its turn until one of them goes in or is closed, so close what you no longer propose.
 
 [tisty-plugins](https://github.com/rgment-dev/tisty-plugins) builds the plugin
 from that commit and checks it, without running its tests. Its code never runs in
@@ -175,7 +175,7 @@ It stops being offered, and is not removed from the computers that have it.
 checks one out.
 
 Nothing of it runs until the repository has a variable `COMMUNITY_PLUGINS` with
-the value `on`.
+the value `on`, except `announce` and `label`, which run on every pull request.
 
 - `look <number>` says whether it is written as it has to be, as it is opened.
 - `let <number> <commit> <account>` says which plugin the label `plugin: run` was
