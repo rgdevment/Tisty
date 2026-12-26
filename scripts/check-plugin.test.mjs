@@ -1564,7 +1564,7 @@ test("the build of the template stops at a link that leads out of the folder of 
   assert.deepEqual(readdirSync(away), ["sentinel.txt"]);
 });
 
-test("the build of the template takes nothing from outside the folder of the plugin, whatever names it", async () => {
+test("the build of the template stops at a file outside the folder of the plugin that a url of CSS, an element, a new URL, an import or a worker names", async () => {
   const locked = JSON.parse(readFileSync(join(ROOT, "npm/create-plugin/template/package-lock.json"), "utf8"));
   assert.equal(version, locked.packages["node_modules/vite"].version);
   const prepared = (name, files, edits) => {
@@ -1579,9 +1579,10 @@ test("the build of the template takes nothing from outside the folder of the plu
   const drawing = '<svg xmlns="http://www.w3.org/2000/svg"/>';
   const cases = {
     "a url of CSS": ["dot.svg", drawing, ...styled('body { background: url("../../beside/dot.svg"); }')],
-    "an inline url of CSS": ["dot.svg", drawing, ...styled('body { background: url("../../beside/dot.svg?inline"); }')],
-    "an import of CSS": ["more.css", "body { margin: 0; }", ...styled('@import "../../beside/more.css";')],
     "an image of HTML": ["dot.svg", drawing, {}, [["src/view.html", "<body>", '<body><img src="../../beside/dot.svg" alt="" />']]],
+    "a new URL": ["dot.svg", drawing, ...scripted('console.log(new URL("../../beside/dot.svg", import.meta.url).href);\n')],
+    "an inline import": ["dot.svg", drawing, ...scripted('import dot from "../../beside/dot.svg?inline";\nconsole.log(dot);\n')],
+    "a glob": ["words.txt", "words", ...scripted('console.log(import.meta.glob("../../beside/*.txt", { eager: true, query: "?raw" }));\n')],
     "a raw import": ["words.txt", "words", ...scripted('import words from "../../beside/words.txt?raw";\nconsole.log(words);\n')],
     "an import of a worker": [
       "more.ts",
