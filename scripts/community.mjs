@@ -40,7 +40,7 @@ const ASKED = new Map([
   ["proposer", "who proposes it is neither the owner of its repository nor who proposed the last one"],
   ["risk", "an automatic check stopped it"],
 ]);
-const SETTLED_BY_SIGNING = new Set(["permission", "new-permission", "risk"]);
+const SETTLED_BY_SIGNING = new Set(["permission", "new-permission"]);
 // What a moderator puts on the pull request of a first version, so that its checks may start.
 export const MAY_RUN = "plugin: run";
 // Only to sort the list of pull requests: nothing here is decided by them.
@@ -258,8 +258,8 @@ export function decided({ now, before, ours, print, result, today, withdrawn, mo
   if (isWithdrawn(now.manifest, withdrawn)) return stop("that version was withdrawn: a change needs a new one");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
+  if (isStopped(result) && !approved) return { ...stop("An automatic check stopped this version: a comment here says what to do"), isStopped: true };
   const isTistys = official && author === TISTY_ACCOUNT;
-  if (isStopped(result) && !isTistys && !approved) return { ...stop("An automatic check stopped this version: a comment here says what to do"), isStopped: true };
   const why = whyAPerson({ now, before, ours, result, author, isTistys, lastBy });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();

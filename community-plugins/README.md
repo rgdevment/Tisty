@@ -220,8 +220,9 @@ What it holds to:
   the label holds only for the commit it was put on, in an update too, and
   `tisty-plugins` starts no other. A moderator can also approve the one stopped.
 - What Tisty's account itself proposes under one of its kept ids goes through
-  all of this too. Only its permissions and the risks a check finds wait here for
-  no moderator: they are settled when `tisty-plugins` signs it.
+  all of this too, and an automatic check stops it as any other. Only its
+  permissions wait here for no moderator: they are settled when `tisty-plugins`
+  signs it.
 - Who proposed the last version is whoever opened the pull request that left its
   folder on `main` as it is, by the number of their account. When GitHub does not
   say, a moderator approves.

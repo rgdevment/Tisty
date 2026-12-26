@@ -1006,11 +1006,10 @@ for (const [name, moderator, said] of [
   });
 }
 
-test("of the reasons of a result, those about permissions and risks are settled at the signature when Tisty's account proposes it", () => {
+test("of the reasons of a result, only those about permissions are settled at the signature when Tisty's account proposes it", () => {
   const did = (moderator) => rounded(critical({ result: { class: "critical", moderator } }), KEPT);
   assert.equal(did(["permission", "new-permission"]).merged.length, 1);
-  assert.equal(did(["permission", "risk"]).merged.length, 1);
-  assert.match(did(["risk", "mood"]).said, /its result asks for one/);
+  assert.match(did(["permission", "mood"]).said, /its result asks for one/);
   assert.match(did(undefined).said, /does not say whether it needs one/);
 });
 
@@ -1054,6 +1053,41 @@ test("a version an automatic check stopped says what to do in a comment, once, a
   const update = stopped({ main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), comments: [] });
   assert.equal(update.posted[0].body, stoppedAt(HEAD).body);
   assert.equal(stopped({ reviews: [review(MODERATOR, "APPROVED")] }).merged.length, 1);
+});
+
+const STOPS = { class: "critical", moderator: ["permission", "risk"] };
+
+test("a version of Tisty's own an automatic check stopped stays out as any other, and its author's approval counts for nothing", () => {
+  for (const world of [critical({ result: STOPS }), critical({ main: had(), result: { ...STOPS, owner: "same" } })]) {
+    for (const reviews of [[], [review(TISTY_ACCOUNT, "APPROVED")]]) {
+      const did = rounded({ ...world, reviews, moderators: [{ id: MODERATOR }, { id: TISTY_ACCOUNT }] }, KEPT);
+      assert.deepEqual([did.merged, did.ok], [[], true]);
+      assert.deepEqual(did.posted, [
+        { path: "repos/rgment-dev/Tisty/issues/9/comments", body: stoppedAt(HEAD).body },
+        { path: `repos/rgment-dev/Tisty/statuses/${HEAD}`, state: "failure", context: "Community plugin", description: "An automatic check stopped this version: a comment here says what to do" },
+      ]);
+    }
+  }
+});
+
+test("a higher version of Tisty's own goes in after a stop once the label is put on it again and nothing stops it", () => {
+  const moderators = [{ id: TISTY_ACCOUNT }];
+  const events = [labeled(TISTY_ACCOUNT)];
+  const permissions = [{ id: "processes.run" }];
+  const head = folder(manifestOf({ version: "1.2.0", permissions }), sourceOf({ accountId: TISTY_ACCOUNT }));
+  const before = [allowed({ accountId: TISTY_ACCOUNT, at: COMMIT }), stoppedAt(COMMIT)];
+  for (const main of [{}, had()]) {
+    const world = critical({ head, main, moderators, events });
+    const pushed = rounded({ ...world, comments: before, result: null }, KEPT);
+    assert.deepEqual([pushed.merged, pushed.state, pushed.said], [[], "pending", "a moderator has to let it run again"]);
+    const hub = github(world);
+    assert.equal(letRun(hub, { number: 9, head: HEAD, who: TISTY_ACCOUNT }, KEPT).ok, true);
+    const comments = [...before, { user: { id: BOT }, body: hub.did.posted[0].body }];
+    assert.equal(rounded({ ...world, comments, result: null }, KEPT).said, "it is being built and checked");
+    const passed = { version: "1.2.0", class: "critical", owner: main["manifest.json"] ? "same" : "new", moderator: ["permission"] };
+    const did = rounded({ ...world, comments, result: passed }, KEPT);
+    assert.deepEqual([did.merged.length, did.state], [1, "success"]);
+  }
 });
 
 test("an update from another repository or account waits for the label before anything of it runs, as a first version", () => {
