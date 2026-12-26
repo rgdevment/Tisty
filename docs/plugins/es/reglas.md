@@ -45,6 +45,9 @@ Todas las versiones pasan por una revisión automática. En estos casos también
 | La primera, si pide un permiso riesgoso o crítico | La aprueba antes de publicarla |
 | Una nueva que pide un permiso crítico | La aprueba antes de publicarla |
 | Una nueva que pide más permisos o más alcance | La aprueba antes de publicarla |
+| Una que viene de otro repositorio o de otra cuenta | Autoriza la revisión y la aprueba |
+| La primera que propone alguien que no es dueño del repositorio | La aprueba antes de publicarla |
+| Una que detuvo la revisión automática | Decide si se revisa otra vez o si la aprueba |
 
 Las demás se publican automáticamente al pasar la revisión.
 

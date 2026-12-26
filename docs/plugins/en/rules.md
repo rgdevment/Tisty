@@ -45,6 +45,9 @@ Every version goes through an automatic review. In these cases a moderator also 
 | The first, if it asks for a risky or critical permission | Approves it before it is published |
 | A new one that asks for a critical permission | Approves it before it is published |
 | A new one that asks for more permissions or more reach | Approves it before it is published |
+| One that comes from another repository or another account | Authorizes the review and approves it |
+| The first one proposed by someone who does not own the repository | Approves it before it is published |
+| One stopped by the automatic review | Decides whether it is reviewed again or approves it |
 
 The rest are published automatically once they pass the review.
 
