@@ -59,7 +59,7 @@ El autor responde por el plugin y por los datos que maneja. Pasar la revisión n
 
 - **Por solicitud del autor:** se retira en un máximo de 7 días.
 - **Por un reporte:** Tisty avisa al autor, que tiene 7 días para responder. Si hay riesgo para alguien, se retira de inmediato.
-- **Por seguridad o por no cumplir las reglas:** además, cada equipo que tiene el plugin lo pone en pausa la próxima vez que actualiza el directorio. Cada persona decide si lo vuelve a activar.
+- **Por seguridad o por no cumplir las reglas:** se retira del directorio, y cada equipo que tiene el plugin lo pone en pausa la próxima vez que actualiza el directorio. Cada persona decide si lo vuelve a activar.
 
 ## Compartir un plugin fuera del directorio
 
