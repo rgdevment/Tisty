@@ -7,17 +7,22 @@ This guide starts from a template that shows your open tasks. By the end, you wi
 **Requirements**
 
 - Node.js 22.18 or later
-- Tisty 1.61 or later
+- Git
+- Tisty 1.61 or later. Until it is the stable version, download a test version from [GitHub](https://github.com/rgment-dev/Tisty/releases).
 - Edge or Chrome, to run the tests
 - Basic knowledge of TypeScript
 
 ## Step 1: Create the project
 
-Run this command in the folder of your projects:
+Run these commands in the folder of your projects:
 
 ```sh
-npm create tisty-plugin my-plugin
+git clone --depth 1 --filter=blob:none --sparse https://github.com/rgment-dev/Tisty tisty
+git -C tisty sparse-checkout set npm/create-plugin
+node tisty/npm/create-plugin/create.mjs my-plugin
 ```
+
+The first two download the assistant that creates plugins. The third one runs it.
 
 The assistant asks for the name of the plugin, the author and your GitHub user. The project is left in the folder `my-plugin`, and that name is the id of the plugin.
 

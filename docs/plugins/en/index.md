@@ -2,11 +2,10 @@
 
 Plugins add features to Tisty: pages, commands, blocks for documents and connections to other services. You can create one for your own use or publish it in Tisty's directory.
 
-To start, you need Node.js, Tisty and basic knowledge of TypeScript. You do not need Tisty's code.
+To start, you need Node.js, Git, Tisty and basic knowledge of TypeScript.
 
-```sh
-npm create tisty-plugin my-plugin
-```
+> [!NOTE]
+> Plugins arrive with Tisty 1.61, which is being tested. The current stable version, 1.60, does not support them. Test versions are published on [GitHub](https://github.com/rgment-dev/Tisty/releases).
 
 ## Where to start
 

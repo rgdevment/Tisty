@@ -25,4 +25,4 @@ Cada llamada indica:
 
 ## Especificación OpenRPC
 
-La API completa está disponible en formato [OpenRPC](https://open-rpc.org), para generar código o usarla con otras herramientas: [`openrpc.json`](https://plugins.tisty.app/openrpc.json).
+La API completa está disponible en formato [OpenRPC](https://open-rpc.org), para generar código o usarla con otras herramientas: [`openrpc.json`](https://github.com/rgment-dev/Tisty/blob/main/packages/tisty-api/contract/openrpc.json).

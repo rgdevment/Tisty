@@ -153,7 +153,7 @@ No tiene `id` ni `title`.
 
 ### cards y trees
 
-Muestran la carpeta de agentes. `root` es siempre `agents`. Una tarjeta tiene además `entry`, su archivo HTML. Las filas se declaran con `sections`, `states`, `notes` y `actions`, y se envían con [`tree.show`](api-tarjetas.md).
+Muestran la carpeta de agentes. `root` es siempre `agents`. Una tarjeta tiene además `entry`, su archivo HTML. Las filas se declaran con `sections`, `states`, `notes` y `actions`, y se envían con [`tree.show`](api.md).
 
 ## Iconos
 

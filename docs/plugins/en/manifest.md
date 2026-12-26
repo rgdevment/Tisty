@@ -153,7 +153,7 @@ They have no `id` or `title`.
 
 ### cards and trees
 
-They show the folder of agents. `root` is always `agents`. A card also has `entry`, its HTML file. The rows are declared with `sections`, `states`, `notes` and `actions`, and sent with [`tree.show`](api-cards.md).
+They show the folder of agents. `root` is always `agents`. A card also has `entry`, its HTML file. The rows are declared with `sections`, `states`, `notes` and `actions`, and sent with [`tree.show`](api.md).
 
 ## Icons
 
