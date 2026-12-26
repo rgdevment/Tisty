@@ -1,0 +1,1187 @@
+{
+  "calls": {
+    "network.fetch": {
+      "does": "Sends an HTTP request to a site approved by the person.",
+      "notes": [
+        "Tisty sends the request, because the plugin's pages have no direct access to the network.",
+        "Tisty follows a redirect only if it leads to another approved site. If the request includes a key, only within the same site. Otherwise, the response is the redirect itself, with its destination in `location`.",
+        "An error status from the server, such as 404 or 500, is a normal response: it arrives in `status` and the call is not refused.",
+        "A request that fails may have reached the server. Take this into account before sending it again.",
+        "To send a key, the plugin also needs the permission `settings.own`."
+      ],
+      "params": {
+        "url": "An `https://` address of an approved site, with no port and no user.",
+        "body": "Content to send, as text. Up to 500 KB. Not allowed with `GET` and `HEAD`.",
+        "headers": "Request headers. Up to 32. Those controlled by Tisty are not allowed, such as `cookie`, `host`, `origin` and `user-agent`. When a key is sent, neither are `range` and `if-range`.",
+        "method": "HTTP method. If omitted, it is `GET`.",
+        "secret": "Key from the plugin's settings to add to the request. It is sent only to the site declared in that setting. If the response repeats a key of 20 characters or more, Tisty replaces it with `[secret]`."
+      },
+      "errors": {
+        "denied": "The permission is missing, or the person did not approve that site.",
+        "invalid": "The address is not valid, a header is not allowed or exceeds a limit, `GET` or `HEAD` has a body, or the key is not in the settings, belongs to another site or is sent in a header that is not allowed or already in the request.",
+        "unfit": "The person has not saved the key, or saved it for another site.",
+        "too-big": "The content sent exceeds 500 KB.",
+        "busy": "Two requests from the plugin are already in progress, or four across all plugins.",
+        "failed": "The site could not be reached, or the full response did not arrive within 8 seconds."
+      }
+    },
+    "notices.show": {
+      "does": "Shows a system notice under the plugin's name.",
+      "notes": [
+        "If the person is in focus mode, the notice is not shown and `shown` is `false`.",
+        "Each notice replaces the previous one from the same plugin.",
+        "Notices must be 30 seconds apart. The maximum is 30 a day.",
+        "To open a task or a document, the plugin also needs `ui.open`. To open one of its views, `ui.views`."
+      ],
+      "params": {
+        "text": "Text of the notice, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it.",
+        "open": "What opens when the notice is pressed. If omitted, the Tisty window is shown."
+      },
+      "errors": {
+        "denied": "The permission `notices.show` or the one `open` requires is missing, or notices are turned off in Tisty or in the system. `data.lacks` says which.",
+        "invalid": "The text is missing or too long, or `open` is not a task, a document or a view.",
+        "busy": "The plugin showed another notice less than 30 seconds ago.",
+        "full": "The plugin has already shown 30 notices today."
+      }
+    },
+    "permissions.ask": {
+      "does": "Asks the person for what the plugin is missing to use a call.",
+      "notes": [
+        "Tisty shows the question in its own dialog. Once the person answers, the call returns what is still missing.",
+        "It requires a click or a key press in the calling page within the last second, or a running command of the plugin. Each click allows one question. If the person accepts, the plugin can ask another right away.",
+        "Each thing is asked for only once, with a maximum of five questions, until Tisty is opened again.",
+        "If the limit was reached, if what is missing cannot be granted or if the person turned off notices, Tisty does not ask and returns what is missing."
+      ],
+      "params": {
+        "method": "Name of the call the plugin wants to use, such as `tasks.create`.",
+        "path": "Only for `linked.*` calls: a file from `items` or a name from `barred`, as returned by `linked.list`. If omitted, it is enough for one of the approved locations to be accessible."
+      },
+      "errors": {
+        "denied": "The person did not click or press a key within the last second, and no command of the plugin is running.",
+        "unknown": "The call named in `method` does not exist, or this page cannot use it.",
+        "invalid": "`method` or `path` is too long or is not text, or the path does not start in a folder Tisty recognises.",
+        "unapproved": "The person has not approved the file named in `path`."
+      }
+    },
+    "permissions.changed": {
+      "does": "Tells the plugin that the access the system gives Tisty may have changed.",
+      "notes": [
+        "Tisty makes this call. The plugin receives it and must answer within 2 seconds.",
+        "When it arrives, use `permissions.check` to check again the calls that were missing something."
+      ],
+      "params": {}
+    },
+    "permissions.check": {
+      "does": "Tells what the plugin is missing to use a call at this moment.",
+      "notes": [
+        "It shows no question to the person. Use it to hide an option that is not available, or to explain it before offering it.",
+        "To ask for what is missing, use `permissions.ask`."
+      ],
+      "params": {
+        "method": "Name of the call to check, such as `tasks.create`.",
+        "path": "Only for `linked.*` calls: a file from `items` or a name from `barred`, as returned by `linked.list`. If omitted, it is enough for one of the approved locations to be accessible."
+      },
+      "errors": {
+        "unknown": "The call named in `method` does not exist, or this page cannot use it.",
+        "invalid": "`method` or `path` is too long or is not text, or the path does not start in a folder Tisty recognises.",
+        "unapproved": "The person has not approved the file named in `path`."
+      }
+    },
+    "ping": {
+      "does": "Checks that a page of the plugin is still responding.",
+      "notes": [
+        "Tisty makes this call, and any answer is valid. The page has 10 seconds to answer.",
+        "If the page does not answer, Tisty stops it and tells the person."
+      ],
+      "params": {}
+    },
+    "platform.listWsl": {
+      "does": "Lists the Linux distributions installed on Windows with WSL.",
+      "notes": [
+        "The call does not start any distribution."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `platform.wsl`.",
+        "absent": "The computer does not run Windows."
+      }
+    },
+    "processes.run": {
+      "does": "Asks the person for permission to run a script once on this computer.",
+      "notes": [
+        "The person sees the whole script and decides each time. Tisty does not keep the approval for the next run.",
+        "It requires a click or a key press in the calling page within the last second, or a running command of the plugin.",
+        "If the person declines a script, Tisty does not ask about that same one again. After three in a row, it does not ask about any until it is opened again. In both cases the answer is `declined`.",
+        "The script runs in an empty folder of its own, with no input. Its standard output is not kept: to return text, write it to the error output.",
+        "When the script ends, or the plugin or Tisty closes, the processes it started end too, except those that detach from it on purpose."
+      ],
+      "params": {
+        "name": "File name of the script. The extension determines which program runs it: `.ps1`, `.sh`, `.py` or `.js`.",
+        "script": "Full content of the script. Up to 64 KB in UTF-8. The person reads it before accepting.",
+        "timeoutMs": "Maximum running time, in milliseconds: from 1,000 to 600,000. If omitted, it is 60,000."
+      },
+      "errors": {
+        "denied": "The permission is missing, or the call does not come from a click, a key press or a command of the person.",
+        "invalid": "The name is not valid for a script, the script is empty or the time is outside the limits.",
+        "missing": "The computer has no program that runs this type of script. This is checked before asking the person.",
+        "too-big": "The script exceeds 64 KB.",
+        "unfit": "The script contains a password or a key Tisty recognises, or line breaks the person would not see when reading it."
+      }
+    },
+    "settings.changed": {
+      "does": "Tells the plugin that the person changed one of its settings.",
+      "notes": [
+        "Tisty makes this call, whichever window the change was made in. The plugin receives it and must answer within 2 seconds.",
+        "The call does not include the values. Use `settings.get` to read them again."
+      ],
+      "params": {}
+    },
+    "settings.get": {
+      "does": "Returns the plugin's settings with the values the person chose.",
+      "notes": [
+        "The response includes every setting in the manifest. Those the person did not change have their default value.",
+        "The value depends on the type of setting: `toggle`, `true` or `false`; `choice` and `text`, a text; `number`, a number; `folder` and `list`, an id, or `null` if none was chosen.",
+        "For a key (`secret`), only `true` or `false` is returned: whether one is saved for its site. The plugin never receives the key.",
+        "The plugin cannot change its settings. When the person changes one, Tisty calls `settings.changed`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `settings.own`."
+      }
+    },
+    "store.get": {
+      "does": "Reads a value saved by the plugin.",
+      "notes": [
+        "Each plugin can access only its own data. It is kept on this computer and deleted when the plugin is removed."
+      ],
+      "params": {
+        "key": "Name the value was saved under."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `store.own`.",
+        "invalid": "The name is missing or not valid."
+      }
+    },
+    "store.set": {
+      "does": "Saves a value for the plugin, replacing any with the same name.",
+      "notes": [
+        "The data is not synced with the person's other computers. The plugin must work even if it finds nothing saved.",
+        "A plugin can save up to 1,000 names and 1 MB in total."
+      ],
+      "params": {
+        "key": "Name of the value, chosen by the plugin. Up to 128 characters, with no control characters. It is not a file path.",
+        "value": "Any JSON value. Up to 64 KB once written."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `store.own`.",
+        "invalid": "The name is missing or not valid, or the value is missing.",
+        "too-big": "The value exceeds 64 KB.",
+        "full": "The plugin would exceed 1,000 names or 1 MB in total."
+      }
+    },
+    "store.delete": {
+      "does": "Deletes a value saved by the plugin.",
+      "notes": [
+        "The plugin's other data does not change."
+      ],
+      "params": {
+        "key": "Name the value was saved under."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `store.own`.",
+        "invalid": "The name is missing or not valid."
+      }
+    },
+    "store.list": {
+      "does": "Lists the names of the values saved by the plugin.",
+      "notes": [
+        "The names come in alphabetical order, without their values. To read one, use `store.get`."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `store.own`."
+      }
+    },
+    "sync.check": {
+      "does": "Tells how this computer syncs and when it last did.",
+      "notes": [
+        "It does not tell which folder or account is used, or who it syncs with."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `sync.read`."
+      }
+    },
+    "sync.run": {
+      "does": "Starts a sync, in both directions.",
+      "notes": [
+        "It works only while a command of the plugin is running or its view is in front.",
+        "The sync starts only if Tisty could also do it on its own. If Tisty is paused or offline, for example, the result is `held`.",
+        "A plugin can ask for one sync a minute and up to 30 a day. Those that end in `held` or `off` do not count towards the daily limit."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The permission is missing, or the plugin has no command running and no view in front.",
+        "invalid": "The call includes parameters, and it takes none.",
+        "busy": "The plugin asked for another sync less than a minute ago.",
+        "full": "The plugin has already used its 30 syncs for the day."
+      }
+    },
+    "tasks.list": {
+      "does": "Lists the tasks the plugin has access to.",
+      "notes": [
+        "Returns up to 500 tasks per page, from oldest to newest.",
+        "Dropped or hidden tasks are not included.",
+        "If the list given does not exist or the plugin has no access to it, the result is empty and the call is not refused."
+      ],
+      "params": {
+        "after": "Value of `next` from the previous page. If omitted, the first page is returned.",
+        "from": "First day of the period in which the tasks were completed, inclusive, such as `2026-12-21`. Requires `status` set to `closed`.",
+        "list": "Id of a list, to get only its tasks.",
+        "status": "Status of the tasks. If omitted, open tasks are returned.",
+        "to": "Last day of the period in which the tasks were completed, inclusive, such as `2026-12-21`. Requires `status` set to `closed`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read`.",
+        "invalid": "`from` or `to` is not a date without a time, or was sent without `status` set to `closed`."
+      }
+    },
+    "tasks.get": {
+      "does": "Returns a whole task, with its description, its steps and its page.",
+      "notes": [
+        "The task can be open or completed. A dropped one is refused with `missing`.",
+        "To receive the page, the plugin also needs `docs.read` without a folder limit, and `docs.locked` if the page is locked. Without them, `page` is `null`."
+      ],
+      "params": {
+        "id": "Id of the task."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read`.",
+        "missing": "The task does not exist or the plugin has no access to it.",
+        "invalid": "The id is missing or not valid."
+      }
+    },
+    "tasks.listLists": {
+      "does": "Returns the task lists the plugin has access to.",
+      "notes": [
+        "They come in the order the person gave them, archived ones included."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read`."
+      }
+    },
+    "tasks.create": {
+      "does": "Creates a task in Tisty.",
+      "notes": [
+        "The task belongs to the person. After that, the plugin can only add notes to it. Tisty tells the person which plugin created it.",
+        "If the plugin's permission is limited to one list, `list` is required. Tasks cannot be created in an archived list.",
+        "If a task with the same `source` already exists, open or completed, Tisty returns that one and does not create another. If the person deleted or dropped it, it is not created again either.",
+        "The `source` address stays in the task, where the person can see it. Tisty only removes its tracking parameters. Do not send addresses with keys or single-use links: if Tisty recognises a password or a key, it refuses the call.",
+        "If two computers create a task with the same `source` before syncing, one or both may remain. When the call is repeated, Tisty returns one that remains."
+      ],
+      "params": {
+        "title": "Title of the task, on one line. Up to 500 characters.",
+        "day": "Planned day: `2026-12-21`, or `2026-12-21T09:30` with a time.",
+        "deadline": "Deadline, in the same format.",
+        "list": "Id of the list. If omitted, the task is in no list.",
+        "source": "`https://` address the task comes from. Each address creates a single task.",
+        "steps": "Initial steps. Up to 50, of up to 500 characters each."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.write`.",
+        "missing": "The list does not exist or the plugin has no access to it.",
+        "invalid": "The title is missing, a limit was exceeded, `source` is not an `https://` address or contains a key, or `list` is missing and the permission is limited to one list.",
+        "agents-off": "The person turned agents off in Settings › Agents.",
+        "behind": "The person's computers use different versions of Tisty. Nothing is saved until they match.",
+        "busy": "Another process is writing to the tasks, or the plugin made more than 20 changes in 10 seconds."
+      }
+    },
+    "tasks.addNote": {
+      "does": "Adds a note to a task's journal.",
+      "notes": [
+        "The task can belong to the person or to an agent, but it must be open.",
+        "The note is signed by the plugin, and Tisty tells the person."
+      ],
+      "params": {
+        "task": "Id of the task.",
+        "text": "Text of the note. Up to 10,000 characters."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.write`.",
+        "locked": "The task is already completed.",
+        "missing": "The task does not exist or the plugin has no access to it.",
+        "invalid": "The text is missing or exceeds 10,000 characters.",
+        "agents-off": "The person turned agents off in Settings › Agents.",
+        "behind": "The person's computers use different versions of Tisty. Nothing is saved until they match.",
+        "busy": "Another process is writing to the tasks, or the plugin made more than 20 changes in 10 seconds."
+      }
+    },
+    "tasks.listNotes": {
+      "does": "Lists the notes in a task's journal.",
+      "notes": [
+        "Returns up to 50 notes per page, from newest to oldest. Each one is cut to 10,000 characters.",
+        "Passwords and keys that Tisty recognises are removed from the text."
+      ],
+      "params": {
+        "task": "Id of the task.",
+        "after": "Value of `next` from the previous page, to get older notes. If omitted, the newest are returned."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read` or `tasks.journal`. Both are required.",
+        "missing": "The task does not exist or the plugin has no access to it.",
+        "invalid": "The id is not valid, or `after` does not match a note of that task."
+      }
+    },
+    "tasks.listRecords": {
+      "does": "Lists the pull requests, issues and pending items recorded on a task.",
+      "notes": [
+        "Each record comes with its current status, without the earlier ones."
+      ],
+      "params": {
+        "task": "Id of the task."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read` or `tasks.journal`. Both are required.",
+        "missing": "The task does not exist or the plugin has no access to it.",
+        "invalid": "The id is not valid."
+      }
+    },
+    "tasks.search": {
+      "does": "Searches the open and completed tasks the plugin has access to.",
+      "notes": [
+        "It searches the title, the description, the tags and the steps. It also searches the task's page, if the plugin can read it with `docs.read`.",
+        "Notes and records are not included in the search.",
+        "The response does not reveal matches in tasks the plugin has no access to."
+      ],
+      "params": {
+        "query": "Words to search for. The task must contain all of them. A \"phrase in quotes\" is matched whole. Up to 200 characters. If blank, there are no results.",
+        "limit": "Maximum number of results, from 1 to 50. If omitted, it is 20."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `tasks.read`.",
+        "invalid": "The search text is missing or exceeds 200 characters, or `limit` is not between 1 and 50.",
+        "busy": "Another task search by the plugin is in progress, or it already made 20 in the last 10 seconds."
+      }
+    },
+    "ui.copy": {
+      "does": "Copies a link, a text or an image to the clipboard.",
+      "notes": [
+        "Send only one parameter: `task`, `doc`, `text` or `png`.",
+        "It requires a click or a key press in the calling page within the last second. Each click allows one copy.",
+        "With `task` or `doc`, the response is the same even if the link was not copied. This way, the plugin cannot find out whether something it cannot read exists."
+      ],
+      "params": {
+        "task": "Id of a task the plugin can read. Its link is copied.",
+        "doc": "Id of a document the plugin can read. Its link is copied.",
+        "text": "Text to copy without formatting. It is not treated as HTML and cannot contain control characters.",
+        "png": "An SVG with its size, in `viewBox` or in `width` and `height`. Tisty converts it and copies it as a PNG image."
+      },
+      "errors": {
+        "denied": "The permission is missing or, when copying a text or an image, there was no click or key press within the last second.",
+        "invalid": "No parameter was sent, more than one was sent, or `png` is not an SVG with its size.",
+        "too-big": "The text or the image exceeds the size allowed.",
+        "failed": "The system did not allow writing to the clipboard."
+      }
+    },
+    "ui.leave": {
+      "does": "Closes the plugin's view and returns to where the person was.",
+      "notes": [
+        "It is the same as pressing `Escape` in one of Tisty's views.",
+        "If the call does not come from a view that is in front, it does nothing."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "The plugin does not have the permission `ui.views`."
+      }
+    },
+    "ui.open": {
+      "does": "Opens a task, a document, a tag, a file or the plugin's settings in Tisty.",
+      "notes": [
+        "The response is the same even if nothing was opened. This way, the plugin cannot find out whether something it cannot read exists.",
+        "A file and the plugin's settings open only if the person clicked or pressed a key in the page within the last second. The settings also open from a running command."
+      ],
+      "params": {
+        "kind": "Type of item to open.",
+        "id": "Id of the task, document or file, or name of the tag without `#`. Required, except with `settings`, which does not allow it.",
+        "inFolder": "With `true`, opens the folder that contains the file instead of the file. Allowed only with `file`."
+      },
+      "errors": {
+        "denied": "The plugin does not have the permission `ui.open`.",
+        "invalid": "`kind` is not one of the allowed values, `id` is missing or was sent with `settings`, or `inFolder` was sent for something other than a file."
+      }
+    },
+    "ui.save": {
+      "does": "Saves a file created by the plugin in the location the person chooses.",
+      "notes": [
+        "It requires a click or a key press in the calling page within the last second. Each click allows saving one file.",
+        "The person chooses the location in a Tisty dialog. The plugin does not receive it.",
+        "Tisty generates the `png` and the `jpg` from an SVG, at twice its size where possible. The `jpg` has a white background.",
+        "An `svg` is saved without scripts or external resources."
+      ],
+      "params": {
+        "kind": "Type of file. It also sets its extension.",
+        "text": "Content of the file. For `png`, `jpg` and `svg`, an SVG with its size, in `viewBox` or in `width` and `height`.",
+        "name": "Suggested name, without extension. If omitted, in a block it is the title of the document and the block's position in it; in a view, the plugin's name."
+      },
+      "errors": {
+        "denied": "The permission is missing, or there was no click or key press in the page within the last second.",
+        "invalid": "The type is not allowed, the name is too long, or `text` is not an SVG with its size when the type requires one.",
+        "too-big": "The text or the image exceeds the size allowed.",
+        "busy": "Another file is waiting for the person to choose where to save it.",
+        "failed": "The file could not be written in that location."
+      }
+    },
+    "ui.setItems": {
+      "does": "Changes the state of the plugin's views and menu options: visible, disabled, marked or with a number.",
+      "notes": [
+        "Only items declared in the manifest can be changed. Their titles and reasons stay the same.",
+        "Changes last while the plugin is on. When it starts, the plugin must apply them again.",
+        "The buttons in a block's window can be changed only from the page of that window. Each window has its own state.",
+        "The plugin can make this call up to 20 times in 10 seconds."
+      ],
+      "params": {
+        "items": "Items to change, each one only once. If one is not valid, no change is applied."
+      },
+      "errors": {
+        "denied": "A permission is missing: `ui.views` for a view; `ui.bars` and `ui.commands` for a menu option; `ui.bars` and `ui.blocks` for a block's window.",
+        "invalid": "An item is repeated, the number exceeds 9,999, the change is not allowed for that item, or the button of a block's window is changed from another page.",
+        "missing": "The manifest does not declare that item.",
+        "busy": "The plugin made the call more than 20 times in 10 seconds."
+      }
+    }
+  },
+  "types": {
+    "Verb": {
+      "is": "HTTP method of a request.",
+      "values": {
+        "GET": "Reads a resource. `body` is not allowed.",
+        "HEAD": "Reads only the headers of a resource. `body` is not allowed.",
+        "POST": "Sends data to the server, for example to create a resource.",
+        "PUT": "Replaces a resource.",
+        "PATCH": "Changes part of a resource.",
+        "DELETE": "Deletes a resource."
+      }
+    },
+    "SecretSent": {
+      "is": "Key that Tisty adds to the request, in a header of its own. The plugin says which one, but never receives it.",
+      "fields": {
+        "as": "How it is sent: `bearer`, in `authorization` after `Bearer`; `basic`, in `authorization` as the password of `user`; `header`, as the full value of the header `name`.",
+        "setting": "Id of the key setting, as it appears in the manifest.",
+        "user": "User the password belongs to, with no colon. Only with `basic`.",
+        "name": "Header it is sent in. Only with `header`."
+      }
+    },
+    "SecretHeader": {
+      "is": "Header a key can be sent in. Only those servers use to read keys are allowed, so that a server does not return the key in its response.",
+      "values": {
+        "authorization": "Standard header. The key is the full value, with no `Bearer` or `Basic` added.",
+        "api-key": "Header `api-key`, for general use.",
+        "dd-api-key": "Header used by Datadog.",
+        "ocp-apim-subscription-key": "Header used by Azure API Management.",
+        "private-token": "Header used by GitLab.",
+        "x-access-token": "Header `x-access-token`, for general use.",
+        "x-api-key": "Header `x-api-key`, for general use.",
+        "x-auth-token": "Header `x-auth-token`, for general use.",
+        "x-figma-token": "Header used by Figma.",
+        "x-goog-api-key": "Header used by Google.",
+        "x-rapidapi-key": "Header used by RapidAPI.",
+        "x-redmine-api-key": "Header used by Redmine.",
+        "x-shopify-access-token": "Header used by Shopify.",
+        "x-subscription-token": "Header `x-subscription-token`, for subscription keys.",
+        "x-vault-token": "Header used by HashiCorp Vault.",
+        "xi-api-key": "Header used by ElevenLabs."
+      }
+    },
+    "Fetched": {
+      "is": "Response from the server.",
+      "fields": {
+        "body": "Content of the response, as text.",
+        "headers": "Response headers. Only `content-type`, `etag`, `last-modified`, `link`, `location` and `retry-after` are included.",
+        "status": "HTTP status code. An error code, such as 404, is also a response and not a refusal."
+      }
+    },
+    "Body": {
+      "is": "Text that may be cut.",
+      "fields": {
+        "cut": "`true` if the original text was longer and was cut.",
+        "text": "The text. Up to 200,000 characters, unless the call sets a lower limit."
+      }
+    },
+    "NetworkFetchArgs": {
+      "is": "Parameters of `network.fetch`.",
+      "fields": {
+        "body": "Content to send, as text. Up to 500 KB. Not allowed with `GET` and `HEAD`.",
+        "headers": "Request headers. Up to 32. Those controlled by Tisty are not allowed, such as `cookie`, `host`, `origin` and `user-agent`. When a key is sent, neither are `range` and `if-range`.",
+        "method": "HTTP method. If omitted, it is `GET`.",
+        "secret": "Key from the plugin's settings to add to the request. It is sent only to the site declared in that setting. If the response repeats a key of 20 characters or more, Tisty replaces it with `[secret]`.",
+        "url": "An `https://` address of an approved site, with no port and no user."
+      }
+    },
+    "NoticeOpens": {
+      "is": "What opens when a notice is pressed.",
+      "fields": {
+        "id": "Id of the task or document, or of the view in the manifest.",
+        "kind": "Type of item to open."
+      }
+    },
+    "NoticeKind": {
+      "is": "Type of item a notice can open.",
+      "values": {
+        "task": "A task. Requires the permission `ui.open`.",
+        "doc": "A document. Requires the permission `ui.open`.",
+        "view": "A view of the plugin. Requires the permission `ui.views`."
+      }
+    },
+    "Shown": {
+      "is": "Result of showing a notice.",
+      "fields": {
+        "shown": "`false` if the person is in focus mode and the notice was not shown. In that case, show the message in the plugin's page."
+      }
+    },
+    "NoticesShowArgs": {
+      "is": "Parameters of `notices.show`.",
+      "fields": {
+        "open": "What opens when the notice is pressed. If omitted, the Tisty window is shown.",
+        "text": "Text of the notice, on one line. Up to 120 characters. The heading is the plugin's name, and Tisty writes it."
+      }
+    },
+    "Lacking": {
+      "is": "Whether a call can be used.",
+      "fields": {
+        "lacks": "What is missing to use the call, or `null` if nothing is."
+      }
+    },
+    "Lacks": {
+      "is": "What is missing for Tisty to accept a call. Only Tisty can ask the person for it.",
+      "fields": {
+        "ask": "Whether it can still be granted.",
+        "by": "Who has to grant it.",
+        "permission": "Missing permission, or one of these values: `hosts`, a site that is not approved; `gesture`, a recent click, key press or command; `folders`, files the system protects; `notifications`, notices turned off."
+      }
+    },
+    "Ask": {
+      "is": "Whether what is missing can still be granted.",
+      "values": {
+        "now": "Tisty can still ask for it. If a gesture is missing, the person only has to click or press a key.",
+        "settings": "It was already declined. It can only be changed in the settings of Tisty or of the system.",
+        "never": "It cannot be granted, even if the person is asked."
+      }
+    },
+    "By": {
+      "is": "Who has to grant what is missing.",
+      "values": {
+        "person": "The person has not given the plugin this permission.",
+        "system": "The operating system does not give Tisty access.",
+        "nowhere": "This system does not have the feature."
+      }
+    },
+    "PermissionsAskArgs": {
+      "is": "Parameters of `permissions.ask`.",
+      "fields": {
+        "method": "Name of the call the plugin wants to use, such as `tasks.create`.",
+        "path": "Only for `linked.*` calls: a file from `items` or a name from `barred`, as returned by `linked.list`. If omitted, it is enough for one of the approved locations to be accessible."
+      }
+    },
+    "PermissionsChangedArgs": {
+      "is": "`permissions.changed` takes no parameters."
+    },
+    "PermissionsCheckArgs": {
+      "is": "Parameters of `permissions.check`.",
+      "fields": {
+        "method": "Name of the call to check, such as `tasks.create`.",
+        "path": "Only for `linked.*` calls: a file from `items` or a name from `barred`, as returned by `linked.list`. If omitted, it is enough for one of the approved locations to be accessible."
+      }
+    },
+    "PingArgs": {
+      "is": "`ping` takes no parameters."
+    },
+    "ListOfWslDistro": {
+      "is": "List of Linux distributions.",
+      "fields": {
+        "items": "Installed distributions.",
+        "next": "Always `null`: the call returns the whole list."
+      }
+    },
+    "WslDistro": {
+      "is": "Linux distribution installed on Windows with WSL.",
+      "fields": {
+        "id": "Id of the distribution. It does not change if the distribution is renamed.",
+        "name": "Name of the distribution.",
+        "running": "`true` if it is running. Checking this does not start it."
+      }
+    },
+    "PlatformListWslArgs": {
+      "is": "`platform.listWsl` takes no parameters."
+    },
+    "ProcessEnded": {
+      "is": "Result of running a script.",
+      "fields": {
+        "answer": "`done` if the person accepted and the script ran, even if it ended with an error; `declined` if it was not approved.",
+        "code": "Exit code of the script. It is `null` if the script did not run, or if the person or the time limit stopped it.",
+        "error": "Text the script wrote to the error output. Up to 64 KB. It is empty if it contains a password or a key Tisty recognises, and `null` if the script did not run.",
+        "timedOut": "`true` if it was stopped for exceeding the time limit.",
+        "tookMs": "Running time, in milliseconds. It is `null` if the script did not run."
+      }
+    },
+    "Answer": {
+      "is": "Result of a question from Tisty to the person.",
+      "values": {
+        "done": "The person accepted and the action was carried out.",
+        "declined": "The person did not accept. This is not an error.",
+        "failed": "The person accepted, but the action could not be carried out. Tisty has already shown them the reason."
+      }
+    },
+    "ProcessesRunArgs": {
+      "is": "Parameters of `processes.run`.",
+      "fields": {
+        "name": "File name of the script. The extension determines which program runs it: `.ps1`, `.sh`, `.py` or `.js`.",
+        "script": "Full content of the script. Up to 64 KB in UTF-8. The person reads it before accepting.",
+        "timeoutMs": "Maximum running time, in milliseconds: from 1,000 to 600,000. If omitted, it is 60,000."
+      }
+    },
+    "SettingsChangedArgs": {
+      "is": "`settings.changed` takes no parameters."
+    },
+    "SettingsGetArgs": {
+      "is": "`settings.get` takes no parameters."
+    },
+    "Stored": {
+      "is": "Value saved by the plugin.",
+      "fields": {
+        "value": "The saved value, or `null` if there is none with that name."
+      }
+    },
+    "StoreGetArgs": {
+      "is": "Parameters of `store.get`.",
+      "fields": {
+        "key": "Name the value was saved under."
+      }
+    },
+    "StoreSetArgs": {
+      "is": "Parameters of `store.set`.",
+      "fields": {
+        "key": "Name of the value, chosen by the plugin. Up to 128 characters, with no control characters. It is not a file path.",
+        "value": "Any JSON value. Up to 64 KB once written."
+      }
+    },
+    "Deleted": {
+      "is": "Result of deleting a value.",
+      "fields": {
+        "deleted": "`false` if there was no value with that name."
+      }
+    },
+    "StoreDeleteArgs": {
+      "is": "Parameters of `store.delete`.",
+      "fields": {
+        "key": "Name the value was saved under."
+      }
+    },
+    "ListOfKey": {
+      "is": "List of names of saved values.",
+      "fields": {
+        "items": "Names, in alphabetical order.",
+        "next": "Always `null`: the call returns the whole list."
+      }
+    },
+    "StoreListArgs": {
+      "is": "`store.list` takes no parameters."
+    },
+    "SyncState": {
+      "is": "Sync status of this computer.",
+      "fields": {
+        "lastAt": "Date and time of the last sync. It is `null` if there has never been one or if the computer does not sync.",
+        "mode": "How it syncs."
+      }
+    },
+    "SyncMode": {
+      "is": "How this computer syncs.",
+      "values": {
+        "off": "It does not sync.",
+        "folder": "Through a folder the person chose.",
+        "cloud": "Through the cloud."
+      }
+    },
+    "SyncCheckArgs": {
+      "is": "`sync.check` takes no parameters."
+    },
+    "RoundRun": {
+      "is": "Result of a sync.",
+      "fields": {
+        "carried": "How it ended. It does not say which tasks or documents were transferred."
+      }
+    },
+    "Carried": {
+      "is": "How a sync ended.",
+      "values": {
+        "came": "Changes were received from another computer.",
+        "sent": "Changes from this computer were sent.",
+        "both": "Changes were sent and received.",
+        "same": "There were no changes to transfer.",
+        "busy": "A sync was already in progress, so another was not started.",
+        "off": "Sync is not set up on this computer.",
+        "held": "Tisty cannot sync now: it is paused or offline, is waiting for a decision from the person, reached a limit or could not finish."
+      }
+    },
+    "SyncRunArgs": {
+      "is": "`sync.run` takes no parameters."
+    },
+    "TaskStatus": {
+      "is": "Status of the tasks to list.",
+      "values": {
+        "open": "Open tasks.",
+        "closed": "Completed tasks. Dropped ones are never included."
+      }
+    },
+    "ListOfTaskCard": {
+      "is": "Page of a list of tasks.",
+      "fields": {
+        "items": "Tasks on this page.",
+        "next": "Value to send in `after` to get the next page. It is `null` on the last one."
+      }
+    },
+    "TaskCard": {
+      "is": "Main details of a task, without its description, steps or page.",
+      "fields": {
+        "closed": "`true` if the task is completed.",
+        "closedAt": "Date and time it was completed, or `null` if it is open.",
+        "day": "Planned day, or `null` if it has none. If it includes a time, it is in this computer's time zone.",
+        "deadline": "Deadline, in the same format as `day`, or `null` if it has none.",
+        "id": "Id of the task.",
+        "list": "Id of its list, or `null` if it is in none.",
+        "owner": "Who is responsible for the task.",
+        "partOf": "Id of the task it belongs to. It is `null` if it is not part of another or if the plugin has no access to that one.",
+        "priority": "Priority, or `null` if it has none.",
+        "tags": "Tags of the task, without `#`.",
+        "title": "Title of the task."
+      }
+    },
+    "Owner": {
+      "is": "Who is responsible for a task.",
+      "values": {
+        "person": "The person.",
+        "agent": "An AI agent."
+      }
+    },
+    "Priority": {
+      "is": "Priority of a task, following the Eisenhower matrix.",
+      "values": {
+        "do": "Do: urgent and important.",
+        "decide": "Schedule: important, but not urgent.",
+        "delegate": "Delegate: urgent, but someone else can do it.",
+        "minor": "Minor: neither urgent nor important."
+      }
+    },
+    "TasksListArgs": {
+      "is": "Parameters of `tasks.list`.",
+      "fields": {
+        "after": "Value of `next` from the previous page. If omitted, the first page is returned.",
+        "from": "First day of the period in which the tasks were completed, inclusive, such as `2026-12-21`. Requires `status` set to `closed`.",
+        "list": "Id of a list, to get only its tasks.",
+        "status": "Status of the tasks. If omitted, open tasks are returned.",
+        "to": "Last day of the period in which the tasks were completed, inclusive, such as `2026-12-21`. Requires `status` set to `closed`."
+      }
+    },
+    "TaskRead": {
+      "is": "Whole task, with its description, its steps and its page.",
+      "fields": {
+        "closed": "`true` if the task is completed.",
+        "closedAt": "Date and time it was completed, or `null` if it is open.",
+        "day": "Planned day, or `null` if it has none. If it includes a time, it is in this computer's time zone.",
+        "deadline": "Deadline, in the same format as `day`, or `null` if it has none.",
+        "description": "Description of the task, or `null` if it has none.",
+        "id": "Id of the task.",
+        "list": "Id of its list, or `null` if it is in none.",
+        "owner": "Who is responsible for the task.",
+        "page": "Content of the task's page. It is `null` if it has none, if the plugin lacks the permission `docs.read` or if it is limited to one folder. Also if the page is locked and `docs.locked` is missing.",
+        "partOf": "Id of the task it belongs to. It is `null` if it is not part of another or if the plugin has no access to that one.",
+        "priority": "Priority, or `null` if it has none.",
+        "steps": "Steps of the task, in order.",
+        "tags": "Tags of the task, without `#`.",
+        "title": "Title of the task."
+      }
+    },
+    "StepCard": {
+      "is": "Step of a task.",
+      "fields": {
+        "done": "`true` if the step is marked as done.",
+        "id": "Id of the step.",
+        "text": "Text of the step."
+      }
+    },
+    "TasksGetArgs": {
+      "is": "Parameters of `tasks.get`.",
+      "fields": {
+        "id": "Id of the task."
+      }
+    },
+    "ListOfListCard": {
+      "is": "Task lists the plugin has access to.",
+      "fields": {
+        "items": "Lists, in the order the person gave them.",
+        "next": "Always `null`: the call returns every list."
+      }
+    },
+    "ListCard": {
+      "is": "List of tasks.",
+      "fields": {
+        "archived": "`true` if the person archived the list.",
+        "color": "Name of the list's colour in Tisty, such as `green`, or `null` if it has none.",
+        "id": "Id of the list.",
+        "name": "Name of the list."
+      }
+    },
+    "TasksListListsArgs": {
+      "is": "`tasks.listLists` takes no parameters."
+    },
+    "TaskWritten": {
+      "is": "The task created, or the one that already existed with that source.",
+      "fields": {
+        "created": "`false` if a task with that source already existed.",
+        "id": "Id of the task. It is `null` if one with that source already exists and the plugin has no access to it, or if the person deleted or dropped it."
+      }
+    },
+    "TasksCreateArgs": {
+      "is": "Parameters of `tasks.create`.",
+      "fields": {
+        "day": "Planned day: `2026-12-21`, or `2026-12-21T09:30` with a time.",
+        "deadline": "Deadline, in the same format.",
+        "list": "Id of the list. If omitted, the task is in no list.",
+        "source": "`https://` address the task comes from. Each address creates a single task.",
+        "steps": "Initial steps. Up to 50, of up to 500 characters each.",
+        "title": "Title of the task, on one line. Up to 500 characters."
+      }
+    },
+    "NoteWritten": {
+      "is": "The note added.",
+      "fields": {
+        "id": "Id of the note."
+      }
+    },
+    "TasksAddNoteArgs": {
+      "is": "Parameters of `tasks.addNote`.",
+      "fields": {
+        "task": "Id of the task.",
+        "text": "Text of the note. Up to 10,000 characters."
+      }
+    },
+    "ListOfTaskNote": {
+      "is": "Page of a task's notes.",
+      "fields": {
+        "items": "Notes on this page, from newest to oldest.",
+        "next": "Value to send in `after` to get older notes. It is `null` on the last page."
+      }
+    },
+    "TaskNote": {
+      "is": "Note in a task's journal.",
+      "fields": {
+        "at": "Date and time it was written.",
+        "body": "Text of the note. Up to 10,000 characters. Passwords and keys that Tisty recognises are removed.",
+        "by": "Author of the note.",
+        "id": "Id of the note.",
+        "replacedBy": "Id of the note that replaced it, or `null` if none did.",
+        "step": "Id of the step it refers to, or `null` if it refers to the whole task.",
+        "via": "Name of the agent or id of the plugin that wrote it. It is `null` if the person wrote it or if it is not known."
+      }
+    },
+    "Author": {
+      "is": "Author of some content. It does not say which computer it was written on.",
+      "values": {
+        "person": "The person.",
+        "agent": "An AI agent.",
+        "plugin": "A plugin."
+      }
+    },
+    "TasksListNotesArgs": {
+      "is": "Parameters of `tasks.listNotes`.",
+      "fields": {
+        "after": "Value of `next` from the previous page, to get older notes. If omitted, the newest are returned.",
+        "task": "Id of the task."
+      }
+    },
+    "ListOfTaskRecord": {
+      "is": "Records of a task.",
+      "fields": {
+        "items": "Pull requests, issues and pending items of the task.",
+        "next": "Always `null`: the call returns every record."
+      }
+    },
+    "TaskRecord": {
+      "is": "Pull request, issue or pending item recorded on a task.",
+      "fields": {
+        "at": "Date and time it was written.",
+        "branch": "Branch, or `null` if none was given.",
+        "by": "Author of the record.",
+        "commit": "Last commit, or `null` if none was given.",
+        "id": "Id of the record.",
+        "kind": "Type of record.",
+        "repo": "Repository, such as `github.com/you/calendar`, or `null` if none was given.",
+        "stage": "Current status.",
+        "step": "Id of the step it refers to, or `null` if it refers to the whole task.",
+        "title": "Title of the record.",
+        "url": "Web address, or `null` if it has none.",
+        "via": "Name of the agent or id of the plugin that wrote it. It is `null` if the person wrote it or if it is not known.",
+        "why": "Reason for the current status, or `null` if none was given."
+      }
+    },
+    "RecordKind": {
+      "is": "Type of record.",
+      "values": {
+        "pr": "A pull request. If it has no `url`, it is a branch that does not have one yet.",
+        "issue": "An issue.",
+        "pending": "Something left to do."
+      }
+    },
+    "RecordStage": {
+      "is": "Status of a record.",
+      "values": {
+        "open": "In progress.",
+        "failed": "A check or a review failed.",
+        "fixed": "What had failed was fixed.",
+        "merged": "It was merged.",
+        "solved": "It was solved.",
+        "discarded": "It was discarded."
+      }
+    },
+    "TasksListRecordsArgs": {
+      "is": "Parameters of `tasks.listRecords`.",
+      "fields": {
+        "task": "Id of the task."
+      }
+    },
+    "SomeOfTaskFound": {
+      "is": "Results of a task search.",
+      "fields": {
+        "items": "Tasks found, up to the maximum set by `limit`.",
+        "more": "`true` if there were more results than those returned. It does not say how many."
+      }
+    },
+    "TaskFound": {
+      "is": "Task that contains the words searched for.",
+      "fields": {
+        "closed": "`true` if the task is completed.",
+        "closedAt": "Date and time it was completed, or `null` if it is open.",
+        "day": "Planned day, or `null` if it has none. If it includes a time, it is in this computer's time zone.",
+        "deadline": "Deadline, in the same format as `day`, or `null` if it has none.",
+        "id": "Id of the task.",
+        "line": "Line that contains at least one of the words searched for. It is `null` if there is none to show, for example because they are all in the title.",
+        "list": "Id of its list, or `null` if it is in none.",
+        "owner": "Who is responsible for the task.",
+        "partOf": "Id of the task it belongs to. It is `null` if it is not part of another or if the plugin has no access to that one.",
+        "priority": "Priority, or `null` if it has none.",
+        "tags": "Tags of the task, without `#`.",
+        "title": "Title of the task."
+      }
+    },
+    "TasksSearchArgs": {
+      "is": "Parameters of `tasks.search`.",
+      "fields": {
+        "limit": "Maximum number of results, from 1 to 50. If omitted, it is 20.",
+        "query": "Words to search for. The task must contain all of them. A \"phrase in quotes\" is matched whole. Up to 200 characters. If blank, there are no results."
+      }
+    },
+    "UiCopyArgs": {
+      "is": "Parameters of `ui.copy`. Only one is sent.",
+      "fields": {
+        "task": "Id of a task the plugin can read. Its link is copied.",
+        "doc": "Id of a document the plugin can read. Its link is copied.",
+        "text": "Text to copy without formatting. It is not treated as HTML and cannot contain control characters.",
+        "png": "An SVG with its size, in `viewBox` or in `width` and `height`. Tisty converts it and copies it as a PNG image."
+      }
+    },
+    "UiLeaveArgs": {
+      "is": "`ui.leave` takes no parameters."
+    },
+    "OpenKind": {
+      "is": "Type of item to open in Tisty.",
+      "values": {
+        "task": "A task.",
+        "doc": "A document.",
+        "tag": "The tasks and documents with a tag.",
+        "file": "A file, in the program that opens it on this computer.",
+        "settings": "The plugin's own settings window. It requires a click or a key press in the page within the last second, or a running command of the plugin. Otherwise, nothing opens."
+      }
+    },
+    "UiOpenArgs": {
+      "is": "Parameters of `ui.open`.",
+      "fields": {
+        "id": "Id of the task, document or file, or name of the tag without `#`. Required, except with `settings`, which does not allow it.",
+        "inFolder": "With `true`, opens the folder that contains the file instead of the file. Allowed only with `file`.",
+        "kind": "Type of item to open."
+      }
+    },
+    "SaveKind": {
+      "is": "Type of file a plugin can save. None of them is executable.",
+      "values": {
+        "png": "PNG image, generated from an SVG.",
+        "jpg": "JPG image with a white background, generated from an SVG.",
+        "svg": "SVG image, without scripts or external resources.",
+        "csv": "Table in CSV format.",
+        "txt": "Plain text.",
+        "md": "Markdown document."
+      }
+    },
+    "Answered": {
+      "is": "The person's answer to a question from Tisty.",
+      "fields": {
+        "answer": "`done` if they accepted and the action was carried out; `declined` if they did not accept; `failed` if they accepted, but the action could not be carried out."
+      }
+    },
+    "UiSaveArgs": {
+      "is": "Parameters of `ui.save`.",
+      "fields": {
+        "kind": "Type of file. It also sets its extension.",
+        "name": "Suggested name, without extension. If omitted, in a block it is the title of the document and the block's position in it; in a view, the plugin's name.",
+        "text": "Content of the file. For `png`, `jpg` and `svg`, an SVG with its size, in `viewBox` or in `width` and `height`."
+      }
+    },
+    "ItemChange": {
+      "is": "Change to a view, a menu option or a button of the plugin. Anything omitted stays as it was.",
+      "fields": {
+        "active": "With `true`, the option appears marked. Only with `bar`. An item without a command is a text in a block's window, and is shown only while it is marked.",
+        "count": "Number shown beside the item. Up to 9,999; from 1,000 it appears as `999+`. With `0` or `null`, none is shown.",
+        "disabled": "With `true`, the option stays visible, but cannot be used and shows the reason declared in the manifest. Only with `bar`, and if it declares `reason`.",
+        "hidden": "With `true`, the item is not shown. If the person hid it, it stays hidden even if the plugin sends `false`.",
+        "id": "Id of the item in the manifest.",
+        "kind": "Type of item: `view` or `bar`."
+      }
+    },
+    "ItemKind": {
+      "is": "Type of item, according to where the manifest declares it.",
+      "values": {
+        "view": "A view in the sidebar, declared in `contributes.views`.",
+        "bar": "A menu option or a button in a block's window, declared in `contributes.bars`."
+      }
+    },
+    "UiSetItemsArgs": {
+      "is": "Parameters of `ui.setItems`.",
+      "fields": {
+        "items": "Items to change, each one only once. If one is not valid, no change is applied."
+      }
+    },
+    "AbsentData": {
+      "is": "Data of the `absent` error.",
+      "fields": {
+        "lacks": "What is missing, if Tisty refuses the call.",
+        "untilAt": "Date and time from which to try again, such as `2026-12-21T18:08:00Z`, if the plugin refuses the call."
+      }
+    },
+    "Cause": {
+      "is": "Reason why the item does not allow the operation.",
+      "values": {
+        "secret": "The text contains a password or a key Tisty recognises.",
+        "link": "The path of the file goes through a file system link.",
+        "not-text": "The file is not UTF-8 text.",
+        "change": "The item does not allow the operation, because of its type or its current state. If it is a file outside Tisty that the plugin cannot read, no further details are given.",
+        "unset": "The person has not saved the key, or saved it for another site. Tell them, and offer to open the plugin's settings."
+      }
+    },
+    "CauseData": {
+      "is": "Data of the `unfit` error.",
+      "fields": {
+        "cause": "Reason for the refusal."
+      }
+    },
+    "ChangedData": {
+      "is": "Data of the `changed` error, when the document changed since the plugin read it.",
+      "fields": {
+        "print": "Fingerprint of the document's current content."
+      }
+    },
+    "FullData": {
+      "is": "Data a plugin sends when a limit prevents it from sharing a document.",
+      "fields": {
+        "kind": "Limit that was reached.",
+        "untilAt": "Date and time from which to try again, such as `2026-12-21T18:08:00Z`."
+      }
+    },
+    "FullKind": {
+      "is": "Limit reached when sharing.",
+      "values": {
+        "quota": "The amount the person can share in a period.",
+        "full": "The capacity of the service."
+      }
+    },
+    "Hello": {
+      "is": "First message a page of the plugin receives when it loads. It arrives only once, by `postMessage`, with the only communication port. Every call goes through that port, as JSON-RPC 2.0 text.",
+      "fields": {
+        "api": "Version of the Tisty API, such as `1.0`.",
+        "card": "Document the card belongs to. Included only in a card.",
+        "kind": "Always `hello`.",
+        "look": "Current appearance of Tisty. Later changes arrive with `look.changed`.",
+        "near": "Task or document the person had open, with the id `links.getCard` uses. Included only in a view, and if the plugin can read it.",
+        "page": "Type of page of the plugin.",
+        "permissions": "Permissions the person gave the plugin.",
+        "sheet": "Document the sheet shows. Included only in a sheet."
+      }
+    },
+    "InvalidData": {
+      "is": "Data of the `invalid` error.",
+      "fields": {
+        "field": "Name of the parameter that is missing, does not exist or has a value that is not allowed."
+      }
+    },
+    "LacksData": {
+      "is": "Data of a refusal caused by a missing permission or missing access.",
+      "fields": {
+        "lacks": "What is missing to use the call."
+      }
+    },
+    "LaterData": {
+      "is": "Data a plugin sends when it cannot share for the moment.",
+      "fields": {
+        "untilAt": "Date and time from which to try again, such as `2026-12-21T18:08:00Z`."
+      }
+    },
+    "PageKind": {
+      "is": "Type of page of a plugin.",
+      "values": {
+        "main": "The background code, with no interface. It receives the commands.",
+        "view": "A view in the sidebar.",
+        "block": "A block inside a document.",
+        "block-window": "The block's own window.",
+        "block-picture": "A block being turned into an image, without appearing on screen.",
+        "sheet": "A sheet: the full interface of a type of document.",
+        "card": "A card over a document in the AGENTS folder. It does not appear in other folders."
+      }
+    },
+    "Refusal": {
+      "is": "Reason why a call was refused. A refusal does not penalise the plugin.",
+      "values": {
+        "unreadable": "The message is not JSON. Tisty closes the page that sent it.",
+        "malformed": "The message is JSON, but it is not a call: it lacks the method or a valid id.",
+        "unknown": "The call does not exist, or this page of the plugin cannot use it.",
+        "invalid": "A parameter is missing, does not exist or has a value that is not allowed.",
+        "failed": "Tisty could not complete the operation.",
+        "denied": "A permission or a click of the person is missing. `data.lacks` says which.",
+        "busy": "The plugin has too many calls in progress, or repeated the call too soon.",
+        "timeout": "The call exceeded its time limit.",
+        "stopped": "The call was interrupted before answering, because the page or the plugin closed, or a permission it needed was taken back.",
+        "agents-off": "The person turned agents off in Settings › Agents, so plugins cannot write to tasks either.",
+        "full": "The plugin reached the limit of what it can save or of what it can do in a day.",
+        "unapproved": "The person has not approved that file outside Tisty.",
+        "missing": "The item does not exist or the plugin has no access to it. Tisty does not distinguish between the two.",
+        "too-big": "The content, or the whole message, exceeds the size allowed.",
+        "unfit": "The plugin has access to the item, but the item does not allow the operation. `data.cause` gives the reason.",
+        "changed": "The content changed in the meantime, so nothing was overwritten.",
+        "locked": "The item is locked, archived or completed.",
+        "behind": "Another computer may have a newer version, or the text has not been downloaded yet.",
+        "barred": "The operating system does not give Tisty access.",
+        "absent": "This system does not have the feature.",
+        "not-running": "The item is not running, and Tisty does not start it just to read it."
+      }
+    },
+    "SaidData": {
+      "is": "Data that comes with every refusal.",
+      "fields": {
+        "said": "Tisty's explanation in the person's language, to be shown as it is. Do not use it to decide what to do, because it changes with the language and the version: use `message`."
+      }
+    },
+    "UnfitData": {
+      "is": "Data a plugin sends when it does not keep the text of a quick capture.",
+      "fields": {
+        "reason": "Reason, on one line. Up to 200 characters. Only a plugin sends it, in answer to `capture.keep`."
+      }
+    }
+  }
+}

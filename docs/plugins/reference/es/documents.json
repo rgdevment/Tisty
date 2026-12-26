@@ -1,0 +1,1052 @@
+{
+  "calls": {
+    "docs.list": {
+      "does": "Devuelve los documentos que el plugin puede leer, sin su contenido.",
+      "notes": [
+        "Cada respuesta trae hasta 500 documentos, del más antiguo al más reciente. Para obtener los siguientes, repite la llamada con el valor de `next` en `after`.",
+        "Los documentos bloqueados y los archivados se incluyen solo si el plugin tiene `docs.locked`.",
+        "Si la carpeta no existe o está fuera del alcance del plugin, la lista llega vacía. La llamada no se rechaza."
+      ],
+      "params": {
+        "after": "Valor de `next` de la respuesta anterior. Se usa para obtener la página siguiente.",
+        "folder": "Identificador de una carpeta. Limita la lista a sus documentos y a los de sus subcarpetas."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.read` ni `docs.private`.",
+        "invalid": "`folder` no es un identificador, o `after` no es un valor devuelto en `next`."
+      }
+    },
+    "docs.get": {
+      "does": "Devuelve un documento con su contenido.",
+      "notes": [
+        "Cada respuesta trae hasta 200 000 caracteres del texto. Si el documento es más largo, repite la llamada con el valor de `next` en `after`.",
+        "Un documento bloqueado o archivado se puede leer solo con `docs.locked`."
+      ],
+      "params": {
+        "id": "Identificador del documento, como lo devuelve `docs.list`.",
+        "after": "Valor de `next` de la respuesta anterior. Se usa para leer la parte siguiente del texto."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.read` ni `docs.private`.",
+        "behind": "El contenido del documento todavía no se ha descargado en este equipo.",
+        "invalid": "`id` falta, está vacío o es demasiado largo, o `after` no es un valor devuelto en `next`.",
+        "missing": "El documento no existe, está fuera del alcance del plugin o su contenido no está en este equipo.",
+        "too-big": "El documento supera el tamaño que Tisty puede abrir."
+      }
+    },
+    "docs.listFolders": {
+      "does": "Devuelve las carpetas de documentos que el plugin puede leer.",
+      "notes": [
+        "Las carpetas llegan en el orden que les dio la persona.",
+        "Si el plugin tiene `docs.private` y no `docs.read`, recibe solo las carpetas que contienen un documento del tipo autorizado."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene `docs.read` ni `docs.private`."
+      }
+    },
+    "docs.update": {
+      "does": "Reemplaza todo el contenido de un documento.",
+      "notes": [
+        "El cambio se guarda solo si el documento no cambió desde que el plugin obtuvo `print`. Así, el plugin no sobrescribe lo que otro escribió mientras tanto.",
+        "Tisty conserva el contenido anterior en el historial del documento.",
+        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de ella.",
+        "El plugin no puede modificar un documento que también está escrito en un archivo fuera de Tisty."
+      ],
+      "params": {
+        "id": "Identificador del documento, como lo devuelve `docs.list`.",
+        "print": "Huella del contenido que se va a reemplazar. La devuelven `docs.get` y cada llamada que escribe en el documento.",
+        "text": "Contenido completo del documento, en Markdown. Sustituye todo lo anterior."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`.",
+        "missing": "El documento no existe o está fuera del alcance del plugin.",
+        "invalid": "El texto está vacío, contiene caracteres de control o incluye una entrada demasiado larga.",
+        "changed": "El documento cambió desde que se obtuvo `print`. La huella actual llega en `data.print`.",
+        "locked": "El documento, o el elemento que lo contiene, está bloqueado o archivado.",
+        "too-big": "El documento superaría los 500 KB.",
+        "unfit": "El documento también está escrito en un archivo fuera de Tisty, tiene una versión resumida que la persona debe aprobar, solo admite entradas o cambiaría de tipo.",
+        "busy": "Otro proceso está escribiendo en el documento.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que tengan la misma."
+      }
+    },
+    "docs.append": {
+      "does": "Agrega un texto al final de un documento.",
+      "notes": [
+        "No requiere `print`: el texto se agrega aunque el documento haya cambiado desde la última lectura.",
+        "Tisty conserva el contenido anterior en el historial del documento.",
+        "Tisty avisa a la persona de cada cambio. La excepción son las entradas que un plugin incluido con Tisty escribe en nombre de ella."
+      ],
+      "params": {
+        "id": "Identificador del documento, como lo devuelve `docs.list`.",
+        "text": "Texto que se agrega, en Markdown."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`.",
+        "missing": "El documento no existe o está fuera del alcance del plugin.",
+        "invalid": "El texto está vacío o contiene caracteres de control.",
+        "locked": "El documento, o el elemento que lo contiene, está bloqueado o archivado.",
+        "too-big": "El documento superaría los 500 KB.",
+        "unfit": "El documento también está escrito en un archivo fuera de Tisty, tiene una versión resumida que la persona debe aprobar, solo admite entradas o cambiaría de tipo.",
+        "busy": "Otro proceso está escribiendo en el documento.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que tengan la misma."
+      }
+    },
+    "docs.addEntry": {
+      "does": "Agrega una entrada al diario o a las ideas.",
+      "notes": [
+        "En un tipo organizado por días, como el diario, el texto se agrega en el día de hoy. En uno organizado por entradas, como las ideas, se agrega una entrada nueva.",
+        "La entrada queda a nombre del plugin. En el diario, el texto aparece bajo una línea con la hora y el nombre del plugin.",
+        "Si el plugin viene incluido con Tisty, la entrada queda a nombre de la persona.",
+        "Una idea o una nota adhesiva admite hasta 140 caracteres."
+      ],
+      "params": {
+        "kind": "Tipo de documento que recibe la entrada: `diary` para el diario o `ideas` para las ideas.",
+        "text": "Texto de la entrada.",
+        "note": "Con `true`, el texto se agrega como una nota adhesiva junto al día y no como parte de su texto. Solo se admite en un tipo organizado por días.",
+        "title": "Título del documento que se crea si todavía no hay uno de ese tipo. Es obligatorio en un tipo organizado por entradas, aunque el documento ya exista."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`.",
+        "missing": "El tipo de documento está fuera del alcance del plugin.",
+        "too-big": "El texto supera la longitud permitida para una entrada de ese tipo.",
+        "invalid": "El tipo no existe, el texto está vacío, falta `title` en un tipo que lo exige o se usó `note` en un tipo que no se organiza por días.",
+        "behind": "Otro equipo de la persona puede tener una versión más reciente de este tipo de documento.",
+        "locked": "El documento, o el elemento que lo contiene, está bloqueado o archivado.",
+        "unfit": "El tipo no admite entradas, o su documento está también en un archivo fuera de Tisty o alcanzó el tamaño máximo.",
+        "busy": "Otro proceso está escribiendo en el documento."
+      }
+    },
+    "docs.create": {
+      "does": "Crea un documento, dentro de una carpeta o sin carpeta.",
+      "notes": [
+        "Para crear un documento sin carpeta, el plugin necesita alcance sobre todos los documentos. Si su permiso se limita a una carpeta, debe indicar `folder`.",
+        "Tisty avisa a la persona de que el plugin creó un documento."
+      ],
+      "params": {
+        "text": "Contenido del documento, en Markdown. Su primer título es el título del documento.",
+        "folder": "Identificador de la carpeta donde se crea. Si se omite, el documento queda sin carpeta."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`.",
+        "missing": "La carpeta no existe o está fuera del alcance del plugin. También ocurre si se omite `folder` y el permiso se limita a una carpeta.",
+        "invalid": "El texto está vacío o contiene caracteres de control, o `folder` no es un identificador.",
+        "locked": "La carpeta está bloqueada o archivada.",
+        "too-big": "El documento superaría los 500 KB.",
+        "unfit": "El texto declara un tipo de documento que no pertenece al plugin, o la carpeta no admite este documento.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que tengan la misma."
+      }
+    },
+    "docs.unflag": {
+      "does": "Quita la marca que un agente dejó en una idea.",
+      "notes": [
+        "La idea se conserva y su texto no cambia.",
+        "`heading` y `text` identifican la idea y deben coincidir con los valores de `ideasFlagged` en la respuesta de `docs.get`."
+      ],
+      "params": {
+        "doc": "Identificador del documento, como lo devuelve `docs.list`.",
+        "heading": "Título de la idea, como llega en `ideasFlagged`.",
+        "text": "Texto de la idea, como llega en `ideasFlagged`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`.",
+        "invalid": "Falta `heading` o `text`.",
+        "missing": "La idea no tiene ninguna marca, o el documento no existe o está fuera del alcance del plugin.",
+        "locked": "El documento, o el elemento que lo contiene, está bloqueado o archivado.",
+        "behind": "Los equipos de la persona usan versiones distintas de Tisty. No se guarda nada hasta que tengan la misma."
+      }
+    },
+    "docs.moveEntry": {
+      "does": "Mueve una entrada, como una idea, a una tarea, a otro documento o al diario.",
+      "notes": [
+        "El documento de origen debe organizarse por entradas, como las ideas, o mostrarse como notas.",
+        "Tisty escribe la entrada en su destino y después la quita del origen. Si no puede quitarla, queda en ambos lugares y `removed` es `false`. En ese caso, no repitas la llamada.",
+        "Para convertirla en tarea, el plugin también necesita `tasks.write`. La tarea queda a nombre de la persona.",
+        "Al crear la tarea, Tisty interpreta el texto como en la captura rápida: reconoce fechas, etiquetas y nombres de listas.",
+        "Tisty avisa a la persona de que el plugin movió la entrada. Si el plugin viene incluido con Tisty, el cambio queda a nombre de la persona."
+      ],
+      "params": {
+        "doc": "Identificador del documento que contiene la entrada, como lo devuelve `docs.list`.",
+        "heading": "Título de la entrada, escrito igual que en el documento. Por ejemplo, `2026-12-21 09:30 · teal`.",
+        "kind": "Destino de la entrada: una tarea, otro documento o el diario.",
+        "print": "Huella del contenido actual del documento. La devuelven `docs.get` y cada llamada que escribe en él. Si el documento cambió, la entrada no se mueve.",
+        "text": "Texto de la entrada. Es necesario solo si varias entradas tienen el mismo título.",
+        "to": "Con `doc`, identificador del documento de destino (obligatorio). Con `task`, identificador de la lista. Con `diary`, día como `2026-12-21`, sin fechas futuras; si se omite, es hoy."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.write`, o le falta `tasks.write` para crear la tarea.",
+        "invalid": "`kind` no es un valor admitido, o `to` no es válido: falta con `doc`, no es el identificador de una lista con `task`, o es una fecha futura o mal escrita con `diary`.",
+        "changed": "El documento cambió desde que se obtuvo `print`. La huella actual llega en `data.print`.",
+        "missing": "No hay una entrada con ese título, el origen o el destino no existe o está fuera del alcance del plugin, o el diario no tiene página para el mes de ese día.",
+        "behind": "Otro equipo de la persona puede tener una versión más reciente del diario.",
+        "locked": "Uno de los dos documentos, o el elemento que lo contiene, está bloqueado o archivado.",
+        "too-big": "El documento de destino superaría los 500 KB.",
+        "unfit": "El origen no se organiza por entradas ni se muestra como notas, la entrada está vacía o `text` no distingue entre varias, el texto fija una fecha límite o de fin que ya pasó, uno de los documentos tiene una versión resumida por aprobar, o el destino no admite la entrada.",
+        "agents-off": "La tarea se crearía mediante un agente, y la persona desactivó los agentes en Configuración › Agentes.",
+        "busy": "Otro proceso está escribiendo en uno de los documentos, o el plugin modificó las tareas demasiadas veces en poco tiempo."
+      }
+    },
+    "docs.search": {
+      "does": "Busca documentos por su título y su contenido, y devuelve primero los que mejor coinciden.",
+      "notes": [
+        "La búsqueda se limita a los documentos que el plugin puede leer. La respuesta no indica si hubo coincidencias en otros.",
+        "Los documentos bloqueados y los archivados se incluyen solo si el plugin tiene `docs.locked`.",
+        "El plugin puede hacer una búsqueda de documentos a la vez y hasta 20 cada 10 segundos."
+      ],
+      "params": {
+        "query": "Palabras que se buscan. El documento debe contenerlas todas. Una frase entre comillas dobles se busca completa. Si está en blanco, no hay resultados.",
+        "limit": "Cantidad máxima de resultados, de 1 a 50. Si se omite, son 20."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `docs.read` ni `docs.private`.",
+        "invalid": "`query` falta o es demasiado largo, o `limit` no está entre 1 y 50.",
+        "busy": "Hay otra búsqueda de documentos en curso, o el plugin ya hizo 20 en los últimos 10 segundos."
+      }
+    },
+    "docs.listBlocks": {
+      "does": "Devuelve los bloques del plugin que hay en los documentos que puede leer.",
+      "notes": [
+        "Requiere `ui.blocks`, además del permiso para leer documentos.",
+        "Los bloques `mermaid` y `mmd` se incluyen solo mientras el plugin sea el que dibuja los diagramas en Tisty.",
+        "Los documentos archivados nunca se revisan. Los bloqueados se revisan solo si el plugin tiene `docs.locked`.",
+        "La respuesta trae hasta 200 bloques y 400 000 caracteres en total. Si hay más, `more` es `true`.",
+        "El plugin puede hacer una llamada a la vez y hasta 20 cada 10 segundos."
+      ],
+      "params": {
+        "language": "Uno de los lenguajes de bloque declarados por el plugin. Si se omite, se buscan todos los de su manifiesto."
+      },
+      "errors": {
+        "denied": "Falta `ui.blocks` o el permiso para leer documentos.",
+        "missing": "El lenguaje no pertenece al plugin.",
+        "invalid": "`language` está vacío o no es un texto.",
+        "busy": "Hay otra llamada a este método en curso, o el plugin ya hizo 20 en los últimos 10 segundos."
+      }
+    },
+    "linked.ask": {
+      "does": "Pide a la persona acceso a los archivos fuera de Tisty declarados en el manifiesto y espera su respuesta.",
+      "notes": [
+        "La llamada debe hacerse hasta un segundo después de un clic o una tecla en la vista del plugin, o mientras se ejecuta uno de sus comandos. Si la persona acepta, el plugin puede hacer una pregunta más sin otro clic.",
+        "Si no queda nada por pedir, la respuesta llega de inmediato, sin mostrar ninguna pregunta.",
+        "Un rechazo vale hasta que Tisty se abra otra vez. Lo mismo ocurre con cada patrón que la persona dejó sin marcar o cuyo acceso retiró.",
+        "El plugin recibe los patrones autorizados, nunca su ubicación en el disco."
+      ],
+      "params": {
+        "patterns": "Patrones de archivo que se piden, escritos igual que en el manifiesto. Por ejemplo, `{home}/.notes/**`. Si se omite, se piden todos."
+      },
+      "errors": {
+        "denied": "El plugin no tiene ningún permiso sobre archivos fuera de Tisty, o la llamada no viene de un clic, una tecla o un comando de la persona.",
+        "invalid": "Uno de los patrones no está en el manifiesto, o son demasiados."
+      }
+    },
+    "linked.check": {
+      "does": "Devuelve el estado de los archivos que el plugin escribió fuera de Tisty.",
+      "notes": [
+        "Indica si cada archivo coincide con su documento, sin revelar el contenido, el tamaño ni la huella actuales del archivo. Con `both`, tampoco indica si ahora dicen lo mismo.",
+        "Al consultar todos los archivos, se omiten los que la persona ya no autoriza."
+      ],
+      "params": {
+        "path": "Archivo que se consulta, como `{home}/.notes/today.md`. Si se omite, se consultan todos los que escribió el plugin."
+      },
+      "errors": {
+        "denied": "El plugin no tiene ningún permiso sobre archivos fuera de Tisty.",
+        "invalid": "La ruta no empieza con una base que Tisty reconozca, como `{home}`.",
+        "unapproved": "La persona no autorizó ningún patrón que incluya ese archivo."
+      }
+    },
+    "linked.get": {
+      "does": "Lee un archivo fuera de Tisty que la persona autorizó.",
+      "notes": [
+        "Los permisos y el estado del archivo se comprueban al leerlo. Un archivo que apareció en `linked.list` puede rechazarse si cambió después.",
+        "Tisty no abre enlaces simbólicos ni entrega archivos que contengan una contraseña o una clave que reconozca."
+      ],
+      "params": {
+        "path": "Ruta del archivo, como la devuelve `linked.list`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `linked.read`.",
+        "changed": "El archivo cambió durante la lectura.",
+        "unfit": "Hay un enlace simbólico en la ruta, el archivo no es texto UTF-8 o contiene una contraseña o una clave que Tisty reconoce.",
+        "invalid": "La ruta falta o no empieza con una base que Tisty reconozca, como `{home}`.",
+        "unapproved": "La persona no autorizó ningún patrón que incluya ese archivo.",
+        "missing": "El archivo no existe.",
+        "too-big": "El archivo supera los 500 KB.",
+        "barred": "El sistema operativo no permite que Tisty acceda al archivo."
+      }
+    },
+    "linked.list": {
+      "does": "Devuelve los archivos fuera de Tisty que la persona autorizó en este equipo.",
+      "notes": [
+        "La lista trae hasta 2000 archivos y no sigue enlaces simbólicos.",
+        "Los patrones a los que el sistema operativo no permite acceder llegan en `barred`. Si por eso no queda ningún archivo en la lista, la llamada se rechaza."
+      ],
+      "params": {},
+      "errors": {
+        "denied": "El plugin no tiene `linked.read`.",
+        "barred": "El sistema operativo no permite que Tisty acceda a ninguna de las ubicaciones autorizadas."
+      }
+    },
+    "linked.propose": {
+      "does": "Pide a la persona autorización para escribir documentos en archivos fuera de Tisty, o para eliminar archivos que el plugin escribió.",
+      "notes": [
+        "La llamada debe hacerse hasta un segundo después de un clic o una tecla en la vista del plugin, o mientras se ejecuta uno de sus comandos.",
+        "Tisty genera el contenido y muestra los cambios a la persona. El plugin recibe solo el resultado de cada archivo.",
+        "Todos los cambios van en una sola pregunta y la persona puede excluir cualquiera. Si uno no se puede escribir, los demás continúan.",
+        "Si se envía un solo archivo y no se puede pedir, la llamada se rechaza con un error. Con varios, el motivo llega en el resultado de cada archivo.",
+        "Un cambio que la persona rechazó no se vuelve a preguntar. Después de tres rechazos seguidos, no se pregunta nada hasta que Tisty se abra otra vez. En ambos casos, el resultado es `declined`."
+      ],
+      "params": {
+        "changes": "Archivos que se escriben o se eliminan, de 1 a 50. Cada uno puede aparecer una sola vez."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `linked.write`, o la llamada no viene de un clic, una tecla o un comando de la persona.",
+        "invalid": "La lista está vacía, tiene más de 50 cambios o alguno está mal formado, o dos se refieren al mismo archivo.",
+        "unapproved": "La persona no autorizó ningún patrón que incluya uno de los archivos.",
+        "unfit": "Con un solo archivo: hay un problema con el archivo, que Tisty no detalla; el documento no puede escribirse ahí o contiene una contraseña o una clave; o se pidió eliminar un archivo que el plugin no escribió.",
+        "too-big": "Con un solo archivo: el documento es demasiado grande para mostrarlo o escribirlo.",
+        "missing": "Con un solo archivo: el documento no se puede leer o está fuera del alcance del plugin.",
+        "barred": "Con un solo archivo: el sistema operativo no permite que Tisty acceda a él."
+      }
+    },
+    "linked.resolve": {
+      "does": "Pide a la persona que resuelva las diferencias en archivos que el plugin escribió y que cambiaron fuera de Tisty.",
+      "notes": [
+        "Cada archivo se resuelve de una de tres formas: pasar su contenido al documento, restaurar una copia anterior o dejarlo como está.",
+        "La pregunta, los rechazos y los resultados funcionan igual que en `linked.propose`, y también se requiere un clic, una tecla o un comando de la persona.",
+        "Con `neither` no se muestra ninguna pregunta.",
+        "Para volver a escribir el documento sobre el archivo, usa `linked.propose`."
+      ],
+      "params": {
+        "changes": "Archivos que se resuelven, de 1 a 50. Cada uno puede aparecer una sola vez."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `linked.resolve`, o la llamada no viene de un clic, una tecla o un comando de la persona.",
+        "invalid": "La lista está vacía, tiene más de 50 cambios o alguno está mal formado, o dos se refieren al mismo archivo.",
+        "unapproved": "La persona no autorizó ningún patrón que incluya uno de los archivos.",
+        "unfit": "Con un solo archivo: el plugin no lo escribió, hay un problema con el archivo o su documento no admite el contenido. Tisty no detalla cuál es el motivo.",
+        "missing": "Con un solo archivo: no hay una copia con ese número, o el documento no se puede leer o está fuera del alcance de `docs.write`.",
+        "too-big": "Con un solo archivo: la copia supera el tamaño máximo.",
+        "barred": "Con un solo archivo: el sistema operativo no permite que Tisty acceda a él."
+      }
+    },
+    "links.getNetwork": {
+      "does": "Devuelve la red de enlaces entre las tareas y los documentos que el plugin puede leer.",
+      "notes": [
+        "La red incluye también las etiquetas y los archivos relacionados con esas tareas y documentos.",
+        "El resultado es `null` mientras Tisty no haya terminado de leer los enlaces. Repite la llamada más tarde.",
+        "Trae hasta 12 000 nodos y 40 000 enlaces. `leftOut` indica cuántos quedaron fuera."
+      ],
+      "params": {
+        "near": "Identificador del nodo desde el que se muestra la red. Si se omite, es la tarea o el documento que cambió más recientemente."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `links.read`.",
+        "invalid": "`near` está vacío, es demasiado largo o no es un texto."
+      }
+    },
+    "links.getCard": {
+      "does": "Devuelve los datos de una tarea o un documento y todo lo que está enlazado con él.",
+      "notes": [
+        "Solo se mencionan las tareas y los documentos que el plugin puede leer.",
+        "El resultado es `null` si el identificador es de una etiqueta o un archivo, o si Tisty todavía no ha terminado de leer los enlaces."
+      ],
+      "params": {
+        "id": "Identificador de una tarea o un documento, como lo devuelve `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `links.read`.",
+        "missing": "La tarea o el documento no existe, o está fuera del alcance del plugin.",
+        "invalid": "`id` falta, está vacío o es demasiado largo."
+      }
+    },
+    "links.getFile": {
+      "does": "Devuelve el tamaño y la fecha de cambio de un archivo guardado en Tisty.",
+      "notes": [
+        "El archivo debe estar en uso en una tarea o un documento que el plugin pueda leer. El contenido del archivo no se entrega."
+      ],
+      "params": {
+        "id": "Identificador del archivo, como lo devuelve `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `links.read`.",
+        "missing": "El archivo no existe, o ninguna tarea ni documento que el plugin pueda leer lo usa.",
+        "invalid": "`id` falta, está vacío o es demasiado largo."
+      }
+    },
+    "links.getPreview": {
+      "does": "Devuelve una miniatura de una imagen guardada en Tisty.",
+      "notes": [
+        "La imagen debe estar en uso en una tarea o un documento que el plugin pueda leer.",
+        "Tisty genera una imagen nueva a partir de la original. El plugin nunca recibe el archivo.",
+        "El resultado es `null` si el archivo no es una imagen, si Tisty no puede generar la miniatura, como puede ocurrir con un SVG o un AVIF, o si el archivo no está en este equipo."
+      ],
+      "params": {
+        "id": "Identificador del archivo, como lo devuelve `links.getNetwork`."
+      },
+      "errors": {
+        "denied": "El plugin no tiene `links.read`.",
+        "missing": "El archivo no existe, o ninguna tarea ni documento que el plugin pueda leer lo usa.",
+        "invalid": "`id` falta, está vacío o es demasiado largo.",
+        "barred": "El sistema operativo no permite que Tisty acceda a la carpeta que contiene el archivo."
+      }
+    }
+  },
+  "types": {
+    "ListOfDocCard": {
+      "is": "Página de una lista de documentos.",
+      "fields": {
+        "items": "Documentos de esta página.",
+        "next": "Valor que se envía en `after` para obtener la página siguiente. Es `null` en la última."
+      }
+    },
+    "DocCard": {
+      "is": "Datos de un documento, sin su contenido.",
+      "fields": {
+        "archived": "Indica si el documento está archivado, por sí mismo o por el elemento que lo contiene.",
+        "changedAt": "Fecha y hora del último cambio, como `2026-12-21T18:08:00Z`. Es `null` si no se conoce.",
+        "createdAt": "Fecha y hora de creación, como `2026-12-01T12:00:00Z`. Es `null` si no se conoce.",
+        "flagged": "Indica si un agente dejó en el documento una marca que la persona todavía no ha revisado.",
+        "folder": "Identificador de la carpeta que contiene el documento. Es `null` si no está en ninguna.",
+        "id": "Identificador del documento. Es el mismo en todas las llamadas y en la red de enlaces.",
+        "kind": "Tipo de documento: `doc`, `diary`, `ideas` o un tipo declarado por el plugin. Un tipo de otro plugin aparece como `doc`.",
+        "language": "Idioma en que está escrito, como `es`. Es `null` si el documento no lo indica.",
+        "locked": "Indica si el documento está bloqueado, por sí mismo o por el elemento que lo contiene.",
+        "pageOf": "Identificador del documento del que es página. Es `null` si no es página de ninguno o si el plugin no puede leer ese documento.",
+        "tags": "Etiquetas del documento.",
+        "title": "Título del documento. Es `null` si no tiene."
+      }
+    },
+    "DocsListArgs": {
+      "is": "Parámetros de `docs.list`.",
+      "fields": {
+        "after": "Valor de `next` de la respuesta anterior. Se usa para obtener la página siguiente.",
+        "folder": "Identificador de una carpeta. Limita la lista a sus documentos y a los de sus subcarpetas."
+      }
+    },
+    "DocRead": {
+      "is": "Documento con su contenido.",
+      "fields": {
+        "archived": "Indica si el documento está archivado, por sí mismo o por el elemento que lo contiene.",
+        "body": "Contenido del documento, en Markdown.",
+        "changedAt": "Fecha y hora del último cambio, como `2026-12-21T18:08:00Z`. Es `null` si no se conoce.",
+        "createdAt": "Fecha y hora de creación, como `2026-12-01T12:00:00Z`. Es `null` si no se conoce.",
+        "flagged": "Indica si un agente dejó en el documento una marca que la persona todavía no ha revisado.",
+        "folder": "Identificador de la carpeta que contiene el documento. Es `null` si no está en ninguna.",
+        "id": "Identificador del documento. Es el mismo en todas las llamadas y en la red de enlaces.",
+        "ideasFlagged": "Ideas del documento que un agente marcó y que la persona todavía no ha revisado.",
+        "kind": "Tipo de documento: `doc`, `diary`, `ideas` o un tipo declarado por el plugin. Un tipo de otro plugin aparece como `doc`.",
+        "language": "Idioma en que está escrito, como `es`. Es `null` si el documento no lo indica.",
+        "locked": "Indica si el documento está bloqueado, por sí mismo o por el elemento que lo contiene.",
+        "next": "Valor que se envía en `after` para leer la parte siguiente del texto. Es `null` si no queda más.",
+        "pageOf": "Identificador del documento del que es página. Es `null` si no es página de ninguno o si el plugin no puede leer ese documento.",
+        "print": "Huella del contenido, que `docs.update` exige para comprobar que el documento no cambió. Es `null` si la respuesta no trae el documento completo.",
+        "tags": "Etiquetas del documento.",
+        "title": "Título del documento. Es `null` si no tiene."
+      }
+    },
+    "MarkedIdea": {
+      "is": "Idea marcada por un agente.",
+      "fields": {
+        "heading": "Título de la idea, con la fecha, la hora y el color. Por ejemplo, `2026-12-21 09:30 · teal`.",
+        "mark": "Marca que dejó el agente.",
+        "text": "Texto de la idea."
+      }
+    },
+    "IdeaMark": {
+      "is": "Marca con la que un agente propone descartar una idea. La persona decide qué hacer.",
+      "fields": {
+        "at": "Fecha y hora en que se dejó la marca.",
+        "instead": "Tarea o documento que contiene ahora la idea, si el motivo es `duplicate`, `moved` o `superseded`. Es `null` si no se indicó.",
+        "reason": "Motivo para descartar la idea. Es `null` si el agente no lo indicó.",
+        "said": "Explicación que escribió el agente.",
+        "via": "Nombre del agente que dejó la marca, como lo ve la persona. Es `null` si no se conoce."
+      }
+    },
+    "IdeaInstead": {
+      "is": "Tarea o documento que reemplaza a una idea.",
+      "fields": {
+        "heading": "Título de la idea dentro de ese documento. Es `null` si la referencia es a todo el documento o a una tarea.",
+        "id": "Identificador para `tasks.get` o `docs.get`. Puede ser de un elemento que ya no existe o que está fuera del alcance del plugin.",
+        "kind": "Indica si es una tarea o un documento."
+      }
+    },
+    "InsteadKind": {
+      "is": "Tipo de elemento al que apunta una marca.",
+      "values": {
+        "task": "Una tarea.",
+        "doc": "Un documento."
+      }
+    },
+    "IdeaReason": {
+      "is": "Motivo por el que un agente propone descartar una idea.",
+      "values": {
+        "duplicate": "Repite otra idea.",
+        "moved": "Su contenido está ahora en otro lugar.",
+        "superseded": "Otra idea la reemplazó.",
+        "wrong": "Lo que dice no es correcto.",
+        "obsolete": "Ya no está vigente.",
+        "scratch": "Era solo un apunte provisional."
+      }
+    },
+    "DocsGetArgs": {
+      "is": "Parámetros de `docs.get`.",
+      "fields": {
+        "after": "Valor de `next` de la respuesta anterior. Se usa para leer la parte siguiente del texto.",
+        "id": "Identificador del documento, como lo devuelve `docs.list`."
+      }
+    },
+    "ListOfFolderCard": {
+      "is": "Lista de carpetas.",
+      "fields": {
+        "items": "Carpetas que el plugin puede leer.",
+        "next": "Es `null`, porque la llamada devuelve la lista completa. Si en el futuro se divide en páginas, será solo para los plugins que las pidan."
+      }
+    },
+    "FolderCard": {
+      "is": "Carpeta de documentos.",
+      "fields": {
+        "color": "Nombre del color de la carpeta. Es `null` si no tiene.",
+        "icon": "Nombre del icono de la carpeta. Es `null` si no tiene.",
+        "id": "Identificador de la carpeta.",
+        "name": "Nombre de la carpeta, como lo ve la persona.",
+        "parent": "Identificador de la carpeta que la contiene. Es `null` si no está dentro de otra o si esa carpeta está fuera del alcance del plugin."
+      }
+    },
+    "DocsListFoldersArgs": {
+      "is": "Parámetros de `docs.listFolders`. La llamada no recibe ninguno."
+    },
+    "DocWritten": {
+      "is": "Documento en el que se escribió.",
+      "fields": {
+        "id": "Identificador del documento.",
+        "print": "Huella del contenido actual. Permite llamar a `docs.update` sin volver a leer el documento."
+      }
+    },
+    "DocsUpdateArgs": {
+      "is": "Parámetros de `docs.update`.",
+      "fields": {
+        "id": "Identificador del documento, como lo devuelve `docs.list`.",
+        "print": "Huella del contenido que se va a reemplazar. La devuelven `docs.get` y cada llamada que escribe en el documento.",
+        "text": "Contenido completo del documento, en Markdown. Sustituye todo lo anterior."
+      }
+    },
+    "DocsAppendArgs": {
+      "is": "Parámetros de `docs.append`.",
+      "fields": {
+        "id": "Identificador del documento, como lo devuelve `docs.list`.",
+        "text": "Texto que se agrega, en Markdown."
+      }
+    },
+    "DocsAddEntryArgs": {
+      "is": "Parámetros de `docs.addEntry`.",
+      "fields": {
+        "kind": "Tipo de documento que recibe la entrada: `diary` para el diario o `ideas` para las ideas.",
+        "note": "Con `true`, el texto se agrega como una nota adhesiva junto al día y no como parte de su texto. Solo se admite en un tipo organizado por días.",
+        "text": "Texto de la entrada.",
+        "title": "Título del documento que se crea si todavía no hay uno de ese tipo. Es obligatorio en un tipo organizado por entradas, aunque el documento ya exista."
+      }
+    },
+    "DocsCreateArgs": {
+      "is": "Parámetros de `docs.create`.",
+      "fields": {
+        "folder": "Identificador de la carpeta donde se crea. Si se omite, el documento queda sin carpeta.",
+        "text": "Contenido del documento, en Markdown. Su primer título es el título del documento."
+      }
+    },
+    "DocsUnflagArgs": {
+      "is": "Parámetros de `docs.unflag`.",
+      "fields": {
+        "doc": "Identificador del documento, como lo devuelve `docs.list`.",
+        "heading": "Título de la idea, como llega en `ideasFlagged`.",
+        "text": "Texto de la idea, como llega en `ideasFlagged`."
+      }
+    },
+    "EntryGoes": {
+      "is": "Destino de una entrada que se mueve.",
+      "values": {
+        "task": "Se convierte en una tarea.",
+        "doc": "Se agrega como nota al final de otro documento.",
+        "diary": "Se agrega como nota en el diario, en el día de hoy o en el que indique `to`."
+      }
+    },
+    "EntryMoved": {
+      "is": "Resultado de mover una entrada.",
+      "fields": {
+        "id": "Identificador de la tarea o del documento que contiene ahora la entrada.",
+        "removed": "Indica si la entrada se quitó del documento de origen. Si es `false`, ese documento cambió mientras tanto y la entrada está en ambos lugares: no la muevas otra vez.",
+        "title": "Título de la tarea creada, sin las fechas ni las etiquetas que Tisty reconoció en el texto. Es `null` si la entrada pasó a un documento o al diario."
+      }
+    },
+    "DocsMoveEntryArgs": {
+      "is": "Parámetros de `docs.moveEntry`.",
+      "fields": {
+        "doc": "Identificador del documento que contiene la entrada, como lo devuelve `docs.list`.",
+        "heading": "Título de la entrada, escrito igual que en el documento. Por ejemplo, `2026-12-21 09:30 · teal`.",
+        "kind": "Destino de la entrada: una tarea, otro documento o el diario.",
+        "print": "Huella del contenido actual del documento. La devuelven `docs.get` y cada llamada que escribe en él. Si el documento cambió, la entrada no se mueve.",
+        "text": "Texto de la entrada. Es necesario solo si varias entradas tienen el mismo título.",
+        "to": "Con `doc`, identificador del documento de destino (obligatorio). Con `task`, identificador de la lista. Con `diary`, día como `2026-12-21`, sin fechas futuras; si se omite, es hoy."
+      }
+    },
+    "SomeOfDocFound": {
+      "is": "Resultados de una búsqueda de documentos.",
+      "fields": {
+        "items": "Documentos encontrados, primero los que mejor coinciden.",
+        "more": "Indica si hubo más resultados que los devueltos. No dice cuántos."
+      }
+    },
+    "DocFound": {
+      "is": "Documento encontrado en una búsqueda.",
+      "fields": {
+        "archived": "Indica si el documento está archivado, por sí mismo o por el elemento que lo contiene.",
+        "changedAt": "Fecha y hora del último cambio, como `2026-12-21T18:08:00Z`. Es `null` si no se conoce.",
+        "createdAt": "Fecha y hora de creación, como `2026-12-01T12:00:00Z`. Es `null` si no se conoce.",
+        "flagged": "Indica si un agente dejó en el documento una marca que la persona todavía no ha revisado.",
+        "folder": "Identificador de la carpeta que contiene el documento. Es `null` si no está en ninguna.",
+        "id": "Identificador del documento. Es el mismo en todas las llamadas y en la red de enlaces.",
+        "kind": "Tipo de documento: `doc`, `diary`, `ideas` o un tipo declarado por el plugin. Un tipo de otro plugin aparece como `doc`.",
+        "language": "Idioma en que está escrito, como `es`. Es `null` si el documento no lo indica.",
+        "line": "Línea del documento que contiene al menos una de las palabras buscadas. Es `null` si no hay ninguna que mostrar, por ejemplo, si todas están en el título.",
+        "locked": "Indica si el documento está bloqueado, por sí mismo o por el elemento que lo contiene.",
+        "pageOf": "Identificador del documento del que es página. Es `null` si no es página de ninguno o si el plugin no puede leer ese documento.",
+        "tags": "Etiquetas del documento.",
+        "title": "Título del documento. Es `null` si no tiene."
+      }
+    },
+    "DocsSearchArgs": {
+      "is": "Parámetros de `docs.search`.",
+      "fields": {
+        "limit": "Cantidad máxima de resultados, de 1 a 50. Si se omite, son 20.",
+        "query": "Palabras que se buscan. El documento debe contenerlas todas. Una frase entre comillas dobles se busca completa. Si está en blanco, no hay resultados."
+      }
+    },
+    "SomeOfBlockFound": {
+      "is": "Bloques del plugin encontrados en los documentos.",
+      "fields": {
+        "items": "Bloques encontrados.",
+        "more": "Indica si hay más bloques que los devueltos. No dice cuántos."
+      }
+    },
+    "BlockFound": {
+      "is": "Bloque del plugin dentro de un documento.",
+      "fields": {
+        "cut": "Indica si `source` llegó cortado por superar la longitud máxima.",
+        "doc": "Documento que contiene el bloque.",
+        "language": "Lenguaje con que está escrito el bloque. Un diagrama de Mermaid puede llegar como `mermaid` o como `mmd`.",
+        "nth": "Posición del bloque entre los del mismo lenguaje en el documento, desde 0.",
+        "section": "Título de la sección donde está el bloque. Es `null` si solo tiene encima el título del documento, o ninguno.",
+        "source": "Texto del bloque."
+      }
+    },
+    "DocsListBlocksArgs": {
+      "is": "Parámetros de `docs.listBlocks`.",
+      "fields": {
+        "language": "Uno de los lenguajes de bloque declarados por el plugin. Si se omite, se buscan todos los de su manifiesto."
+      }
+    },
+    "LinkedApproved": {
+      "is": "Archivos fuera de Tisty que el plugin puede usar después de preguntar.",
+      "fields": {
+        "answer": "Resultado de la pregunta. Es `failed` si la persona aceptó y Tisty no pudo guardar la autorización. Es `declined` si rechazó, ahora o antes, o si no hay nada autorizado ni por pedir, por ejemplo, porque la ubicación no existe en este equipo.",
+        "approved": "Patrones autorizados, incluidos los que ya lo estaban, escritos igual que en el manifiesto."
+      }
+    },
+    "LinkedAskArgs": {
+      "is": "Parámetros de `linked.ask`.",
+      "fields": {
+        "patterns": "Patrones de archivo que se piden, escritos igual que en el manifiesto. Por ejemplo, `{home}/.notes/**`. Si se omite, se piden todos."
+      }
+    },
+    "ListOfLinkedStatus": {
+      "is": "Lista con el estado de los archivos que escribió el plugin.",
+      "fields": {
+        "items": "Estado de cada archivo.",
+        "next": "Es `null`, porque la llamada devuelve la lista completa. Si en el futuro se divide en páginas, será solo para los plugins que las pidan."
+      }
+    },
+    "LinkedStatus": {
+      "is": "Estado de un archivo fuera de Tisty.",
+      "fields": {
+        "copies": "Copias que Tisty conserva de versiones anteriores del archivo.",
+        "doc": "Identificador del documento que se escribió en el archivo. Es `null` si el plugin nunca lo escribió.",
+        "path": "Ruta del archivo, como la devuelve `linked.list`.",
+        "state": "Estado del archivo respecto de lo último que Tisty escribió en él."
+      }
+    },
+    "LinkedBackup": {
+      "is": "Copia de un archivo que Tisty guardó antes de sobrescribirlo.",
+      "fields": {
+        "bytes": "Tamaño de la copia, en bytes.",
+        "copy": "Número de la copia. Se usa en `linked.resolve` para restaurarla.",
+        "pinned": "Indica si la copia se conserva siempre. Las demás se eliminan a medida que se acumulan copias nuevas.",
+        "savedAt": "Fecha y hora en que se guardó. Es `null` si no se conoce."
+      }
+    },
+    "LinkedState": {
+      "is": "Estado de un archivo respecto de lo último que Tisty escribió en él para el plugin. `kind` determina qué otros campos llegan.",
+      "fields": {
+        "kind": "`unwritten`: el plugin nunca lo escribió. `synced`: coincide con el documento. `pending`: cambió el documento. `outside`: cambió el archivo. `both`: cambiaron los dos. `linked`: hay un enlace simbólico en la ruta. `unreadable`: no se puede leer.",
+        "gone": "Solo con `outside`. Indica si el archivo ya no existe.",
+        "mine": "Solo con `outside`. Indica si hay un archivo cuyo contenido se puede pasar al documento.",
+        "why": "Solo con `unreadable`. Motivo por el que no se puede leer."
+      }
+    },
+    "LinkedWhy": {
+      "is": "Motivo por el que no se puede leer un archivo que escribió el plugin.",
+      "values": {
+        "barred": "El sistema operativo no permite que Tisty acceda al archivo.",
+        "too-big": "El archivo supera el tamaño que admite Tisty.",
+        "unreadable": "Ocurrió un error al leer el archivo."
+      }
+    },
+    "LinkedCheckArgs": {
+      "is": "Parámetros de `linked.check`.",
+      "fields": {
+        "path": "Archivo que se consulta, como `{home}/.notes/today.md`. Si se omite, se consultan todos los que escribió el plugin."
+      }
+    },
+    "LinkedText": {
+      "is": "Contenido de un archivo fuera de Tisty.",
+      "fields": {
+        "body": "Texto del archivo. Siempre llega completo.",
+        "path": "Ruta del archivo, como la devuelve `linked.list`."
+      }
+    },
+    "LinkedGetArgs": {
+      "is": "Parámetros de `linked.get`.",
+      "fields": {
+        "path": "Ruta del archivo, como la devuelve `linked.list`."
+      }
+    },
+    "LinkedList": {
+      "is": "Archivos fuera de Tisty que el plugin puede leer.",
+      "fields": {
+        "barred": "Patrones autorizados a los que el sistema operativo no permite acceder, en todo o en parte. Sus archivos faltan en `items`. El campo llega solo si hay alguno.",
+        "items": "Archivos, ordenados por ruta.",
+        "more": "Indica si hay más archivos que los devueltos."
+      }
+    },
+    "LinkedFile": {
+      "is": "Archivo fuera de Tisty que la persona autorizó en este equipo.",
+      "fields": {
+        "bytes": "Tamaño del archivo, en bytes.",
+        "path": "Ruta del archivo desde su base, como `{home}/.notes/today.md`. Nunca incluye la ubicación real en el disco."
+      }
+    },
+    "LinkedListArgs": {
+      "is": "Parámetros de `linked.list`. La llamada no recibe ninguno."
+    },
+    "LinkedWrite": {
+      "is": "Cambio propuesto para un archivo fuera de Tisty.",
+      "fields": {
+        "do": "Acción que se realiza: escribir el archivo o eliminarlo.",
+        "doc": "Identificador del documento que se escribe en el archivo. El plugin debe poder leerlo. Es obligatorio con `write` y no se admite con `delete`.",
+        "path": "Ruta del archivo, dentro de un patrón que la persona autorizó. Por ejemplo, `{home}/.notes/today.md`."
+      }
+    },
+    "LinkedDo": {
+      "is": "Acción sobre un archivo fuera de Tisty.",
+      "values": {
+        "write": "Escribe en el archivo el contenido de un documento.",
+        "delete": "Elimina un archivo que el plugin escribió."
+      }
+    },
+    "LinkedChanged": {
+      "is": "Resultado de una pregunta sobre archivos fuera de Tisty.",
+      "fields": {
+        "answer": "Resultado del conjunto.",
+        "items": "Resultado de cada archivo, en el mismo orden de la llamada."
+      }
+    },
+    "LinkedOutcome": {
+      "is": "Resultado del conjunto de archivos de una pregunta.",
+      "values": {
+        "done": "Se aplicó al menos un cambio.",
+        "declined": "No se aplicó ningún cambio y la persona rechazó al menos uno.",
+        "failed": "No se aplicó ningún cambio y la persona no rechazó ninguno. El motivo está en el resultado de cada archivo."
+      }
+    },
+    "LinkedEnded": {
+      "is": "Resultado de un archivo.",
+      "fields": {
+        "answer": "Resultado del cambio en este archivo.",
+        "path": "Ruta del archivo, como se envió en la llamada."
+      }
+    },
+    "LinkedAnswer": {
+      "is": "Resultado de un cambio en un archivo fuera de Tisty.",
+      "values": {
+        "done": "El cambio se aplicó, o el archivo que escribió el plugin ya tenía ese contenido.",
+        "declined": "La persona rechazó la pregunta o excluyó este archivo.",
+        "changed": "La persona aceptó, pero el archivo o su documento cambió mientras revisaba la pregunta. El cambio no se aplicó.",
+        "failed": "No se pudo escribir el archivo o ni siquiera mostrar la pregunta.",
+        "unfit": "No se preguntó. El documento no puede ir ahí o contiene una contraseña o una clave, el plugin no escribió el archivo, o hay un problema con él que Tisty no detalla. También ocurre si el archivo supera los 256 KB: pídelo por separado.",
+        "too-big": "No se preguntó. El documento o la copia es demasiado grande, o supera los 4 MB por pregunta junto con los anteriores. En este último caso, pide el archivo por separado.",
+        "missing": "No se preguntó. El documento o la copia no existe, o está fuera del alcance del plugin.",
+        "barred": "No se preguntó. El sistema operativo no permite que Tisty acceda al archivo.",
+        "denied": "No se preguntó. El plugin no tiene el permiso que requiere el cambio."
+      }
+    },
+    "LinkedProposeArgs": {
+      "is": "Parámetros de `linked.propose`.",
+      "fields": {
+        "changes": "Archivos que se escriben o se eliminan, de 1 a 50. Cada uno puede aparecer una sola vez."
+      }
+    },
+    "LinkedMove": {
+      "is": "Forma de resolver un archivo que cambió fuera de Tisty.",
+      "fields": {
+        "copy": "Número de la copia que se restaura, como lo devuelve `linked.check`. Es obligatorio si `keep` es `copy` y no se admite en los demás casos.",
+        "keep": "Versión que se conserva.",
+        "path": "Ruta del archivo, dentro de un patrón que la persona autorizó."
+      }
+    },
+    "LinkedKeep": {
+      "is": "Versión que se conserva cuando un archivo cambió fuera de Tisty.",
+      "values": {
+        "file": "El contenido actual del archivo reemplaza el del documento. El documento debe estar dentro del alcance de `docs.write`.",
+        "copy": "Una de las copias guardadas reemplaza el archivo actual.",
+        "neither": "El archivo queda como está y Tisty deja de considerarlo escrito por el plugin. No se pregunta a la persona."
+      }
+    },
+    "LinkedResolveArgs": {
+      "is": "Parámetros de `linked.resolve`.",
+      "fields": {
+        "changes": "Archivos que se resuelven, de 1 a 50. Cada uno puede aparecer una sola vez."
+      }
+    },
+    "Network": {
+      "is": "Red de enlaces entre las tareas y los documentos que el plugin puede leer.",
+      "fields": {
+        "edges": "Enlaces, cada uno como `[origen, destino, tipo]`. Los dos primeros son posiciones en `nodes`. Tipos: `0` cita, `1` mención, `2` pertenencia u origen, `3` etiqueta y `4` archivo en uso. Ignora los tipos desconocidos y los números adicionales, que pueden aparecer en versiones futuras.",
+        "groups": "Carpetas y listas a las que pertenecen los nodos.",
+        "guessed": "Relaciones que Tisty sugiere entre nodos que nadie enlazó.",
+        "leftOut": "Cantidad de nodos y enlaces que quedaron fuera por el límite. Es `null` si están todos.",
+        "near": "Posición en `nodes` del nodo desde el que se muestra la red. Es `null` si no hay ninguno.",
+        "nodes": "Tareas, documentos, etiquetas y archivos de la red."
+      }
+    },
+    "LinkGroup": {
+      "is": "Carpeta o lista a la que pertenece algún nodo.",
+      "fields": {
+        "agents": "Indica si es la carpeta de agentes o una de sus subcarpetas, donde están los documentos que leen los agentes.",
+        "color": "Nombre del color de la carpeta o la lista. Es `null` si no tiene.",
+        "id": "Identificador de la carpeta o la lista.",
+        "name": "Nombre de la carpeta o la lista, como lo ve la persona."
+      }
+    },
+    "Guess": {
+      "is": "Relación que Tisty sugiere entre dos nodos que nadie enlazó.",
+      "fields": {
+        "from": "Posición del primer nodo en `nodes`.",
+        "score": "Grado de certeza de la sugerencia, de 0 a 1.",
+        "shared": "Palabras que ambos nodos tienen en común.",
+        "to": "Posición del segundo nodo en `nodes`."
+      }
+    },
+    "LeftOut": {
+      "is": "Cantidad de elementos que quedaron fuera de la red por el límite.",
+      "fields": {
+        "edges": "Cantidad de enlaces.",
+        "nodes": "Cantidad de nodos."
+      }
+    },
+    "Node": {
+      "is": "Nodo de la red de enlaces.",
+      "fields": {
+        "day": "Día del último cambio, como `2026-12-21`. Es `null` si no se conoce.",
+        "group": "Identificador de la carpeta o la lista a la que pertenece. Es `null` si no está en ninguna.",
+        "id": "Identificador de la tarea, el documento o el archivo. En una etiqueta, es su nombre precedido de `#`.",
+        "kind": "Tipo de nodo.",
+        "state": "Estado de la tarea o el documento. Es `null` en una etiqueta o un archivo.",
+        "title": "Título de la tarea o el documento, o nombre de la etiqueta o el archivo."
+      }
+    },
+    "NodeKind": {
+      "is": "Tipo de nodo de la red.",
+      "values": {
+        "doc": "Un documento.",
+        "page": "Una página de un documento.",
+        "task": "Una tarea.",
+        "tag": "Una etiqueta.",
+        "file": "Un archivo guardado en Tisty."
+      }
+    },
+    "NodeState": {
+      "is": "Estado de una tarea o un documento.",
+      "values": {
+        "open": "Tarea pendiente o documento en uso.",
+        "said-done": "Tarea que un agente da por hecha. Falta que la persona lo confirme.",
+        "said-dropped": "Tarea que un agente propone descartar. Falta que la persona lo confirme.",
+        "done": "Tarea hecha.",
+        "dropped": "Tarea descartada.",
+        "archived": "Documento archivado."
+      }
+    },
+    "LinksGetNetworkArgs": {
+      "is": "Parámetros de `links.getNetwork`.",
+      "fields": {
+        "near": "Identificador del nodo desde el que se muestra la red. Si se omite, es la tarea o el documento que cambió más recientemente."
+      }
+    },
+    "LinkCard": {
+      "is": "Datos de una tarea o un documento y de los elementos enlazados con él. Solo incluye los que el plugin puede leer.",
+      "fields": {
+        "address": "Enlace `tisty://` de la tarea, el documento o la página, igual al que copia la persona. Es `null` en una etiqueta o un archivo, o si no se pudo obtener.",
+        "born": "Tareas creadas a partir de esta tarea o este documento.",
+        "bytes": "Tamaño del documento, en bytes. Es `null` en una tarea o si no se conoce.",
+        "changedAt": "Fecha y hora del último cambio del documento. Es `null` en una tarea o si no se conoce.",
+        "citedBy": "Tareas y documentos que lo citan con una tarjeta.",
+        "cites": "Tareas y documentos que cita con una tarjeta.",
+        "createdAt": "Fecha y hora de creación del documento. Es `null` en una tarea o si no se conoce.",
+        "day": "Día previsto de la tarea, como `2026-12-21`. Es `null` si no tiene.",
+        "deadline": "Fecha límite de la tarea, como `2026-12-21`. Es `null` si no tiene.",
+        "decisions": "Decisiones anotadas en el documento, hasta 60. Son los elementos de lista que están bajo un título de decisiones.",
+        "decisionsMore": "Cantidad de decisiones que no caben en `decisions`.",
+        "files": "Archivos que usa la tarea o el documento.",
+        "guessed": "Elementos que Tisty sugiere como relacionados, aunque nadie los enlazó.",
+        "id": "Identificador de la tarea o del documento.",
+        "ideas": "Elementos que surgieron de las ideas de este documento.",
+        "ideasFrom": "Documento de ideas del que surgió. Es `null` si no surgió de ninguno.",
+        "kind": "Tipo de elemento.",
+        "language": "Idioma del documento, como `es`. Es `null` si no lo indica o si es una tarea.",
+        "languages": "Versiones del mismo documento en otros idiomas.",
+        "lines": "Cantidad de líneas del documento. Es `null` en una tarea o si no se conoce.",
+        "links": "Direcciones guardadas en la tarea.",
+        "mentionedBy": "Tareas y documentos que lo mencionan con un enlace dentro del texto.",
+        "mentions": "Tareas y documentos que menciona con un enlace dentro del texto.",
+        "origin": "Tarea o documento a partir del cual se creó la tarea. Es `null` si no se conoce.",
+        "pageOf": "Documento del que es página. Es `null` si no es página de ninguno.",
+        "pages": "Páginas del documento.",
+        "partOf": "Tarea de la que forma parte. Es `null` si no forma parte de otra.",
+        "parts": "Tareas que forman parte de esta.",
+        "place": "Nombre de la carpeta o la lista que lo contiene. Es `null` si no está en ninguna.",
+        "priority": "Prioridad de la tarea. Es `null` si no tiene.",
+        "sections": "Secciones del documento, en el orden en que aparecen.",
+        "source": "Referencia al origen de la tarea, como el enlace del que surgió. Es `null` si no tiene.",
+        "standing": "Situación de la tarea según sus fechas y el día de hoy. Es `null` en un documento, en una tarea sin fechas o en una que ya no está abierta.",
+        "state": "Estado de la tarea o el documento.",
+        "steps": "Avance de los pasos de la tarea. Es `null` si no tiene pasos.",
+        "tags": "Etiquetas de la tarea o el documento.",
+        "title": "Título de la tarea o el documento.",
+        "words": "Cantidad de palabras del documento. Es `null` en una tarea o si no se conoce."
+      }
+    },
+    "Near": {
+      "is": "Elemento enlazado con una tarea o un documento.",
+      "fields": {
+        "id": "Identificador de la tarea, el documento o el archivo. En una etiqueta, es su nombre precedido de `#`.",
+        "kind": "Tipo de elemento.",
+        "state": "Estado de la tarea o el documento. Es `null` en una etiqueta o un archivo.",
+        "title": "Título de la tarea o el documento, o nombre de la etiqueta o el archivo."
+      }
+    },
+    "Decision": {
+      "is": "Decisión anotada en un documento.",
+      "fields": {
+        "line": "Número de la línea en el documento, desde 1.",
+        "replaced": "Indica si la decisión está tachada, porque otra la reemplazó.",
+        "said": "Texto de la decisión. Si supera los 100 caracteres, llega cortado y termina en `…`."
+      }
+    },
+    "UsedFile": {
+      "is": "Archivo que usa una tarea o un documento.",
+      "fields": {
+        "id": "Identificador del archivo.",
+        "shows": "Texto con el que la tarea o el documento muestra el archivo. Es `null` si no tiene."
+      }
+    },
+    "Guessed": {
+      "is": "Elemento que Tisty sugiere como relacionado, aunque nadie lo enlazó.",
+      "fields": {
+        "id": "Identificador de la tarea, el documento o el archivo. En una etiqueta, es su nombre precedido de `#`.",
+        "kind": "Tipo de elemento.",
+        "method": "Criterio que usó Tisty para sugerirlo.",
+        "score": "Grado de certeza de la sugerencia, de 0 a 1.",
+        "shared": "Palabras que ambos tienen en común.",
+        "state": "Estado de la tarea o el documento. Es `null` en los demás casos.",
+        "title": "Título de la tarea o el documento, o nombre de la etiqueta o el archivo."
+      }
+    },
+    "GuessedBy": {
+      "is": "Criterio con el que Tisty sugiere que dos elementos están relacionados.",
+      "values": {
+        "words": "Tienen palabras en común.",
+        "typo": "Tienen palabras en común, una de ellas con un error de escritura.",
+        "dictionary": "Usan palabras con el mismo significado."
+      }
+    },
+    "Tongue": {
+      "is": "Versión de un documento en otro idioma.",
+      "fields": {
+        "doc": "Identificador del documento en ese idioma.",
+        "language": "Idioma del documento, como `en`."
+      }
+    },
+    "Section": {
+      "is": "Sección de un documento: un título y el contenido que está debajo.",
+      "fields": {
+        "bytes": "Posición de la sección en bytes. `from` es el primer byte y `to`, el siguiente al último.",
+        "level": "Nivel del título, desde 1.",
+        "lines": "Primera y última línea de la sección, contadas desde 1. Ambas están incluidas.",
+        "title": "Texto del título."
+      }
+    },
+    "Span": {
+      "is": "Intervalo de líneas o de bytes dentro de un documento.",
+      "fields": {
+        "from": "Inicio del intervalo.",
+        "to": "Fin del intervalo. En `lines` es la última línea; en `bytes`, la posición siguiente al último byte."
+      }
+    },
+    "Due": {
+      "is": "Situación de una tarea abierta según sus fechas y el día de hoy.",
+      "values": {
+        "ahead": "Su día todavía no llega, o su fecha límite está lejos.",
+        "today": "Está prevista para hoy.",
+        "late": "Su día previsto ya pasó y no tiene fecha límite.",
+        "underway": "Su día previsto ya llegó y su fecha límite todavía está lejos.",
+        "due-soon": "Su fecha límite es hoy o en los próximos 3 días.",
+        "overdue": "Su fecha límite ya pasó."
+      }
+    },
+    "StepsCount": {
+      "is": "Avance de los pasos de una tarea.",
+      "fields": {
+        "done": "Cantidad de pasos hechos.",
+        "saidDone": "Cantidad de pasos que un agente da por hechos y que la persona todavía no ha confirmado.",
+        "total": "Cantidad total de pasos."
+      }
+    },
+    "LinksGetCardArgs": {
+      "is": "Parámetros de `links.getCard`.",
+      "fields": {
+        "id": "Identificador de una tarea o un documento, como lo devuelve `links.getNetwork`."
+      }
+    },
+    "FileFacts": {
+      "is": "Tamaño y fecha de cambio de un archivo.",
+      "fields": {
+        "bytes": "Tamaño del archivo, en bytes.",
+        "changedAt": "Fecha y hora del último cambio. Es `null` si el archivo no está en este equipo."
+      }
+    },
+    "LinksGetFileArgs": {
+      "is": "Parámetros de `links.getFile`.",
+      "fields": {
+        "id": "Identificador del archivo, como lo devuelve `links.getNetwork`."
+      }
+    },
+    "Preview": {
+      "is": "Miniatura de una imagen.",
+      "fields": {
+        "image": "Imagen como dirección `data:`, lista para usar en `src`. Su ancho máximo es de 640 píxeles."
+      }
+    },
+    "LinksGetPreviewArgs": {
+      "is": "Parámetros de `links.getPreview`.",
+      "fields": {
+        "id": "Identificador del archivo, como lo devuelve `links.getNetwork`."
+      }
+    }
+  }
+}
