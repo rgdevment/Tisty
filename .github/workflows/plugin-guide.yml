@@ -10,6 +10,7 @@ on:
       - assets/screens/plugins/**
       - app/scripts/guide*
       - app/scripts/plugin-guide*
+      - app/scripts/plugin-reference*
       - npm/create-plugin/template/sdk/**
       - packages/tisty-api/contract/**
       - .github/workflows/plugin-guide.yml

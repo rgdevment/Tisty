@@ -407,7 +407,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "guide_static")
         return True
 
-    if path.startswith("app/scripts/plugin-guide"):
+    if path.startswith(("app/scripts/plugin-guide", "app/scripts/plugin-reference")):
         _mark(scope, "guide_static")
         return True
 
