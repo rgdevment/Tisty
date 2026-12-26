@@ -5,7 +5,8 @@
       "pages": [
         { "en": "index", "es": "index" },
         { "en": "first-plugin", "es": "primer-plugin" },
-        { "en": "how-it-works", "es": "como-funciona" }
+        { "en": "how-it-works", "es": "como-funciona" },
+        { "en": "rules", "es": "reglas" }
       ]
     },
     {
@@ -24,7 +25,6 @@
     {
       "title": { "en": "Publish", "es": "Publicar" },
       "pages": [
-        { "en": "rules", "es": "reglas" },
         { "en": "prepare", "es": "preparar" },
         { "en": "propose", "es": "proponer" },
         { "en": "review", "es": "revision" },

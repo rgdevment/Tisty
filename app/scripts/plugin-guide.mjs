@@ -92,6 +92,9 @@ const build = async (language) => {
 const built = new Map();
 for (const language of LANGUAGES) built.set(language.code, await build(language));
 await vite.close();
+const [first, second] = LANGUAGES.map(({ code }) => built.get(code));
+const uneven = first.filter((page, at) => page.subs.length !== second[at].subs.length);
+if (uneven.length) throw new Error(`these pages do not have the same sections in both languages: ${uneven.map(({ at }) => `${first[at].slug} and ${second[at].slug}`).join(", ")}`);
 const look = dressedIn(out, sheet, `${codeColours()}\n${readFileSync(join(app, "scripts", "plugin-guide.css"), "utf8")}`);
 await drawDiagrams([...built.values()].flat(), out, look.style);
 
