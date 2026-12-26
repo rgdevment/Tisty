@@ -73,7 +73,7 @@ What you can choose, and what each implies:
 | **A document you share by link through Folio** | Whoever has the link. Folio holds the document sealed and cannot read what is in it, but sees what [Sharing by link](#sharing-by-link) lists |
 | **What you keep in Agents** | The same as your other documents, plus, while it syncs, each assistant whose files Tisty writes, and whatever service that assistant talks to — even one you never let in. See [Your assistants' files, in Agents](#your-assistants-files-in-agents) |
 | **A task you save to your calendar** | Google or Microsoft, under their terms and their jurisdiction, when the calendar is theirs; with Apple Calendar, the Calendar app on your Mac and whatever account it keeps that calendar in. Only the task you pressed the button on, and only what [Saving a task to your calendar](#saving-a-task-to-your-calendar) lists |
-| **A document you share through a plugin instead of Folio** (once plugins made by others can be installed) | The servers that plugin named and you approved, under that plugin's terms. Tisty does not seal it for them, and Folio's limits do not apply. See [Plugins](#plugins) |
+| **A document you share through a plugin instead of Folio** | The servers that plugin named and you approved, under that plugin's terms. Tisty does not seal it for them, and Folio's limits do not apply. See [Plugins](#plugins) |
 
 With a folder, Tisty only ever reads and writes local paths. It has no network
 code for it, no credentials, and no idea which provider — if any — is behind the
@@ -613,9 +613,8 @@ megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
 be, and nothing is asked for.
 
-The community's directory of plugins, once plugins made by others can be
-installed, asks for nothing until you press a button in it; what each button
-asks for is in [Plugins](#plugins).
+Tisty's directory of plugins asks for nothing until you press a button in it;
+what each button asks for is in [Plugins](#plugins).
 
 **No installer is downloaded or installed unless you ask for it**: by pressing the
 button, or by turning on **Install updates automatically** once. What the daily
@@ -1266,9 +1265,9 @@ off or remove it. Removing one deletes what it had saved, never your tasks or
 documents, and an update does not bring it back. One you install again shows
 you its permissions first, with the optional ones left for you to mark. If a
 new version of one asks for a new permission, even an optional one, it stays
-closed until you answer. Plugins made by others cannot be installed yet. What
-follows holds for Tisty's
-own and for the ones that will come.
+closed until you answer. Plugins made by others stay out until you turn on
+**Allow community plugins**, which is off by default. What follows holds for
+Tisty's own and for theirs.
 
 - **A plugin reaches only the servers you approved.** It runs in a frame of its
   own, under a policy that lets it load and fetch nothing but its own package's
@@ -1532,12 +1531,12 @@ own and for the ones that will come.
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
   them.
-- **The community's directory.** No version shows it or asks for it yet. When
-  one does, Settings › Plugins will open a list of the plugins others publish.
+- **The directory of plugins.** **Explore plugins**, in Settings › Plugins, opens
+  a list of Tisty's own plugins and of the ones others publish.
   Opening it reads the copy kept in `private/plugins/` on this computer, never
   synced, and searching it happens here, so what you look for goes nowhere. It
-  stays empty, and nothing in it can be installed, until you turn on **Allow
-  community plugins**. Only these buttons ask the network:
+  shows Tisty's own alone, and only those can be installed, until you turn on
+  **Allow community plugins**. Only these buttons ask the network:
   - **Update the directory** reads
     `https://github.com/rgment-dev/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
@@ -1552,8 +1551,8 @@ own and for the ones that will come.
     the address the signed directory gives for that plugin, which may be its
     author's own server, and its signature at that same address with
     `.seal.json` added. What it asks to do is shown after that, and nothing is
-    installed until you approve it. One of Tisty's own is installed from the copy
-    that came with Tisty, and asks nothing of the network.
+    installed until you approve it. One of Tisty's own that came with Tisty is
+    installed from that copy, and asks nothing of the network.
 
   Whoever answers sees this computer's network address and `tisty/<version>`,
   and for a package, which plugin was asked for. GitHub hands a release's files
@@ -1566,10 +1565,11 @@ own and for the ones that will come.
   plugin, in `private/plugins/addon-records/` on this computer, and the files
   of the ones you allowed to offer a guide, in `private/plugins/addons/<id>/`.
   It serves a guide only while every file of its plugin still matches the print
-  you approved and what vouches for it still holds: for one of Tisty's own, the
-  print this version was built with, and for one that came signed, the signature
-  kept in `private/plugins/addon-seals/` when you installed it. It is framed so
-  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
+  you approved and what vouches for it still holds: for one that came with
+  Tisty, the print this version was built with, and for one that came signed,
+  the signature kept in `private/plugins/addon-seals/` when you installed it. It is framed so
+  the assistant knows who wrote it. One made by others offers it only while
+  **Allow community plugins** is on.
   It reads the same files when an assistant opens or tries to change a document
   of a type a plugin declares, to hold it to that type and to say that the
   plugin has a guide: its id, and nothing its author wrote. If those files are
