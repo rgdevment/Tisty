@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { load } from "js-yaml";
 import "./terms-asked.test.mjs";
 import { read as linked } from "./issue-first.mjs";
-import { aboutPlugins, amiss, asksMore, compared, isShown, isTheOneLet, letRun, look, MAY_RUN, mayRun, misplaced, mustBeLetAgain, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
+import { amiss, announce, asksMore, compared, IS_NEW, IS_UPDATE, isShown, isTheOneLet, kindOf, label, letRun, look, MAY_RUN, mayRun, misplaced, mustBeLetAgain, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -77,8 +77,14 @@ function github({
   lastPulls = [{ user: lastBy === null ? null : { id: lastBy }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } }],
   others = {},
   truncated = false,
+  required = [],
+  runs = [],
+  combined = [],
+  threads = false,
+  labels = [],
+  beside = {},
 } = {}) {
-  const did = { posted: [], merged: [] };
+  const did = { posted: [], merged: [], removed: [], paused: 0 };
   const trees = { [HEAD]: head, [MAIN]: main, [BASE]: base };
   const print = sha256(head["manifest.json"]?.text ?? "");
   const { repositoryId, accountId } = JSON.parse(head["source.json"]?.text ?? "{}") ?? {};
@@ -88,15 +94,21 @@ function github({
   const listed = (at, held) => Object.entries(held).map(([path, { mode, size, sha }]) => ({ path: `${at}${path}`, mode, size, sha, type: "blob" }));
   const inMain = Object.entries({ ...others, ...(Object.keys(main).length > 0 && { "ana/chess-board": main }) });
   const whole = () => ({ tree: inMain.flatMap(([at, held]) => [{ path: at.split("/")[0], type: "tree" }, { path: at, type: "tree" }, ...listed(`${at}/`, held)]), truncated });
+  const held = (at) => [
+    { path: "README.md", type: "blob", mode: "100644", sha: sha256(`README ${at}`).slice(0, 40) },
+    ...(Object.keys(trees[at] ?? {}).length > 0 ? [{ path: "ana", type: "tree", mode: "040000", sha: sha256(JSON.stringify(trees[at])).slice(0, 40) }] : []),
+    ...(at === HEAD ? Object.entries(beside).map(([path, one]) => ({ path, type: "blob", mode: "100644", ...one })) : []),
+  ];
   const user = author === null ? null : { id: author };
   const answers = [
-    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, base: { ref: into }, user, mergeable_state: checks })],
+    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, base: { ref: into }, user, mergeable_state: checks, merged: false })],
+    [/git\/trees\/(\w+):community-plugins$/, ([, at]) => ({ tree: held(at), truncated })],
     [/commits\?sha=/, () => (lastBy === false ? [] : [{ sha: LAST, author: { id: SOMEONE } }])],
     [new RegExp(`commits/${LAST}/pulls\\?per_page=100$`), () => lastPulls],
     [/^repositories\/7$/, () => owner && { full_name: fullName, owner }],
     [/tisty-plugins\/contents\/tisty\.commit\?ref=main$/, () => `${today}\n`],
     [/commits\/main$/, () => ({ sha: MAIN })],
-    [new RegExp(`compare/${MAIN}\\.\\.\\.${HEAD}$`), () => ({ files, merge_base_commit: { sha: BASE } })],
+    [new RegExp(`compare/(?:main|${MAIN})\\.\\.\\.${HEAD}$`), () => ({ files, merge_base_commit: { sha: BASE } })],
     [new RegExp(`git/trees/${MAIN}:community-plugins\\?recursive=1$`), whole],
     [/git\/trees\/(\w+):community-plugins\/ana\/chess-board$/, ([, at]) => ({ tree: listed("", trees[at]) })],
     [/git\/blobs\/(\w+)$/, ([, sha]) => ({ content: Buffer.from(blobs.find((one) => one.sha === sha).text).toString("base64") })],
@@ -125,11 +137,19 @@ function github({
     every: (path) => {
       asked.push(path);
       if (path.includes("/reviews")) return reviews;
+      if (path.includes("rules/branches/main")) return [{ type: "deletion" }, { type: "required_status_checks", parameters: { required_status_checks: required.map((context) => ({ context })) } }];
+      if (path.includes("/check-runs")) return [{ check_runs: runs.map(([name, conclusion], id) => ({ id, name, conclusion })) }];
+      if (path.includes("/status?")) return [{ statuses: combined }];
+      if (path.includes("/labels")) return labels.map((name) => ({ name }));
+      if (path.includes("/files")) return files;
       if (path.includes("/comments")) return comments ?? [allowed({ repositoryId, accountId })];
       return path.includes("/events") ? events : [{ number: 9, draft, body, head: { sha: HEAD }, user }];
     },
     post: (path, body) => did.posted.push({ path, ...body }),
     merge: (number, commit, subject) => did.merged.push({ number, commit, subject }),
+    remove: (path) => did.removed.push(path),
+    hasOpenThreads: () => threads,
+    pause: () => (did.paused += 1),
   };
 }
 
@@ -176,11 +196,6 @@ test("a proposal is the two files of one plugin, added or changed, and nothing e
   ]) {
     assert.equal(proposing(files), null, JSON.stringify(files));
   }
-});
-
-test("a rename is about the plugin it takes away too", () => {
-  assert.equal(aboutPlugins([{ filename: "x", previous_filename: "community-plugins/ana/other-one/manifest.json" }]), true);
-  assert.equal(aboutPlugins([file("README.md", "modified")]), false);
 });
 
 test("each thing that is not written as it has to is told", () => {
@@ -472,13 +487,218 @@ test("nothing is taken in by a name Windows gives to a device", () => {
 test("nothing goes in, and the round fails, while GitHub does not tell all that the folder holds", () => {
   const hub = github({ truncated: true });
   assert.throws(() => round(hub, RULES), /all that community-plugins holds/);
-  assert.deepEqual(hub.did, { posted: [], merged: [] });
+  assert.deepEqual([hub.did.posted, hub.did.merged], [[], []]);
 });
 
-test("what proposes no plugin, and a draft, are left alone", () => {
-  const other = rounded({ files: [{ filename: "README.md", status: "modified" }] });
-  assert.deepEqual([other.posted, other.merged, other.ok], [[], [], true]);
+test("a draft is left alone", () => {
   assert.deepEqual(rounded({ draft: true }).posted, []);
+});
+
+const NOT_REQUIRED = "Not required on this pull request";
+const stateIn = (statuses) => statuses.map(({ state, description }) => [state, description]);
+const announced = (world) => {
+  const hub = github(world);
+  const { ok } = announce(hub, HEAD);
+  assert.equal(ok, true);
+  return hub.did.posted;
+};
+const others = [{ filename: "app/x.ts", status: "added" }];
+const known = folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE }));
+
+for (const [name, world] of [
+  ["Tisty's own code", { head: {}, files: others }],
+  ["the page of the folder alone", { head: {}, files: [file("README.md", "modified")] }],
+  ["other files, with plugins in main", { head: known, main: known, files: others }],
+]) {
+  test(`a pull request with ${name} is told at once that no plugin is required, and the round tells it if nobody did`, () => {
+    assert.deepEqual(stateIn(announced(world)), [["success", NOT_REQUIRED]]);
+    const did = rounded(world);
+    assert.deepEqual([stateIn(did.posted), did.merged], [[["success", NOT_REQUIRED]], []]);
+    const statuses = [{ context: "Community plugin", state: "success", description: NOT_REQUIRED }];
+    assert.deepEqual([announced({ ...world, statuses }), rounded({ ...world, statuses }).posted], [[], []]);
+  });
+}
+
+for (const [name, world, state, said] of [
+  ["a plugin with other files", { files: [...TWO, ...others] }, "failure", /and nothing else$/],
+  ["a plugin past the files GitHub lists", { files: Array.from({ length: 300 }, (_, at) => ({ filename: `app/${at}.ts`, status: "added" })) }, "failure", /and nothing else$/],
+  ["a file beside the folders", { head: {}, files: [file("ana")], beside: { ana: { mode: "120000", sha: COMMIT } } }, "failure", /and nothing else$/],
+  ["a plugin taken out", { head: {}, main: known, files: TWO.map((one) => ({ ...one, status: "removed" })) }, "pending", /takes a plugin out/],
+]) {
+  test(`${name} never passes as not required`, () => {
+    assert.deepEqual(announced(world).map((one) => one.state), ["pending"]);
+    const did = rounded(world);
+    assert.deepEqual([did.merged, did.posted.map((one) => one.state)], [[], [state]]);
+    assert.match(did.said, said);
+    assert.ok(did.said.length < 140);
+  });
+}
+
+test("a plugin waits from its first moment, and what the round said of that commit stays", () => {
+  assert.deepEqual(stateIn(announced()), [["pending", "it waits for its turn: of each author, the five oldest go first"]]);
+  const said = (state) => announced({ statuses: [{ context: "Community plugin", state, description: "x" }] }).map((one) => one.state);
+  assert.deepEqual([said("pending"), said("failure"), said("success")], [[], [], ["pending"]]);
+  assert.equal(announced({ statuses: [{ context: "Sonar quality gate", state: "pending", description: "x" }] }).length, 1);
+});
+
+test("what cannot be read of the folder is told as nothing", () => {
+  const hub = github({ truncated: true });
+  assert.throws(() => announce(hub, HEAD), /all that community-plugins holds/);
+  assert.deepEqual(hub.did.posted, []);
+});
+
+const RULED = ["CI / gate", "The notices match the lockfiles", "Sonar quality gate", "Community plugin"];
+const green = {
+  checks: "blocked",
+  required: RULED,
+  runs: [["CI / gate", "failure"], ["CI / gate", "success"], ["The notices match the lockfiles", "skipped"]],
+  combined: [{ context: "Sonar quality gate", state: "success" }, { context: "Community plugin", state: "pending" }],
+};
+
+test("a plugin that only waits for its own state goes in, at the commit that was read", () => {
+  const did = rounded(green);
+  assert.deepEqual(did.merged, [{ number: 9, commit: HEAD, subject: "chore(plugins): chess-board 1.1.0 (#9)" }]);
+  assert.deepEqual(stateIn(did.posted), [["success", "it passed"]]);
+});
+
+for (const [name, more] of [
+  ["a check is red", { runs: [["CI / gate", "failure"], ["The notices match the lockfiles", "skipped"]] }],
+  ["a check runs again", { runs: [...green.runs, ["CI / gate", null]] }],
+  ["a check has yet to start", { runs: [["The notices match the lockfiles", "skipped"]] }],
+  ["another state waits", { combined: [{ context: "Sonar quality gate", state: "pending" }] }],
+  ["a check is red under the name of a green state", { runs: [...green.runs, ["Sonar quality gate", "failure"]] }],
+  ["a conversation is open", { threads: true }],
+  ["something else holds it and its state is not asked for", { required: RULED.slice(0, 3) }],
+]) {
+  test(`a plugin is never green while ${name}`, () => {
+    const did = rounded({ ...green, ...more });
+    assert.deepEqual([did.merged, stateIn(did.posted)], [[], [["pending", "it passed, and the checks of this pull request have yet to"]]]);
+  });
+}
+
+const refusing = (world, change) => {
+  const hub = github(world);
+  change(hub);
+  const { gave, lines } = logged(() => round(hub, RULES));
+  return { ...hub.did, ok: gave, warnings: warned(lines) };
+};
+const TRIED_AGAIN = "it passed, and GitHub did not take it in: it is tried again";
+
+for (const [name, world] of [["before main asks for its state", {}], ["once main asks for it", green]]) {
+  test(`a commit GitHub does not merge waits again, ${name}`, () => {
+    let tried = 0;
+    const did = refusing(world, (hub) => {
+      hub.merge = () => {
+        tried += 1;
+        throw new Error("GitHub did not merge it");
+      };
+    });
+    assert.deepEqual([tried, did.merged, stateIn(did.posted), did.warnings.length, did.ok], [3, [], [["success", "it passed"], ["pending", TRIED_AGAIN]], 1, true]);
+  });
+
+  test(`a commit pushed as it was going in is not merged, and the one before waits again, ${name}`, () => {
+    const did = refusing(world, (hub) => {
+      const { get } = hub;
+      hub.get = (path) => (path.endsWith("pulls/9") && hub.did.posted.length > 0 ? { ...get(path), head: { sha: "f".repeat(40) } } : get(path));
+    });
+    assert.deepEqual([did.merged, stateIn(did.posted)], [[], [["success", "it passed"], ["pending", TRIED_AGAIN]]]);
+    assert.ok(did.posted.every((one) => one.path.endsWith(HEAD)));
+  });
+}
+
+test("a commit pushed since the round began is never green", () => {
+  const did = refusing(green, (hub) => {
+    const { get } = hub;
+    hub.get = (path) => (path.endsWith("pulls/9") ? { ...get(path), head: { sha: "f".repeat(40) } } : get(path));
+  });
+  assert.deepEqual([did.merged, stateIn(did.posted)], [[], [["pending", "a newer commit took its place"]]]);
+});
+
+test("GitHub is asked again when it is late to see the state, and what it merged unheard is not undone", () => {
+  let tried = 0;
+  const late = refusing(green, (hub) => {
+    const { merge } = hub;
+    hub.merge = (...one) => {
+      tried += 1;
+      if (tried < 3) throw new Error("GitHub did not merge it");
+      merge(...one);
+    };
+  });
+  assert.deepEqual([late.merged.length, late.paused, stateIn(late.posted)], [1, 2, [["success", "it passed"]]]);
+  let isMerged = false;
+  const unheard = refusing(green, (hub) => {
+    const { get } = hub;
+    hub.get = (path) => (path.endsWith("pulls/9") ? { ...get(path), merged: isMerged } : get(path));
+    hub.merge = () => {
+      isMerged = true;
+      throw new Error("GitHub did not merge it");
+    };
+  });
+  assert.deepEqual([stateIn(unheard.posted), unheard.warnings], [[["success", "it passed"]], []]);
+});
+
+test("a commit GitHub refused in ten rounds is left to a person, and is not green again", () => {
+  const refused = (many) => rounded({ ...green, statuses: Array.from({ length: many }, () => ({ context: "Community plugin", state: "pending", description: TRIED_AGAIN })) });
+  assert.equal(refused(9).merged.length, 1);
+  assert.deepEqual([refused(10).merged, stateIn(refused(10).posted)], [[], [["pending", "it passed, and GitHub does not take it in: a person looks at it"]]]);
+});
+
+test("a state GitHub does not take the first time waits again all the same", () => {
+  let posts = 0;
+  const did = refusing(green, (hub) => {
+    const { post } = hub;
+    hub.merge = () => {
+      throw new Error("GitHub did not merge it");
+    };
+    hub.post = (path, body) => {
+      posts += 1;
+      if (posts === 2) throw new Error("GitHub did not answer");
+      post(path, body);
+    };
+  });
+  assert.deepEqual(did.posted.map((one) => one.state), ["success", "pending"]);
+});
+
+test("a plugin is new or an update by what main has, and nothing else is either", () => {
+  const plugins = [["ana", "chess-board"]];
+  for (const [files, kind] of [
+    [TWO, IS_UPDATE],
+    [[file("ana/clock/manifest.json")], IS_NEW],
+    [[file("eva/chess-board/manifest.json")], IS_NEW],
+    [[...TWO, ...others], IS_UPDATE],
+    [[...TWO, file("ana/clock/manifest.json")], IS_NEW],
+    [[{ filename: "x", previous_filename: "community-plugins/ana/chess-board/source.json" }], IS_UPDATE],
+    [[file("README.md", "modified")], null],
+    [others, null],
+    [[], null],
+  ]) {
+    assert.equal(kindOf(files, plugins), kind, JSON.stringify(files));
+  }
+});
+
+test("a plugin has one of the two labels, the other is taken off, and no other label is touched", () => {
+  const labelled = (world) => {
+    const hub = github(world);
+    label(hub, 9);
+    return [hub.did.posted, hub.did.removed];
+  };
+  const at = "repos/rgment-dev/Tisty/issues/9/labels";
+  const put = (name) => [{ path: at, labels: [name] }];
+  const off = (name) => `${at}/${encodeURIComponent(name)}`;
+  assert.deepEqual(labelled({}), [put(IS_NEW), []]);
+  assert.deepEqual(labelled({ main: known }), [put(IS_UPDATE), []]);
+  assert.deepEqual(labelled({ labels: [MAY_RUN, IS_NEW] }), [[], []]);
+  assert.deepEqual(labelled({ main: known, labels: [MAY_RUN, IS_NEW] }), [put(IS_UPDATE), [off(IS_NEW)]]);
+  assert.deepEqual(labelled({ labels: [IS_NEW, IS_UPDATE] }), [[], [off(IS_UPDATE)]]);
+  assert.deepEqual(labelled({ files: others, labels: [MAY_RUN, IS_NEW, IS_UPDATE] }), [[], [off(IS_NEW), off(IS_UPDATE)]]);
+  assert.deepEqual(labelled({ files: others }), [[], []]);
+});
+
+test("the two labels let nothing run, and take nothing from the one that does", () => {
+  for (const name of [IS_NEW, IS_UPDATE]) {
+    assert.equal(mayRun([labeled(MODERATOR, "labeled", name)], [MODERATOR]), false);
+    for (const event of ["labeled", "unlabeled"]) assert.equal(mayRun([labeled(), labeled(SOMEONE, event, name)], [MODERATOR]), true);
+  }
 });
 
 test("the same state is not told twice, and a link elsewhere is not passed on", () => {
@@ -901,6 +1121,21 @@ test("nothing runs while the switch is off, and what runs with it on is only for
   }
 });
 
+test("every pull request is told its state and its label as each commit is pushed, whoever opens it and with the switch off", () => {
+  const { on, permissions, jobs } = load(written("plugin-state.yml"));
+  assert.deepEqual(on, { pull_request_target: { types: ["opened", "reopened", "synchronize"] } });
+  assert.deepEqual(permissions, {});
+  assert.deepEqual(Object.values(jobs).map((job) => [job.if, job.needs]), [[undefined, undefined], [undefined, undefined]]);
+  assert.deepEqual(jobs.announce.permissions, { contents: "read", statuses: "write" });
+  assert.deepEqual(jobs.label.permissions, { contents: "read", "pull-requests": "write" });
+  for (const { steps } of Object.values(jobs)) {
+    assert.equal(steps.length, 2);
+    assert.deepEqual([steps[0].with.ref, steps[0].with.repository, steps[0].with["persist-credentials"]], ["${{ github.sha }}", undefined, false]);
+  }
+  assert.deepEqual([jobs.announce.steps[1].env.HEAD, jobs.announce.steps[1].run], ["${{ github.event.pull_request.head.sha }}", 'node scripts/community.mjs announce "$HEAD"']);
+  assert.equal(jobs.label.steps[1].run, 'node scripts/community.mjs label "$NUMBER"');
+});
+
 test("the text it is proposed with asks for no issue, and closes none", () => {
   assert.doesNotMatch(TEMPLATE, /\brefs?\b|\bissue\b/i);
   assert.deepEqual(linked(TEMPLATE, "rgment-dev/Tisty").closes, []);
@@ -931,7 +1166,7 @@ test("the label is read as it was put, by a run no push stops", () => {
 
 test("no other workflow knows of it, and CodeQL only to pass over its folder", () => {
   const mentions = /COMMUNITY_PLUGINS|community\.mjs|community-plugins/g;
-  const others = readdirSync(WORKFLOWS).filter((one) => !["community-plugins.yml", "codeql.yml"].includes(one) && written(one).search(mentions) >= 0);
+  const others = readdirSync(WORKFLOWS).filter((one) => !["community-plugins.yml", "plugin-state.yml", "codeql.yml"].includes(one) && written(one).search(mentions) >= 0);
   assert.deepEqual(others, []);
   const { on } = load(written("codeql.yml"));
   for (const event of ["push", "pull_request"]) assert.ok(on[event]["paths-ignore"].includes("community-plugins/**"), event);
@@ -944,5 +1179,5 @@ test("as it is opened, a proposal is told all that is wrong with it at once", ()
   assert.deepEqual([wrong.ok, wrong.said.length], [false, 2]);
   assert.equal(look(github({ files: [...TWO, { filename: "app/x.ts", status: "added" }] }), 9, RULES).ok, false);
   assert.equal(look(github({ files: [file("ana/chess-board/manifest.json", "removed")] }), 9, RULES).ok, true);
-  assert.equal(look(github({ files: [file("README.md", "modified")] }), 9, RULES).ok, true);
+  assert.equal(look(github({ head: {}, files: [file("README.md", "modified")] }), 9, RULES).ok, true);
 });

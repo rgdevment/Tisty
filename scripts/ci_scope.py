@@ -33,7 +33,7 @@ FLAGS = (
 NON_CI_WORKFLOWS = re.compile(
     r"^\.github/workflows/("
     r"advisories|android|caches|cla|cla-recheck|codeql|commits|community-plugins|contracts|contributors|"
-    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|plugin-keys|posts|"
+    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|plugin-keys|plugin-state|posts|"
     r"release|rules|stryker-dry-run|versions|warm-release-cache"
     r")\.yml$"
 )
